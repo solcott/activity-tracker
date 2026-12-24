@@ -100,6 +100,7 @@ class ImportSharedBatchTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

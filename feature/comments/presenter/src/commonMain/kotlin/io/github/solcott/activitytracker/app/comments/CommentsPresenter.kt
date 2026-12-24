@@ -120,7 +120,7 @@ fun CommentsPresenter(
                     error = error,
                     mentions =
                         mentions.state(
-                            MentionSubject(it.author, it.sport, isOwn = it.author.did == profiles.did),
+                            MentionSubject(it.author.takeUnless { author -> author.did == profiles.did }, it.sport),
                             audience = commentAudience(it.interaction.visibility, replying.value),
                             units = unitSystem,
                         ),

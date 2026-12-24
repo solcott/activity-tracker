@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.profile.AvatarImage
 import io.github.solcott.activitytracker.app.profile.EditProfileEvent
 import io.github.solcott.activitytracker.app.profile.EditProfilePresenter
@@ -13,6 +14,9 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.ProfileSports
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.errorOrNull
@@ -27,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,7 +46,14 @@ class EditProfilePresenterTest {
         fixture.reservedNames += "Specialized"
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             assertNull(loaded.nameWarning)
@@ -69,7 +81,14 @@ class EditProfilePresenterTest {
         fixture.nameCheckGate = gate
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             loaded.displayName.setTextAndPlaceCursorAtEnd("Specialized")
@@ -97,7 +116,7 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","sports":["run"]}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals(listOf("run"), loaded.sports)
             assertTrue(loaded.isSportChosen("run"))
@@ -125,7 +144,7 @@ class EditProfilePresenterTest {
             """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","description":"Runner","units":"imperial"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("Alice", loaded.displayName.text.toString())
             assertEquals("Runner", loaded.description.text.toString())
@@ -154,7 +173,7 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             fixture.failWrites = true
             loaded.displayName.setTextAndPlaceCursorAtEnd("Alice A.")
@@ -166,7 +185,14 @@ class EditProfilePresenterTest {
         // The profile shows it at once, and edit profile, opened again, says it's waiting to upload.
         assertEquals("Alice A.", repos.profiles.profile(fixture.did.value).displayName)
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val reopened = awaitUntil { it.loaded && it.saveWaiting }
             assertEquals("Alice A.", reopened.displayName.text.toString())
@@ -184,7 +210,14 @@ class EditProfilePresenterTest {
         fixture.offline = true
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
             assertEquals(DataError.Network, failed.content.errorOrNull)
@@ -206,7 +239,14 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             val reads = fixture.profileReads
@@ -234,7 +274,14 @@ class EditProfilePresenterTest {
         fixture.scopeMissing = true
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             assertTrue(loaded.needsSignIn)
@@ -253,7 +300,7 @@ class EditProfilePresenterTest {
         fixture.scope = "atproto"
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             loaded.weight.setTextAndPlaceCursorAtEnd("60")
             loaded.eventSink(EditProfileEvent.VisibilityChanged(DetailGroup.Body, Visibility.MUTUALS))
@@ -271,7 +318,14 @@ class EditProfilePresenterTest {
     fun overLongNameIsInvalid() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             loaded.displayName.setTextAndPlaceCursorAtEnd("a".repeat(EditProfileState.DISPLAY_NAME_MAX_LENGTH))
@@ -286,7 +340,7 @@ class EditProfilePresenterTest {
     fun hiddenDetailsGoToTheirTierSpaceAndWeightIsStoredInGrams() = runTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals(Visibility.SELF, loaded.visibility.weight, "unset details default to Only me")
 
@@ -313,7 +367,7 @@ class EditProfilePresenterTest {
         fixture.privateDetails = """{"details":{"height":1803},"visibility":{}}"""
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals("5", loaded.height.text.toString())
             assertEquals("11", loaded.heightInches.text.toString())
@@ -341,7 +395,7 @@ class EditProfilePresenterTest {
     fun heightIsEnteredInCentimeters() = runTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             loaded.height.setTextAndPlaceCursorAtEnd("400")
             assertFalse(loaded.valid)
@@ -359,7 +413,7 @@ class EditProfilePresenterTest {
     fun pickedAvatarShowsThenUploadsOnSave() = runTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertNull(loaded.avatar)
             val jpeg = ByteString(1, 2, 3)
@@ -382,7 +436,14 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","description":"Runner"}"""
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             assertEquals(emptyList(), loaded.changes, "opening the form changes nothing")
@@ -411,7 +472,14 @@ class EditProfilePresenterTest {
         fixture.privateDetails = """{"details":{"weight":61500},"visibility":{"weight":"mutuals"}}"""
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded && it.weight.text.isNotEmpty() }
             assertEquals(emptyList(), loaded.changes, "the weight, rounded through pounds, is as saved")
@@ -427,7 +495,7 @@ class EditProfilePresenterTest {
         fixture.profileRecord = """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice"}"""
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             loaded.displayName.setTextAndPlaceCursorAtEnd("Al")
             awaitUntil { it.changes.isNotEmpty() }.eventSink(EditProfileEvent.Back)
@@ -446,7 +514,14 @@ class EditProfilePresenterTest {
     fun invalidWeightBlocksSaving() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            EditProfilePresenter(FakeNavigator(EditProfileScreen), repos.profiles, repos.units, repos.auth, repos.recentTypes)
+            EditProfilePresenter(
+                FakeNavigator(EditProfileScreen),
+                repos.profiles,
+                repos.units,
+                repos.auth,
+                repos.recentTypes,
+                repos.mentions,
+            )
         }) {
             val loaded = awaitUntil { it.loaded }
             loaded.weight.setTextAndPlaceCursorAtEnd("heavy")
@@ -461,7 +536,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob", "did:plc:carol")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertFalse(loaded.approveFollowers)
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(true))
@@ -482,7 +557,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             assertTrue(loaded.approveFollowers)
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(false))
@@ -501,7 +576,7 @@ class EditProfilePresenterTest {
         fixture.followers = listOf("did:plc:bob")
         val repos = fixture.repos()
         val navigator = FakeNavigator(EditProfileScreen)
-        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes) }) {
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
             val loaded = awaitUntil { it.loaded }
             fixture.failWrites = true
             loaded.eventSink(EditProfileEvent.ApproveFollowersChanged(true))
@@ -515,5 +590,37 @@ class EditProfilePresenterTest {
         fixture.failWrites = false
         assertEquals(0, repos.activities.sync())
         assertEquals("approve", fixture.putRecords.single()["followPolicy"]?.jsonPrimitive?.content)
+    }
+
+    /** feed/mentions: a bio's mentions are saved with it, and one opened on them keeps them through a change beside them. */
+    @Test
+    fun aBioKeepsWhomItMentions() = runTest {
+        val saved = MentionText("Rides with @bob.test").withMention(11, 20, "@bob.test", "did:plc:bob")
+        val facets = AtJson.encodeToString(ListSerializer(RichTextFacet.serializer()), saved.facets()!!)
+        fixture.profileRecord =
+            """{"${'$'}type":"app.activitytracker.actor.profile","displayName":"Alice","description":"${saved.text}","descriptionFacets":$facets}"""
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(EditProfileScreen)
+        presenterTestOf({ EditProfilePresenter(navigator, repos.profiles, repos.units, repos.auth, repos.recentTypes, repos.mentions) }) {
+            val loaded = awaitUntil { it.loaded && it.mentions.draft.links.isNotEmpty() }
+            assertEquals(emptyList(), loaded.changes, "opening it changed nothing")
+            val written = typeMention(loaded.description, " and @car", "did:plc:carol") { it.mentions }
+            assertNull(written.mentions.unseen, "a bio is for everyone")
+            written.eventSink(EditProfileEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, repos.activities.sync(), "the queued save is sent")
+        val record = AtJson.decodeFromJsonElement(ProfileRecord.serializer(), fixture.putRecords.single())
+        assertEquals("Rides with @bob.test and @carol.test", record.description)
+        assertEquals(
+            listOf("did:plc:bob", "did:plc:carol"),
+            MentionText.of(record.description.orEmpty(), record.descriptionFacets).links.map { it.target },
+        )
+        assertEquals(
+            listOf(mapOf("q" to listOf("car"))),
+            fixture.mentions.asked,
+            "a bio is about nothing, and who is in it isn't looked up",
+        )
     }
 }

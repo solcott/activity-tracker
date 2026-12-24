@@ -90,6 +90,7 @@ class RecordHeartPresenterTest {
                 repos.newDeviceChoices,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
     }

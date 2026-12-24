@@ -11,17 +11,14 @@ import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPaging
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.RepliesState
-import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.app.mentions.MentionRow
-import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
 import io.github.solcott.activitytracker.app.mentions.MentionTexts
-import io.github.solcott.activitytracker.app.mentions.MentionedPerson
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.feed.SentComment
-import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -35,7 +32,6 @@ import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.LoadStatus
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
 /** The Comments screen (feed/comments): Bob's ride as Alice sees it, with Carol's comment with Bob's reply, and her question. */
 object CommentsSamples {
@@ -176,33 +172,6 @@ object CommentsSamples {
         }
 
     private val dan = fakeProfileBasic(Did("did:plc:dan"), handle = "dan.test", displayName = "Dan Reyes")
-    private val dana = fakeProfileBasic(Did("did:plc:dana"), handle = "dana.test", displayName = "Dana")
-    private val winnie = fakeProfileBasic(Did("did:plc:winnie"), handle = "winnie.test", displayName = "Winnie")
-    private val woods =
-        place(placeUri(Nsid.FEED_PATH, "woods"), BrowseMark.Line(TrailRating.INTERMEDIATE), "Wiggly Woods", "Trail · Ride, Run, Hike", null)
-
-    private fun placeUri(collection: String, rkey: String) = Fixed.uri(Did("did:plc:importer"), collection, rkey)
-
-    private fun place(uri: AtUri, mark: BrowseMark, name: String, what: String, away: Long?) =
-        MentionRow.Place(
-            key = uri.value,
-            mark = mark,
-            name = AppText.written(name),
-            line =
-                AppText.dotted(
-                    listOf(
-                        AppText.written(what),
-                        away?.let { MentionTexts.away(it, Sport.RIDE, UnitSystem.Imperial) } ?: MentionTexts.onActivity(Sport.RIDE),
-                    ),
-                ),
-        )
-
-    private fun person(account: ProfileViewBasic, why: AppText? = null) =
-        MentionRow.Person(
-            account,
-            name = LabelText.name(account),
-            line = AppText.dotted(listOfNotNull(LabelText.handleLine(account.handle.value), why)),
-        )
 
     /** The field holding [text], where its [links] are mentions, with the list [rows] open and [unseen] over it. */
     private fun writing(
@@ -211,23 +180,13 @@ object CommentsSamples {
         links: List<ProfileViewBasic> = emptyList(),
         audience: String = Visibility.PUBLIC,
     ): CommentsScreenState {
-        val draft =
-            links.fold(MentionText(text)) { written, account ->
-                val words = "@${account.handle.value}"
-                val at = text.indexOf(words)
-                written.withMention(at, at + words.length, words, target = account.did.value)
-            }
         val mentions =
-            MentionPickerState(
-                draft = draft,
-                rows = rows.toImmutableList(),
-                unseen =
-                    MentionTexts.unseen(
-                        links.map { MentionedPerson(LabelText.shownName(it), within = Visibility.PUBLIC) },
-                        author = fakeProfileBasic(Fixed.BOB),
-                        audience = audience,
-                        isOwn = false,
-                    ),
+            MentionSamples.picker(
+                MentionSamples.text(text, links),
+                rows,
+                unseen = links,
+                audience = audience,
+                author = fakeProfileBasic(Fixed.BOB),
             )
         val base = page
         return CommentsScreenState(
@@ -246,35 +205,57 @@ object CommentsSamples {
                     writing(
                         "Next time try @",
                         listOf(
-                            person(fakeProfileBasic(Fixed.BOB), MentionTexts.author(Sport.RIDE)),
-                            person(fakeProfileBasic(Fixed.CAROL), MentionTexts.commented),
-                            woods,
-                            place(placeUri(Nsid.FEED_SEGMENT, "climb"), BrowseMark.Line(null), "Ridge climb", "Segment · Ride", null),
+                            MentionSamples.person(fakeProfileBasic(Fixed.BOB), MentionTexts.author(Sport.RIDE)),
+                            MentionSamples.person(fakeProfileBasic(Fixed.CAROL), MentionTexts.commented),
+                            MentionSamples.woods,
+                            MentionSamples.place(
+                                Nsid.FEED_SEGMENT,
+                                "climb",
+                                BrowseMark.Line(null),
+                                "Ridge climb",
+                                "Segment · Ride",
+                                MentionTexts.onActivity(Sport.RIDE),
+                            ),
                         ),
                     ),
                 "mentionSearch" to
                     writing(
                         "Next time try @wi",
                         listOf(
-                            person(winnie),
-                            person(fakeProfileBasic(Did("did:plc:will"), handle = "will.test", displayName = "Will")),
-                            woods,
-                            place(
-                                placeUri(Nsid.FEED_PATH, "loop"),
+                            MentionSamples.person(MentionSamples.winnie),
+                            MentionSamples.person(fakeProfileBasic(Did("did:plc:will"), handle = "will.test", displayName = "Will")),
+                            MentionSamples.woods,
+                            MentionSamples.place(
+                                Nsid.FEED_PATH,
+                                "loop",
                                 BrowseMark.Line(TrailRating.EASY),
                                 "Wildcat Loop",
                                 "Trail · Ride, Run, Hike, Ski",
-                                away = 1_900,
+                                where = MentionSamples.away(1_900),
                             ),
-                            place(placeUri(Nsid.FEED_SITE, "peak"), BrowseMark.Summit(pass = false), "Wind Peak", "Summit", away = 6_400),
-                            place(placeUri(Nsid.FEED_SITE, "reef"), BrowseMark.Site(), "Windward Reef", "Dive site", away = 21_000),
+                            MentionSamples.place(
+                                Nsid.FEED_SITE,
+                                "peak",
+                                BrowseMark.Summit(pass = false),
+                                "Wind Peak",
+                                "Summit",
+                                where = MentionSamples.away(6_400),
+                            ),
+                            MentionSamples.place(
+                                Nsid.FEED_SITE,
+                                "reef",
+                                BrowseMark.Site(),
+                                "Windward Reef",
+                                "Dive site",
+                                where = MentionSamples.away(21_000),
+                            ),
                         ),
                     ),
                 "mentionRefused" to
                     writing(
                         "Ask @dan",
                         listOf(
-                            person(dana),
+                            MentionSamples.person(MentionSamples.dana),
                             MentionRow.Person(
                                 dan,
                                 name = LabelText.name(dan),
@@ -283,21 +264,22 @@ object CommentsSamples {
                             ),
                         ),
                     ),
-                "mentionUnseen" to writing("@dana.test you'd love this one", links = listOf(dana), audience = Visibility.FOLLOWERS),
+                "mentionUnseen" to
+                    writing("@dana.test you'd love this one", links = listOf(MentionSamples.dana), audience = Visibility.FOLLOWERS),
                 "mentionUnseenTwo" to
-                    writing("@dana.test @winnie.test next week?", links = listOf(dana, winnie), audience = Visibility.FOLLOWERS),
+                    writing(
+                        "@dana.test @winnie.test next week?",
+                        links = listOf(MentionSamples.dana, MentionSamples.winnie),
+                        audience = Visibility.FOLLOWERS,
+                    ),
                 "mentioned" to mentioned,
             )
 
     private val mentioned: CommentsScreenState
         get() {
             val base = page
-            val text = "@winnie.test you should take Wiggly Woods down, it's dry again."
-            val written =
-                MentionText(text).withMention(0, "@winnie.test".length, "@winnie.test", target = winnie.did.value).let {
-                    it.withMention(text.indexOf(WOODS), text.indexOf(WOODS) + WOODS.length, WOODS, target = woods.key)
-                }
-            val comment = fakeComment("3kc6", fakeProfileBasic(Fixed.CAROL), text).copy(facets = written.facets())
+            val written = MentionSamples.text("@winnie.test you should take Wiggly Woods down, it's dry again.", MentionSamples.winnie)
+            val comment = fakeComment("3kc6", fakeProfileBasic(Fixed.CAROL), written.text).copy(facets = written.facets())
             val threads = persistentListOf(CommentThread(comment.uri, comment, persistentListOf(bobs)))
             return CommentsScreenState(
                 ContentStates.loaded(
@@ -305,6 +287,4 @@ object CommentsSamples {
                 ),
             )
         }
-
-    private const val WOODS = "Wiggly Woods"
 }

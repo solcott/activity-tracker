@@ -16,7 +16,7 @@ struct EditActivityView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadActivity, retry: { send(EditActivityEvent.Retry.shared) }) {
             if let details = state.details, let sport = state.sport {
-                FormWithSaveBar {
+                FormWithSaveBar(mentions: details.mentions) {
                     EditActivityForm(state: state, details: details, sport: sport, open: openStrip)
                 } bar: { inPane in
                     // The reminder of photos with no description sits directly above Save (feed/photo-descriptions).
@@ -104,7 +104,8 @@ private struct EditActivityForm: View {
                 ActivityFormTitleStrip(
                     title: state.title, titleHint: LabelText.shared.activityType(type: type), details: details,
                     isOpen: Binding(
-                        get: { open == Self.titleStrip || !state.textsFit }, set: { open = $0 ? Self.titleStrip : nil }),
+                        get: { open == Self.titleStrip || state.keepsTitleOpen },
+                        set: { open = $0 ? Self.titleStrip : nil }),
                     enabled: enabled, withDiveSite: false)
                 // A climb's crag, after its title (sites/crags).
                 if let crag = state.crag {
@@ -150,10 +151,11 @@ private struct EditActivityForm: View {
             ChoiceStripRow(
                 title: Text(texts.activityAudienceTitle), summary: Text(LabelText.shared.visibility(visibility: fields.activity)),
                 options: texts.activityOptions(fields: fields), selected: fields.activity, enabled: canChoose,
-                isOpen: .strip(Self.activityStrip, of: $open)
+                isOpen: .strip(Self.activityStrip, of: $open), note: fields.unseenMentions
             ) {
                 fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
             }
+            .announcesUnseenMentions(fields, shown: open == Self.activityStrip)
             ForEach(categories, id: \.category) { category in
                 ChoiceStripRow(
                     title: Text(VisibilityTexts.shared.categoryName(fields: fields, category: category.category)), summary: nil,

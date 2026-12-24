@@ -249,6 +249,8 @@
         static var trailReports: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsAll }
         static var trailReportsVariants: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsVariants }
         static var trailPhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photos }
+        static var siteReports: TrailReportsState { SegmentPackage.TrailReportSamples.shared.reportsSpot }
+        static var sitePhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photosSite }
         /// Goals (goals/goals-page): the Goals page, a goal's history, the goal form and Pause goals in each state they show, states
         /// beyond content loading apart, and the feed's and profile's glance.
         static var goals: [String: GoalsState] { GoalsPackage.GoalsSamples.shared.all }

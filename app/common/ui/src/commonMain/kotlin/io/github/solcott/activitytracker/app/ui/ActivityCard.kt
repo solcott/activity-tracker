@@ -23,13 +23,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.CardRunRow
+import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
@@ -109,9 +109,7 @@ fun ActivityCard(
                 }
                 content.diveSite()?.let { DiveSite(it) }
                 content.venue()?.let { VenueLine(it, content.venueGlyph()) }
-                content.descriptionText()?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+                content.descriptionText()?.let { MentionedText(it, maxLines = 2) }
                 StatsRow(content.stats(units).stats(), Modifier.padding(top = 4.dp))
                 content.goalsMet()?.let { GoalsMetLine(it.string()) }
                 if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
@@ -79,6 +80,7 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
         saveBar = { ChangesSaveBar(state, onSave = { state.eventSink(EditProfileEvent.Save) }) },
         modifier = modifier,
         sidePane = false,
+        mentions = state.mentions,
     ) {
         state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
         if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
@@ -117,13 +119,14 @@ private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier)
                 // A reserved name only warns (identity/reserved-names): Save stays enabled.
                 warning = state.nameWarning,
             )
-            LimitedTextField(
+            MentionTextField(
                 state.description,
+                state.mentions,
                 label = stringResource(Res.string.edit_profile_description),
-                counter = state.descriptionCounter.takeIf { state.descriptionCounterShown || !state.descriptionValid },
-                isError = !state.descriptionValid,
                 enabled = state.loaded,
-                singleLine = false,
+                isError = !state.descriptionValid,
+                supportingText = state.descriptionCounter.takeIf { state.descriptionCounterShown || !state.descriptionValid }?.string(),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
             )
             SportsField(state, Modifier.padding(top = 4.dp))
         }

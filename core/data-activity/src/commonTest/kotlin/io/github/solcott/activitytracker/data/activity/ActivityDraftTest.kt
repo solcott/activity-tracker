@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.SensorType
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -97,7 +98,7 @@ class ActivityDraftTest {
     fun aTitleAndDescriptionFromAFileAreTrimmedAndCutToTheirLimits() {
         val draft =
             ActivityDraft.fromImport(imported(emptyList()), ActivityType(Sport.RUN), title = "  ${"t".repeat(140)}")
-                .withDetails(description = "n".repeat(1_500), diveSite = null, photos = emptyList())
+                .withDetails(description = FacetedText("n".repeat(1_500)), diveSite = null, photos = emptyList())
         val record = draft.toRecord(start)
         assertEquals("t".repeat(ActivityRecord.MAX_TITLE_GRAPHEMES), record.title)
         assertEquals("n".repeat(ActivityRecord.MAX_DESCRIPTION_GRAPHEMES), record.description)
@@ -357,7 +358,7 @@ class ActivityDraftTest {
     @Test
     fun aRecordingTakesTheDevicesOffsetAtItsStart() {
         val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
-        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null, zone = TimeZone.of("Europe/Paris"))
+        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, zone = TimeZone.of("Europe/Paris"))
 
         assertEquals(120, draft.toRecord(start).utcOffset, "Paris in September is on summer time")
     }
@@ -376,7 +377,7 @@ class ActivityDraftTest {
         }
         val end = start + 3.minutes
         state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Paused(end))
-        val draft = ActivityDraft.fromRecording(RecordingResult(state, end, samples), ActivityType(Sport.RUN), null, null)
+        val draft = ActivityDraft.fromRecording(RecordingResult(state, end, samples), ActivityType(Sport.RUN), null)
 
         val laps = assertNotNull(draft.streams?.laps)
         assertEquals(listOf(0, 60, 120), laps.map { it.start })
@@ -416,7 +417,7 @@ class ActivityDraftTest {
         val end = start + 121.seconds
         state = state.apply(io.github.solcott.activitytracker.location.RecordingEvent.Paused(end))
         val draft =
-            ActivityDraft.fromRecording(RecordingResult(state, end, samples, readings, listOf(strap)), ActivityType(Sport.RUN), null, null)
+            ActivityDraft.fromRecording(RecordingResult(state, end, samples, readings, listOf(strap)), ActivityType(Sport.RUN), null)
 
         assertEquals(140, draft.avgHeartRate)
         assertEquals(160, draft.maxHeartRate)
@@ -441,7 +442,6 @@ class ActivityDraftTest {
                 RecordingResult(RecordingState(startedAt = start), start + 10.seconds, samples),
                 ActivityType(Sport.RUN),
                 null,
-                null,
             )
         assertNull(draft.avgHeartRate)
         assertNull(draft.streams?.heartRate)
@@ -453,13 +453,13 @@ class ActivityDraftTest {
     @Test
     fun aRecordingOfOneLapSavesNoLaps() {
         val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
-        assertNull(ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null).streams?.laps)
+        assertNull(ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null).streams?.laps)
     }
 
     @Test
     fun aRecordingNamesTheAppAsItsDevice() {
         val result = RecordingResult(RecordingState(startedAt = start), endedAt = start + 30.minutes)
-        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null)
+        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null)
 
         assertEquals(inAppRecorderName, draft.toRecord(start).device, "null on desktop and web, which can't record")
     }
@@ -468,7 +468,7 @@ class ActivityDraftTest {
     fun theDescriptionStartsFromTheFilesNotes() {
         val draft = ActivityDraft.fromImport(imported(emptyList()).copy(description = "Turtle at the wall"), ActivityType(Sport.DIVE), null)
         assertEquals("Turtle at the wall", draft.description)
-        assertEquals("Mine", draft.withDetails("Mine", null, emptyList()).description, "the athlete's words replace it")
+        assertEquals("Mine", draft.withDetails(FacetedText("Mine"), null, emptyList()).description, "the athlete's words replace it")
     }
 
     @Test

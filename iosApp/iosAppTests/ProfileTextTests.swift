@@ -14,7 +14,7 @@ struct ProfileTextTests {
         let profile = try #require(state.profile)
         #expect(read(ProfileTexts.shared.title(profile: profile)) == "Alice")
         #expect(read(LabelText.shared.handle(handle: profile.handle.value)) == "@alice.test")
-        #expect(state.bio == "Trail runner and weekend rider.")
+        #expect(state.bio?.text == "Trail runner and weekend rider.")
         #expect(read(ProfileTexts.shared.activities(count: profile.activitiesCount)) == "42 activities")
         #expect(read(ProfileTexts.shared.followers(count: profile.followersCount)) == "12 followers")
         #expect(read(ProfileTexts.shared.following(count: profile.followsCount)) == "8 following")

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
@@ -52,7 +53,7 @@ class QuotePostsTest {
         val s = pds.session()
         val post = s.post(Visibility.PUBLIC)
         pds.offline = true
-        s.quotes().quote(post, "Yes", Visibility.PUBLIC)
+        s.quotes().quote(post, FacetedText("Yes"), Visibility.PUBLIC)
         assertEquals(1, s.feed.localQuotes.applyTo(post).quoteCount)
         assertTrue(s.rejected.discard(s.db.outbox().pending(did.value).single().holdKey))
         assertTrue(s.feed.localPosts.changes.value.isEmpty())
@@ -100,16 +101,18 @@ class QuotePostsTest {
     fun aPublicQuoteGoesInTheRepo() = runTest {
         val s = pds.session()
         val post = s.post(Visibility.PUBLIC)
-        s.quotes().quote(post, "  Yes, and the lower half  ", Visibility.PUBLIC)
+        s.quotes().quote(post, FacetedText("  Yes, @bob.test  ", listOf(mention(7, 16))), Visibility.PUBLIC)
         val (_, record) = quoteRecord(pds.repo)
         assertEquals(PostEmbed.Quote(StrongRef(post.uri, post.cid)), record.embed)
-        assertEquals("Yes, and the lower half", record.text)
+        assertEquals("Yes, @bob.test", record.text)
+        assertEquals(listOf(mention(5, 14)), record.facets, "the blanks taken off the text move its mentions")
+        assertEquals(record.facets, s.feed.localPosts.applyTo(emptyList()).single().facets)
     }
 
     @Test
     fun aFollowersQuoteGoesInTheFollowersSpace() = runTest {
         val s = pds.session()
-        s.quotes().quote(s.post(Visibility.FOLLOWERS), "Yes", Visibility.FOLLOWERS)
+        s.quotes().quote(s.post(Visibility.FOLLOWERS), FacetedText("Yes"), Visibility.FOLLOWERS)
         quoteRecord(AthleteSpace.FOLLOWERS)
         assertTrue(writes.none { it.startsWith("put ${pds.repo} ") })
     }
@@ -118,20 +121,20 @@ class QuotePostsTest {
     fun aQuoteWiderThanThePostOrBlankIsRefused() = runTest {
         val s = pds.session()
         val post = s.post(Visibility.FOLLOWERS)
-        assertFailsWith<IllegalArgumentException> { s.quotes().quote(post, "Yes", Visibility.PUBLIC) }
-        assertFailsWith<IllegalArgumentException> { s.quotes().quote(post, "   ", Visibility.FOLLOWERS) }
+        assertFailsWith<IllegalArgumentException> { s.quotes().quote(post, FacetedText("Yes"), Visibility.PUBLIC) }
+        assertFailsWith<IllegalArgumentException> { s.quotes().quote(post, FacetedText("   "), Visibility.FOLLOWERS) }
         assertEquals(emptyList(), writes)
     }
 
     @Test
     fun aPostNotYetListedCantBeQuoted() = runTest {
         val s = pds.session()
-        val sent = s.quotes().quote(s.post(Visibility.PUBLIC), "Yes", Visibility.PUBLIC)
+        val sent = s.quotes().quote(s.post(Visibility.PUBLIC), FacetedText("Yes"), Visibility.PUBLIC)
         val pending = s.timeline().first { it.uri == sent }
         assertTrue(pending.isPending)
         writes.clear()
         // Its strong ref would carry the placeholder CID for good.
-        assertFailsWith<IllegalArgumentException> { s.quotes().quote(pending, "And again", Visibility.PUBLIC) }
+        assertFailsWith<IllegalArgumentException> { s.quotes().quote(pending, FacetedText("And again"), Visibility.PUBLIC) }
         assertEquals(emptyList(), writes)
     }
 
@@ -141,7 +144,7 @@ class QuotePostsTest {
         val post = s.post(Visibility.FOLLOWERS)
         assertEquals(
             SpaceErrors.SCOPE_MISSING,
-            assertFailsWith<XrpcException> { s.quotes().quote(post, "Yes", Visibility.FOLLOWERS) }.error,
+            assertFailsWith<XrpcException> { s.quotes().quote(post, FacetedText("Yes"), Visibility.FOLLOWERS) }.error,
         )
         assertEquals(emptyList(), writes)
         assertEquals(listOf(post), s.timeline())
@@ -149,10 +152,20 @@ class QuotePostsTest {
     }
 
     @Test
+    fun theQuotedPostKeepsItsMentionsWhileTheQuoteWaits() = runTest {
+        val s = pds.session()
+        val facets = listOf(mention(0, 6, did))
+        val post = s.post(Visibility.PUBLIC).copy(text = "@alice named it", facets = facets)
+        s.quotes().quote(post, FacetedText("Yes"), Visibility.PUBLIC)
+        val quoted = assertIs<QuotedPost.Post>(assertIs<PostEmbedView.Quote>(s.timeline().first().embed).quoted)
+        assertEquals("@alice named it" to facets, quoted.text to quoted.facets)
+    }
+
+    @Test
     fun theQuoteShowsFirstAndCountsAtOnceAndThroughARefresh() = runTest {
         val s = pds.session()
         val post = s.post(Visibility.PUBLIC)
-        val uri = s.quotes().quote(post, "Yes", Visibility.PUBLIC)
+        val uri = s.quotes().quote(post, FacetedText("Yes"), Visibility.PUBLIC)
         val shown = s.timeline()
         assertEquals(listOf(uri, post.uri), shown.map { it.uri })
         assertEquals(post.uri, assertIs<QuotedPost.Post>(assertIs<PostEmbedView.Quote>(shown.first().embed).quoted).uri)
@@ -171,7 +184,7 @@ class QuotePostsTest {
         val s = pds.session()
         val post = s.post(Visibility.MUTUALS)
         val quotes = s.quotes()
-        val uri = quotes.quote(post, "Yes", Visibility.MUTUALS)
+        val uri = quotes.quote(post, FacetedText("Yes"), Visibility.MUTUALS)
         val quote = s.timeline().first()
         writes.clear()
         quotes.delete(quote)
@@ -186,8 +199,8 @@ class QuotePostsTest {
         val s = pds.session()
         val post = s.post(Visibility.PUBLIC)
         val other = post.copy(uri = AtUri.of(bob, Nsid.FEED_POST, "3kother"), quoteCount = 0)
-        val uri = s.quotes().quote(post, "Yes", Visibility.PUBLIC)
-        s.quotes().quote(other, "Elsewhere", Visibility.PUBLIC)
+        val uri = s.quotes().quote(post, FacetedText("Yes"), Visibility.PUBLIC)
+        s.quotes().quote(other, FacetedText("Elsewhere"), Visibility.PUBLIC)
         val served = post.copy(uri = AtUri.of(Did("did:plc:carol"), Nsid.FEED_POST, "3kcarol"))
         pds.quotesServed[post.uri.value] = listOf(served)
         val page = assertIs<Outcome.Data<Page<PostView, Unit>>>(s.feed.quotesPage(post.uri, null))

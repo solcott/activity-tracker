@@ -74,14 +74,7 @@ struct CommentComposer: View {
                 }
             }
             if let unseen = state.mentions?.unseen {
-                // In ink: it's worth knowing, and nothing is wrong.
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(AppIcon.hide).accessibilityHidden(true)
-                    Text(unseen)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .accessibilityElement(children: .combine)
+                UnseenLine(text: unseen)
             }
             HStack(spacing: 4) {
                 AppTextField(

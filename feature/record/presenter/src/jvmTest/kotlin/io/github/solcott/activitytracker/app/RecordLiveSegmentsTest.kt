@@ -135,6 +135,7 @@ class RecordLiveSegmentsTest {
                 repos.newDeviceChoices,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)

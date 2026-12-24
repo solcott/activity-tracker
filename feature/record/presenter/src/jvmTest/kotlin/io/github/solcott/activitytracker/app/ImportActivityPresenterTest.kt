@@ -559,6 +559,7 @@ class ImportActivityPresenterTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("good.fit", bytes))
@@ -594,5 +595,6 @@ class ImportActivityPresenterTest {
             TrimDrafts(),
             repos.auth,
             repos.photoReminder,
+            repos.mentions,
         )
 }

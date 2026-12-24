@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import io.github.solcott.activitytracker.app.club.StatusPhoto
 import io.github.solcott.activitytracker.app.club.TrailStatusDraft
 import io.github.solcott.activitytracker.app.club.TrailStatusEvent
+import io.github.solcott.activitytracker.app.mentions.MentionComposer
 import io.github.solcott.activitytracker.app.segment.ReportDraft
 import io.github.solcott.activitytracker.app.segment.ReportPick
 import io.github.solcott.activitytracker.data.segments.ReportPhoto
@@ -21,9 +22,11 @@ class SheetPhotoDescriptionsTest {
     private val bare = PickedPhoto(ByteString(byteArrayOf(2)), "image/webp", 4, 3)
     private val reminder = PhotoReminder(on = true) {}
 
-    private fun reportDraft() =
-        ReportDraft(
-            note = textFieldStateOf(),
+    private fun reportDraft(): ReportDraft {
+        val note = textFieldStateOf()
+        return ReportDraft(
+            note = note,
+            mentions = MentionComposer(note),
             maxImages = 4,
             maxNote = 300,
             open = mutableStateOf(true),
@@ -32,6 +35,7 @@ class SheetPhotoDescriptionsTest {
             adding = mutableStateOf(false),
             nextKey = mutableIntStateOf(0),
         )
+    }
 
     private fun statusDraft() =
         TrailStatusDraft(

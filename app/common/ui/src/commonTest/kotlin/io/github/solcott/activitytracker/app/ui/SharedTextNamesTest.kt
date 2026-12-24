@@ -973,7 +973,7 @@ class SharedTextNamesTest {
         val inside = MentionedPerson(AppText.written("Dana"), Visibility.PUBLIC)
         val texts =
             (Sport.all + "kitesurf").flatMap { sport ->
-                listOf(MentionTexts.author(sport), MentionTexts.onActivity(sport)) +
+                listOf(MentionTexts.author(sport), MentionTexts.partner(sport), MentionTexts.onActivity(sport)) +
                     UnitSystem.entries.map { MentionTexts.away(1_900, sport, it) }
             } +
                 listOf(MentionTexts.author(null), MentionTexts.commented, MentionTexts.segment, MentionTexts.count(2)) +
@@ -981,8 +981,10 @@ class SharedTextNamesTest {
                 MentionRow.Person(dan, name = AppText.written("Dan"), line = MentionTexts.commented).spoken +
                 listOf(Visibility.FOLLOWERS, Visibility.MUTUALS, "other").flatMap { audience ->
                     listOf(true, false).flatMap { own ->
-                        listOf(listOf(inside), listOf(inside, inside)).mapNotNull { MentionTexts.unseen(it, dan, audience, own) }
-                    }
+                        listOf(listOf(inside), listOf(inside, inside)).mapNotNull {
+                            MentionTexts.unseen(it, dan.takeUnless { own }, audience)
+                        }
+                    } + listOf(listOf(inside), listOf(inside, inside)).mapNotNull { MentionTexts.unseenBelowChoices(it, audience) }
                 }
         assertAllExist(texts)
     }

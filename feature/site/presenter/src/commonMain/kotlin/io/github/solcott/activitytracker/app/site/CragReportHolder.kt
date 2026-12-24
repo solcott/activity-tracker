@@ -6,15 +6,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
+import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.segment.AddPhotos
 import io.github.solcott.activitytracker.app.segment.ReportEvent
 import io.github.solcott.activitytracker.app.segment.ReportFields
 import io.github.solcott.activitytracker.app.segment.ReportSheet
+import io.github.solcott.activitytracker.app.segment.SiteReportPhotosScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportsScreen
 import io.github.solcott.activitytracker.app.segment.WaterStepper
 import io.github.solcott.activitytracker.app.segment.rememberReportDraft
 import io.github.solcott.activitytracker.data.segments.SiteReports
@@ -23,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.isWater
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
@@ -41,13 +46,15 @@ fun rememberCragReportFields(
     site: SiteView?,
     reports: SiteReports,
     clock: Clock,
+    mentions: OwnTextMentions,
+    navigator: Navigator,
     offersStatus: Boolean = false,
     openStatus: () -> Unit = {},
     reminder: PhotoReminder = PhotoReminder.Off,
 ): ReportFields {
     val flights = rememberSingleFlight()
     val zone = remember { TimeZones.device() }
-    val draft = rememberReportDraft(SiteReportRecord.MAX_IMAGES, SiteReportRecord.MAX_NOTE_GRAPHEMES)
+    val draft = rememberReportDraft(SiteReportRecord.MAX_IMAGES, SiteReportRecord.MAX_NOTE_GRAPHEMES, mentions)
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var waterTemp by rememberRetained { mutableStateOf<Int?>(null) }
     val crag = site?.takeIf { it.kind == SiteKind.CRAG || SiteKind.isWater(it.kind) }
@@ -60,7 +67,7 @@ fun rememberCragReportFields(
 
     fun post(view: SiteView) {
         val chosen = draft.tags
-        val text = draft.note.text.toString()
+        val text = draft.mentions.savedOver(null)
         val sent = draft.photos.map { it.photo }
         val temp = waterTemp.takeIf { SiteKind.isWater(view.kind) }
         error = null
@@ -100,6 +107,7 @@ fun rememberCragReportFields(
                         notice = if (water) SpotPageTexts.notice else CragPageTexts.notice,
                         photosLimit = CragPageTexts.photosLimit,
                         groups = if (water) SpotPageTexts.groups(view.kind, draft.tags) else persistentListOf(),
+                        mentions = mentions.state(draft.mentions),
                         water = if (water) WaterStepper(waterTemp, SpotPageTexts.waterStart(view)) else null,
                     )
                 },
@@ -124,12 +132,12 @@ fun rememberCragReportFields(
             ReportEvent.Post -> if (!flights.isRunning(ReportEvent.Post) && draft.postable(more = waterTemp != null)) post(view)
             ReportEvent.DismissError -> error = null
             ReportEvent.OpenStatus -> openStatus()
-            // A crag's photos are only ever new ones, and it has no reports list, ride photos or clubs to post as.
+            is ReportEvent.OpenPhoto -> navigator.goTo(SiteReportPhotosScreen(crag.uri.value, start = event.index))
+            ReportEvent.OpenReports -> navigator.goTo(SiteReportsScreen(crag.uri.value, crag.currentName))
+            // A crag's photos are only ever new ones, and it has no ride photos or clubs to post as.
             is ReportEvent.TogglePhoto,
             is ReportEvent.ConfirmShare,
-            is ReportEvent.PostAs,
-            is ReportEvent.OpenPhoto,
-            ReportEvent.OpenReports -> Unit
+            is ReportEvent.PostAs -> Unit
         }
     }
 }

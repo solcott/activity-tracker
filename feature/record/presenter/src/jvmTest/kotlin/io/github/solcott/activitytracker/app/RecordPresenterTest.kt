@@ -82,6 +82,7 @@ class RecordPresenterTest {
                 repos.newDeviceChoices,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
@@ -118,6 +119,7 @@ class RecordPresenterTest {
                 repos.newDeviceChoices,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             assertEquals(
@@ -156,6 +158,7 @@ class RecordPresenterTest {
                 repos.newDeviceChoices,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val loaded = awaitUntil { it.gear.options.isNotEmpty() }
@@ -201,6 +204,7 @@ class RecordPresenterTest {
             repos.newDeviceChoices,
             repos.auth,
             repos.photoReminder,
+            repos.mentions,
         )
     }
 
@@ -236,6 +240,7 @@ class RecordPresenterTest {
             repos.newDeviceChoices,
             repos.auth,
             repos.photoReminder,
+            repos.mentions,
         )
     }
 

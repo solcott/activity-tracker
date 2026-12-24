@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.profile
 
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 
 /**
@@ -26,6 +27,8 @@ data class OwnProfile(
     val followPolicy: String = FollowPolicy.OPEN,
     /** The sports the athlete lists on their profile, as `Sport` tokens. Always public. */
     val sports: List<String> = emptyList(),
+    /** The people and places [description] mentions, by its UTF-8 bytes (feed/mentions). */
+    val descriptionFacets: List<RichTextFacet>? = null,
 )
 
 /**
@@ -48,6 +51,8 @@ data class ProfileEdit(
      * survives. Null saves every field the edit sets.
      */
     val base: OwnProfile? = null,
+    /** The people and places [description] mentions, by its UTF-8 bytes (feed/mentions): saved with it, as one. */
+    val descriptionFacets: List<RichTextFacet>? = null,
 )
 
 sealed interface AvatarEdit {

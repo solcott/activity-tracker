@@ -32,6 +32,8 @@ import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberRetainedExtra
@@ -73,6 +75,7 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
@@ -116,6 +119,7 @@ fun ImportActivityPresenter(
     drafts: TrimDrafts,
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
+    mentions: OwnTextMentions,
 ): ImportActivityState {
     // Retained, so the import is as it was when a screen opened over it (the trim) closes. The parsed file isn't saveable; after
     // process death the athlete picks it again. A single activity, or for adding a recording, a logbook's several.
@@ -157,7 +161,7 @@ fun ImportActivityPresenter(
     var afterImport by rememberRetained { mutableStateOf<AfterImport?>(null) }
     var leave by rememberRetained { mutableStateOf<(suspend (Navigator) -> Unit)?>(null) }
     val title = rememberTextFieldState()
-    val details = rememberDetailsForm()
+    val details = rememberDetailsForm(mentions)
     val reminder = rememberPhotoReminder(photoReminder)
     // The title the last file filled in, so a file without one clears it but not what the athlete typed.
     var fileTitle by rememberRetained { mutableStateOf<String?>(null) }
@@ -461,8 +465,9 @@ fun ImportActivityPresenter(
         }
         fileTitle = named
         // The file's notes (a logbook's, GPX `desc`, TCX `Notes`) start the description, for the athlete to keep, change or clear.
+        // A name in them is plain text until it's picked (feed/mentions).
         details.seed(
-            description = first.description.takeIf { read.size == 1 },
+            description = first.description.takeIf { read.size == 1 }?.let(::FacetedText),
             diveSite = first.dive?.header?.siteName.takeIf { read.size == 1 },
         )
     }
@@ -575,6 +580,7 @@ fun ImportActivityPresenter(
     }
 
     // Read in composition, so typing over or back under a limit publishes a new state.
+    val picker = mentions.state(details.mentions, visibility.fields.activity)
     val textsFit = ActivityTextLimits.fits(title.text.toString(), details.description.text.toString())
     return ImportActivityState(
         reading = flights.isRunning(ImportActivityEvent.FilePicked::class),
@@ -594,11 +600,11 @@ fun ImportActivityPresenter(
                 // The shared record stays as its app wrote it, public, whatever is chosen here (feed/formy-adoption).
                 screen.shared != null -> visibility.fields.copy(keptPublicBy = sharedName.orEmpty())
                 else -> visibility.fields
-            },
+            }.saying(details.mentions),
         batch = batch,
         readProgress = readProgress,
         duplicateCheck = own.check,
-        details = placed?.let { details.fields(isDive = type.sport == Sport.DIVE, reminder) },
+        details = placed?.let { details.fields(isDive = type.sport == Sport.DIVE, reminder, picker) },
         approvesFollowers = athlete?.followPolicy == FollowPolicy.APPROVE,
         originalTooLarge = originalTooLarge,
         page = page.takeIf { placed != null },

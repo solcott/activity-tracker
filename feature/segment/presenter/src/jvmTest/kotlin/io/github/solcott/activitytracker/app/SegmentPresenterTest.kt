@@ -13,6 +13,8 @@ import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.segment.PathScreen
 import io.github.solcott.activitytracker.app.segment.ReportEvent
@@ -107,6 +109,7 @@ class SegmentPresenterTest {
     private val uri = "at://did:plc:carol/${Nsid.FEED_SEGMENT}/3kshill"
     private val screen = SegmentScreen(uri)
     private val line = SegmentGeometry.encodePolyline(listOf(GeoPoint(47.0, 8.0), GeoPoint(47.009, 8.0)))
+    private val suggestions = FakeMentions()
     private var failSegment = false
     private var status = "proposed"
     private var duplicateOf = ""
@@ -161,6 +164,7 @@ class SegmentPresenterTest {
                             else -> respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
                         }
                     "/xrpc/com.atproto.server.getServiceAuth" -> respond("""{"token":"service-jwt"}""", headers = json)
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> respond(suggestions.answer(request), headers = json)
                     "/xrpc/${Nsid.FEED_GET_SEGMENT}" ->
                         if (segmentsRequested.add(request.url.parameters["uri"].orEmpty()) && failSegment)
                             respond("""{"error":"NotFound","message":"Segment not found"}""", HttpStatusCode.BadRequest, json)
@@ -267,6 +271,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.group != null }
@@ -317,6 +322,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val rows = awaitUntil { it.segment != null }.trailDetails()
@@ -349,6 +355,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             assertTrue(awaitUntil { it.segment != null }.trailDetails().isEmpty())
@@ -376,6 +383,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             assertFalse(assertNotNull(awaitUntil { it.group != null }.group).offered)
@@ -404,6 +412,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
@@ -437,6 +446,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val group = assertNotNull(awaitUntil { it.group != null }.group)
@@ -485,6 +495,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.timeGoal != null }
@@ -520,6 +531,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.timeGoal?.goalUri != null }
@@ -552,6 +564,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -604,6 +617,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             assertEquals(true, awaitItem().content.isLoading)
@@ -639,6 +653,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val profile = assertNotNull(awaitUntil { it.profile != null }.profile)
@@ -670,6 +685,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -699,6 +715,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val failed = awaitUntil { it.content.errorOrNull != null }
@@ -737,6 +754,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -772,6 +790,7 @@ class SegmentPresenterTest {
                         Clock.System,
                         PhotoReminderSetting(db),
                         TEST_SHARE_LINKS,
+                        OwnTextMentions(feed, units),
                     )
                 else SegmentState()
             }
@@ -812,6 +831,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.efforts.isNotEmpty() }
@@ -845,6 +865,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -876,6 +897,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenMap)
@@ -968,6 +990,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
@@ -997,6 +1020,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             awaitUntil { it.segment != null }.eventSink(SegmentEvent.OpenLeaderboard)
@@ -1027,6 +1051,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.mayor != null }
@@ -1066,6 +1091,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.mayor != null }
@@ -1101,6 +1127,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.mayor != null }
@@ -1132,6 +1159,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -1166,6 +1194,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1198,6 +1227,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null }
@@ -1236,6 +1266,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null }
@@ -1268,6 +1299,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && !it.content.isLoading }
@@ -1302,6 +1334,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             awaitUntil { it.leaderboard != null }
@@ -1330,6 +1363,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1362,6 +1396,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.trails.isNotEmpty() }
@@ -1393,6 +1428,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1424,6 +1460,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1454,6 +1491,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             assertEquals(true, awaitUntil { it.starred != null }.starred)
@@ -1482,6 +1520,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1510,6 +1549,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null && it.efforts.isNotEmpty() }
@@ -1539,6 +1579,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val unstarred = awaitUntil { it.segment != null && it.starred == false }
@@ -1579,6 +1620,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             awaitUntil { it.segment != null && it.starred == true }.eventSink(SegmentEvent.ToggleStar)
@@ -1616,6 +1658,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             credit = awaitUntil { it.segment != null }.credit
@@ -1706,6 +1749,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1738,6 +1782,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -1777,6 +1822,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1807,6 +1853,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1835,6 +1882,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment?.viewer?.canProposeName == true }
@@ -1867,6 +1915,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1902,6 +1951,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1934,6 +1984,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -1968,6 +2019,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.segment != null }
@@ -2010,6 +2062,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -2053,6 +2106,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val check = awaitUntil { it.trail.quickCheck != null }
@@ -2086,6 +2140,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.reports.card != null }
@@ -2098,6 +2153,45 @@ class SegmentPresenterTest {
             chosen.reports.eventSink(ReportEvent.Post)
             val posted = awaitUntil { it.reports.sheet == null && it.segment?.conditions?.lead == TrailCondition.MUDDY }
             assertEquals(AppText.named("trail_condition_muddy"), posted.reports.card?.lead)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/mentions: whom and what the note mentions goes with the report, and shows on it at once. */
+    @Test
+    fun aReportsNoteKeepsWhatItMentions() = runTest {
+        naming = ""","viewer":{"canReportConditions":true,"lastEffortAt":"2026-11-22T10:00:00Z"}"""
+        val (segments, stars) = session()
+        presenterTestOf({
+            SegmentPresenter(
+                screen,
+                FakeNavigator(screen),
+                segments,
+                stars,
+                names,
+                trail,
+                reports,
+                feed,
+                clubs,
+                goals,
+                units,
+                amenityRepo,
+                Clock.System,
+                PhotoReminderSetting(db),
+                TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
+            )
+        }) {
+            awaitUntil { it.reports.card != null }.reports.eventSink(ReportEvent.Open)
+            awaitUntil { it.reports.sheet != null }.reports.eventSink(ReportEvent.Toggle(TrailCondition.MUDDY))
+            val sheet = awaitUntil { it.reports.sheet?.canPost == true }.reports.sheet!!
+            val written = typeMention(sheet.note, "Wet from @wig", FakeMentions.WIGGLY_WOODS) { it.reports.sheet?.mentions }
+            assertNull(written.reports.sheet?.mentions?.unseen, "a report is for everyone")
+            written.reports.eventSink(ReportEvent.Post)
+            awaitUntil { it.reports.sheet == null && it.segment?.conditions != null }
+            val posted = reports.changes.value.values.single().posted.single()
+            assertEquals("Wet from Wiggly Woods", posted.note)
+            assertEquals(FakeMentions.WIGGLY_WOODS, MentionText.of(posted.note.orEmpty(), posted.noteFacets).links.single().target)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2124,6 +2218,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.reports.card != null }
@@ -2161,6 +2256,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val loaded = awaitUntil { it.segment != null }
@@ -2197,6 +2293,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             // Measured once the segment's length is known.
@@ -2235,6 +2332,7 @@ class SegmentPresenterTest {
                 Clock.System,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             val state = awaitUntil { it.leaderboard != null && it.amenities != null }
@@ -2317,6 +2415,7 @@ class SegmentPresenterTest {
                 clock,
                 PhotoReminderSetting(db),
                 TEST_SHARE_LINKS,
+                OwnTextMentions(feed, units),
             )
         }) {
             line = awaitUntil { it.segment != null }.raceOrganizer

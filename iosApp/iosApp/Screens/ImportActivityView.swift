@@ -110,6 +110,7 @@ struct ImportActivityView: View {
                         }
                         .listStyle(.insetGrouped)
                         .cardSpacing()
+                        .formFoot(state.details?.mentions)
                         .frame(maxWidth: 900)
                     }
                 } else {
@@ -122,7 +123,10 @@ struct ImportActivityView: View {
                     }
                     .listStyle(.insetGrouped)
                     .cardSpacing()
-                    .saveBar(publishes: state, shown: state.showsSave, descriptions: state.details?.descriptions, save: save)
+                    .saveBar(
+                        publishes: state, shown: state.showsSave, descriptions: state.details?.descriptions,
+                        mentions: state.details?.mentions,
+                        save: save)
                 }
             }
         } else {

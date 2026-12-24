@@ -19,9 +19,9 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CragConditionTag
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetSiteReports
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
@@ -30,8 +30,8 @@ import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
-import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.isWater
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -72,13 +72,13 @@ class SiteReports(
 
     /**
      * Posts a report on [site] (its URI and CID) with the known [tags], a spot's [waterTemp] in tenths of a degree Celsius
-     * ([SiteReportRecord.WATER_TEMPS]), [note] (trimmed and cut to [SiteReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and [photos], at most
-     * [SiteReportRecord.MAX_IMAGES], and returns its URI. Needs a tag, a temperature or a photo.
+     * ([SiteReportRecord.WATER_TEMPS]), [note] with its mentions (trimmed and cut to [SiteReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and
+     * [photos], at most [SiteReportRecord.MAX_IMAGES], and returns its URI. Needs a tag, a temperature or a photo.
      */
     suspend fun post(
         site: StrongRef,
         tags: Collection<String>,
-        note: String?,
+        note: FacetedText?,
         photos: List<ReportPhoto>,
         waterTemp: Int? = null,
     ): AtUri {
@@ -90,8 +90,17 @@ class SiteReports(
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_SITE_REPORT, rkey)
         val now = clock.now()
-        val text = note?.trim()?.let { ActivityRecord.clampText(it, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = SiteReportRecord(site, createdAt = now, conditions = known, note = text, images = images, waterTemp = temp)
+        val text = publishedText(note?.text, note?.facets, SiteReportRecord.MAX_NOTE_GRAPHEMES)
+        val record =
+            SiteReportRecord(
+                site,
+                createdAt = now,
+                conditions = known,
+                note = text?.text,
+                noteFacets = text?.facets,
+                images = images,
+                waterTemp = temp,
+            )
         val view =
             SiteReportView(
                 uri = uri,
@@ -103,7 +112,8 @@ class SiteReports(
                     images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) },
                 indexedAt = now,
                 current = true,
-                note = text,
+                note = text?.text,
+                noteFacets = text?.facets,
                 waterTemp = temp,
             )
         write(site.uri, { it.copy(posted = it.posted + view) }) {
@@ -112,12 +122,12 @@ class SiteReports(
         return uri
     }
 
-    /** Deletes the athlete's own [report]. */
-    suspend fun delete(report: SiteReportView) {
-        val rkey = requireNotNull(report.uri.rkey)
+    /** Deletes the athlete's own [report] on [site]. */
+    suspend fun delete(report: AtUri, site: AtUri) {
+        val rkey = requireNotNull(report.rkey)
         write(
-            report.site,
-            { it.copy(deleted = it.deleted + report.uri.value, posted = it.posted.filterNot { p -> p.uri == report.uri }) },
+            site,
+            { it.copy(deleted = it.deleted + report.value, posted = it.posted.filterNot { p -> p.uri == report }) },
         ) {
             writer.delete(Nsid.FEED_SITE_REPORT, rkey)
         }

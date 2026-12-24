@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
@@ -145,6 +146,9 @@ open class ActivityTestBase {
 
     /** `getComments` requests for a thread's replies, as (root rkey, cursor). */
     protected val replyRequests = mutableListOf<Pair<String?, String?>>()
+
+    /** What `getMentionSuggestions` answers instead of [mentionsFromAppView], while set. */
+    protected var fakeMentions: FakeMentions? = null
 
     /** What `getMentionSuggestions` answers, as JSON; InternalServerError while null. */
     protected var mentionsFromAppView: String? = null
@@ -314,7 +318,7 @@ open class ActivityTestBase {
 
                     "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> {
                         mentionRequests += request.url.parameters["subject"] to request.url.parameters["q"]
-                        mentionsFromAppView?.let { respond(it, headers = json) }
+                        (fakeMentions?.answer(request) ?: mentionsFromAppView)?.let { respond(it, headers = json) }
                             ?: respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     }
 
@@ -491,7 +495,11 @@ open class ActivityTestBase {
         /** The athlete's choices to be shown on races' results (segments/race-boards). */
         val races: RaceOptInRepository,
         val auth: AuthRepository,
-    )
+    ) {
+        /** The mentions of the texts the athlete writes about their own things. */
+        val mentions: OwnTextMentions
+            get() = OwnTextMentions(feed, units)
+    }
 
     @Suppress("LongMethod") // Wires every store a test reaches for.
     protected suspend fun repos(scope: String = AppScopes.DEFAULT_SCOPE, units: UnitSystem = UnitSystem.Metric): Repos {

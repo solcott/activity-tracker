@@ -4,12 +4,14 @@ import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -90,7 +92,9 @@ class SpotReportsTest {
     @Test
     fun aPostedReportLeadsTheGroupsItAnswersUntilTheAppViewCatchesUp() = runTest {
         val site = reports()
-        site.post(spot, listOf(SiteCondition.WAIST_CHEST, SiteCondition.ALGAE), note = "Fun peaks", photos = emptyList(), waterTemp = 245)
+        val note = FacetedText("Fun peaks, @bob.test", listOf(mention(11, 20)))
+        site.post(spot, listOf(SiteCondition.WAIST_CHEST, SiteCondition.ALGAE), note, photos = emptyList(), waterTemp = 245)
+        assertEquals(note, stored().single().let { FacetedText(it.note!!, it.noteFacets) })
         val served =
             SpotConditions(
                 groups = listOf(SpotConditionLead(group = "wind", value = SiteCondition.LIGHT, reporters = 2)),
@@ -104,7 +108,7 @@ class SpotReportsTest {
         assertEquals(listOf(SpotConditionTag(SiteCondition.ALGAE, reporters = 1)), shown.hazards)
         assertEquals(3, shown.reporters)
         assertEquals(245, shown.waterTemp)
-        assertEquals("Fun peaks", shown.latestNote?.note)
+        assertEquals(note, shown.latestNote?.let { FacetedText(it.note!!, it.noteFacets) })
         assertNull(view(served).cragConditions)
     }
 

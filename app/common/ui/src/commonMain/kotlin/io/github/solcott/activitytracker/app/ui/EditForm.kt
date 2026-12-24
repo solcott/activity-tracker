@@ -21,6 +21,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionHost
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -43,7 +45,8 @@ val EditFormCardGap = 12.dp
  * An edit form's frame (edit gear, edit collection, edit activity, the zones forms, edit profile; DESIGN.md "Save bar"): a bar titled
  * [title] whose back sends [onBack], [content] loading with [loadError] and [onRetry], then the [form]'s cards in a readable column.
  * [saveBar] draws Save naming what changed: at the bottom while [showsSaveBar], or, with a [sidePane], from Expanded at the top of a side
- * pane over [pane]. A form without one keeps its bar at the bottom at every width.
+ * pane over [pane]. A form without one keeps its bar at the bottom at every width. The list of the form's [mentions] shows over its foot
+ * while it's open (feed/mentions).
  */
 @Composable
 fun <T> EditFormScaffold(
@@ -57,6 +60,7 @@ fun <T> EditFormScaffold(
     modifier: Modifier = Modifier,
     sidePane: Boolean = true,
     pane: @Composable ColumnScope.() -> Unit = {},
+    mentions: MentionPickerState? = null,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     // Each slot is placed once, as movable content, so the form and Save keep their state when the window crosses Expanded.
@@ -67,31 +71,37 @@ fun <T> EditFormScaffold(
     WithWindowWidth(modifier) { width ->
         val wide = sidePane && width == WindowWidth.Expanded
         val scrollBehavior = rememberAppTopBarScrollBehavior()
-        AppScaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = { AppTopBar(title = title, onBack = onBack, scrollBehavior = scrollBehavior) },
-            bottomBar = { if (!wide && showsSaveBar) movableSaveBar(false) },
-        ) { padding ->
-            ContentStateLayout(content, loadError, onRetry, contentPadding = padding) {
-                if (wide) {
-                    Row(Modifier.fillMaxSize()) {
-                        ReadableScrollColumn(padding, Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EditFormCardGap)) {
-                            movableForm()
+        MentionHost(mentions) {
+            AppScaffold(
+                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                topBar = { AppTopBar(title = title, onBack = onBack, scrollBehavior = scrollBehavior) },
+                bottomBar = { if (!wide && showsSaveBar) movableSaveBar(false) },
+            ) { padding ->
+                ContentStateLayout(content, loadError, onRetry, contentPadding = padding) {
+                    if (wide) {
+                        Row(Modifier.fillMaxSize()) {
+                            ReadableScrollColumn(
+                                padding,
+                                Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(EditFormCardGap),
+                            ) {
+                                movableForm()
+                            }
+                            Column(
+                                Modifier.width(SidePaneWidth)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(padding)
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(EditFormCardGap),
+                            ) {
+                                movableSaveBar(true)
+                                pane()
+                            }
                         }
-                        Column(
-                            Modifier.width(SidePaneWidth)
-                                .fillMaxHeight()
-                                .verticalScroll(rememberScrollState())
-                                .padding(padding)
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(EditFormCardGap),
-                        ) {
-                            movableSaveBar(true)
-                            pane()
-                        }
+                    } else {
+                        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap)) { movableForm() }
                     }
-                } else {
-                    ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap)) { movableForm() }
                 }
             }
         }

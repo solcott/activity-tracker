@@ -8,6 +8,9 @@ import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
 import io.github.solcott.activitytracker.app.fixtures.fakeAliceTicks
 import io.github.solcott.activitytracker.app.fixtures.fakeTickedRoute
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.AddRouteList
 import io.github.solcott.activitytracker.app.record.CragField
@@ -340,7 +343,38 @@ object EditActivitySamples {
                 "visibilityWaiting" to full.copy(visibilityWaiting = true),
                 // Brought in from Kimbia, whose public copy stays whatever is chosen here (feed/formy-adoption).
                 "keptPublic" to full.copy(visibility = full.visibility?.copy(keptPublicBy = "Kimbia")),
+            ) + mentions
+
+    /** [description] on the form, whose field shows what [picker] says of it. */
+    private fun describing(description: String, picker: MentionPickerState): EditActivityState =
+        full.copy(
+            details = full.details?.copy(description = textFieldStateOf(description), mentions = picker),
+            changes = EditChange.of(setOf(EditPart.Title)),
+            recording = recording(locked = true),
+        )
+
+    /**
+     * Mentions in the description (feed/mentions): the list open over the form's foot, and a ride for mutuals that mentions Dana, who isn't
+     * one, said under the description and under the choices of who sees it (feed/activity-visibility).
+     */
+    val mentions: Map<String, EditActivityState>
+        get() {
+            val typing = "Dry all the way up. Back next week with @wi"
+            val dana = MentionSamples.text("Dry all the way up Wiggly Woods with @dana.test.", MentionSamples.dana)
+            val unseen = listOf(MentionSamples.dana)
+            return mapOf(
+                "mentionList" to describing(typing, MentionSamples.picker(MentionText(typing), MentionSamples.found)),
+                "mentionUnseen" to
+                    describing(dana.text, MentionSamples.picker(dana, unseen = unseen, audience = Visibility.MUTUALS))
+                        .copy(
+                            visibility =
+                                FormSamples.visibility.copy(
+                                    activity = Visibility.MUTUALS,
+                                    unseenMentions = MentionSamples.belowChoices(unseen, Visibility.MUTUALS),
+                                ),
+                        ),
             )
+        }
 
     private const val LONG_REPEATS = 80
 }

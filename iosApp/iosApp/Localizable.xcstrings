@@ -29943,6 +29943,61 @@
         }
       }
     },
+    "inbox_in_report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a report on %1$@"
+          }
+        }
+      }
+    },
+    "inbox_in_their_bio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s bio"
+          }
+        }
+      }
+    },
+    "inbox_in_their_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s post"
+          }
+        }
+      }
+    },
+    "inbox_in_theirs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s %2$@"
+          }
+        }
+      }
+    },
+    "inbox_in_unnamed_report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a trail or site report"
+          }
+        }
+      }
+    },
     "inbox_mentioned" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33353,6 +33408,50 @@
         }
       }
     },
+    "mention_choice_unseen_one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You mention %1$@, who won't see it."
+          }
+        }
+      }
+    },
+    "mention_choice_unseen_people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "You mention %2$@ person who won't see it."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "You mention %2$@ people who won't see it."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "mention_commented" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33602,6 +33701,127 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On this walk"
+          }
+        }
+      }
+    },
+    "mention_partner_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With you"
+          }
+        }
+      }
+    },
+    "mention_partner_climb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Climbed with you"
+          }
+        }
+      }
+    },
+    "mention_partner_dive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dived with you"
+          }
+        }
+      }
+    },
+    "mention_partner_hike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiked with you"
+          }
+        }
+      }
+    },
+    "mention_partner_paddle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paddled with you"
+          }
+        }
+      }
+    },
+    "mention_partner_ride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rode with you"
+          }
+        }
+      }
+    },
+    "mention_partner_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rowed with you"
+          }
+        }
+      }
+    },
+    "mention_partner_run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ran with you"
+          }
+        }
+      }
+    },
+    "mention_partner_ski" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skied with you"
+          }
+        }
+      }
+    },
+    "mention_partner_swim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swam with you"
+          }
+        }
+      }
+    },
+    "mention_partner_walk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walked with you"
           }
         }
       }
@@ -48210,6 +48430,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What's it like?"
+          }
+        }
+      }
+    },
+    "spot_report_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water %1$@"
           }
         }
       }

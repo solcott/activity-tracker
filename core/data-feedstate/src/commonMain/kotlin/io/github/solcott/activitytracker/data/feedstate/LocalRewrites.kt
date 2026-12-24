@@ -75,10 +75,17 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
 
     private fun tickKey(view: TickView) = view.route.uri.value to view.tick.result
 
-    /** [view] showing [record], which the athlete just wrote, photos and all. */
+    /**
+     * [view] showing [record], which the athlete just wrote, photos and all. Its description's mentions are the record's own, until the
+     * AppView has judged them; while the text and they are as before, what it judged of them stays (feed/mentions).
+     */
     fun rewritten(view: ActivityView, record: ActivityRecord): ActivityView =
         view.copy(
             record = record,
+            descriptionFacets =
+                if (record.description == view.record.description && record.descriptionFacets == view.record.descriptionFacets)
+                    view.descriptionFacets
+                else record.descriptionFacets,
             media = mediaViews(record, view.media, view.visibilityOrPublic, held, ownBlobUrl),
         )
 }

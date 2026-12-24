@@ -25,7 +25,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## The list in a form
 
-- **Where:** over the form's foot, 8px above the keyboard, as wide as the form's cards and four and a half rows at most. It covers the save bar, which returns when it closes. The form scrolls so that the line being typed stays above it, and nothing in the form changes size.
+- **Where:** over the form's foot, 8px above the keyboard, as wide as the form's cards and four and a half rows at most (about five on iOS). It covers the save bar, which returns when it closes. The form scrolls so that the line being typed stays above it, and nothing in the form changes size.
 - **Every form alike:** Edit, Add activity, import, Record's finish, Edit profile, a post's and a quote's sheet, and the report sheets.
 - **Little height** (a phone on its side): as many whole rows as fit under the line being typed, at least one, scrolling.
 - **Desktop and web:** no keyboard on screen, so it opens under the field, over what follows, or above it when there is no room below. The first row is highlighted; the keys are the comments' own. Enter in a field of several lines still makes a new line while the list is closed.
@@ -35,7 +35,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Someone who can't see it
 
 - Under the field, as in comments: "Dana won't see this. Only your mutuals can."
-- And under the choices of who sees the activity, while that strip is open: "You mention Dana, who won't see it." Several are named as in comments.
+- And right under the choices of who sees the activity, while that strip is open: "You mention Dana, who won't see it." Several are named as in comments.
 - Both follow the choice as it changes and are gone when it no longer holds. Ink muted, never a warning, and never in the way of Save. Neither is worked out from a block.
 - Nothing of the kind on a bio or a report, which are public.
 
@@ -55,10 +55,18 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## States
 
 - **Editing older text:** mentions stay on the words they were on; changing one's letters makes it plain text again, as in comments.
-- **At the limit:** a pick that would pass the field's length is refused like any other typing, with the counter saying so.
+- **At the limit:** a pick counts as typing. A field that takes text past its limit takes the pick too, its counter in the error colour and Save waiting.
 - **Offline:** the list doesn't open, and the mentions already there stay.
 - **Ranges:** none in most texts, one to three in a group ride's, twenty at most.
 
 Signature interaction: the form holds still while the list rises over the save bar and leaves with the pick. Motion grammar: the platform's own menu appearance; nothing decorative.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/mentions-in-posts-and-reports-options.html`.
+
+## Finish review (Dec 24, 2026)
+
+Verdict: pass with fixes (impeccable-finish-reviewer, against this contract and DESIGN.md; no comp, since the mockup was never committed; Compose captures from the screenshot suite, iOS from the 26.0 snapshots). The thesis held on every form: the list rises over the save bar at the cards' own width, nothing in the form changes size, and mentions are links in full and colour alone where cut. Nothing material on Android, desktop or web in the captures. The material fixes, applied once and recaptured:
+1. iOS: "You mention Dana, who won't see it." was in the section's footer, five rows below the choice and shown with the strip folded. It is now right under the choices in all three layouts, only while they show, and still read out the first time.
+2. iOS at 414 points and wider: the list's avatars were 4 points left of the form's words. Its rows and dividers now have the inset the form's own have there.
+
+Found in use the same day, and fixed: on iOS on its side the save bar showed at the screen's edges beside the list; on Android on its side the list was shifted from the cards by the camera's inset.

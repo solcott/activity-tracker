@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
@@ -22,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.QuotedPost
 import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.atMost
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
@@ -57,9 +59,8 @@ class QuotePosts(
      * yet listed ([isPending]), an audience wider than [post]'s as the view shows it, or a non-public audience this session can't write
      * posts to (as a like is).
      */
-    suspend fun quote(post: PostView, text: String, visibility: String): AtUri {
-        val trimmed = text.trim()
-        require(trimmed.isNotEmpty()) { "A quote needs text" }
+    suspend fun quote(post: PostView, text: FacetedText, visibility: String): AtUri {
+        val written = requireNotNull(publishedText(text.text, text.facets, PostRecord.MAX_TEXT_GRAPHEMES)) { "A quote needs text" }
         // A strong ref needs the post's real CID, which a post sent this session has only once the AppView lists it.
         require(!post.isPending) { "A post can be quoted once it's listed" }
         require(visibility in Visibility.atMost(post.visibilityOrPublic) && visibility in QUOTE_VISIBILITIES) {
@@ -77,7 +78,8 @@ class QuotePosts(
                 embed = PostEmbedView.Quote(post.asQuoted()),
                 createdAt = now,
                 indexedAt = now,
-                text = trimmed,
+                text = written.text,
+                facets = written.facets,
                 visibility = visibility.takeIf { it != Visibility.PUBLIC },
             )
         mutex.withLock {
@@ -93,7 +95,12 @@ class QuotePosts(
                     Nsid.FEED_POST,
                     rkey,
                     PostRecord.serializer(),
-                    PostRecord(PostEmbed.Quote(StrongRef(post.uri, post.cid)), createdAt = now, text = trimmed),
+                    PostRecord(
+                        PostEmbed.Quote(StrongRef(post.uri, post.cid)),
+                        createdAt = now,
+                        text = written.text,
+                        facets = written.facets,
+                    ),
                     space = clients.placeOf(visibility),
                 )
             }
@@ -137,6 +144,7 @@ fun PostView.asQuoted(): QuotedPost.Post =
         author = author,
         createdAt = createdAt,
         text = text,
+        facets = facets,
         visibility = visibility,
         embed =
             when (val shared = embed) {

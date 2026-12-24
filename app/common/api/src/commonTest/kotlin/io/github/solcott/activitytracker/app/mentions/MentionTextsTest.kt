@@ -19,7 +19,7 @@ class MentionTextsTest {
     private fun person(name: String, within: String?) = MentionedPerson(AppText.written(name), within)
 
     private fun unseen(vararg people: MentionedPerson, audience: String, isOwn: Boolean = false) =
-        MentionTexts.unseen(people.toList(), carol, audience, isOwn)
+        MentionTexts.unseen(people.toList(), carol.takeUnless { isOwn }, audience)
 
     private fun sentences(first: AppText, second: AppText) = AppText.sentences(listOf(first, second))
 

@@ -159,8 +159,8 @@ struct ActivityFormTitleStrip: View {
         DisclosureGroup(isExpanded: $isOpen) {
             ActivityTitleField(label: .detailsTitleLabel, model: titleModel, state: title, hint: titleHint.map { Text($0) })
             if let details, let aboutModel {
-                AppTextField(
-                    label: .detailsDescriptionLabel, model: aboutModel, state: details.about, layout: .multiline,
+                MentionField(
+                    label: Text(.detailsDescriptionLabel), model: aboutModel, state: details.about, mentions: details.mentions,
                     hint: Text(.detailsDescriptionPlaceholder),
                     supportingText: ActivityTextLimits.shared.descriptionCounter(text: aboutModel.text).map { AppStrings.string($0) },
                     isError: !ActivityTextLimits.shared.descriptionFits(text: aboutModel.text))

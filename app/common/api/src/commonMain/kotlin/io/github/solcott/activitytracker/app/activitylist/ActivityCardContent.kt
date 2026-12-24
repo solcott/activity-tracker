@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.media.mediaItems
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.segment.RouteTexts
@@ -264,8 +265,11 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     /** The glyph of [venue]'s 16dp steel swatch: its lead facility's. */
     fun venueGlyph(): VenueGlyph = VenueTexts.leadGlyph(activity.site?.venue)
 
-    /** What the athlete wrote about it, shown to two lines. Not `description`, which Swift export leaves out (dev/ios-swift-interop). */
-    fun descriptionText(): String? = record.description
+    /**
+     * What the athlete wrote about it with its mentions, shown to two lines on a card. Not `description`, which Swift export leaves out
+     * (dev/ios-swift-interop).
+     */
+    fun descriptionText(): MentionText? = record.description?.let { MentionText.of(it, activity.descriptionFacets) }
 
     /**
      * Its figures in [units] (`CardStatsText`). A climb whose ticks the viewer was served with a graded send (climbing/route-ticks,

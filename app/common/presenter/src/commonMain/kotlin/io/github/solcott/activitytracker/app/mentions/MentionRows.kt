@@ -22,8 +22,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
 
-/** What a text with mentions is about: its [author], whether that's the viewer ([isOwn]), and an activity's [sport]; null for a post. */
-@Immutable data class MentionSubject(val author: ProfileViewBasic, val sport: String?, val isOwn: Boolean)
+/** What a text with mentions is about: its [author], null for the viewer, and an activity's [sport]; null for anything else. */
+@Immutable data class MentionSubject(val author: ProfileViewBasic?, val sport: String?)
 
 /** Someone picked, as the text's mention needs them once the list is gone: their names, and who of the author's readers they're among. */
 internal data class PickedPerson(val displayName: String?, val handle: String, val within: String?) {
@@ -39,7 +39,7 @@ fun MentionComposer.state(subject: MentionSubject, audience: String, units: Unit
     return MentionPickerState(
         draft = draft,
         rows = (people + places).toImmutableList(),
-        unseen = MentionTexts.unseen(this.people, subject.author, audience, subject.isOwn),
+        unseen = MentionTexts.unseen(this.people, subject.author, audience),
         eventSink = { event ->
             when (event) {
                 is MentionEvent.Pick -> pick(event.key)
@@ -65,6 +65,7 @@ private fun GetMentionSuggestions.Person.row(subject: MentionSubject): MentionRo
     val why =
         when (role) {
             ROLE_AUTHOR -> MentionTexts.author(subject.sport)
+            ROLE_PARTNER -> subject.sport?.let(MentionTexts::partner)
             ROLE_COMMENTER -> MentionTexts.commented
             else -> null
         }
@@ -114,4 +115,5 @@ internal val GetMentionSuggestions.Place.name: String?
     get() = path?.name ?: segment?.currentName ?: site?.currentName
 
 private const val ROLE_AUTHOR = "author"
+private const val ROLE_PARTNER = "partner"
 private const val ROLE_COMMENTER = "commenter"

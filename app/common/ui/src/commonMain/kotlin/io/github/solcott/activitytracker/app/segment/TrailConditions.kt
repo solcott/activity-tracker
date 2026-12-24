@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BlurCover
 import io.github.solcott.activitytracker.app.ui.BlurredMedia
@@ -143,7 +144,7 @@ fun ConditionsCard(
                 }
                 card.note?.let { note ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(note.text, style = MaterialTheme.typography.bodyMedium)
+                        Text(mentionString(note.text), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             note.byline.string(),
                             style = MaterialTheme.typography.bodySmall,

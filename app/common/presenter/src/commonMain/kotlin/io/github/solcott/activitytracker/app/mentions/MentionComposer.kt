@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.cursor
@@ -95,7 +97,7 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
         if (asked == null || end == null || words == null) return
         // A space already there is the one after it.
         val then = if (draft.text.getOrNull(end) == ' ') "" else " "
-        if (person != null) picked += key to PickedPerson(person.account.displayName, person.account.handle.value, person.within)
+        if (person != null) picked += key to person.picked()
         draft = draft.withMention(asked.at, end, words, key, then)
         field.replaceText(asked.at, end, words + then, cursorAt = asked.at + words.length + 1)
         suggestions = null
@@ -120,6 +122,33 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
         picked = written.people
     }
 
+    /**
+     * Fills the field with a [saved] text and every mention its record holds. Nothing opens over it until something is typed, and who is
+     * mentioned has no name until [recognise] finds them.
+     */
+    fun fill(saved: FacetedText?) {
+        restore(Written(MentionText.of(saved)))
+        dismiss()
+    }
+
+    /** What the field holds now, to save over the text it was filled from ([MentionText.savedOver]). */
+    fun savedOver(saved: FacetedText?): FacetedText = written().draft.savedOver(saved)
+
+    /**
+     * Finds out who the mentions of a saved text name, as [lookup] answers: whoever nothing was picked for here, each asked about once. A
+     * question that fails says nothing, and neither does the field of those it was about.
+     */
+    internal suspend fun recognise(lookup: suspend (List<Did>) -> List<GetMentionSuggestions.Person>) {
+        val asked = mutableSetOf<String>()
+        snapshotFlow { draft.links.filterNot { it.isPlace }.map { it.target }.filterNot(picked::containsKey).distinct() }
+            .collect { unnamed ->
+                val ask = unnamed.filter(asked::add)
+                if (ask.isEmpty()) return@collect
+                val found = runSuspendCatching { lookup(ask.map(::Did)) }.getOrNull().orEmpty()
+                picked = found.associate { it.account.did.value to it.picked() } + picked
+            }
+    }
+
     /** Moves the mentions with a text that has changed since [draft]. */
     private fun catchUp() {
         val text = field.text.toString()
@@ -142,10 +171,6 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
             ?.let { Asked(it, text.substring(it + 1, cursor)) }
     }
 
-    /** Whether the character [at] is an @ that starts this text or comes after a blank or an opening bracket. */
-    private fun String.opensMention(at: Int): Boolean =
-        this[at] == '@' && (at == 0 || this[at - 1].let { it.isWhitespace() || it in OPENING })
-
     /** What following the field looks at: any of it changing may open, narrow or close the list. */
     private data class Seen(val text: String, val cursor: Int?, val dismissedOver: String?)
 
@@ -162,7 +187,6 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
 
         /** The most characters between an @ and the cursor. */
         const val LONGEST = 64
-        const val OPENING = "([{"
 
         /** Each mention as three values after the text and their number, then each person as four. */
         fun saver(field: TextFieldState): Saver<MentionComposer, Any> =
@@ -190,3 +214,10 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
             )
     }
 }
+
+/** Whether the character [at] is an @ that starts this text or comes after a blank or an opening bracket. */
+private fun String.opensMention(at: Int): Boolean = this[at] == '@' && (at == 0 || this[at - 1].let { it.isWhitespace() || it in OPENING })
+
+private const val OPENING = "([{"
+
+private fun GetMentionSuggestions.Person.picked() = PickedPerson(account.displayName, account.handle.value, within)

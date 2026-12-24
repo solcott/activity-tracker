@@ -17,15 +17,17 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.heldCategories
 import io.github.solcott.activitytracker.lexicon.app.isEmpty
-import io.github.solcott.activitytracker.lexicon.app.publishedDescription
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
@@ -128,14 +130,17 @@ data class ActivityDraft(
      * null for a new one.
      */
     val rkey: String? = null,
+    /** The people and places the athlete's [description] mentions (feed/mentions), by its UTF-8 bytes: true of that text alone. */
+    val descriptionFacets: List<RichTextFacet>? = null,
 ) {
     /**
-     * This draft with what the athlete wrote about it: [description], [photos], and for a dive its [diveSite] (blank clears the logbook's;
-     * null leaves the dive as it is).
+     * This draft with what the athlete wrote about it: [description] with its mentions, [photos], and for a dive its [diveSite] (blank
+     * clears the logbook's; null leaves the dive as it is).
      */
-    fun withDetails(description: String?, diveSite: String?, photos: List<NewPhoto>): ActivityDraft =
+    fun withDetails(description: FacetedText?, diveSite: String?, photos: List<NewPhoto>): ActivityDraft =
         copy(
-            description = description,
+            description = description?.text,
+            descriptionFacets = description?.facets,
             photos = photos,
             dive =
                 diveSite?.let { site ->
@@ -174,12 +179,14 @@ data class ActivityDraft(
         get() = streams?.channels.orEmpty().any { it in DetailCategory.RUNNING_FORM_CHANNELS }
 
     /** The record, holding [media] ([photos] once uploaded) and [polyline] ([route] as trimmed for it, with its breaks). */
-    fun toRecord(createdAt: Instant, media: List<ActivityMedia> = emptyList(), polyline: SegmentedPolyline? = null): ActivityRecord =
-        ActivityRecord(
+    fun toRecord(createdAt: Instant, media: List<ActivityMedia> = emptyList(), polyline: SegmentedPolyline? = null): ActivityRecord {
+        val written = publishedText(description, descriptionFacets, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES)
+        return ActivityRecord(
             sport = type.sport,
             subSport = type.subSport,
             title = ActivityRecord.publishedTitle(title),
-            description = ActivityRecord.publishedDescription(description),
+            description = written?.text,
+            descriptionFacets = written?.facets,
             startedAt = startedAt,
             elapsedTime = elapsed.inWholeSeconds,
             movingTime = movingSeconds,
@@ -228,6 +235,7 @@ data class ActivityDraft(
             cardPreview = cardPreview,
             clubsHidden = clubsHidden.takeIf { it },
         )
+    }
 
     // Generated equals/hashCode compare arrays by identity; compare gpx by content instead.
     private fun fieldsExceptGpx(): List<Any?> =
@@ -235,6 +243,7 @@ data class ActivityDraft(
             type,
             title,
             description,
+            descriptionFacets,
             startedAt,
             elapsed,
             movingSeconds,
@@ -304,7 +313,6 @@ data class ActivityDraft(
             result: RecordingResult,
             type: ActivityType,
             title: String?,
-            description: String?,
             zone: TimeZone = TimeZones.device(),
         ): ActivityDraft {
             val state = result.state
@@ -313,7 +321,7 @@ data class ActivityDraft(
             return ActivityDraft(
                 type = type,
                 title = title,
-                description = description,
+                description = null,
                 startedAt = startedAt,
                 utcOffsetMinutes = zone.offsetAt(startedAt).totalSeconds / SECONDS_PER_MINUTE,
                 elapsed = state.activeBeforeSegment,

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.moderation.Revealed
@@ -172,9 +173,12 @@ data class ProfileState(
     val climbingTitle: AppText
         get() = AppText.named("profile_climbing_card")
 
-    /** The athlete's bio. `ProfileView.description` under another name, since Swift export drops a member named `description`. */
-    val bio: String?
-        get() = profile?.description
+    /**
+     * The athlete's bio with its mentions. `ProfileView.description` under another name, since Swift export drops a member named
+     * `description`.
+     */
+    val bio: MentionText?
+        get() = profile?.let { p -> p.description?.let { MentionText.of(it, p.descriptionFacets) } }
 
     /** The athlete's activities as loaded so far, typed for Swift, which can't read the erased [activities]' value. */
     val activityList: ImmutableList<ActivityView>
@@ -426,6 +430,9 @@ enum class ProfileTab {
 @Immutable
 sealed interface ProfileEvent {
     data object Back : ProfileEvent
+
+    /** Opens the page of [target], a person or place mentioned in the bio (feed/mentions). */
+    data class OpenMention(val target: String) : ProfileEvent
 
     /** The sign-in card on a profile shared signed out: the front page, saying [reason], on Create an account when [createAccount]. */
     data class AskSignIn(val reason: SignInReason, val createAccount: Boolean = false) : ProfileEvent

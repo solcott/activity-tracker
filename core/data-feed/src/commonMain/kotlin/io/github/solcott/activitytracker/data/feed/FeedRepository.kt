@@ -351,6 +351,33 @@ class FeedRepository(
         }
 
     /**
+     * Whom and what an @ and [q] after it suggest in a text of the athlete's own (feed/mentions): a description of their [activity], or one
+     * of an activity not saved yet, a post, a bio or a report (null), for which only what's typed finds anyone.
+     */
+    suspend fun ownMentionSuggestions(activity: AtUri?, q: String): GetMentionSuggestions.Output {
+        val asked = q.trim().take(GetMentionSuggestions.MAX_Q_LENGTH).ifEmpty { null }
+        return aboutOwn(activity) { GetMentionSuggestions.Params(it, q = asked) }
+    }
+
+    /**
+     * Those of [people], whom a text of the athlete's own about [activity] (or about none) already mentions, they are shown, each with the
+     * narrowest audience of the athlete's they're in (feed/mentions). One left out can't be told of, whatever the reason.
+     */
+    suspend fun alreadyMentioned(activity: AtUri?, people: List<Did>): List<GetMentionSuggestions.Person> {
+        val asked = people.distinct().take(GetMentionSuggestions.MAX_MENTIONED)
+        return if (asked.isEmpty()) emptyList() else aboutOwn(activity) { GetMentionSuggestions.Params(it, mentioned = asked) }.people
+    }
+
+    /** The answer about [activity], and about none while the AppView doesn't hold it: one still waiting to upload. */
+    private suspend fun aboutOwn(activity: AtUri?, params: (AtUri?) -> GetMentionSuggestions.Params): GetMentionSuggestions.Output =
+        try {
+            clients.appView.query(GetMentionSuggestions.method, params(activity))
+        } catch (e: XrpcException) {
+            if (activity == null || e.error != AppViewErrors.NOT_FOUND) throw e
+            clients.appView.query(GetMentionSuggestions.method, params(null))
+        }
+
+    /**
      * A page of [activity]'s comment threads from the AppView, oldest first, after [cursor] (the first page when null), as it serves them;
      * with [root], a page of that thread's replies instead, after [cursor]. Everything it lists, top-level comments and replies alike, is
      * reported to [localComments]; lay [LocalComments.applyTo] over the threads or replies to show them as the viewer left them. [limit]:

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import kotlinx.collections.immutable.ImmutableList
@@ -20,7 +21,8 @@ data class TrailReportRow(
     val avatar: String?,
     val age: AppText,
     val tags: ImmutableList<AppText> = persistentListOf(),
-    val note: String? = null,
+    /** Its note, each mention in it a link. */
+    val note: MentionText? = null,
     val photos: ImmutableList<PhotoThumb> = persistentListOf(),
     val current: Boolean = true,
     val own: Boolean = false,

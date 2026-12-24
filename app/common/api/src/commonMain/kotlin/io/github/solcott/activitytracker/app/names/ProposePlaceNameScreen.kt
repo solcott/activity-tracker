@@ -5,6 +5,8 @@ import com.slack.circuit.subcircuit.SubCircuitOuterEvent
 import com.slack.circuit.subcircuit.SubCircuitUiState
 import com.slack.circuit.subcircuit.SubScreen
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.data.segments.SharedPlace
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -71,7 +73,9 @@ data class ProposePlaceNameState(
     /** How the proposal was shared when the sheet opened, which an edit compares against. */
     val initialSharing: Boolean = false,
     val initialAudience: String = Visibility.PUBLIC,
-    val initialShareText: String = "",
+    val initialShareText: MentionText = MentionText(""),
+    /** The [shareText]'s mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
     val eventSink: (ProposePlaceNameEvent) -> Unit,
 ) : SubCircuitUiState {
     /** The name as it would be sent: trimmed, not empty, at most [MAX_NAME_LENGTH] characters, and not [unchangedName]. */
@@ -89,8 +93,10 @@ data class ProposePlaceNameState(
 
     /** The athlete changed how the proposal is shared since the sheet opened. */
     val shareChanged: Boolean
-        get() =
-            sharing != initialSharing || (sharing && (audience != initialAudience || shareText.text.trim().toString() != initialShareText))
+        get() = sharing != initialSharing || (sharing && (audience != initialAudience || shareTextChanged))
+
+    private val shareTextChanged: Boolean
+        get() = shareText.text.trim().toString() != initialShareText.text || mentions.draft.trimmed().links != initialShareText.links
 
     /** The invalid name note shows: something is typed, and it can't be sent as a name. */
     val showsInvalid: Boolean

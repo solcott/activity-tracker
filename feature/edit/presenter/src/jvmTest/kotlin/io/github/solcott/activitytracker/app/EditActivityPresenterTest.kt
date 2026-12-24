@@ -24,6 +24,8 @@ import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.edit.EditPart
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.CragEvent
@@ -62,6 +64,8 @@ import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -72,6 +76,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
@@ -103,13 +108,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -265,6 +275,11 @@ class EditActivityPresenterTest {
     /** The PDS's record reads fail as a dropped connection would, while set. */
     private var pdsOffline = false
 
+    private val suggestions = FakeMentions()
+
+    /** `getMentionSuggestions` fails as a dropped connection would, while set. */
+    private var suggestionsOffline = false
+
     /** How many times the AppView was asked for the activity. */
     private var activityReads = 0
 
@@ -284,6 +299,10 @@ class EditActivityPresenterTest {
                         activityReads++
                         respond("""{"activity":$view,"comments":[]}""", headers = json)
                     }
+
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" ->
+                        if (suggestionsOffline) throw IOException("Connection refused")
+                        else respond(suggestions.answer(request), headers = json)
 
                     "/xrpc/com.atproto.repo.getRecord" -> activityAt("repo", request.url.parameters["collection"])
 
@@ -527,6 +546,7 @@ class EditActivityPresenterTest {
                 auth,
                 PhotoReminderSetting(db),
                 bluesky,
+                OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
             )
         }
     }
@@ -593,6 +613,133 @@ class EditActivityPresenterTest {
             assertEquals("Dahab", saved.dive?.site)
             assertEquals(3000, saved.dive?.maxDepth)
             assertEquals(listOf("bafktwox", "bafknewx"), saved.media.orEmpty().map { it.cid })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Has the ride served with the description [text], which mentions each of [mentioned]: its words, and whom or what they name. */
+    private fun describedAs(text: String, vararg mentioned: Pair<String, String>) {
+        val draft =
+            mentioned.fold(MentionText(text)) { at, (words, target) ->
+                val start = text.indexOf(words)
+                at.withMention(start, start + words.length, words, target)
+            }
+        val facets = AtJson.encodeToString(ListSerializer(RichTextFacet.serializer()), draft.facets().orEmpty())
+        record = record.replace(""""description":"Sharks"""", """"description":"$text","descriptionFacets":$facets""")
+    }
+
+    private fun mentionsOf(saved: ActivityRecord) =
+        MentionText.of(saved.description.orEmpty(), saved.descriptionFacets).let { text ->
+            text.links.map { text.text.substring(it.start, it.end) to it.target }
+        }
+
+    /** feed/mentions, "Editing a saved text keeps its mentions". */
+    @Test
+    fun wordsAddedInFrontKeepAMention() = runTest {
+        describedAs("Up Wiggly Woods with @bob.test", "Wiggly Woods" to FakeMentions.WIGGLY_WOODS, "@bob.test" to "did:plc:bob")
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.details?.mentions?.draft?.links?.size == 2 }
+            assertFalse(loaded.details!!.mentions.open, "nothing opens over a saved text")
+            loaded.details!!.description.edit { replace(0, 0, "Finally! ") }
+            awaitUntil { it.details?.mentions?.draft?.text?.startsWith("Finally!") == true }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = putRecords.single()
+        assertEquals("Finally! Up Wiggly Woods with @bob.test", saved.description)
+        assertEquals(listOf("Wiggly Woods" to FakeMentions.WIGGLY_WOODS, "@bob.test" to "did:plc:bob"), mentionsOf(saved))
+        assertEquals(emptyList(), suggestions.asked, "everyone sees a public ride, so nobody is looked up")
+    }
+
+    @Test
+    fun aChangeOfThePhotosAloneKeepsTheDescriptionsMentions() = runTest {
+        describedAs("Up Wiggly Woods with @bob.test", "@bob.test" to "did:plc:bob")
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.details?.mentions?.draft?.links?.size == 1 }
+            loaded.details!!.eventSink(DetailsEvent.RemoveMedia(0))
+            awaitUntil { it.details?.media?.size == 1 }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf("@bob.test" to "did:plc:bob"), mentionsOf(putRecords.single()))
+    }
+
+    @Test
+    fun aSavedActivitysListAsksAboutIt() = runTest {
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            typeMention(awaitLoaded().details!!.description, " with @bo", "did:plc:bob") { it.details?.mentions }
+            assertEquals(listOf(mapOf("subject" to listOf(uri), "q" to listOf("bo"))), suggestions.asked)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/activity-visibility, "Choosing who sees an activity says who of those mentioned won't". */
+    @Test
+    fun choosingWhoSeesItSaysWhoOfThoseMentionedWont() = runTest {
+        visibility = Visibility.FOLLOWERS
+        describedAs(
+            "With @dana.test, @lee.test and @carol.test",
+            "@dana.test" to "did:plc:dana",
+            "@lee.test" to "did:plc:lee",
+            "@carol.test" to "did:plc:carol",
+        )
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.visibility != null && it.details?.mentions?.draft?.links?.size == 3 }
+            assertNull(loaded.visibility?.unseenMentions, "all three follow Alice")
+            loaded.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.MUTUALS))
+            val narrowed = awaitUntil { it.visibility?.unseenMentions != null }
+            assertEquals(AppText.count("mention_choice_unseen_people", 2), narrowed.visibility?.unseenMentions)
+            assertTrue(narrowed.canSave, "and Save still works")
+
+            // Without Lee, it names the one left.
+            narrowed.details!!.description.edit {
+                val at = toString().indexOf("@lee.test")
+                replace(at, at + "@lee.test".length, "")
+            }
+            val one = awaitUntil { it.visibility?.unseenMentions == AppText.named("mention_choice_unseen_one", handle("dana.test")) }
+            one.visibility!!.eventSink(VisibilityEvent.ActivityChanged(Visibility.FOLLOWERS))
+            awaitUntil { it.visibility?.unseenMentions == null }
+            assertEquals(1, suggestions.asked.size, "they're looked up once")
+            assertEquals(listOf(uri), suggestions.asked.single()["subject"])
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun handle(name: String) = AppText.named("handle_format", AppText.written(name))
+
+    /** Whatever comes once everything asked for has been answered says nothing about anyone. */
+    @Suppress("InjectDispatcher") // Real time, off the test scheduler, is the point.
+    private suspend fun ReceiveTurbine<EditActivityState>.expectNoLine() {
+        withContext(Dispatchers.Default) { delay(200.milliseconds) }
+        while (!asChannel().isEmpty) {
+            val state = awaitItem()
+            assertNull(state.visibility?.unseenMentions)
+            assertNull(state.details?.mentions?.unseen)
+            assertNull(state.error)
+        }
+    }
+
+    /** Offline, or for someone the AppView leaves out of its answer (a block), there is nothing to say and nothing said of that. */
+    @Test
+    fun whoCantBeToldOfIsntSpokenOf() = runTest {
+        visibility = Visibility.MUTUALS
+        describedAs("With @dana.test", "@dana.test" to "did:plc:dana")
+        suggestionsOffline = true
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.visibility != null && it.details?.mentions?.draft?.links?.size == 1 }
+            assertNull(loaded.visibility?.unseenMentions)
+            expectNoLine()
+            cancelAndIgnoreRemainingEvents()
+        }
+        suggestionsOffline = false
+        suggestions.people = emptyList()
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            awaitUntil { it.visibility != null && it.details?.mentions?.draft?.links?.size == 1 }
+            testScheduler.advanceUntilIdle()
+            assertEquals(1, suggestions.asked.size)
+            expectNoLine()
             cancelAndIgnoreRemainingEvents()
         }
     }

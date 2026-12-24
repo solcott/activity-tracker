@@ -60,7 +60,7 @@ struct ActivityCardView: View {
                 .foregroundStyle(.secondary)
             }
             if let about = content.descriptionText() {
-                Text(verbatim: about).font(.subheadline).lineLimit(2)
+                CutMentionedText(text: about, lines: 2)
             }
             FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
             if let met = content.goalsMet() {

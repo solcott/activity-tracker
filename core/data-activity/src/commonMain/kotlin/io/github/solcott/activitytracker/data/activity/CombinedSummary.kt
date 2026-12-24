@@ -76,6 +76,7 @@ internal object CombinedSummary {
             createdAt = now,
             title = record.title,
             description = record.description,
+            descriptionFacets = record.descriptionFacets,
             movingTime = movingTime,
             distance = distance,
             elevationGain = total(StreamChannel.ALTITUDE) { it.elevationGain },

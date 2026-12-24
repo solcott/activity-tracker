@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.DiscardsChanges
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.app.sport.SportTypeGroup
 import io.github.solcott.activitytracker.app.sport.SportTypeGroups
 import io.github.solcott.activitytracker.app.text.AppText
@@ -92,6 +93,8 @@ data class EditProfileState(
     val reservedName: String? = null,
     /** The athlete's handle, which a withheld name shows in its place. */
     val handle: String = "",
+    /** The [description]'s mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
     val eventSink: (EditProfileEvent) -> Unit,
 ) : CircuitUiState, SavesChanges, DiscardsChanges {
     override fun back() = eventSink(EditProfileEvent.Back)

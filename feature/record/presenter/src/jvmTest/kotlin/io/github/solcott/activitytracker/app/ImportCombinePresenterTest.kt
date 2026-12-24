@@ -144,6 +144,7 @@ class ImportCombinePresenterTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

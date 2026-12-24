@@ -59,6 +59,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportPhotosScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportsScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
@@ -169,6 +171,11 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(SegmentMayorsScreen(SEG, "Hill"), "/segment/did:plc:carol/3kseg/mayors", SegmentMayorsScreen(SEG)),
             LinkSample(PathScreen("at://did:plc:imp/${Nsid.FEED_PATH}/3kpath", "ride"), "/trail/did:plc:imp/3kpath?sport=ride"),
             LinkSample(TrailReportsScreen(SEG, "Hill"), "/segment/did:plc:carol/3kseg/reports", TrailReportsScreen(SEG)),
+            LinkSample(
+                TrailReportsScreen(SEG, "Hill", report = "at://$BOB/${Nsid.FEED_TRAIL_REPORT}/3krep"),
+                "/segment/did:plc:carol/3kseg/reports/$BOB/3krep",
+                TrailReportsScreen(SEG, report = "at://$BOB/${Nsid.FEED_TRAIL_REPORT}/3krep"),
+            ),
             LinkSample(TrailPhotosScreen(segment = SEG, start = 3), "/segment/did:plc:carol/3kseg/photos/3"),
             LinkSample(TrailPhotosScreen(path = TRAIL_PATH, official = true), "/trail/did:plc:imp/3kpath/photos/official"),
             LinkSample(
@@ -179,6 +186,13 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(SiteRegularsScreen(SITE, "Blue Hole"), "/site/did:plc:carol/3ksite/regulars", SiteRegularsScreen(SITE)),
             LinkSample(SiteScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold"),
             LinkSample(SiteRegularsScreen(DIVE_SITE), "/dive-site/did:plc:carol/3kold/regulars"),
+            LinkSample(SiteReportsScreen(SITE, "Left Flank"), "/site/did:plc:carol/3ksite/reports", SiteReportsScreen(SITE)),
+            LinkSample(
+                SiteReportsScreen(SITE, "Left Flank", report = "at://$BOB/${Nsid.FEED_SITE_REPORT}/3krep"),
+                "/site/did:plc:carol/3ksite/reports/$BOB/3krep",
+                SiteReportsScreen(SITE, report = "at://$BOB/${Nsid.FEED_SITE_REPORT}/3krep"),
+            ),
+            LinkSample(SiteReportPhotosScreen(SITE, start = 2), "/site/did:plc:carol/3ksite/photos/2"),
             LinkSample(CragRoutesScreen(SITE, "Left Flank"), "/site/did:plc:carol/3ksite/routes", CragRoutesScreen(SITE)),
             LinkSample(
                 RouteScreen("at://did:plc:imp/${Nsid.FEED_ROUTE}/osm-node-1", "Left Flank"),

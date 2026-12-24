@@ -31,7 +31,7 @@ struct PostCardView: View {
             repostedBy
             header
             if let text = content.text {
-                Text(verbatim: text).font(.body)
+                MentionedText(text: text) { send(PostEvent.OpenMention(target: $0)) }
             }
             proposal
             quoted
@@ -160,9 +160,8 @@ struct PostCardView: View {
                             Text(header).font(.footnote).foregroundStyle(.secondary)
                         }
                     }
-                    if let text = quoted.text {
-                        Text(verbatim: text).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true).foregroundStyle(
-                            .primary)
+                    if let text = content.quotedText {
+                        CutMentionedText(text: text, lines: 6).fixedSize(horizontal: false, vertical: true).foregroundStyle(.primary)
                     }
                     if let proposes = content.quotedProposes() {
                         Text(proposes).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -86,6 +87,7 @@ fun SharedActivityPresenter(
             // The author and the people the page lists open their signed-out profiles (profile/signed-out-profile).
             ActivityDetailEvent.OpenAuthor -> shown?.let { links.open(ProfileScreen(it.author.did.value), SignInReason.MoreFrom(author)) }
             is ActivityDetailEvent.OpenProfile -> links.open(ProfileScreen(event.did.value))
+            is ActivityDetailEvent.OpenMention -> mentionScreen(event.target)?.let(links::open)
             else -> ask(signedOutReason(event, author), false)
         }
     }

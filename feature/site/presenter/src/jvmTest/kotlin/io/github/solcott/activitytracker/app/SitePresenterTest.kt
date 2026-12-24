@@ -7,9 +7,13 @@ import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.names.PlaceNameEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.segment.ReportEvent
+import io.github.solcott.activitytracker.app.segment.SiteReportPhotosScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportsScreen
 import io.github.solcott.activitytracker.app.site.CragRoutesScreen
 import io.github.solcott.activitytracker.app.site.SiteEvent
 import io.github.solcott.activitytracker.app.site.SitePhoto
@@ -147,6 +151,7 @@ class SitePresenterTest {
                             headers = json,
                         )
                     }
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> respond(suggestions.answer(request), headers = json)
                     "/xrpc/${Nsid.FEED_GET_PLACE_AMENITIES}" ->
                         places.placeBody()?.let { respond(it, headers = json) }
                             ?: respond("""{"error":"MethodNotImplemented"}""", HttpStatusCode.NotImplemented, json)
@@ -157,6 +162,8 @@ class SitePresenterTest {
             expectSuccess = false
         }
 
+    private val suggestions = FakeMentions()
+
     private lateinit var names: SegmentNames
     private lateinit var reports: SiteReports
     private lateinit var clubs: ClubRepository
@@ -164,6 +171,7 @@ class SitePresenterTest {
     private lateinit var clubSignIn: ClubSignIn
     private lateinit var routes: RouteRepository
     private lateinit var units: UnitsRepository
+    private lateinit var mentions: OwnTextMentions
     private lateinit var amenities: AmenityRepository
     private lateinit var photoReminder: PhotoReminderSetting
 
@@ -180,7 +188,9 @@ class SitePresenterTest {
         routes = RouteRepository(clients, writer, outbox, Clock.System)
         units = UnitsRepository(testProfiles(clients), Logger, UnitSystem.Imperial)
         amenities = AmenityRepository(clients)
-        reports = SiteReports(clients, writer, outbox, Clock.System, FeedRepository(db, clients, LocalLikes(), Logger).state)
+        val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        mentions = OwnTextMentions(feed, units)
+        reports = SiteReports(clients, writer, outbox, Clock.System, feed.state)
         val clubSessions = testClubSessions(db)
         clubs = testClubRepository(session, http, sessions = clubSessions)
         clubTrails = testClubTrailRepository(session, http, sessions = clubSessions)
@@ -209,6 +219,7 @@ class SitePresenterTest {
             amenities,
             Clock.System,
             photoReminder,
+            mentions,
         )
 
     @Test
@@ -218,12 +229,18 @@ class SitePresenterTest {
             ""","viewer":{"canReport":true},"cragConditions":{"climbers":1,"tags":[],"photoCount":0,"lead":"dry",""" +
                 """"leadClimbers":1,"latestAt":"2026-09-30T10:00:00Z"}"""
         val sites = sites()
-        presenterTestOf({ present(sites) }) {
+        val navigator = FakeNavigator(screen)
+        presenterTestOf({ present(sites, navigator) }) {
             val loaded = awaitUntil { it.reports.card != null }
             assertTrue(loaded.isCrag)
             val card = assertNotNull(loaded.reports.card)
             assertTrue(card.offersReport)
-            assertFalse(card.opensReports)
+            // The card's title opens the reports, and a photo the viewer there.
+            assertTrue(card.opensReports)
+            loaded.reports.eventSink(ReportEvent.OpenReports)
+            assertEquals(SiteReportsScreen(uri, "Blue Hole"), navigator.awaitNextScreen())
+            loaded.reports.eventSink(ReportEvent.OpenPhoto(2))
+            assertEquals(SiteReportPhotosScreen(uri, start = 2), navigator.awaitNextScreen())
             loaded.reports.eventSink(ReportEvent.Open)
             val open = awaitUntil { it.reports.sheet != null }
             assertEquals(SiteConditionGroup.ROCK.tags, open.reports.sheet?.surface?.map { it.value })
@@ -241,6 +258,27 @@ class SitePresenterTest {
             awaitUntil { it.reports.sheet == null }
             assertEquals(1, reports.changes.value.values.single().posted.size)
             assertEquals(listOf(SiteCondition.SEEPING), reports.changes.value.values.single().posted.single().conditions)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/mentions: a report's note mentions people and places like any other text. */
+    @Test
+    fun aReportsNoteKeepsWhomItMentions() = runTest {
+        kind = "crag"
+        cragView = ""","viewer":{"canReport":true},"cragConditions":{"climbers":1,"tags":[],"photoCount":0}"""
+        val sites = sites()
+        presenterTestOf({ present(sites) }) {
+            awaitUntil { it.reports.card != null }.reports.eventSink(ReportEvent.Open)
+            val open = awaitUntil { it.reports.sheet != null }
+            open.reports.eventSink(ReportEvent.Toggle(SiteCondition.SEEPING))
+            val sheet = awaitUntil { it.reports.sheet?.canPost == true }.reports.sheet!!
+            typeMention(sheet.note, "Wet, says @bo", "did:plc:bob") { it.reports.sheet?.mentions }.reports.eventSink(ReportEvent.Post)
+            awaitUntil { it.reports.sheet == null }
+            val posted = reports.changes.value.values.single().posted.single()
+            assertEquals("Wet, says @bob.test", posted.note)
+            assertEquals("did:plc:bob", MentionText.of(posted.note.orEmpty(), posted.noteFacets).links.single().target)
+            assertEquals(listOf(mapOf("q" to listOf("bo"))), suggestions.asked)
             cancelAndIgnoreRemainingEvents()
         }
     }

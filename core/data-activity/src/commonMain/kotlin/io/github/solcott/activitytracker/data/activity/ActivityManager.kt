@@ -32,7 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.known
-import io.github.solcott.activitytracker.lexicon.app.publishedDescription
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
@@ -118,9 +118,11 @@ class ActivityManager(
                     }
                 }
             val unknown = have.filterIsInstance<ActivityMedia.Unknown>()
+            val description = publishedText(edit.description, edit.descriptionFacets, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES)
             current.copy(
                 title = ActivityRecord.publishedTitle(edit.title),
-                description = ActivityRecord.publishedDescription(edit.description),
+                description = description?.text,
+                descriptionFacets = description?.facets,
                 dive =
                     edit.diveSite?.let { site ->
                         (current.dive ?: ActivityDive()).copy(site = site.trim().take(ActivityDive.MAX_SITE_LENGTH).ifEmpty { null })
@@ -696,7 +698,9 @@ private fun keptFrom(kept: ActivityRecord?, built: ActivityRecord, line: Segment
         polyline = line?.polyline,
         polylineGaps = line?.gaps,
         title = kept?.title ?: built.title,
+        // With its mentions, which are true of that text alone (feed/mentions).
         description = kept?.description ?: built.description,
+        descriptionFacets = if (kept?.description != null) kept.descriptionFacets else built.descriptionFacets,
         media = kept?.media ?: built.media,
         sport = kept?.sport ?: built.sport,
         subSport = kept?.subSport ?: built.subSport,

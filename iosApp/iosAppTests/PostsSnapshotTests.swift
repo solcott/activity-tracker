@@ -12,6 +12,7 @@ import Testing
 struct PostsSnapshotTests {
     nonisolated private static let cards = [
         "proposal", "voted", "votedDown", "adopted", "own", "pending", "quote", "quoteOfQuote", "unavailableQuote", "ownQuote", "unknown",
+        "mentions",
     ]
     nonisolated private static let reposts = ["repostedByOthers", "repostedByOne", "repostedByYou"]
     nonisolated private static let pages = [
@@ -23,7 +24,7 @@ struct PostsSnapshotTests {
     nonisolated private static let quotes = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end", "notFound",
     ]
-    nonisolated private static let sheets = ["open", "empty", "tooLong", "publicOnly", "failed", "posting"]
+    nonisolated private static let sheets = ["open", "empty", "tooLong", "publicOnly", "failed", "posting", "mentionList", "mentionUnseen"]
 
     private static let cardSize = CGSize(width: 393, height: 420)
 

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeGroupPartner
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.fakeSharedActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeTickSummary
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -106,6 +107,23 @@ object ActivityCardSamples {
                     ),
             )
             .copy(media = listOf(photo(1), photo(2, width = 3, height = 4)))
+
+    /** Bob's ride, whose description mentions a person and a trail, coloured on the card (feed/mentions). */
+    val mentions: ActivityView = mentioning("3kcardmentions", "Up Wiggly Woods with @winnie.test, dry all the way.")
+
+    /** The same, with the mention where the card cuts the description: plain there. */
+    val mentionCut: ActivityView =
+        mentioning(
+            "3kcardcut",
+            "Up the canyon and back with a long stop at the top for coffee. Windy on the way down, all of it with @winnie.test, " +
+                "who had to be home by noon and wasn't.",
+        )
+
+    private fun mentioning(rkey: String, description: String): ActivityView {
+        val text = MentionSamples.text(description, MentionSamples.winnie)
+        return fakeActivity(rkey = rkey, author = bob, record = fakeActivityRecord(description = text.text))
+            .copy(descriptionFacets = text.facets())
+    }
 
     /**
      * Bob's ride done with Carol, its route and three photos (feed/feed-cards): the card opens with the route as the large tile, two photos
@@ -297,6 +315,8 @@ object ActivityCardSamples {
                 "untitled" to untitled,
                 "group" to group,
                 "photos" to photos,
+                "mentions" to mentions,
+                "mentionCut" to mentionCut,
                 "mosaic" to mosaic,
                 "followers" to followers,
                 "routeSplits" to routeSplits,

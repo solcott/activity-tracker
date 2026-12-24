@@ -21,6 +21,8 @@ import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
 import io.github.solcott.activitytracker.app.goals.goalGlance
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
@@ -292,6 +294,11 @@ object ProfileSamples {
         get() {
             fun withViewer(viewer: ProfileViewerState) = profile.copy(viewer = viewer)
             return mapOf(
+                // A bio that mentions a person and a trail, both links (feed/mentions).
+                "mentions" to
+                    MentionSamples.text("Rides Wiggly Woods most weekends, usually with @winnie.test.", MentionSamples.winnie).let {
+                        state(ContentStates.loaded(profile.copy(description = it.text, descriptionFacets = it.facets())))
+                    },
                 "following" to state(ContentStates.loaded(withViewer(ProfileViewerState(following = follow)))),
                 // The Goals card (goals/goals-page): someone else's goals they may see, and the athlete's own with this week's line.
                 "goals" to loaded.copy(goals = goalGlance(isOwn = false)),
@@ -655,7 +662,15 @@ object EditProfileSamples {
                             ),
                     ),
                 "confirmDiscard" to loaded.copy(confirmDiscard = true),
+                // A name being typed in the bio, with the list open over the form's foot (feed/mentions).
+                "mentionList" to
+                    loaded.copy(
+                        description = textFieldStateOf(TYPED_BIO),
+                        mentions = MentionSamples.picker(MentionText(TYPED_BIO), MentionSamples.found),
+                    ),
             )
+
+    private const val TYPED_BIO = "Trail runner and weekend rider with @wi"
 
     /** An 8 × 8 teal PNG, standing in for a picked photo's bytes. */
     internal const val PICKED_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQmtuPFTEMLQkAT3dVgRdrT9YAAAAASUVORK5CYII="

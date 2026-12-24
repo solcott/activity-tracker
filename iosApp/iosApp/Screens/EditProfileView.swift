@@ -46,7 +46,7 @@ struct EditProfileView: View {
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(EditProfileEvent.Retry.shared) }) {
             form
-                .safeAreaInset(edge: .bottom, spacing: 0) {
+                .formFoot(state.mentions) {
                     // Read here so typing, which changes no Kotlin state SwiftUI sees, redraws the bar's lines and whether Save can be
                     // used. A view builder takes no `_ = typed`.
                     // swiftlint:disable:next redundant_discardable_let
@@ -90,8 +90,8 @@ struct EditProfileView: View {
                     // A reserved name only warns (identity/reserved-names): Save stays enabled.
                     warning: state.nameWarning.map { AppStrings.string($0) },
                     isError: !state.displayNameValid)
-                AppTextField(
-                    label: .editProfileDescription, model: bio, state: state.bio, layout: .multiline,
+                MentionField(
+                    label: Text(.editProfileDescription), model: bio, state: state.bio, mentions: state.mentions,
                     supportingText: state.descriptionCounterShown || !state.descriptionValid
                         ? AppStrings.string(state.descriptionCounter) : nil,
                     isError: !state.descriptionValid)

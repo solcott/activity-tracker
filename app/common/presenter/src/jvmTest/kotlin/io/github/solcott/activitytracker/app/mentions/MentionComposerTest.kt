@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.PathView
@@ -22,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -347,7 +349,7 @@ class MentionComposerTest {
             )
         }
         write("@")
-        val state = composer.state(MentionSubject(bob.account, Sport.RIDE, isOwn = false), Visibility.PUBLIC, UnitSystem.Imperial)
+        val state = composer.state(MentionSubject(bob.account, Sport.RIDE), Visibility.PUBLIC, UnitSystem.Imperial)
         fun handle(of: String) = AppText.named("handle_format", AppText.written(of))
         val lines = state.rows.map { it.line }
         assertEquals(AppText.dotted(handle("bob.test"), AppText.named("mention_author_ride")), lines[0])
@@ -356,7 +358,7 @@ class MentionComposerTest {
         assertEquals(listOf(true, true, false, true, true), state.rows.map { it.available })
         assertEquals("mention_on_ride", (lines[3] as AppText.Named).args.last().let { (it as AppText.Named).name })
         assertEquals("mention_from_ride", (lines[4] as AppText.Named).args.last().let { (it as AppText.Named).name })
-        val onPost = composer.state(MentionSubject(bob.account, sport = null, isOwn = false), Visibility.PUBLIC, UnitSystem.Imperial)
+        val onPost = composer.state(MentionSubject(bob.account, sport = null), Visibility.PUBLIC, UnitSystem.Imperial)
         assertEquals("mention_author_post", ((onPost.rows[0].line as AppText.Named).args.last() as AppText.Named).name)
     }
 
@@ -368,5 +370,58 @@ class MentionComposerTest {
         assertEquals("SegmentScreen", pageOf("at://did:plc:importer/${Nsid.FEED_SEGMENT}/a"))
         assertEquals("SiteScreen", pageOf("at://did:plc:importer/${Nsid.FEED_SITE}/a"))
         assertNull(pageOf("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/a"))
+    }
+
+    private val saved = rides("@bob.test" to "bob", "@dan.test" to "dan").let { FacetedText(it.text, it.facets()) }
+
+    private fun rides(vararg people: Pair<String, String>): MentionText {
+        val text = "Up @bob.test and @dan.test"
+        return people.fold(MentionText(text)) { at, (words, name) ->
+            val start = text.indexOf(words)
+            at.withMention(start, start + words.length, words, "did:plc:$name")
+        }
+    }
+
+    @Test
+    fun aFieldFilledFromASavedTextHoldsItsMentionsAndOpensNothing() = mentions {
+        composer.fill(saved)
+        seen()
+        pause()
+        assertEquals(emptyList(), asked)
+        assertEquals(listOf("@bob.test" to "did:plc:bob", "@dan.test" to "did:plc:dan"), mentioned())
+        assertSame(saved.facets, composer.savedOver(saved).facets, "saved as it was, it keeps exactly what its record held")
+        textField.edit { replace(0, 0, "Finally! ") }
+        seen()
+        assertEquals(listOf("@bob.test" to "did:plc:bob", "@dan.test" to "did:plc:dan"), mentioned())
+    }
+
+    @Test
+    fun whomASavedTextMentionsIsLookedUpOnceAndWhoWasPickedNever() = mentions {
+        val lookedUp = mutableListOf<List<String>>()
+        composer.fill(saved)
+        backgroundScope.launch {
+            composer.recognise { dids ->
+                lookedUp += dids.map { it.value }
+                listOf(bob.copy(within = Visibility.FOLLOWERS))
+            }
+        }
+        seen()
+        // Dan isn't among those answered, so nothing can be said of him.
+        assertEquals(listOf(MentionedPerson(AppText.written("Bob"), Visibility.FOLLOWERS)), composer.people)
+        answer = { GetMentionSuggestions.Output(listOf(person("cy", "Cy", Visibility.MUTUALS)), places = emptyList()) }
+        write(" @cy")
+        composer.pick("did:plc:cy")
+        seen()
+        assertEquals(listOf("Bob", "Cy").map(AppText::written), composer.people.map { it.name })
+        assertEquals(listOf(listOf("did:plc:bob", "did:plc:dan")), lookedUp)
+    }
+
+    @Test
+    fun aLookupThatFailsSaysNothing() = mentions {
+        composer.fill(saved)
+        backgroundScope.launch { composer.recognise { throw IOException("offline") } }
+        seen()
+        assertEquals(emptyList(), composer.people)
+        assertEquals(2, mentioned().size)
     }
 }

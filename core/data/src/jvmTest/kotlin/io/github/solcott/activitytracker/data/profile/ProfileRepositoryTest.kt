@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.atproto.space.SpaceMac
 import io.github.solcott.activitytracker.atproto.space.SpaceMacHost
 import io.github.solcott.activitytracker.data.TestProfiles
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.data.send
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -23,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.Threshold
@@ -137,6 +139,9 @@ class ProfileRepositoryTest {
 
     /** The AppView answers `getProfile` with `ProfileNotFound` while set. */
     private var profileNotFound = false
+
+    /** What the AppView serves of Alice's own profile beyond her handle, as further JSON members. */
+    private var ownServed = ""
 
     private val http =
         HttpClient(
@@ -287,7 +292,7 @@ class ProfileRepositoryTest {
                                 headers = json,
                             )
                         } else {
-                            respond("""{"did":"$did","handle":"alice.test"}""", headers = json)
+                            respond("""{"did":"$did","handle":"alice.test"$ownServed}""", headers = json)
                         }
                     }
 
@@ -511,6 +516,65 @@ class ProfileRepositoryTest {
         assertEquals(0, repo.send())
         assertEquals("Alice B", record!!.displayName, "the other device's field survives")
         assertEquals("Rides bikes", record!!.description, "and so does this one's")
+    }
+
+    private val withBob = "Rides with @bob.test"
+    private val bobInIt = listOf(mention(11, 20))
+
+    private fun bio(text: String, facets: List<RichTextFacet>?, base: OwnProfile, name: String = "Alice") =
+        ProfileEdit(name, text, ProfileDetails(), DetailsVisibility(), groups = emptySet(), base = base, descriptionFacets = facets)
+
+    @Test
+    fun aBioChangedOnTwoDevicesEndsWithOneTextAndItsOwnMentions() = runTest {
+        record = ProfileRecord(displayName = "Alice", description = "Rides")
+        val repo = repository()
+        val loaded = repo.ownProfile()
+        repo.save(bio("Climbs", null, loaded))
+        // The other device's bio mentions someone; this one's, sent last, mentions nobody, so nothing links its words.
+        otherDeviceWrite = { record = record!!.copy(description = withBob, descriptionFacets = bobInIt) }
+        assertEquals(0, repo.send())
+        assertEquals("Climbs", record!!.description)
+        assertNull(record!!.descriptionFacets)
+
+        // And the same words with a mention where there was none are a change of their own.
+        record = record!!.copy(description = withBob)
+        repo.saveNow(bio(withBob, bobInIt, repo.ownProfile()))
+        assertEquals(bobInIt, record!!.descriptionFacets)
+    }
+
+    @Test
+    fun aSaveOfTheNameAloneLeavesAnotherDevicesBio() = runTest {
+        record = ProfileRecord(displayName = "Alice", description = "Rides")
+        val repo = repository()
+        val loaded = repo.ownProfile()
+        repo.save(bio("Rides", null, loaded, name = "Alice B"))
+        otherDeviceWrite = { record = record!!.copy(description = withBob, descriptionFacets = bobInIt) }
+        assertEquals(0, repo.send())
+        assertEquals("Alice B", record!!.displayName)
+        assertEquals(withBob, record!!.description)
+        assertEquals(bobInIt, record!!.descriptionFacets)
+    }
+
+    @Test
+    fun aSavedBioShowsItsMentionsUntilTheAppViewHasItWhateverItServesOfThem() = runTest {
+        record = ProfileRecord(displayName = "Alice", description = "Rides")
+        val repo = repository()
+        ownServed = ""","displayName":"Alice","description":"Rides""""
+        offline = true
+        repo.save(
+            bio(" $withBob", listOf(mention(12, 21)), OwnProfile("Alice", "Rides", null, null, ProfileDetails(), DetailsVisibility())),
+        )
+        assertEquals(1, repo.send())
+        offline = false
+        assertEquals(bobInIt, repo.profile(did.value).descriptionFacets, "shown while it waits")
+        assertEquals(0, repo.send())
+        assertEquals(bobInIt, repo.profile(did.value).descriptionFacets, "and until the AppView has it")
+
+        // The AppView has the text now, and doesn't serve the mention: Bob refuses it. Nothing is laid over it any more.
+        ownServed = ""","displayName":"Alice","description":"$withBob","followPolicy":"open""""
+        assertNull(repo.profile(did.value).descriptionFacets)
+        ownServed = ""","displayName":"Alice C","description":"$withBob","followPolicy":"open""""
+        assertEquals("Alice C", repo.profile(did.value).displayName)
     }
 
     @Test

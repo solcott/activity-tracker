@@ -69,6 +69,8 @@ import io.github.solcott.activitytracker.app.segment.SegmentMayorsScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.segment.SharedPathScreen
 import io.github.solcott.activitytracker.app.segment.SharedSegmentScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportPhotosScreen
+import io.github.solcott.activitytracker.app.segment.SiteReportsScreen
 import io.github.solcott.activitytracker.app.segment.StarredSegmentsScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
@@ -359,7 +361,15 @@ object AppLinkRoutes {
             is SegmentLeaderboardScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, LEADERBOARD, query = mapOf(BOARD to screen.board))
             is SegmentMayorsScreen -> placed(screen.uri, Nsid.FEED_SEGMENT, SEGMENT, MAYORS, query = mapOf(BOARD to screen.board))
             is PathScreen -> placed(screen.uri, Nsid.FEED_PATH, TRAIL, query = mapOf(SPORT to screen.sport))
-            is TrailReportsScreen -> placed(screen.segment, Nsid.FEED_SEGMENT, SEGMENT, REPORTS)
+            is TrailReportsScreen ->
+                placed(screen.segment, Nsid.FEED_SEGMENT, SEGMENT, REPORTS)?.let {
+                    it.copy(segments = it.segments + recordPath(screen.report, Nsid.FEED_TRAIL_REPORT))
+                }
+            is SiteReportsScreen ->
+                sitePlaced(screen.site, REPORTS)?.let {
+                    it.copy(segments = it.segments + recordPath(screen.report, Nsid.FEED_SITE_REPORT))
+                }
+            is SiteReportPhotosScreen -> sitePlaced(screen.site, PHOTOS, screen.start.toString())
             is TrailPhotosScreen -> trailPhotosLink(screen)
             is SiteScreen -> sitePlaced(screen.uri)
             is SiteRegularsScreen -> sitePlaced(screen.uri, REGULARS)
@@ -477,14 +487,23 @@ object AppLinkRoutes {
     }
 
     /** The comment `comments/{commenter's DID}/{rkey}` names (feed/comments), as its AT-URI, or null when [tail] isn't one. */
-    internal fun commentIn(tail: List<String>): String? =
-        tail
-            .takeIf { it.size == COMMENT_PARTS && it[0] == COMMENTS && it[1].isDid() }
-            ?.let { (_, by, rkey) -> AtUri.parseOrNull("at://$by/${Nsid.FEED_COMMENT}/$rkey")?.takeIf { it.rkey == rkey }?.value }
+    internal fun commentIn(tail: List<String>): String? = recordIn(tail, COMMENTS, Nsid.FEED_COMMENT)
 
     /** What [commentIn] reads after `comments`; empty for none, and for an address that isn't a comment's. */
-    private fun commentPath(comment: String?): List<String> {
-        val at = comment?.let(AtUri::parseOrNull)?.takeIf { it.collection == Nsid.FEED_COMMENT }
+    private fun commentPath(comment: String?): List<String> = recordPath(comment, Nsid.FEED_COMMENT)
+
+    /** The trail report `reports/{author's DID}/{rkey}` names (segments/trail-reports), as its AT-URI, or null when [tail] isn't one. */
+    private fun reportIn(tail: List<String>): String? = recordIn(tail, REPORTS, Nsid.FEED_TRAIL_REPORT)
+
+    /** The record of [collection] that [list], its author's DID and its record key name, as its AT-URI; null when [tail] isn't those. */
+    private fun recordIn(tail: List<String>, list: String, collection: String): String? =
+        tail
+            .takeIf { it.size == RECORD_PARTS && it[0] == list && it[1].isDid() }
+            ?.let { (_, by, rkey) -> AtUri.parseOrNull("at://$by/$collection/$rkey")?.takeIf { it.rkey == rkey }?.value }
+
+    /** What [recordIn] reads after its list; empty for none, and for an address that isn't one of [collection]. */
+    private fun recordPath(uri: String?, collection: String): List<String> {
+        val at = uri?.let(AtUri::parseOrNull)?.takeIf { it.collection == collection }
         return at?.rkey?.let { listOf(at.authority, it) }.orEmpty()
     }
 
@@ -531,7 +550,9 @@ object AppLinkRoutes {
             listOf(LEADERBOARD) -> listOf(SegmentScreen(uri, board), SegmentLeaderboardScreen(uri, board = board))
             listOf(MAYORS) -> listOf(SegmentScreen(uri, board), SegmentMayorsScreen(uri, board = board))
             listOf(REPORTS) -> listOf(SegmentScreen(uri, board), TrailReportsScreen(uri))
-            else -> photoStart(tail)?.let { listOf(SegmentScreen(uri, board), TrailPhotosScreen(segment = uri, start = it)) }
+            else ->
+                reportIn(tail)?.let { listOf(SegmentScreen(uri, board), TrailReportsScreen(uri, report = it)) }
+                    ?: photoStart(tail)?.let { listOf(SegmentScreen(uri, board), TrailPhotosScreen(segment = uri, start = it)) }
         }
     }
 
@@ -565,7 +586,10 @@ object AppLinkRoutes {
             emptyList<String>() -> listOf(SiteScreen(uri))
             listOf(REGULARS) -> listOf(SiteScreen(uri), SiteRegularsScreen(uri))
             listOf(ROUTES) -> listOf(SiteScreen(uri), CragRoutesScreen(uri))
-            else -> null
+            listOf(REPORTS) -> listOf(SiteScreen(uri), SiteReportsScreen(uri))
+            else ->
+                recordIn(tail, REPORTS, Nsid.FEED_SITE_REPORT)?.let { listOf(SiteScreen(uri), SiteReportsScreen(uri, report = it)) }
+                    ?: photoStart(tail)?.let { listOf(SiteScreen(uri), SiteReportPhotosScreen(uri, start = it)) }
         }
 
     private suspend fun invites(rest: List<String>, resolve: suspend (String) -> String?): LinkPlan? =
@@ -732,7 +756,7 @@ object AppLinkRoutes {
     private const val QUOTES = "quotes"
     private const val COMMENTS = "comments"
     /** `comments/{did}/{rkey}`. */
-    internal const val COMMENT_PARTS = 3
+    internal const val RECORD_PARTS = 3
     private const val LEADERBOARD = "leaderboard"
     private const val MAYORS = "mayors"
     private const val REPORTS = "reports"

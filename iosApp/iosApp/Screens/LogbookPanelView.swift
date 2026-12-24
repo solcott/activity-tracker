@@ -42,7 +42,7 @@ struct LogbookPanelView: View {
             LogbookAuthorLine(page: page, logbook: logbook)
             LogbookPlaceLines(page: page).padding(.top, 2)
             if let about = card.descriptionText() {
-                Text(verbatim: about).font(.body).padding(.top, 2)
+                MentionedText(text: about) { page.eventSink(ActivityDetailEvent.OpenMention(target: $0)) }.padding(.top, 2)
             }
         }
     }

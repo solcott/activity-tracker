@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetFollowers
 import io.github.solcott.activitytracker.lexicon.app.GetFollows
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
 import io.github.solcott.activitytracker.lexicon.app.InviteView
@@ -191,6 +192,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
 
     /** What the AppView's `getQuotes` serves, by quoted post URI, in one page; `NotFound` for any other. */
     val quotesServed = mutableMapOf<String, List<PostView>>()
+
+    /** What the AppView's `getMentionSuggestions` answers a call's parameters, `NotFound` for null, and each call's, in order. */
+    var mentionSuggestions: (Map<String, List<String>>) -> GetMentionSuggestions.Output? = { null }
+    val suggestionsAsked = mutableListOf<Map<String, List<String>>>()
 
     /** What the AppView's `getProfile` serves, by DID; `ProfileNotFound` for any other. */
     val profiles = mutableMapOf<String, ProfileView>()
@@ -635,6 +640,13 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     (servedActivities[request.url.parameters["uri"]] ?: served?.activity)?.let {
                                         json(AtJson.encodeToString(GetActivity.Output.serializer(), GetActivity.Output(it)))
                                     } ?: error("NotFound")
+                                path == "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> {
+                                    val asked = request.url.parameters.entries().associate { it.key to it.value }
+                                    suggestionsAsked += asked
+                                    mentionSuggestions(asked)?.let {
+                                        json(AtJson.encodeToString(GetMentionSuggestions.Output.serializer(), it))
+                                    } ?: error("NotFound")
+                                }
                                 path == "/xrpc/${Nsid.FEED_GET_COMMENTS}" -> {
                                     val output = served ?: return@addHandler error("NotFound")
                                     val params = request.url.parameters

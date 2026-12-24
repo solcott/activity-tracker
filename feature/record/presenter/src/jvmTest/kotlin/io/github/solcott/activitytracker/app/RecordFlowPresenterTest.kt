@@ -85,6 +85,7 @@ class RecordFlowPresenterTest {
             repos.newDeviceChoices,
             repos.auth,
             repos.photoReminder,
+            repos.mentions,
         )
     }
 
@@ -220,6 +221,9 @@ class RecordFlowPresenterTest {
             awaitUntil { it.phase == RecordPhase.Finishing }.eventSink(RecordEvent.SaveRide)
             val saveStep = awaitUntil { it.phase == RecordPhase.Save }
             saveStep.details.description.setTextAndPlaceCursorAtEnd("Dusty climbs, then a tailwind home.")
+            // feed/mentions: of a ride not saved yet, only what's typed is sent.
+            typeMention(saveStep.details.description, " Up @wig", FakeMentions.WIGGLY_WOODS) { it.details.mentions }
+            assertEquals(listOf(mapOf("q" to listOf("wig"))), fixture.mentions.asked)
             saveStep.details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(photo)))
             // feed/photo-descriptions: the photo taken on the way and the one added each keep their own description.
             describe(awaitUntil { it.details.media.size == 2 }, 0, "Ridge at dusk")
@@ -232,7 +236,8 @@ class RecordFlowPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         val record: JsonObject = fixture.putRecords.single { it["\$type"]?.jsonPrimitive?.content == Nsid.FEED_ACTIVITY }
-        assertEquals("Dusty climbs, then a tailwind home.", record.getValue("description").jsonPrimitive.content)
+        assertEquals("Dusty climbs, then a tailwind home. Up Wiggly Woods", record.getValue("description").jsonPrimitive.content)
+        assertTrue(FakeMentions.WIGGLY_WOODS in record.getValue("descriptionFacets").toString())
         assertEquals(
             listOf("Ridge at dusk", "Café stop"),
             record.getValue("media").jsonArray.map { it.jsonObject["alt"]?.jsonPrimitive?.content },

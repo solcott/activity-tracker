@@ -74,8 +74,8 @@ struct QuoteSheet: View {
                     }
                 }
                 Section {
-                    AppTextField(
-                        label: QuoteSheetTexts.shared.field, model: text, state: fields.text, layout: .multiline,
+                    MentionField(
+                        label: Text(QuoteSheetTexts.shared.field), model: text, state: fields.text, mentions: fields.mentions,
                         supportingText: fields.textValid ? nil : AppStrings.string(QuoteSheetTexts.shared.tooLong),
                         isError: !fields.textValid
                     )
@@ -95,6 +95,7 @@ struct QuoteSheet: View {
                 }
                 ListErrorRow(fields.error)
             }
+            .formFoot(fields.mentions)
             .navigationTitle(Text(QuoteSheetTexts.shared.title))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {

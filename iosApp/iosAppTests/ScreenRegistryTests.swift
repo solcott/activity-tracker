@@ -47,7 +47,10 @@ struct ScreenRegistryTests {
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditGearScreen"))
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditGearCollectionScreen"))
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "UploadsScreen"))
-        for screen in ["StarredSegmentsScreen", "SegmentLeaderboardScreen", "SegmentMayorsScreen", "SiteRegularsScreen"] {
+        for screen in [
+            "StarredSegmentsScreen", "SegmentLeaderboardScreen", "SegmentMayorsScreen", "SiteRegularsScreen", "SiteReportsScreen",
+            "SiteReportPhotosScreen",
+        ] {
             #expect(ScreenRegistry.app.hasView(forScreenNamed: screen))
         }
         #expect(ScreenRegistry.app.hasView(forScreenNamed: "EditProfileScreen"))
@@ -133,6 +136,8 @@ struct ScreenRegistryTests {
         #expect(String(describing: ActivityTracker.SegmentLeaderboardScreen.self) == "SegmentLeaderboardScreen")
         #expect(String(describing: ActivityTracker.SegmentMayorsScreen.self) == "SegmentMayorsScreen")
         #expect(String(describing: ActivityTracker.SiteRegularsScreen.self) == "SiteRegularsScreen")
+        #expect(String(describing: ActivityTracker.SiteReportsScreen.self) == "SiteReportsScreen")
+        #expect(String(describing: ActivityTracker.SiteReportPhotosScreen.self) == "SiteReportPhotosScreen")
         #expect(String(describing: ActivityTracker.SiteScreen.self) == "SiteScreen")
         #expect(String(describing: ActivityTracker.SegmentScreen.self) == "SegmentScreen")
         #expect(String(describing: ActivityTracker.EditProfileScreen.self) == "EditProfileScreen")

@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.rememberDiscardGuard
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.rememberFormSeed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberReservedName
@@ -34,6 +36,7 @@ import io.github.solcott.activitytracker.data.units.HeightConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.WeightConversions
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
@@ -53,8 +56,10 @@ fun EditProfilePresenter(
     unitsRepository: UnitsRepository,
     auth: AuthRepository,
     recentTypes: RecentActivityTypes,
+    mentions: OwnTextMentions,
 ): EditProfileState {
     val form = rememberForm(unitsRepository.units.value)
+    val bio = mentions.composer(form.description)
     val reload = rememberReload()
     val loaded = produceRetainedContentState<OwnProfile?>(null, reload.key) { profiles.ownProfileOutcome() }
     var picked by remember { mutableStateOf<AvatarImage.Picked?>(null) }
@@ -75,6 +80,7 @@ fun EditProfilePresenter(
     val own =
         rememberFormSeed(loaded, formIsSaveable = true) { profile ->
             form.fill(profile)
+            bio.fill(profile.bio)
             approveFollowers = approveFollowers ?: (profile.followPolicy == FollowPolicy.APPROVE)
             sports = sports ?: profile.sports
         }
@@ -88,7 +94,7 @@ fun EditProfilePresenter(
                 val entered =
                     EditProfileChanges.Entered(
                         displayName = form.displayName.text.toString(),
-                        description = form.description.text.toString(),
+                        description = MentionText(form.description.text.toString(), bio.draft.links),
                         photoChanged = picked != null || (avatarRemoved && it.avatarUrl != null),
                         sports = sports.orEmpty().toImmutableList(),
                         details = details,
@@ -98,7 +104,7 @@ fun EditProfilePresenter(
                 val saved =
                     EditProfileChanges.Entered(
                         displayName = it.displayName.orEmpty(),
-                        description = it.description.orEmpty(),
+                        description = MentionText.of(it.bio),
                         photoChanged = false,
                         sports = it.sports.toImmutableList(),
                         details = EditProfileChanges.asEntered(it.details, form.units),
@@ -136,6 +142,7 @@ fun EditProfilePresenter(
         confirmDiscard = discard.confirming,
         reservedName = reservedName,
         handle = profiles.handle,
+        mentions = mentions.state(bio),
     ) { event ->
         when (event) {
             EditProfileEvent.Back -> discard.back(changes.isNotEmpty(), saving = saving)
@@ -157,16 +164,18 @@ fun EditProfilePresenter(
             EditProfileEvent.Save -> {
                 if (own != null && !saving) {
                     error = null
+                    val written = bio.savedOver(own.bio)
                     val edit =
                         ProfileEdit(
                             form.displayName.text.toString(),
-                            form.description.text.toString(),
+                            written.text,
                             form.details(),
                             form.visibility(),
                             avatarEdit(picked, avatarRemoved),
                             followPolicy = followPolicy(approveFollowers == true),
                             sports = sports,
                             base = own,
+                            descriptionFacets = written.facets,
                         )
                     flights.launchAction(EditProfileEvent.Save, ::saveError, { error = it }) {
                         profiles.save(edit)
@@ -203,6 +212,10 @@ fun EditProfilePresenter(
     }
 }
 
+/** The saved bio with every mention in it (feed/mentions). */
+private val OwnProfile.bio: FacetedText?
+    get() = description?.let { FacetedText(it, descriptionFacets) }
+
 /** The edit form's fields, saved across configuration changes. Weight and height are text in [units], as typed. */
 @Suppress("LongParameterList") // One field per form input.
 private class Form(
@@ -224,7 +237,6 @@ private class Form(
     fun fill(profile: OwnProfile) {
         val loaded = profile.details
         displayName.setTextAndPlaceCursorAtEnd(profile.displayName.orEmpty())
-        description.setTextAndPlaceCursorAtEnd(profile.description.orEmpty())
         locality.setTextAndPlaceCursorAtEnd(loaded.location?.locality.orEmpty())
         region.setTextAndPlaceCursorAtEnd(loaded.location?.region.orEmpty())
         country.value = loaded.location?.country.orEmpty()

@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.text
 
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.segment.ReportNote
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.lexicon.Did
@@ -142,7 +143,7 @@ class LabelTextTest {
     @Test
     fun aReportsNoteNamesAnAccountThatCantBeNamedAsUnknown() {
         val age = AppText.written("2d")
-        assertEquals(AppText.dotted(LabelText.unknownAccount, age), ReportNote(Handle.INVALID.value, age, "Muddy").byline)
-        assertEquals(AppText.dotted(AppText.written("Alice"), age), ReportNote("Alice", age, "Muddy").byline)
+        assertEquals(AppText.dotted(LabelText.unknownAccount, age), ReportNote(Handle.INVALID.value, age, MentionText("Muddy")).byline)
+        assertEquals(AppText.dotted(AppText.written("Alice"), age), ReportNote("Alice", age, MentionText("Muddy")).byline)
     }
 }

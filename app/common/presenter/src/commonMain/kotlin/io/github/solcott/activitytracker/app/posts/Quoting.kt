@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.data.feed.QuotePosts
 import io.github.solcott.activitytracker.lexicon.app.PostView
@@ -46,9 +47,15 @@ internal constructor(
  */
 @Composable
 @Suppress("CyclomaticComplexMethod") // One branch per sheet event, each checked against the state it acts on.
-fun rememberQuoting(quotes: QuotePosts, onDelete: (PostView) -> Unit = {}, onError: (UiError) -> Unit): Quoting {
+fun rememberQuoting(
+    quotes: QuotePosts,
+    mentions: OwnTextMentions,
+    onDelete: (PostView) -> Unit = {},
+    onError: (UiError) -> Unit,
+): Quoting {
     var quoting by rememberRetained { mutableStateOf<PostView?>(null) }
     val text = rememberRetained { textFieldStateOf() }
+    val composer = mentions.composer(text)
     var audience by rememberRetained { mutableStateOf(Visibility.PUBLIC) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     var confirmDelete by rememberRetained { mutableStateOf<PostView?>(null) }
@@ -68,6 +75,7 @@ fun rememberQuoting(quotes: QuotePosts, onDelete: (PostView) -> Unit = {}, onErr
             posting = flights.isRunning(QuoteEvent.Post),
             error = error,
             confirmDelete = confirmDelete,
+            mentions = mentions.state(composer, audience),
         )
     return Quoting(
         fields.copy { event ->
@@ -78,7 +86,7 @@ fun rememberQuoting(quotes: QuotePosts, onDelete: (PostView) -> Unit = {}, onErr
                     val post = quoting
                     if (post != null && fields.canPost && audience in fields.audiences) {
                         error = null
-                        val words = text.text.toString()
+                        val words = composer.savedOver(null)
                         val chosen = audience
                         flights.launchAction(QuoteEvent.Post, UiError.Kind.QuotePost, { error = it }) {
                             quotes.quote(post, words, chosen)

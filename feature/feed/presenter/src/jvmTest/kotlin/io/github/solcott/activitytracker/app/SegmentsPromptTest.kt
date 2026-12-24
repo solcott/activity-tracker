@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.feed.FeedEvent
 import io.github.solcott.activitytracker.app.feed.FeedPresenter
 import io.github.solcott.activitytracker.app.feed.FeedScreen
 import io.github.solcott.activitytracker.app.feed.FeedState
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
@@ -215,6 +216,7 @@ class SegmentsPromptTest {
                     onboarding = OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
                     bluesky = BlueskyFollows(clients),
                     blueskyDismissal = BlueskySuggestionsDismissal(db, clients),
+                    mentions = OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
                 )
             },
             block = block,

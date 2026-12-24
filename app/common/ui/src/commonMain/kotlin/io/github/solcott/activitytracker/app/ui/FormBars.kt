@@ -9,6 +9,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SavesChanges
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
+import io.github.solcott.activitytracker.app.mentions.MentionHost
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
@@ -64,7 +66,8 @@ fun PublishBar(
 /**
  * A create form's frame (add an activity, Record's Save step, a club event, a stewardship application; DESIGN.md "Save bar"): a bar titled
  * [title] (and [subtitle]) whose back sends [onBack], the [form]'s cards in a readable column, and [PublishBar] for [publishes] at the
- * bottom, sending [onPublish]. While [placeholder] isn't null it shows in the column's place, given the bars' padding (a first load).
+ * bottom, sending [onPublish], with the list of the form's [mentions] over it while that's open (feed/mentions). While [placeholder] isn't
+ * null it shows in the column's place, given the bars' padding (a first load).
  */
 @Composable
 fun FormScaffold(
@@ -76,18 +79,21 @@ fun FormScaffold(
     subtitle: String? = null,
     descriptions: PhotoDescriptions? = null,
     placeholder: (@Composable (PaddingValues) -> Unit)? = null,
+    mentions: MentionPickerState? = null,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { AppTopBar(title = title, subtitle = subtitle, onBack = onBack, scrollBehavior = scrollBehavior) },
-        bottomBar = { PublishBar(publishes, onPublish = onPublish, descriptions = descriptions) },
-    ) { padding ->
-        if (placeholder != null) {
-            placeholder(padding)
-        } else {
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap), content = form)
+    MentionHost(mentions, modifier) {
+        AppScaffold(
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = { AppTopBar(title = title, subtitle = subtitle, onBack = onBack, scrollBehavior = scrollBehavior) },
+            bottomBar = { PublishBar(publishes, onPublish = onPublish, descriptions = descriptions) },
+        ) { padding ->
+            if (placeholder != null) {
+                placeholder(padding)
+            } else {
+                ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap), content = form)
+            }
         }
     }
 }

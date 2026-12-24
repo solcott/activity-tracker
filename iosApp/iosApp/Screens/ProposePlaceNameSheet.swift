@@ -21,6 +21,7 @@ struct ProposePlaceNameSheet: View {
     var body: some View {
         NavigationStack {
             form
+                .formFoot(state.mentions)
                 .navigationTitle(Text(ProposePlaceNameTexts.shared.title(state: state)))
                 .navigationBarTitleDisplayMode(.inline)
                 .appToolbar {
@@ -76,8 +77,8 @@ struct ProposePlaceNameSheet: View {
                 ) {
                     Text(texts.audience)
                 }
-                AppTextField(
-                    label: texts.shareText, model: shareText, state: state.shareText, layout: .multiline,
+                MentionField(
+                    label: Text(texts.shareText), model: shareText, state: state.shareText, mentions: state.mentions,
                     supportingText: state.shareTextValid ? nil : AppStrings.string(texts.shareTextTooLong),
                     isError: !state.shareTextValid)
             }

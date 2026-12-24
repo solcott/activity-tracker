@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.visibility
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.atMost
 import io.github.solcott.activitytracker.lexicon.app.capped
@@ -44,6 +45,10 @@ data class VisibilityFields(
      * show ("Another app"), or null when no other app's copy is public. The pickers say so under their choices.
      */
     val keptPublicBy: String? = null,
+    /**
+     * Who the activity's description mentions and [activity] leaves out (feed/mentions), a muted line under the choices; null for nobody.
+     */
+    val unseenMentions: AppText? = null,
     val eventSink: (VisibilityEvent) -> Unit = {},
 ) {
     /** What the activity may be shown to: every visibility, widest first. */

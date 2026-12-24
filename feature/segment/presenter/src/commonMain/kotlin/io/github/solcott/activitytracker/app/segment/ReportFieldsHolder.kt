@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -58,12 +59,13 @@ fun rememberReportFields(
     feed: FeedRepository,
     clubs: ClubRepository,
     clock: Clock,
+    mentions: OwnTextMentions,
     reminder: PhotoReminder = PhotoReminder.Off,
     goTo: (Screen) -> Unit,
 ): ReportFields {
     val flights = rememberSingleFlight()
     val zone = remember { TimeZones.device() }
-    val draft = rememberReportDraft(TrailReportRecord.MAX_IMAGES, TrailReportRecord.MAX_NOTE_GRAPHEMES)
+    val draft = rememberReportDraft(TrailReportRecord.MAX_IMAGES, TrailReportRecord.MAX_NOTE_GRAPHEMES, mentions)
     var ticked by rememberRetained { mutableStateOf<Set<String>>(emptySet()) }
     var confirming by rememberRetained { mutableStateOf(false) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
@@ -84,7 +86,7 @@ fun rememberReportFields(
 
     fun post(view: SegmentView) {
         val chosen = draft.tags
-        val text = draft.note.text.toString()
+        val text = draft.mentions.savedOver(null)
         val sent = draft.photos.map { it.photo }
         val club = asClub?.takeIf { did -> postAsChoices.orEmpty().any { it.did == did } }?.let(::Did)
         error = null
@@ -131,6 +133,7 @@ fun rememberReportFields(
                         posting = flights.isRunning(ReportEvent.Post),
                         clubs = postAsChoices ?: persistentListOf(),
                         asClub = asClub,
+                        mentions = mentions.state(draft.mentions),
                     )
                 },
         addPhotos =

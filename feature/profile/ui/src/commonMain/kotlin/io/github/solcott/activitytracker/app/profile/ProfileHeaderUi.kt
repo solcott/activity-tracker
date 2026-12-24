@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
@@ -77,6 +79,12 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
+/** The bio, each mention in it a link to its page (feed/mentions). */
+@Composable
+internal fun Bio(bio: MentionText, onEvent: (ProfileEvent) -> Unit) {
+    Text(mentionString(bio) { onEvent(ProfileEvent.OpenMention(it)) }, style = MaterialTheme.typography.bodyLarge)
+}
+
 /**
  * The profile's header: who the athlete is (avatar, name, handle and what's between you), the labels' notices, their bio and sports, the
  * counts, one row of actions, and the details this viewer may see in the About card; an organization's page draws [OrganizationHeader].
@@ -98,7 +106,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         state.error?.let { ErrorText(it) }
         Identity(state, profile)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
-        state.bio?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        state.bio?.let { Bio(it, state.eventSink) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
         if (state.goals.showsAny) {

@@ -32,7 +32,7 @@ class RouteBreaksTest {
         // Recovered after the app was killed, resumed 8 minutes and 3 km on (record/gps-recording): the map breaks as for any gap.
         val samples = withGap(8.minutes, away = 3_000.0)
         val result = RecordingResult(RecordingState(startedAt = start), samples.last().time, samples)
-        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, null, TimeZone.UTC)
+        val draft = ActivityDraft.fromRecording(result, ActivityType(Sport.RUN), null, TimeZone.UTC)
         assertEquals(1, RouteTrim.Known(PrivacySettings.NONE, null).polylineOf(draft.route)?.gaps?.size)
     }
 

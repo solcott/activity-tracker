@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
@@ -108,6 +110,7 @@ fun ProfilePresenter(
     clock: Clock,
     athleteWeek: AthleteWeek,
     shareLinks: ShareLinks,
+    mentions: OwnTextMentions,
 ): ProfileState {
     val reload = rememberReload()
     // The header drives the page. Retained, so coming back from an activity shows it at once; a retry reloads under it.
@@ -198,7 +201,7 @@ fun ProfilePresenter(
                 }
             }
         }
-    val quoting = rememberQuoting(quotes) { error = it }
+    val quoting = rememberQuoting(quotes, mentions) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
     // Counted for the whole session, so the entry, the Inbox and the mark on You say the same (graph/people-inbox).
     val inbox by inboxCount.counts.collectAsState()
@@ -371,6 +374,10 @@ fun ProfilePresenter(
 
             ProfileEvent.OpenOrganizationSettings -> {
                 if (isSelf) navigator.goTo(OrganizationSettingsScreen)
+            }
+
+            is ProfileEvent.OpenMention -> {
+                mentionScreen(event.target)?.let(navigator::goTo)
             }
 
             is ProfileEvent.OpenClub -> {

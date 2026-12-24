@@ -11,6 +11,8 @@ import com.slack.circuit.subcircuit.SubPresenter
 import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
@@ -21,10 +23,10 @@ import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Clock
 import kotlinx.collections.immutable.persistentListOf
@@ -37,12 +39,16 @@ import kotlinx.collections.immutable.persistentListOf
  */
 @SubCircuitInject(ProposePlaceNameScreen::class, SessionScope::class)
 @Inject
-class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, private val names: SegmentNames) :
-    SubPresenter<ProposePlaceNameOuterEvent, ProposePlaceNameState> {
+class ProposePlaceNamePresenter(
+    private val screen: ProposePlaceNameScreen,
+    private val names: SegmentNames,
+    private val mentions: OwnTextMentions,
+) : SubPresenter<ProposePlaceNameOuterEvent, ProposePlaceNameState> {
     @Composable
     override fun present(outerEventSink: (ProposePlaceNameOuterEvent) -> Unit): ProposePlaceNameState {
         val name = rememberRetained { textFieldStateOf(screen.proposalName.orEmpty()) }
         val shareText = rememberRetained { textFieldStateOf() }
+        val composer = mentions.composer(shareText)
         var error by rememberRetained { mutableStateOf<UiError?>(null) }
         var sharing by rememberRetained { mutableStateOf(false) }
         var audience by rememberRetained { mutableStateOf(Visibility.PUBLIC) }
@@ -59,7 +65,7 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
                         initial = share
                         sharing = share != null
                         audience = share?.visibility ?: Visibility.PUBLIC
-                        shareText.setTextAndPlaceCursorAtEnd(share?.text.orEmpty())
+                        composer.fill(share?.written)
                         shareLoaded = true
                     }
                     .onFailure { error = UiError.of(UiError.Kind.LoadPostShare, it) }
@@ -86,7 +92,8 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
                 shareLoading = !shareLoaded,
                 initialSharing = initial != null,
                 initialAudience = initial?.visibility ?: Visibility.PUBLIC,
-                initialShareText = initial?.text.orEmpty(),
+                initialShareText = MentionText.of(initial?.written),
+                mentions = mentions.state(composer, audience),
             ) {}
         return state.copy { event ->
             when (event) {
@@ -94,7 +101,8 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
                     if (state.canSend) {
                         error = null
                         val text = name.text.trim().toString()
-                        val share = PostShare(audience, shareText.text.trim().toString().ifEmpty { null }).takeIf { sharing }
+                        val words = composer.savedOver(initial?.written)
+                        val share = PostShare(audience, words.text, facets = words.facets).takeIf { sharing }
                         flights.launchAction(ProposePlaceNameEvent.Send, UiError.Kind.ProposeSegmentName, onError = { error = it }) {
                             send(state, text, share, initial)
                             outerEventSink(ProposePlaceNameOuterEvent.Closed)
@@ -136,6 +144,10 @@ class ProposePlaceNamePresenter(private val screen: ProposePlaceNameScreen, priv
             up = 0,
             down = 0,
         )
+
+    /** The post's text with its mentions; null for none. */
+    private val PostShare.written: FacetedText?
+        get() = text?.let { FacetedText(it, facets) }
 
     private companion object {
         val ALL_AUDIENCES = persistentListOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)

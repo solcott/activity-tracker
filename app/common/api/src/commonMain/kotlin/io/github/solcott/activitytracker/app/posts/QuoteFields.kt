@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.posts
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -27,6 +28,8 @@ data class QuoteFields(
     val posting: Boolean = false,
     val error: UiError? = null,
     val confirmDelete: PostView? = null,
+    /** The [text]'s mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
     val eventSink: (QuoteEvent) -> Unit = {},
 ) {
     /**

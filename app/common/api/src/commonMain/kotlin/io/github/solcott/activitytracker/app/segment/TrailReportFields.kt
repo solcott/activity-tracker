@@ -4,6 +4,8 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
@@ -89,7 +91,7 @@ data class ConditionsCard(
     val ask: AppText? = null,
     /** Report conditions and Add photos are offered: the AppView says the viewer may report, and this session can write. */
     val offersReport: Boolean = false,
-    /** Whether the title opens every report (a segment's list); a crag's card has no list, so its title is a plain heading. */
+    /** Whether the title opens every report; a crag's or spot's is a plain heading until someone reports. */
     val opensReports: Boolean = true,
     /** Whether Add photos sits beside Report conditions; a crag's photos are added in the report sheet alone. */
     val offersAddPhotos: Boolean = true,
@@ -127,9 +129,9 @@ data class ConditionsCard(
         get() = photos.toList()
 }
 
-/** The newest note: its [author]'s name, its [age] ("2d") and [text]. */
+/** The newest note: its [author]'s name, its [age] ("2d") and [text], whose mentions are coloured and open nothing: the card does. */
 @Immutable
-data class ReportNote(val author: String, val age: AppText, val text: String) {
+data class ReportNote(val author: String, val age: AppText, val text: MentionText) {
     /** Who wrote it and when, under the note: "Alice · 2d". */
     val byline: AppText
         get() = AppText.dotted(LabelText.name(author), age)
@@ -180,6 +182,8 @@ data class ReportSheet(
     val groups: ImmutableList<TagGroup> = persistentListOf(),
     /** A water spot's water temperature stepper (sites/water-spots); null elsewhere. */
     val water: WaterStepper? = null,
+    /** The [note]'s mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
 ) {
     /** [groups] as a plain list, a copy, for Swift. */
     val shownGroups: List<TagGroup>
@@ -374,7 +378,7 @@ sealed interface ReportEvent {
     /** Answers the share question: post, or go back to the sheet. */
     data class ConfirmShare(val share: Boolean) : ReportEvent
 
-    /** Opens every report on the segment. */
+    /** Opens every report on the segment, crag or spot. */
     data object OpenReports : ReportEvent
 
     /** Opens the photo at [index] of the card's strip in the viewer. */
@@ -497,7 +501,7 @@ object TrailReportTexts {
 
     /** A report's note line. */
     fun note(report: TrailReportView, now: Instant, zone: TimeZone): ReportNote? =
-        report.note?.let { ReportNote(report.author.shownName, age(report.indexedAt, now, zone), it) }
+        report.note?.let { ReportNote(report.author.shownName, age(report.indexedAt, now, zone), MentionText.of(it, report.noteFacets)) }
 
     /** A strip photo, blurred behind its label's reason when the report or its author carries a media label. */
     fun thumb(photo: TrailPhotoView): PhotoThumb =
@@ -547,7 +551,10 @@ object TrailReportTexts {
         AppText.named("trail_report_note_count", AppText.whole(length), AppText.whole(max))
 
     /** Whether [report] is still in the conditions window at [now]: as the AppView says, or 14 days since it was indexed. */
-    fun isCurrent(report: TrailReportView, now: Instant): Boolean = report.current && now - report.indexedAt < CURRENT
+    fun isCurrent(report: TrailReportView, now: Instant): Boolean = isCurrent(report.current, report.indexedAt, now)
+
+    /** Whether a report indexed [at], which the AppView said was [current], still is at [now]. */
+    fun isCurrent(current: Boolean, at: Instant, now: Instant): Boolean = current && now - at < CURRENT
 
     private val CURRENT = 14.days
     private const val WEEKS_FROM = 14

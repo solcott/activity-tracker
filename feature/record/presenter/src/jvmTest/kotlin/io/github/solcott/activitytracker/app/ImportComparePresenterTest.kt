@@ -136,6 +136,7 @@ class ImportComparePresenterTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

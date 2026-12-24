@@ -29,7 +29,9 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -112,6 +115,9 @@ class ProfileRepository(
             view.copy(
                 displayName = pending.record.displayName,
                 description = pending.record.description,
+                // The AppView's once it has the text: it leaves out the mentions it doesn't serve, so the overlay can still match.
+                descriptionFacets =
+                    if (pending.record.description == view.description) view.descriptionFacets else pending.record.descriptionFacets,
                 followPolicy = pending.record.followPolicy.toFollowPolicy(),
                 // As the AppView keeps them, so the overlay matches its view once indexed and is dropped.
                 sports = ProfileSports.clean(pending.record.sports).takeUnless { it.isEmpty() },
@@ -130,7 +136,13 @@ class ProfileRepository(
     /** The athlete's own [ProfileView] with their queued saves laid over it: a picture not yet uploaded shows the old one until it is. */
     private fun ProfileView.withQueued(queued: List<ProfileSavePayload>): ProfileView {
         val shownRecord =
-            ProfileRecord(displayName = displayName, description = description, sports = sports.orEmpty(), followPolicy = followPolicy)
+            ProfileRecord(
+                    displayName = displayName,
+                    description = description,
+                    descriptionFacets = descriptionFacets,
+                    sports = sports.orEmpty(),
+                    followPolicy = followPolicy,
+                )
                 .withQueued(queued, clock) ?: return this
         val details = OwnDetails(details ?: ProfileDetails(), DetailsVisibility()).withQueued(queued).details
         // The last save that touches the picture decides: a removal hides it, a reused blob shows at once, a new one shows the old until
@@ -149,6 +161,7 @@ class ProfileRepository(
         return copy(
             displayName = shownRecord.displayName,
             description = shownRecord.description,
+            descriptionFacets = shownRecord.descriptionFacets,
             followPolicy = shownRecord.followPolicy.toFollowPolicy(),
             sports = ProfileSports.clean(shownRecord.sports).takeUnless { it.isEmpty() },
             details = details.takeUnless { it == ProfileDetails() },
@@ -250,6 +263,7 @@ class ProfileRepository(
             needsSignIn = hidden == null,
             followPolicy = record?.followPolicy.toFollowPolicy(),
             sports = ProfileSports.clean(record?.sports.orEmpty()),
+            descriptionFacets = record?.descriptionFacets,
         )
     }
 
@@ -302,35 +316,47 @@ class ProfileRepository(
         val owned =
             listOfNotNull(
                 "displayName",
-                "description",
                 "sports".takeIf { sports != null },
                 "followPolicy".takeIf { edit.followPolicy != null },
             )
-        fun fields(displayName: String?, description: String?, sports: List<String>?, policy: String?) =
+        fun fields(displayName: String?, sports: List<String>?, policy: String?) =
             JsonObject(
                 buildMap {
                     displayName?.let { put("displayName", JsonPrimitive(it)) }
-                    description?.let { put("description", JsonPrimitive(it)) }
                     sports?.let { put("sports", JsonArray(it.map(::JsonPrimitive))) }
                     policy?.takeIf { it == FollowPolicy.APPROVE }?.let { put("followPolicy", JsonPrimitive(it)) }
                 }
                     .filterKeys { it in owned },
             )
-        val mine = fields(edit.displayName.trim().ifEmpty { null }, edit.description.trim().ifEmpty { null }, sports, edit.followPolicy)
+        val mine = fields(edit.displayName.trim().ifEmpty { null }, sports, edit.followPolicy)
         // Without a base every field it owns is sent, set or removed: each reads as differing from an unknown value.
-        val was =
-            edit.base?.let { fields(it.displayName, it.description, it.sports, it.followPolicy) }
-                ?: JsonObject(owned.associateWith { JsonNull })
+        val was = edit.base?.let { fields(it.displayName, it.sports, it.followPolicy) } ?: JsonObject(owned.associateWith { JsonNull })
         val picture =
             when (val avatar = edit.avatar) {
                 AvatarEdit.Remove -> FieldChange(AVATAR, null)
                 is AvatarEdit.Reuse -> FieldChange(AVATAR, AtJson.encodeToJsonElement(BlobRef.serializer(), avatar.blob))
                 else -> null
             }
-        val changes = RecordMerge.diff(was, mine) + listOfNotNull(picture)
+        val changes = RecordMerge.diff(was, mine) + bioChanges(edit) + listOfNotNull(picture)
         val replace = edit.avatar as? AvatarEdit.Replace
         val avatar = replace?.let { QueuedAvatar(saves.newAvatarKey(), it.mimeType) }
         saves.queue(ProfileSavePayload(changes, details, avatar), replace?.bytes)
+    }
+
+    /**
+     * The bio [edit] saves and its mentions, both or neither: a mention's range is true of its own text alone, so one laid onto a bio
+     * another device wrote meanwhile would link other words (feed/mentions). None when the edit changes neither.
+     */
+    private fun bioChanges(edit: ProfileEdit): List<FieldChange> {
+        val bio = publishedText(edit.description, edit.descriptionFacets, ProfileRecord.MAX_DESCRIPTION_GRAPHEMES)
+        val same =
+            edit.base?.let { it.description.orEmpty() == bio?.text.orEmpty() && it.descriptionFacets.orEmpty() == bio?.facets.orEmpty() }
+        if (same == true) return emptyList()
+        val facets = bio?.facets?.let { AtJson.encodeToJsonElement(ListSerializer(RichTextFacet.serializer()), it) }
+        return listOf(
+            FieldChange(listOf("description"), bio?.text?.let(::JsonPrimitive)),
+            FieldChange(listOf("descriptionFacets"), facets),
+        )
     }
 
     /**

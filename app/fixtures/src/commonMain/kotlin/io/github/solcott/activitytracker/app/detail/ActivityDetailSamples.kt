@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentThread
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
@@ -614,6 +615,17 @@ object ActivityDetailSamples {
             val own = page.copy(viewerDid = Fixed.ALICE, isOwn = true)
             fun state(page: ActivityDetailPage) = ActivityDetailState(ContentStates.loaded(page), eventSink = {})
             return mapOf(
+                // A description that mentions a person and a trail, both links (feed/mentions).
+                "mentions" to
+                    MentionSamples.text("Up Wiggly Woods with @winnie.test, dry all the way.", MentionSamples.winnie).let {
+                        val activity = page.activity
+                        state(
+                            page.copy(
+                                activity =
+                                    activity.copy(record = activity.record.copy(description = it.text), descriptionFacets = it.facets()),
+                            ),
+                        )
+                    },
                 "shared" to state(sharedPage),
                 "ownShared" to state(ownSharedPage),
                 // The owner's Public ride: Share opens a menu with Post to Bluesky, or the post once it's written

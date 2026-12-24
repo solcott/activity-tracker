@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.club.RaceTexts
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.QuoteEvent
 import io.github.solcott.activitytracker.app.profile.ClimbingPyramidScreen
@@ -399,6 +400,7 @@ class ProfilePresenterTest {
                 clock = Clock.System,
                 athleteWeek = athleteWeek,
                 shareLinks = TEST_SHARE_LINKS,
+                mentions = OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
             )
         }
     }

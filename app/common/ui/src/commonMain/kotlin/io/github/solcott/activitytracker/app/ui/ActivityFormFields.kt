@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -114,17 +115,18 @@ fun ActivityTitleField(
  * [ActivityTitleField] has.
  */
 @Composable
-fun ActivityDescriptionField(state: TextFieldState, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val text = state.text.toString()
-    AppTextField(
-        state,
+fun ActivityDescriptionField(fields: ActivityDetailsFields, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val text = fields.description.text.toString()
+    MentionTextField(
+        fields.description,
+        fields.mentions,
         label = stringResource(Res.string.details_description_label),
+        modifier = modifier,
         placeholder = stringResource(Res.string.details_description_placeholder),
         enabled = enabled,
         isError = !ActivityTextLimits.descriptionFits(text),
         supportingText = ActivityTextLimits.descriptionCounter(text)?.string(),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 10),
-        modifier = modifier.fillMaxWidth(),
     )
 }
 

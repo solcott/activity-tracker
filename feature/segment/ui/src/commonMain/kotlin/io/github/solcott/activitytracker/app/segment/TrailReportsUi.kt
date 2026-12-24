@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
@@ -51,18 +54,29 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Every report on a segment (segments/trail-reports): "Last 14 days · 5 reports", then "Older · 3" muted, each over one card of report
- * strips (the author's avatar, name and age, its tags and photo count) that open in place one at a time to the tags, note and photos, the
- * newest open at first; each with a menu offering Report and Block on someone else's and Delete on the viewer's own.
+ * Every report on a segment (segments/trail-reports), or on a crag or water spot (sites/crags): "Last 14 days · 5 reports", then "Older ·
+ * 3" muted, each over one card of report strips (the author's avatar, name and age, its tags and photo count) that open in place one at a
+ * time to the tags, note and photos, the newest open at first; each with a menu offering Report and Block on someone else's and Delete on
+ * the viewer's own.
  */
 @CircuitInject(TrailReportsScreen::class, SessionScope::class)
 @Composable
 fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(TrailReportsEvent.Retry) }
+    val listState = rememberLazyListState()
+    val landOn = state.landOn
+    SideEffect(landOn) {
+        val index = state.reports.items.indexOfFirst { it.uri == landOn }
+        if (index >= 0) {
+            listState.requestScrollToItem(index)
+            state.eventSink(TrailReportsEvent.Landed)
+        }
+    }
     ListScreen(
         title = state.name,
         onBack = { state.eventSink(TrailReportsEvent.Back) },
         modifier = modifier,
+        listState = listState,
         canLoadMore = state.reports.canLoadMore,
         onLoadMore = { state.eventSink(TrailReportsEvent.LoadMore) },
         edgeToEdge = true,
@@ -112,7 +126,12 @@ private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
                 row.tags.forEach { ConditionChip(it, closed = TrailReportTexts.isClosed(it)) }
             }
         }
-        row.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        row.note?.let {
+            Text(
+                mentionString(it) { target -> state.eventSink(TrailReportsEvent.OpenMention(target)) },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (row.photos.isNotEmpty()) ReportPhotos(row.photos) { state.eventSink(TrailReportsEvent.OpenPhoto(row.uri, it + 1)) }
         // The report's menu ends its opened body, so the closed line keeps only its chevron (DESIGN.md "Strips").
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { RowMenu(row, state) }

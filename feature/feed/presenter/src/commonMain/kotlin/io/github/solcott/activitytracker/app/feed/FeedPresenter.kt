@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.goals.GoalsScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
 import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
@@ -109,6 +110,7 @@ fun FeedPresenter(
     onboarding: OnboardingCheck,
     bluesky: BlueskyFollows,
     blueskyDismissal: BlueskySuggestionsDismissal,
+    mentions: OwnTextMentions,
 ): FeedState {
     val viewerDid = profiles.did.value
     // Retained, so the scope and filter survive opening an activity and coming back.
@@ -157,7 +159,7 @@ fun FeedPresenter(
         }
     val activityEvents = rememberActivityListEventSink(navigator, activities) { error = it }
     val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { error = it } }
-    val quoting = rememberQuoting(quotes) { error = it }
+    val quoting = rememberQuoting(quotes, mentions) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
     // Asked once: answering saves the setting, which hides the card here and on every device. A failed save leaves it to ask again.
     var askSegments by remember { mutableStateOf(false) }

@@ -15,6 +15,9 @@ object MentionTexts {
     /** Why an activity's athlete is offered, in its [sport]'s words: "Rode this"; for a post's, with no sport, "Wrote this". */
     fun author(sport: String?): AppText = AppText.named(if (sport == null) "mention_author_post" else "mention_author_${wordOf(sport)}")
 
+    /** Why someone on the viewer's own activity with them is offered: "Rode with you". */
+    fun partner(sport: String): AppText = AppText.named("mention_partner_${wordOf(sport)}")
+
     /** Why someone who commented is offered. */
     val commented: AppText = AppText.named("mention_commented")
 
@@ -41,11 +44,11 @@ object MentionTexts {
     /**
      * Who of those mentioned ([people]) won't see a text for [audience] of [author]'s followers or mutuals, and who will: "Dana won't see
      * this. Only Carol's followers can."; null when they all may, or when it can't be told of anyone. It is said "your followers" when the
-     * author is the viewer ([isOwn]).
+     * author is the viewer, for null.
      */
-    fun unseen(people: List<MentionedPerson>, author: ProfileViewBasic, audience: String, isOwn: Boolean): AppText? {
-        val out = people.filter { it.within != null && !Visibility.isNoWiderThan(it.within, audience) }
-        if (audience == Visibility.PUBLIC || out.isEmpty()) return null
+    fun unseen(people: List<MentionedPerson>, author: ProfileViewBasic?, audience: String): AppText? {
+        val out = people.outside(audience)
+        if (out.isEmpty()) return null
         val who =
             out.singleOrNull()?.let { AppText.named("mention_unseen_one", it.name) } ?: AppText.count("mention_unseen_people", out.size)
         val token =
@@ -57,12 +60,29 @@ object MentionTexts {
         val readers =
             when {
                 token == null ->
-                    if (isOwn) AppText.named("mention_seen_own") else AppText.named("mention_seen", LabelText.shownName(author))
-                isOwn -> AppText.named("mention_seen_own_$token")
+                    if (author == null) AppText.named("mention_seen_own") else AppText.named("mention_seen", LabelText.shownName(author))
+                author == null -> AppText.named("mention_seen_own_$token")
                 else -> AppText.named("mention_seen_$token", LabelText.shownName(author))
             }
         return AppText.sentences(listOf(who, readers))
     }
+
+    /**
+     * The same from under the choices of who sees the viewer's own activity: "You mention Dana, who won't see it."; null when everyone
+     * mentioned may see what's for [audience], or when it can't be told of anyone.
+     */
+    fun unseenBelowChoices(people: List<MentionedPerson>, audience: String): AppText? {
+        val out = people.outside(audience)
+        return when (out.size) {
+            0 -> null
+            1 -> AppText.named("mention_choice_unseen_one", out.single().name)
+            else -> AppText.count("mention_choice_unseen_people", out.size)
+        }
+    }
+
+    /** Those of them known not to be in [audience]; nobody for Public, which everyone reads. */
+    private fun List<MentionedPerson>.outside(audience: String): List<MentionedPerson> =
+        if (audience == Visibility.PUBLIC) emptyList() else filter { it.within != null && !Visibility.isNoWiderThan(it.within, audience) }
 
     /** The word an activity of [sport] goes by in these lines; the sports with none of their own say "activity". */
     private fun wordOf(sport: String): String =

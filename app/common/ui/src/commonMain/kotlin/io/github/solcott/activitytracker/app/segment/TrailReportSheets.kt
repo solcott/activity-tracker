@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.FormSheetColumn
+import io.github.solcott.activitytracker.app.mentions.MentionHost
+import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -46,11 +50,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.adaptive.sheetGround
 import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -143,50 +147,53 @@ private fun WaterStepperRow(water: WaterStepper, send: (ReportEvent) -> Unit) {
 @Composable
 private fun ReportSheetContent(sheet: ReportSheet, fields: ReportFields) {
     val send = fields.eventSink
-    Column(
-        Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(sheet.title.string(), style = MaterialTheme.typography.headlineSmall)
-            Text(sheet.subtitle.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (sheet.surface.isNotEmpty()) TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(ReportEvent.Toggle(it)) })
-        if (sheet.onTrail.isNotEmpty()) TagToggleGroup(sheet.onTrailTitle.string(), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
-        // A water spot's groups, each under its heading, and the water's stepper (sites/water-spots).
-        sheet.groups.forEach { group -> TagToggleGroup(group.title.string(), group.toggles, { send(ReportEvent.Toggle(it)) }) }
-        sheet.water?.let { WaterStepperRow(it, send) }
-        AppTextField(
-            state = sheet.note,
-            label = stringResource(Res.string.trail_report_note),
-            supportingText = sheet.noteCount.string(),
-            isError = !sheet.noteFits,
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PickedPhotoTiles(
-            sheet.photos,
-            onRemove = { send(ReportEvent.RemovePhoto(it)) },
-            onAdd = if (sheet.canAddPhotos) ({ send(ReportEvent.OpenAddPhotos) }) else null,
-            descriptions = sheet.descriptions,
-        )
-        // An organization's owners, admins and stewards may post it as the club (clubs/trail-stewards); one at most.
-        sheet.clubs.forEach { club ->
-            AppSwitchRow(
-                title = club.label.string(),
-                checked = sheet.postsAs(club),
-                onCheckedChange = { on -> send(ReportEvent.PostAs(club.did.takeIf { on })) },
-                placement = HighlightPlacement.Bleed,
+    MentionHost(sheet.mentions, inset = 24.dp, ground = sheetGround) {
+        FormSheetColumn(padding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 24.dp), gap = 16.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(sheet.title.string(), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    sheet.subtitle.string(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (sheet.surface.isNotEmpty()) TagToggleGroup(sheet.surfaceTitle?.string(), sheet.surface, { send(ReportEvent.Toggle(it)) })
+            if (sheet.onTrail.isNotEmpty()) TagToggleGroup(sheet.onTrailTitle.string(), sheet.onTrail, { send(ReportEvent.Toggle(it)) })
+            // A water spot's groups, each under its heading, and the water's stepper (sites/water-spots).
+            sheet.groups.forEach { group -> TagToggleGroup(group.title.string(), group.toggles, { send(ReportEvent.Toggle(it)) }) }
+            sheet.water?.let { WaterStepperRow(it, send) }
+            MentionTextField(
+                sheet.note,
+                sheet.mentions,
+                label = stringResource(Res.string.trail_report_note),
+                isError = !sheet.noteFits,
+                supportingText = sheet.noteCount.string(),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
             )
-        }
-        Text(
-            sheet.notice.string(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        fields.error?.let { ErrorText(it) }
-        AppButton(onClick = { send(ReportEvent.Post) }, Modifier.fillMaxWidth(), enabled = sheet.canPost) {
-            if (sheet.posting) AppProgressIndicator(small = true) else Text(stringResource(Res.string.trail_report_post))
+            PickedPhotoTiles(
+                sheet.photos,
+                onRemove = { send(ReportEvent.RemovePhoto(it)) },
+                onAdd = if (sheet.canAddPhotos) ({ send(ReportEvent.OpenAddPhotos) }) else null,
+                descriptions = sheet.descriptions,
+            )
+            // An organization's owners, admins and stewards may post it as the club (clubs/trail-stewards); one at most.
+            sheet.clubs.forEach { club ->
+                AppSwitchRow(
+                    title = club.label.string(),
+                    checked = sheet.postsAs(club),
+                    onCheckedChange = { on -> send(ReportEvent.PostAs(club.did.takeIf { on })) },
+                    placement = HighlightPlacement.Bleed,
+                )
+            }
+            Text(
+                sheet.notice.string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            fields.error?.let { ErrorText(it) }
+            AppButton(onClick = { send(ReportEvent.Post) }, Modifier.fillMaxWidth(), enabled = sheet.canPost) {
+                if (sheet.posting) AppProgressIndicator(small = true) else Text(stringResource(Res.string.trail_report_post))
+            }
         }
     }
 }

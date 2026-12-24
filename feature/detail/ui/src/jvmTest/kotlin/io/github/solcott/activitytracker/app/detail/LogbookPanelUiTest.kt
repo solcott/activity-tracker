@@ -10,7 +10,9 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.LinkAnnotation
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
@@ -61,5 +63,20 @@ class LogbookPanelUiTest {
         setContent { AppPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) } }
         onNodeWithText("Weekly distance goal met").assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         onNodeWithText("1 PR").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick))
+    }
+
+    /** feed/mentions: each mention in the description is a link to its page. */
+    @Test
+    fun aMentionInTheDescriptionOpensItsPage() = runComposeUiTest {
+        val events = mutableListOf<ActivityDetailEvent>()
+        val page = ActivityDetailSamples.variants.getValue("mentions").content.data!!.copy(eventSink = { events += it })
+        setContent { AppPreview { ActivityDetailUi(stateOf(page)) } }
+        val description = onNodeWithText("dry all the way", substring = true)
+        description.performFirstLinkClick()
+        description.performFirstLinkClick { (it.item as LinkAnnotation.Clickable).tag == "did:plc:winnie" }
+        val opened = events.map { (it as ActivityDetailEvent.OpenMention).target }
+        assertEquals(2, opened.size)
+        assertEquals("did:plc:winnie", opened.last())
+        assertEquals("woods", opened.first().substringAfterLast('/'))
     }
 }
