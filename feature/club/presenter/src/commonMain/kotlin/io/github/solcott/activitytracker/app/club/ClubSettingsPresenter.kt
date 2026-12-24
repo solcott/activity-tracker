@@ -139,6 +139,8 @@ fun ClubSettingsPresenter(
                     error = uiErrorOf(UiError.Kind.LoadJoinRequests, it)
                     errorArea = ClubSettingsArea.Requests
                 }
+            // A club whose steward role is from before stewards could add photos gets it here, best effort.
+            runSuspendCatching { clubs.letStewardsUpload(did) }
         }
         // Owners, admins and moderators see what waits for review and whom the club banned (clubs/club-moderation).
         if (loaded.basic.viewer?.roles.orEmpty().any { it in MODERATING_ROLES }) {

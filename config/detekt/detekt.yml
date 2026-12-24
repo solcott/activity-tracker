@@ -155,6 +155,8 @@ activitytracker:
       - ClubModerationRepository
       # A club's events as the club, and a member's answers in their own copy of its events space.
       - ClubEventRepository
+      # A club's photos, uploaded as the club before the record naming them.
+      - ClubPhotos
       # A steward club's trail updates and their photos, posted as the club (segments/trail-updates).
       - ClubTrailRepository
       # A club's goals, set as the club by its owners and admins (goals/club-goals).

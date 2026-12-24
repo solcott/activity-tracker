@@ -61,6 +61,17 @@ class GrantedWrites(scope: String, private val did: String, private val lexicons
             }
         }
 
+    /** Whether an upload of [mimeType] is covered: by a `blob:` scope naming it or every type of its kind, or by `transition:generic`. */
+    fun allowsBlob(mimeType: String): Boolean =
+        "transition:generic" in scopes ||
+            scopes
+                .filter { it.startsWith("blob") }
+                .flatMap { scope ->
+                    listOf(scope.substringBefore('?').substringAfter(':', "")) +
+                        scope.substringAfter('?', "").split('&').map { URLDecoder.decode(it.substringAfter("accept="), Charsets.UTF_8) }
+                }
+                .any { it == mimeType || it == "*/*" || it == "${mimeType.substringBefore('/')}/*" }
+
     private fun typeOf(space: String) = space.removePrefix("at:space/").split('/').getOrNull(1).orEmpty()
 
     /** One `repo` permission ([type] null) or `space` permission; a null [actions] is every kind of write. */

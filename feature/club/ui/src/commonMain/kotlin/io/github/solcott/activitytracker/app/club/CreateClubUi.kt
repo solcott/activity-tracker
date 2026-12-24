@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,6 +125,13 @@ private fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier) {
         bottomBar = { SubmitBar(state) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.needsClubSignIn) {
+                ClubSignInNote(
+                    state.signingIn,
+                    { state.eventSink(CreateClubEvent.SignInAsClub) },
+                    contentPadding = PaddingValues(0.dp),
+                )
+            }
             ClubPhotos(state)
             AppStripCard {
                 AppSummaryStrip(stringResource(Res.string.create_club_name), state.name.text.toString(), open == NAME, { toggle(NAME) }) {

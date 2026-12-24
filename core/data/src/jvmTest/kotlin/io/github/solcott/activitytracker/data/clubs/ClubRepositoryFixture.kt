@@ -100,6 +100,9 @@ open class ClubRepositoryFixture {
     /** The scope the host grants the club session from `provisionGroup`. */
     protected var provisionScope = AppScopes.CLUB_SCOPE
 
+    /** The club's `steward` role as the host lists it; null for none. */
+    protected var stewardRole: String? = null
+
     /** The host asks provisionGroup for a DPoP nonce first, while set. */
     protected var provisionNeedsNonce = false
 
@@ -181,6 +184,9 @@ open class ClubRepositoryFixture {
         when {
             missingScope != null ->
                 json("""{"error":"ScopeMissingError","message":"Missing required scope \"$missingScope\""}""", HttpStatusCode.Forbidden)
+            // As the group host does, an upload its session's scope doesn't name the type of.
+            host == "host.test" && method == "com.atproto.repo.uploadBlob" && !grantAt(host).allowsBlob("image/jpeg") ->
+                json("""{"error":"ScopeMissing"}""", HttpStatusCode.Forbidden)
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
             host == "appview.test" && (method to request.url.parameters["club"].orEmpty()) in clubAnswers ->
                 clubAnswers[method to request.url.parameters["club"].orEmpty()]?.let { json(it) }
@@ -263,6 +269,8 @@ open class ClubRepositoryFixture {
                 val asked = request.url.parameters["collection"].orEmpty()
                 clubRecords?.get(asked)?.let { spaceRecords(request, asked, it) } ?: json("""{"records":[]}""")
             }
+            method == Nsid.ATGRP_LIST_SPACE_RECORDS && request.url.parameters["collection"] == Nsid.ATGRP_ROLE ->
+                stewardRole?.let { spaceRecords(request, Nsid.ATGRP_ROLE, it, rkey = "steward") } ?: json("""{"records":[]}""")
             method == Nsid.ATGRP_LIST_SPACE_RECORDS && request.url.parameters["collection"] == Nsid.CLUB_PROFILE ->
                 spaceRecords(
                     request,
@@ -321,9 +329,9 @@ open class ClubRepositoryFixture {
     }
 
     /** A `listSpaceRecords` answer holding the club's own `self` record in [collection], as the host lists it. */
-    private fun MockRequestHandleScope.spaceRecords(request: HttpRequestData, collection: String, value: String) =
+    private fun MockRequestHandleScope.spaceRecords(request: HttpRequestData, collection: String, value: String, rkey: String = "self") =
         json(
-            """{"records":[{"uri":"${request.url.parameters["space"]}/${club.value}/$collection/self","cid":"bafyxxxx",""" +
+            """{"records":[{"uri":"${request.url.parameters["space"]}/${club.value}/$collection/$rkey","cid":"bafyxxxx",""" +
                 """"repo":"${club.value}","value":$value,"createdAt":"2026-12-01T10:00:00Z"}]}""",
         )
 

@@ -97,6 +97,10 @@ data class CreateClubState(
      * null: checked once typing pauses, and only ever a warning, never holding Create or Save back.
      */
     val reservedName: String? = null,
+    /** Edit profile: this device has no session as the club that may upload its photos, so the form offers Sign in as the club. */
+    val needsClubSignIn: Boolean = false,
+    /** Signing in as the club, in the browser. */
+    val signingIn: Boolean = false,
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
     /** The bar's first line: what pressing it does ([CreateClubTexts.barTitle]). */
@@ -239,6 +243,9 @@ sealed interface CreateClubEvent {
     data object Create : CreateClubEvent
 
     data object DismissError : CreateClubEvent
+
+    /** Signs in as the club again, while [CreateClubState.needsClubSignIn]. */
+    data object SignInAsClub : CreateClubEvent
 }
 
 /**

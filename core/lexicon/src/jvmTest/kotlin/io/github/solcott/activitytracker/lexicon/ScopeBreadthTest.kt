@@ -44,6 +44,7 @@ class ScopeBreadthTest {
             "atproto" to null,
             "include:org.atgrp.authManageAdmin" to null,
             "include:app.activitytracker.authClub" to null,
+            "blob:image/*" to CLUB_PHOTOS,
         ) + clubEventsHost
 
     private val athleteFallback =
@@ -75,6 +76,7 @@ class ScopeBreadthTest {
             "space:app.activitytracker.space.clubTrails?collection=app.activitytracker.club.trailUpdate$EVERY_WRITE" to null,
             "space:app.activitytracker.space.clubTrails$MANAGE" to null,
             "repo:app.activitytracker.actor.vouch?action=create&action=update&action=delete" to null,
+            "blob:image/*" to CLUB_PHOTOS,
             "rpc:app.activitytracker.club.notifyClub?aud=*" to "The AppView's DID differs per deployment.",
         ) + clubEventsHost
 
@@ -135,6 +137,7 @@ class ScopeBreadthTest {
     }
 
     private companion object {
+        const val CLUB_PHOTOS = "A club's avatar and cover are JPEG, and its trail updates' photos keep the format they were picked in."
         const val EVERY_WRITE = "&action=read&action=create&action=update&action=delete"
         const val MANAGE = "?action=read&manage=create&manage=update"
         const val CLUB_EVENTS =

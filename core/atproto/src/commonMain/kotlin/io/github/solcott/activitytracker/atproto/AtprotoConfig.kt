@@ -54,12 +54,14 @@ data class OAuthClientConfig(
          * ATProto "loopback" development client: no hosted metadata required. Only valid for redirect URIs on 127.0.0.1 / [::1], so this is
          * used by desktop and by the web target in development. Its client id spells out the scopes it may ask for, and a group host
          * refuses one over 2048 bytes (`org.atgrp.provisionGroup`), so acting as a group has an id of its own, declaring [groupScope]
-         * alone.
+         * alone, with its colons left as they are (a query may hold them) rather than escaped at three bytes each.
          */
         fun loopback(redirectUri: String, scope: String = BASE_SCOPE, groupScope: String = scope): OAuthClientConfig {
             fun idFor(declared: String) =
                 "http://localhost?redirect_uri=${redirectUri.encodeURLParameter()}&scope=${declared.encodeURLParameter()}"
-            return OAuthClientConfig(idFor(scope), redirectUri, scope, groupClientId = idFor(groupScope))
+            val clientId = idFor(scope)
+            val groupClientId = if (groupScope == scope) clientId else idFor(groupScope).replace("%3A", ":")
+            return OAuthClientConfig(clientId, redirectUri, scope, groupClientId)
         }
 
         /** Where the AppView serves the web app's hosted client metadata (auth/web-client). */

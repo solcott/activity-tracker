@@ -736,6 +736,8 @@ object CreateClubSamples {
                 "organization" to filled.copy(kind = ClubKind.ORGANIZATION),
                 // Edit profile: no handle or Access strip, both saved photos kept, Save in Create's place.
                 "editing" to filled.copy(editing = true, keptAvatar = true, keptCover = true),
+                // Edit profile where this device can't upload the club's photos yet: Sign in as the club first.
+                "editingSignIn" to filled.copy(editing = true, keptAvatar = true, keptCover = true, needsClubSignIn = true),
                 "pin" to
                     filled.copy(
                         homeMode = HomeMode.Pin,

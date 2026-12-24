@@ -39,6 +39,9 @@ struct CreateClubView: View {
                     FormErrorSection(.createClubHostUnavailable)
                 }
                 FormErrorSection(state.error)
+                if state.needsClubSignIn {
+                    ClubSignInRows(signingIn: state.signingIn) { send(CreateClubEvent.SignInAsClub.shared) }
+                }
                 photos
                 identity
                 sports
