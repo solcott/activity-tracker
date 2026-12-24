@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.SubjectHandoffs
 import io.github.solcott.activitytracker.appview.db.TrailDetailSuggestions
+import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.segments.PROPOSAL_KINDS
 import io.github.solcott.activitytracker.appview.segments.isImporter
 import io.github.solcott.activitytracker.appview.segments.isSiteUri
@@ -223,22 +224,36 @@ internal fun JdbcTransaction.isHandoffRecord(uri: AtUri, author: Did, importer: 
 }
 
 /**
- * The live subject a handed-off [uri] resolves to, following successors that were themselves handed off, or null when [uri] isn't a
- * handed-off URI or the chain ends at a handoff still pending. [indexed] says whether a URI is indexed now.
+ * The live subject a handed-off [uri] resolves to ([resolveHandoffs] for one), or null when it resolves to none. [indexed] says whether a
+ * URI is indexed now.
  */
-internal fun JdbcTransaction.resolveHandoff(uri: String, indexed: (String) -> Boolean): String? {
-    var current: String? = uri
-    var found: String? = null
+internal fun JdbcTransaction.resolveHandoff(uri: String, indexed: (String) -> Boolean): String? =
+    resolveHandoffs(listOf(uri)) { it.filterTo(mutableSetOf(), indexed) }[uri]
+
+/**
+ * The live subject each handed-off one of [uris] resolves to, following successors that were themselves handed off, in at most [MAX_HOPS]
+ * rounds however many there are. A URI that wasn't handed off, or whose chain ends at a handoff still pending, is absent. [indexed] gives
+ * those of the URIs it's asked that are indexed now.
+ */
+internal fun JdbcTransaction.resolveHandoffs(uris: Collection<String>, indexed: (Collection<String>) -> Set<String>): Map<String, String> {
+    val found = mutableMapOf<String, String>()
+    // Where each asked URI's chain stands.
+    var current = uris.associateWith { it }
     var hops = 0
-    while (found == null && current != null && hops++ < MAX_HOPS) {
-        val from: String = current
-        val next =
-            SubjectHandoffs.select(SubjectHandoffs.successorUri)
-                .where { SubjectHandoffs.oldUri eq from }
-                .firstOrNull()
-                ?.get(SubjectHandoffs.successorUri)
-        if (next != null && indexed(next)) found = next
-        current = next
+    while (current.isNotEmpty() && hops++ < MAX_HOPS) {
+        val successors =
+            current.values
+                .distinct()
+                .inChunks { chunk ->
+                    SubjectHandoffs.select(SubjectHandoffs.oldUri, SubjectHandoffs.successorUri)
+                        .where { SubjectHandoffs.oldUri inList chunk }
+                        .mapNotNull { row -> row[SubjectHandoffs.successorUri]?.let { row[SubjectHandoffs.oldUri] to it } }
+                }
+                .toMap()
+        val next = current.mapNotNull { (asked, at) -> successors[at]?.let { asked to it } }.toMap()
+        val live = if (next.isEmpty()) emptySet() else indexed(next.values.distinct())
+        next.filterTo(found) { it.value in live }
+        current = next.filterValues { it !in live }
     }
     return found
 }

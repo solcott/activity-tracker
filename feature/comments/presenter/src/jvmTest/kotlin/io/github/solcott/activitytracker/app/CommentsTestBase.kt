@@ -51,6 +51,10 @@ class LoadedComments(private val state: CommentsScreenState, private val list: C
     val commentError
         get() = list.error
 
+    /** The field's mentions and the list an @ opens. */
+    val mentions
+        get() = checkNotNull(list.mentions)
+
     /** The subject's comment count, moved by the viewer's own changes. */
     val count
         get() = list.count
@@ -101,8 +105,12 @@ open class CommentsTestBase : ActivityTestBase() {
         presenterTestOf(presenterOf(r), block = block)
 
     /** The screen's presenter for [on], on [r]'s repositories. */
-    protected fun presenterOf(r: Repos, on: CommentsScreen = screen): @Composable () -> CommentsScreenState = {
-        CommentsPresenter(on, FakeNavigator(on), r.feed, r.activities, r.profiles, r.blocks, r.reports)
+    protected fun presenterOf(
+        r: Repos,
+        on: CommentsScreen = screen,
+        navigator: FakeNavigator = FakeNavigator(on),
+    ): @Composable () -> CommentsScreenState = {
+        CommentsPresenter(on, navigator, r.feed, r.activities, r.profiles, r.blocks, r.reports, r.units)
     }
 
     protected suspend fun ReceiveTurbine<CommentsScreenState>.awaitLoaded() = awaitUntil { it.page() != null }.page()!!

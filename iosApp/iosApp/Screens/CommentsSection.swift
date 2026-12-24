@@ -180,7 +180,7 @@ struct CommentRowView: View {
                 CommentAuthorLine(author: Text(author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
                 notices
                 if let text = row.text {
-                    Text(verbatim: text)
+                    MentionedText(text: text) { send(CommentEvent.OpenMention(target: $0)) }
                 }
                 if let note = row.hiddenNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)

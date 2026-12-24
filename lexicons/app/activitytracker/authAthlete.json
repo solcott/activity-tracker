@@ -191,6 +191,7 @@
             "app.activitytracker.feed.getCragRoutes",
             "app.activitytracker.feed.getImportBatch",
             "app.activitytracker.feed.getLikes",
+            "app.activitytracker.feed.getMentionSuggestions",
             "app.activitytracker.feed.getPath",
             "app.activitytracker.feed.getPathConditions",
             "app.activitytracker.feed.getPaths",

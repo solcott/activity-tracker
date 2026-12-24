@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityStreams
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -23,10 +24,12 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.ReplyRef
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -45,6 +48,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -615,6 +619,21 @@ class ActivityVisibilityTest {
         assertEquals(listOf("put repo ${Nsid.FEED_COMMENT}"), writes.map { it.substringBeforeLast('/') })
         assertEquals(null, storedComment(repo)["audience"])
         assertEquals(emptyList(), created)
+    }
+
+    @Test
+    fun aCommentsMentionsGoWhereItGoes() = runTest {
+        val mention = RichTextFacet(RichTextFacet.ByteSlice(0, 9), listOf(FacetFeature.Mention(bob)))
+        for (visibility in listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)) {
+            stored.clear()
+            val s = session()
+            val on = s.bobs(visibility)
+            s.activities.comment(on.asSubject(), " @bob.test nice ", facets = listOf(mention))
+            val record = storedComment(if (visibility == Visibility.PUBLIC) repo else AthleteSpace.INTERACTIONS)
+            assertEquals("@bob.test nice", record.getValue("text").jsonPrimitive.content, visibility)
+            assertEquals(AtJson.encodeToJsonElement(listOf(mention)), record.getValue("facets"), visibility)
+            assertEquals(listOf(mention), s.feed.localComments.sent(on.uri).single().facets, visibility)
+        }
     }
 
     @Test

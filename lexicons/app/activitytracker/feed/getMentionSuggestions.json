@@ -1,0 +1,62 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.feed.getMentionSuggestions",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Who and what the viewer may want to mention in a comment on an activity or a post (feed/mentions), by what they've typed after an @. With no q, the subject's author, the people whose comments the viewer is shown, and the places the activity covered that the viewer may see there. With one character, people whose handle or name starts with it, and the activity's places so named; from two, places anywhere too. Better matches of the name come first, then the conversation's people and the activity's places, then the people the viewer has a follow with and the nearest places. Never the viewer, nor anyone in a block with them. Requires auth.",
+      "parameters": {
+        "type": "params",
+        "required": ["subject"],
+        "properties": {
+          "subject": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.activity or app.activitytracker.feed.post commented on." },
+          "q": { "type": "string", "maxLength": 100, "description": "What stands between the @ and the cursor, case-insensitive. Absent or blank asks for the conversation's own." }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["people", "places"],
+          "properties": {
+            "people": {
+              "type": "array",
+              "maxLength": 6,
+              "items": { "type": "ref", "ref": "#person" },
+              "description": "In the order to show them: at most 4 the viewer may mention, then at most 2 they may not, each of those with refusedBy."
+            },
+            "places": {
+              "type": "array",
+              "maxLength": 4,
+              "items": { "type": "ref", "ref": "#place" },
+              "description": "In the order to show them, after people."
+            }
+          }
+        }
+      },
+      "errors": [{ "name": "NotFound", "description": "The viewer may not see the subject, or it isn't an activity or a post." }]
+    },
+    "person": {
+      "type": "object",
+      "description": "An account to mention, or one that matches and doesn't admit the viewer's mention.",
+      "required": ["account"],
+      "properties": {
+        "account": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+        "role": { "type": "string", "knownValues": ["author", "commenter"], "description": "Their part in the conversation: the subject's author, or one of the latest to comment on it, of those the viewer is shown. Absent for anyone else." },
+        "refusedBy": { "type": "ref", "ref": "app.activitytracker.actor.defs#mentionPolicy", "description": "The account's mention policy, when it doesn't admit the viewer. Absent when the viewer may mention them." },
+        "within": { "type": "ref", "ref": "app.activitytracker.actor.defs#visibility", "description": "The narrowest audience of the subject's author that includes this account: public, followers, mutuals, or self for the author. A comment for a narrower one isn't shown to them. It goes by follows and approvals alone, so it doesn't show whether the two are in a block. A client treats an absent one as nothing to warn about." }
+      }
+    },
+    "place": {
+      "type": "object",
+      "description": "A place to mention. Exactly one of path, segment and site.",
+      "properties": {
+        "path": { "type": "ref", "ref": "app.activitytracker.feed.defs#pathView" },
+        "segment": { "type": "ref", "ref": "app.activitytracker.feed.defs#segmentView" },
+        "site": { "type": "ref", "ref": "app.activitytracker.feed.defs#siteView" },
+        "onSubject": { "type": "boolean", "description": "True when the activity covered it, as far as the viewer may see." },
+        "distanceMeters": { "type": "integer", "minimum": 0, "description": "Meters from the nearest place on the activity the viewer is shown. Absent on one onSubject, and when there is none to measure from." }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +50,7 @@ fun AppTextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
     inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -85,5 +87,6 @@ fun AppTextField(
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
         inputTransformation = inputTransformation,
+        outputTransformation = outputTransformation,
     )
 }

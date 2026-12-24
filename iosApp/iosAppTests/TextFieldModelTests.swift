@@ -22,9 +22,19 @@ struct TextFieldModelTests {
             }
         }
 
-        /// What a presenter does: changes the text without the field.
-        func presenterSets(_ text: String) {
+        private(set) var position: Int32?
+        private(set) var placements: Int32 = 0
+
+        func edit(value: String, position: Int32?) {
+            self.value = value
+            self.position = position
+        }
+
+        /// What a presenter does: changes the text, and with it the cursor, without the field.
+        func presenterSets(_ text: String, cursor: Int32? = nil) {
             held = text
+            position = cursor ?? Int32(text.utf16.count)
+            placements += 1
         }
     }
 
@@ -186,5 +196,51 @@ struct TextFieldModelTests {
 
         #expect(model.text == "bob.test")
         #expect(state.value == "bob.test")
+    }
+
+    @Test func theCursorIsWrittenWithTheText() {
+        let state = FakeText()
+        let model = TextFieldModel(state)
+
+        model.edit("Très 🚵 @bo", cursor: 11)
+
+        #expect(state.value == "Très 🚵 @bo")
+        #expect(state.position == 11)
+        let placements = model.placement.count
+        #expect(placements == 0)
+    }
+
+    @Test func aCursorThePresenterPlacesReachesTheModel() {
+        let state = FakeText()
+        let model = TextFieldModel(state)
+        model.edit("Hey @bo, nice", cursor: 7)
+
+        state.presenterSets("Hey @bob.test, nice", cursor: 13)
+        model.refresh()
+
+        #expect(model.text == "Hey @bob.test, nice")
+        #expect(model.placement.cursor == 13)
+        #expect(model.placement.count == 1)
+    }
+
+    @Test func aRefusedEditReportsNoCursor() {
+        let state = FakeText("abc")
+        let model = TextFieldModel(state, rules: TextFieldRules(maxLength: 3))
+
+        model.edit("abcd", cursor: 4)
+
+        #expect(model.text == "abc")
+        #expect(state.position == nil)
+        #expect(model.refusals == 1)
+    }
+
+    @Test func theKotlinStateTakesACursor() {
+        let state = TextFieldPackage.textFieldStateOf(initialText: "")
+        let model = TextFieldModel(state)
+
+        model.edit("🚵🏽‍♀️ @bo", cursor: 11)
+
+        #expect(state.position == 11)
+        #expect(state.value == "🚵🏽‍♀️ @bo")
     }
 }

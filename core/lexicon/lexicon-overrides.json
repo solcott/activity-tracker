@@ -12,6 +12,7 @@
     "app.activitytracker.importer",
     "app.activitytracker.moderation",
     "app.activitytracker.place",
+    "app.activitytracker.richtext",
     "app.activitytracker.space"
   ],
   "keepUnknownFields": [
@@ -19,6 +20,24 @@
   ],
   "schemas": "io.github.solcott.activitytracker.lexicon.app.AppSchemas",
   "defs": {
+    "app.activitytracker.richtext.facet#place": {
+      "kotlin": "PlaceMention",
+      "reason": "Named for what it is: the convention's FacetPlace says neither."
+    },
+    "app.activitytracker.feed.getMentionSuggestions#person": {
+      "kotlin": "GetMentionSuggestions.Person",
+      "reason": "Nested in the query that serves it."
+    },
+    "app.activitytracker.feed.getMentionSuggestions#place": {
+      "kotlin": "GetMentionSuggestions.Place",
+      "fields": {
+        "distanceMeters": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths."
+        }
+      },
+      "reason": "Nested in the query that serves it."
+    },
     "app.activitytracker.feed.route": {
       "fields": {
         "source": {

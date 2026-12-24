@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActorSuggestion
 import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.ktor.http.HttpStatusCode
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -35,23 +36,11 @@ class ActorTypeahead(private val db: Database, private val avatars: AvatarUrls) 
         return db.tx {
             val did = Actors.did
             val handle = Actors.handle
-            // An unresolvable account's handle is the placeholder handle.invalid, which isn't the athlete's to be found by.
-            val hasHandle = handle neq Handle.INVALID.value
-            val name = Actors.displayName.lowerCase()
-            val match = NameMatch(q)
-            val byWord: Op<Boolean> = if (q.length >= WORD_MIN) name like match.wordPrefix else Op.FALSE
-            val rank =
-                Case()
-                    .When(hasHandle and (handle eq q), intLiteral(RANK_EXACT))
-                    .When(hasHandle and (handle like match.prefix), intLiteral(RANK_HANDLE_PREFIX))
-                    .When(name like match.prefix, intLiteral(RANK_NAME_PREFIX))
-                    .Else(intLiteral(RANK_NAME_WORD))
+            val match = ActorPrefixMatch(q)
             val rows =
                 Actors.select(did)
-                    .where {
-                        ((hasHandle and (handle like match.prefix)) or (name like match.prefix) or byWord) and accountShownTo(null, did)
-                    }
-                    .orderBy(rank to SortOrder.ASC, handle to SortOrder.ASC, did to SortOrder.ASC)
+                    .where { match.found and accountShownTo(null, did) }
+                    .orderBy(match.rank to SortOrder.ASC, handle to SortOrder.ASC, did to SortOrder.ASC)
                     // Over-read a little: a reserved name or handle label is filtered after the query.
                     .limit(limit * 2)
                     .map { it[did] }
@@ -70,13 +59,38 @@ class ActorTypeahead(private val db: Database, private val avatars: AvatarUrls) 
         const val MIN_Q = 2
         const val MAX_Q = 64
         const val MAX_LIMIT = 8
+
+        /** Lower case (handles are stored lower case), without the `@` people type before a handle. */
+        fun normalize(q: String): String = q.trim().removePrefix("@").trim().lowercase()
+    }
+}
+
+/**
+ * The accounts an already lower-cased [q] finds by prefix alone, so the `varchar_pattern_ops` indexes serve even one character ([found]),
+ * and how well each matches ([rank], lower is better): the exact handle, then handle prefixes, then display-name prefixes, then, from
+ * [WORD_MIN] characters, a word of the name. Sign-in's suggestions and mentions' share it.
+ */
+internal class ActorPrefixMatch(q: String) {
+    // An unresolvable account's handle is the placeholder handle.invalid, which isn't the athlete's to be found by.
+    private val hasHandle = Actors.handle neq Handle.INVALID.value
+    private val name = Actors.displayName.lowerCase()
+    private val match = NameMatch(q)
+    private val byWord: Op<Boolean> = if (q.length >= WORD_MIN) name like match.wordPrefix else Op.FALSE
+
+    val found: Op<Boolean> = (hasHandle and (Actors.handle like match.prefix)) or (name like match.prefix) or byWord
+
+    val rank: Expression<Int> =
+        Case()
+            .When(hasHandle and (Actors.handle eq q), intLiteral(RANK_EXACT))
+            .When(hasHandle and (Actors.handle like match.prefix), intLiteral(RANK_HANDLE_PREFIX))
+            .When(name like match.prefix, intLiteral(RANK_NAME_PREFIX))
+            .Else(intLiteral(RANK_NAME_WORD))
+
+    private companion object {
         const val WORD_MIN = 3
         const val RANK_EXACT = 0
         const val RANK_HANDLE_PREFIX = 1
         const val RANK_NAME_PREFIX = 2
         const val RANK_NAME_WORD = 3
-
-        /** Lower case (handles are stored lower case), without the `@` people type before a handle. */
-        fun normalize(q: String): String = q.trim().removePrefix("@").trim().lowercase()
     }
 }

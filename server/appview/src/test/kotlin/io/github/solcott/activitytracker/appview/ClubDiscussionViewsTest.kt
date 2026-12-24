@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.index.upsertClubPin
 import io.github.solcott.activitytracker.appview.index.upsertClubThread
@@ -26,6 +27,7 @@ import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
@@ -36,6 +38,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Club discussions served per viewer (clubs/club-discussions): who reads them, their order, counts, embeds and photos. */
@@ -82,7 +85,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
         }
 
     /** [author]'s comment [rkey] on the thread, indexed [minutesIn] minutes after the fixture's start. */
-    private fun threadComment(author: String, rkey: String, thread: String, minutesIn: Int) {
+    private fun threadComment(author: String, rkey: String, thread: String, minutesIn: Int, extra: String = "") {
         clock.now = Instant.fromEpochMilliseconds(now) + minutesIn.minutes
         runBlocking {
             indexer.discussionWrite(
@@ -93,7 +96,7 @@ class ClubDiscussionViewsTest : ClubFixture() {
                 "bafy$rkey",
                 json(
                     """{"${'$'}type":"${Nsid.FEED_COMMENT}","subject":{"uri":"$thread","cid":"bafythread"},"text":"I'm in",""" +
-                        """"createdAt":"2026-10-14T08:00:00Z"}""",
+                        """"createdAt":"2026-10-14T08:00:00Z"$extra}""",
                 ),
             )
         }
@@ -149,6 +152,20 @@ class ClubDiscussionViewsTest : ClubFixture() {
         )
 
     private fun GetThreads.Output.rkeys() = threads.map { it.uri.rkey.orEmpty() }
+
+    @Test
+    fun aThreadsCommentsServeNoMentions() = testApplication {
+        application { appView(config, db, verifier) }
+        riders()
+        thread(alice, "3t1")
+        val mention = """{"${'$'}type":"${Nsid.BSKY_RICHTEXT_FACET}#mention","did":"$alice"}"""
+        val facets = ""","facets":[{"index":{"byteStart":0,"byteEnd":3},"features":[$mention]}]"""
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"mentionPolicy":"public","createdAt":"2026-10-01T00:00:00Z"}""")
+        threadComment(bob, "3c1", threadUri(alice, "3t1"), minutesIn = 1, extra = facets)
+        assertNull(client.comments(alice, threadUri(alice, "3t1")).comments.single().facets, "clubs don't take mentions yet")
+        val stored = transaction(db) { Comments.selectAll().single()[Comments.facets] }
+        assertTrue(alice in assertNotNull(stored), "but they're kept")
+    }
 
     @Test
     fun membersReadAMembersOnlyClubsDiscussionsAndOthersDont() = testApplication {

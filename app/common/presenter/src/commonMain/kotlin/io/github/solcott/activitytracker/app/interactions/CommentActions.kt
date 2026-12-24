@@ -1,9 +1,12 @@
 package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.MutableState
+import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
+import io.github.solcott.activitytracker.app.mentions.MentionComposer
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
@@ -36,6 +39,9 @@ class CommentActions(
     /** The comment the draft answers; null for a top-level comment. */
     private val replyingTo: MutableState<CommentView?>,
     private val onError: (UiError?) -> Unit,
+    private val navigator: Navigator,
+    /** The draft's mentions; null where a comment takes none, on a club thread. */
+    private val mentions: MentionComposer? = null,
     private val onCountMoved: (Int) -> Unit,
 ) {
     /** Handles [event] on [subject], paging included. */
@@ -54,28 +60,33 @@ class CommentActions(
             is CommentEvent.Unhide -> setHidden(subject, event.uri, hidden = false)
             is CommentEvent.BlockAuthor -> leaveOut(event.uri, block = true)
             is CommentEvent.MuteAuthor -> leaveOut(event.uri, block = false)
+            is CommentEvent.OpenMention -> mentionScreen(event.target)?.let(navigator::goTo)
         }
     }
 
     /**
      * Sends [draft] on [subject], as a reply to [replyingTo] when set, and clears it, unless it's blank or a comment is already sending.
      * Once sent, the field goes back to top-level comments, unless the viewer has chosen another comment to answer since. A comment the
-     * session can't give is reported, its text put back unless something new has been typed since, and still answers [replyingTo].
+     * session can't give is reported, its text and mentions put back unless something new has been typed since, and still answers
+     * [replyingTo].
      */
     private fun send(subject: InteractionSubject) {
         val text = draft.text.toString()
         // Checked before clearing the draft, so a dropped repeat can't lose what was typed.
         if (text.isNotBlank() && !flights.isRunning(CommentEvent.Send)) {
             val replyTo = replyingTo.value
+            val written = mentions?.written()
             draft.clearText()
             onError(null)
             launchCounted(CommentEvent.Send, 1) {
-                runSuspendCatching { activities.comment(subject, text, replyTo) }
+                runSuspendCatching { activities.comment(subject, text, replyTo, facets = written?.draft?.trimmed()?.facets()) }
                     .onSuccess { if (replyingTo.value?.uri == replyTo?.uri) replyingTo.value = null }
                     .onFailure { e ->
                         onCountMoved(-1)
                         val refused = interactionErrorOf(e) ?: return@onFailure
-                        if (draft.text.isEmpty()) draft.setTextAndPlaceCursorAtEnd(text)
+                        if (draft.text.isEmpty()) {
+                            if (written != null) mentions.restore(written) else draft.setTextAndPlaceCursorAtEnd(text)
+                        }
                         onError(refused)
                     }
             }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardCount
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.feed.SentComment
@@ -76,11 +77,11 @@ data class CommentsPreview(
                             ModerationDecision.None
                     }
             val rows =
-                (listed.map { CommentPreviewRow(it.uri.value, it.author.shownName, it.text, it.createdAt) } +
+                (listed.map { CommentPreviewRow(it.uri.value, it.author.shownName, MentionText.of(it.text, it.facets), it.createdAt) } +
                         sent
                             .asSequence()
                             .filter { it.root == null }
-                            .map { CommentPreviewRow(it.uri.value, it.author.shownName, it.text, it.createdAt) })
+                            .map { CommentPreviewRow(it.uri.value, it.author.shownName, MentionText.of(it.text, it.facets), it.createdAt) })
                     .take(MAX_ROWS)
                     .toList()
             return CommentsPreview(count, rows.toImmutableList(), loading, eventSink)
@@ -90,10 +91,10 @@ data class CommentsPreview(
 
 /**
  * One comment in brief: [author]'s name, when it was written ([createdAt], which [posted] says), and the start of its [text], which both
- * UIs cut to two lines. [key] is its URI.
+ * UIs cut to two lines, its mentions coloured and never links: the whole row opens the Comments screen. [key] is its URI.
  */
 @Immutable
-data class CommentPreviewRow(val key: String, val author: String, val text: String, val createdAt: Instant) {
+data class CommentPreviewRow(val key: String, val author: String, val text: MentionText, val createdAt: Instant) {
     /** "5 minutes ago" or "Yesterday at 6:12 PM", as the Comments screen says it ([CommentsTexts.posted]). */
     fun posted(now: Instant, zone: TimeZone): AppText = CommentsTexts.posted(createdAt, now, zone)
 }

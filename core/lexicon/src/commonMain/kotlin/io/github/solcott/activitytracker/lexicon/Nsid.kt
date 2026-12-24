@@ -92,6 +92,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetHandoffs
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetModerationRole
 import io.github.solcott.activitytracker.lexicon.app.GetMutes
 import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
@@ -278,6 +279,7 @@ object Nsid {
     const val FEED_GET_ACTIVITY = GetActivity.NSID
     const val FEED_GET_LIKES = GetLikes.NSID
     const val FEED_GET_COMMENTS = GetComments.NSID
+    const val FEED_GET_MENTION_SUGGESTIONS = GetMentionSuggestions.NSID
     const val FEED_ACTIVITY_STREAMS = ActivityStreamsRecord.TYPE
     /**
      * An activity's summary fields in a detail category narrower than the activity, kept only in the athlete's tier space for that
@@ -512,6 +514,9 @@ object Nsid {
     const val BSKY_GRAPH_FOLLOW = AtprotoNsid.BSKY_GRAPH_FOLLOW
     const val BSKY_GRAPH_VERIFICATION = AtprotoNsid.BSKY_GRAPH_VERIFICATION
     const val BSKY_RICHTEXT_FACET = AtprotoNsid.BSKY_RICHTEXT_FACET
+
+    /** Our features of Bluesky's facets (feed/mentions): `#place`, a trail, segment or site a text names. */
+    const val RICHTEXT_FACET = "$NAMESPACE.richtext.facet"
     const val BSKY_FEED_POST = AtprotoNsid.BSKY_FEED_POST
     const val BSKY_EMBED_EXTERNAL = AtprotoNsid.BSKY_EMBED_EXTERNAL
 

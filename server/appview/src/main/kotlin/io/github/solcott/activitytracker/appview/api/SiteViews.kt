@@ -858,7 +858,7 @@ private fun kindsOf(kinds: List<String>?): List<String> =
     if (kinds.isNullOrEmpty()) SiteKinds.kinds else kinds.filter { it in SiteKinds.kinds }.distinct()
 
 /** Sites of a kind this AppView knows: a site of any other kind isn't served (sites/site-kinds). */
-private fun knownKinds(): Op<Boolean> = Sites.kind inList SiteKinds.kinds
+internal fun knownKinds(): Op<Boolean> = Sites.kind inList SiteKinds.kinds
 
 private fun notFound() = notFound("Site not found")
 

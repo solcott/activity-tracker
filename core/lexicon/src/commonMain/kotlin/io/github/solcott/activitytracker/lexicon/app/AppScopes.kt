@@ -180,6 +180,7 @@ object AppScopes {
             "$NS.feed.getCragRoutes",
             "$NS.feed.getImportBatch",
             "$NS.feed.getLikes",
+            "$NS.feed.getMentionSuggestions",
             "$NS.feed.getPath",
             "$NS.feed.getPathConditions",
             "$NS.feed.getPaths",

@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetImportBatch
 import io.github.solcott.activitytracker.lexicon.app.GetLikes
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetPost
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetQuotes
@@ -336,6 +337,18 @@ class FeedRepository(
             withCount = { view, count -> view.copy(commentCount = count) },
             cache = { counted -> updateCached(uri) { counted } },
         )
+
+    /**
+     * Whom and what an @ and [q] after it suggest in a comment on [subject], an activity or a post (feed/mentions): with a blank [q], its
+     * conversation and the places it covered. [q] is what the viewer is typing, so nothing keeps or logs it.
+     */
+    suspend fun mentionSuggestions(subject: AtUri, q: String): GetMentionSuggestions.Output =
+        // Another app's shared activity has no comments here.
+        if (subject.isSharedActivity) GetMentionSuggestions.Output(people = emptyList(), places = emptyList())
+        else {
+            val asked = q.trim().take(GetMentionSuggestions.MAX_Q_LENGTH).ifEmpty { null }
+            clients.appView.query(GetMentionSuggestions.method, GetMentionSuggestions.Params(subject, q = asked))
+        }
 
     /**
      * A page of [activity]'s comment threads from the AppView, oldest first, after [cursor] (the first page when null), as it serves them;

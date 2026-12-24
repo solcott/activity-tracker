@@ -139,7 +139,9 @@ fun ClubThreadPresenter(
 
     val comments = rememberComments(uri, profiles.did, reload.key, feed)
     val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }) { by -> feed.commentMoves.move(uri, by) }
+        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }, navigator) { by ->
+            feed.commentMoves.move(uri, by)
+        }
     val reporting =
         rememberReporting(
             reports,

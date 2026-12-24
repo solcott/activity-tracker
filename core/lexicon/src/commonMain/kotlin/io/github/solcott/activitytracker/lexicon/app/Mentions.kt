@@ -1,0 +1,34 @@
+package io.github.solcott.activitytracker.lexicon.app
+
+import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Nsid
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+
+// Mentions in a text (feed/mentions), as facets of it: a person as Bluesky's FacetFeature.Mention, a place as our PlaceMention. Bluesky's
+// module names nothing of ours (dev/module-boundaries), so a place reads there as a feature it doesn't know, which these see through.
+
+/** The collections a place's mention may name: a path's, a segment's and a site's. */
+val MENTIONED_PLACES: Set<String> = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT, Nsid.FEED_SITE)
+
+/** `app.activitytracker.richtext.facet#place`, which no union of ours lists, so the generated class doesn't write it. */
+private const val PLACE_TYPE = "${Nsid.RICHTEXT_FACET}#place"
+
+/** The feature of a facet that names the place [uri], a path, a segment or a site. */
+fun placeMention(uri: AtUri): FacetFeature =
+    FacetFeature.Unknown(
+        JsonObject(mapOf($$"$type" to JsonPrimitive(PLACE_TYPE)) + AtJson.encodeToJsonElement(PlaceMention(uri)).jsonObject),
+    )
+
+/** The place this feature names; null for any other feature, one that can't be read, and a record that isn't a place. */
+fun FacetFeature.placeOrNull(): AtUri? =
+    (this as? FacetFeature.Unknown)
+        ?.json
+        ?.takeIf { (it[$$"$type"] as? JsonPrimitive)?.contentOrNull == PLACE_TYPE }
+        ?.let { runCatching { AtJson.decodeFromJsonElement<PlaceMention>(it).uri }.getOrNull() }
+        ?.takeIf { it.collection in MENTIONED_PLACES }

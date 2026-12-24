@@ -63,6 +63,27 @@ class SettingsUiTest {
     }
 
     @Test
+    fun whoCanMentionYouFollowsTheSignedOutSwitchAndOpensInPlace() = runComposeUiTest {
+        val events = mutableListOf<SettingsEvent>()
+        var state by mutableStateOf(SettingsSamples.default.copy(eventSink = { events += it }))
+        setContent { AppPreview(platform = UiPlatform.Desktop) { SettingsUi(state) } }
+        val row = onNodeWithText("Who can mention you", useUnmergedTree = true)
+        val signedOut = onNodeWithText("Show to people who aren't signed in", useUnmergedTree = true)
+        assertTrue(row.fetchSemanticsNode().positionInRoot.y > signedOut.fetchSemanticsNode().positionInRoot.y)
+        onNodeWithText("Anyone on Activity Tracker").assertDoesNotExist()
+        row.performScrollTo().performClick()
+        val about = onNodeWithText("From anyone else, your name stays plain text.", substring = true)
+        val firstChoice = onNodeWithText("Anyone on Activity Tracker", substring = true)
+        assertTrue(about.fetchSemanticsNode().positionInRoot.y < firstChoice.fetchSemanticsNode().positionInRoot.y)
+        onNodeWithText("which is anyone until you turn on Approve followers", substring = true).assertExists()
+        onNodeWithText("Anyone on Activity Tracker", substring = true).performScrollTo().performClick()
+        assertEquals(SettingsEvent.Choose(SettingsIndex.Keys.MENTIONS, "public"), events.last())
+        // Unread, no row.
+        state = state.copy(mentions = null)
+        onNodeWithText("Who can mention you").assertDoesNotExist()
+    }
+
+    @Test
     fun withoutADisplayNameTheCardIsTitledByTheHandle() = runComposeUiTest {
         setContent { AppPreview { SettingsUi(SettingsSamples.all.getValue("noDisplayName")) } }
         onNodeWithText("alice.test").assertExists()

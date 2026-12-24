@@ -813,13 +813,13 @@ private fun feedFilter(types: List<String>?, since: Instant?, until: Instant?, c
 /**
  * What [subject]'s likes and comments are on, by [author], counting those on [uris]: the subject itself, and a combined activity's members.
  */
-private class Interactable(val subject: Subject, val author: String, val uris: List<String>)
+internal class Interactable(val subject: Subject, val author: String, val uris: List<String>)
 
 /**
  * The activity or post [uri] names, as its likes and comments are read: `NotFound` when the viewer may not see it, as if it didn't exist,
  * and for anything else, which has none. A combined activity's likes and comments include those on its members.
  */
-private fun JdbcTransaction.requireInteractable(uri: AtUri, viewer: Did?): Interactable =
+internal fun JdbcTransaction.requireInteractable(uri: AtUri, viewer: Did?): Interactable =
     when (Subject.of(uri)) {
         Subject.ACTIVITY ->
             Interactable(Subject.ACTIVITY, requireVisibleActivity(uri.value, viewer), interactionSubjects(uri.value, viewer))

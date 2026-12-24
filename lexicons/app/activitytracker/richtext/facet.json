@@ -1,0 +1,18 @@
+{
+  "lexicon": 1,
+  "id": "app.activitytracker.richtext.facet",
+  "defs": {
+    "place": {
+      "type": "object",
+      "description": "A feature of an app.bsky.richtext.facet: its text names a trail, a road, a segment or a site (feed/mentions). A person's mention is Bluesky's own app.bsky.richtext.facet#mention. A reader that doesn't know it shows the text alone, which reads complete. Reuse: extends app.bsky.richtext.facet, whose features union is open; its #link needs a web address, which a place's record hasn't.",
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "at-uri",
+          "description": "The app.activitytracker.feed.path, app.activitytracker.feed.segment or app.activitytracker.feed.site named. No CID: a place is edited, and the mention stays with it."
+        }
+      }
+    }
+  }
+}

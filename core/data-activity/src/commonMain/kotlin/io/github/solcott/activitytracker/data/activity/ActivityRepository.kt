@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.ref
@@ -400,9 +401,15 @@ class ActivityRepository(
     /**
      * [comment] on any [subject], an activity's or a post's (feed/posts), its audience from the visibility its view showed. On a club
      * discussion thread ([InteractionSubject.club]) it goes into the athlete's copy of the club's discussion space with no audience: the
-     * club's read rule decides who sees it (clubs/club-discussions).
+     * club's read rule decides who sees it (clubs/club-discussions). [facets] are its mentions, over the bytes of [text] without the blanks
+     * around it, which is what's saved (feed/mentions).
      */
-    suspend fun comment(subject: InteractionSubject, text: String, replyTo: CommentView? = null): AtUri {
+    suspend fun comment(
+        subject: InteractionSubject,
+        text: String,
+        replyTo: CommentView? = null,
+        facets: List<RichTextFacet>? = null,
+    ): AtUri {
         val club = subject.club
         val audience = if (club != null) Visibility.PUBLIC else commentAudience(subject.visibility, replyTo)
         // Refused before anything changes, so a comment is never counted that can't be written.
@@ -419,9 +426,17 @@ class ActivityRepository(
                 createdAt = createdAt,
                 audience = audience.takeIf { it != Visibility.PUBLIC },
                 reply = reply,
+                facets = facets?.ifEmpty { null },
             )
         val sent =
-            SentComment(uri, ProfileViewBasic(did = clients.did, handle = clients.handle), record.text, createdAt, root = reply?.root?.uri)
+            SentComment(
+                uri,
+                ProfileViewBasic(did = clients.did, handle = clients.handle),
+                record.text,
+                createdAt,
+                root = reply?.root?.uri,
+                facets = record.facets,
+            )
         feed.localComments.send(subject.uri, sent)
         undoingOnFailure({ feed.localComments.restore(uri, null) }) {
             writer.put(Nsid.FEED_COMMENT, rkey, CommentRecord.serializer(), record, space = place)

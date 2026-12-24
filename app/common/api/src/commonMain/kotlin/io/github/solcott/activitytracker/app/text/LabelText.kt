@@ -81,7 +81,8 @@ object LabelText {
     /** Whom a line names on its own: the athlete's display name, or their handle with its `@` when they have none. */
     fun shownName(account: ProfileView): AppText = shownName(account.displayName, account.handle.value)
 
-    private fun shownName(displayName: String?, handle: String): AppText =
+    /** Whom a line names on its own, from a [displayName] they may not have and their [handle]. */
+    fun shownName(displayName: String?, handle: String): AppText =
         displayName?.takeIf { it.isNotBlank() }?.let(AppText::written) ?: handle(handle)
 
     /** A disclosure's state as spoken: Expanded, or Collapsed. */

@@ -218,6 +218,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GetLikes
       - io.github.solcott.activitytracker.lexicon.app.GetMarkPreview
       - io.github.solcott.activitytracker.lexicon.app.GetMembers
+      - io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
       - io.github.solcott.activitytracker.lexicon.app.GetModerationRole
       - io.github.solcott.activitytracker.lexicon.app.GetMutes
       - io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
@@ -302,6 +303,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MayorEntry
       - io.github.solcott.activitytracker.lexicon.app.MayorPeriod
       - io.github.solcott.activitytracker.lexicon.app.MemberView
+      - io.github.solcott.activitytracker.lexicon.app.MentionPolicy
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub
@@ -331,6 +333,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.PathView
       - io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
       - io.github.solcott.activitytracker.lexicon.app.PausedVerification
+      - io.github.solcott.activitytracker.lexicon.app.PlaceMention
       - io.github.solcott.activitytracker.lexicon.app.PlaceView
       - io.github.solcott.activitytracker.lexicon.app.PostEmbed
       - io.github.solcott.activitytracker.lexicon.app.PostEmbedView

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Location
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.PowerZoneModel
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
@@ -533,6 +534,24 @@ class ProfileRepositoryTest {
         assertEquals("Climbs", record!!.description)
         assertEquals(mapOf(AthleteSpace.SELF to ProfileDetails(weight = 61_500)), tiers.toMap())
         assertEquals(false, repo.saveWaiting.first())
+    }
+
+    @Test
+    fun whoCanMentionIsSavedOfflineLaterAndChangesNothingElse() = runTest {
+        val before = ProfileRecord(displayName = "Alice", description = "Trails", hideWhenSignedOut = true)
+        record = before
+        val repo = repository()
+        offline = true
+        repo.saveMentionPolicy(MentionPolicy.FOLLOWERS)
+        assertEquals(1, repo.send(), "nothing can be sent while offline")
+        assertEquals(before, record)
+        offline = false
+        assertEquals(0, repo.send())
+        assertEquals(before.copy(mentionPolicy = MentionPolicy.FOLLOWERS), record)
+        // The default is written too: she has chosen it.
+        repo.saveMentionPolicy(MentionPolicy.MUTUALS)
+        assertEquals(0, repo.send())
+        assertEquals(before.copy(mentionPolicy = MentionPolicy.MUTUALS), record)
     }
 
     @Test

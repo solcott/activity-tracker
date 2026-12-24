@@ -54,7 +54,7 @@ An optional open enum: `public`, `followers`, `mutuals`. It is public like `foll
 2. The commenter and the mentioned account are in no block, or are the same account.
 3. The policy admits the commenter: `public`; or the commenter effectively follows the account (`followers`); or each effectively follows the other (`mutuals`).
 
-A place mention is served when the record is indexed, `servedTo(viewer)` (`pathServed()` for a path) and not hidden from the viewer by a label, which is when its page opens for them.
+A place mention is served when the record is indexed, `servedTo(viewer)` (`pathServed()` for a path) and not hidden by a `!hide` label. That is when lists show it, which is narrower than its page, since that still opens by its address.
 
 A facet is also dropped when its range is empty, runs past the text as served, splits a UTF-8 character or overlaps an earlier one, or when it holds no feature we serve. The view then has no `facets` rather than an empty list. A refused mention leaves no trace in the view: serving it with a reason would tell a viewer about a private block.
 
@@ -66,13 +66,13 @@ Facets on a club thread's comments are stored and not served until `mentions-in-
 
 `app.activitytracker.feed.getMentionSuggestions` (`subject`: the activity or post; `q`: optional) returns `people` and `places`, each in display order. `NotFound` when the viewer may not see the subject, like `getComments`.
 
-- **People** (`profileViewBasic`): at most 4 who admit the viewer, then at most 2 who don't, each of those with `refusedBy`, the policy that refuses. `role` is `athlete` or `commenter` when they are in the conversation.
+- **People** (`profileViewBasic`): at most 4 who admit the viewer, then at most 2 who don't, each of those with `refusedBy`, the policy that refuses. `role` is `author` or `commenter` when they are in the conversation.
 - **`within`** on a person: the narrowest audience of the subject's author that includes them (`public`, `followers`, `mutuals`). The client compares it with the comment's audience, which it already works out (`commentAudience`), so changing what is being answered needs no new request.
 - **Places**: at most 4, each exactly one of `path`, `segment` and `site` in the views the app's place rows draw, with `onSubject` when the activity covered it and `distanceMeters` otherwise when there is something to measure from.
 
 With no `q`, it returns the athlete, the commenters the viewer is shown, and the activity's places. With one character it searches people by prefix and narrows the activity's places; from two characters it also searches places, by reusing the queries behind `searchActors`, `searchPathNames` and `searchSiteNames`. Matches order by how well the name matches, then the conversation or the activity first, then mutuals and follows for people and nearness for places. The viewer, and any account whose handle can't be verified, is left out.
 
-**`within` never speaks of a block.** It is worked out from follow records and approvals. When the person and the subject's author are in a block it is absent, and the client says nothing. The author's own app block of someone is private, so "won't see this" about a visible follower would give it away.
+**`within` never speaks of a block.** It is worked out from follow records and approvals alone (`acceptedFollow`), as if no one had blocked anyone. The author's own app block of someone is private, so neither "won't see this" about a visible follower nor a missing `within` may give it away: a person blocked by the author answers exactly as before the block.
 
 **Nearness never speaks of a hidden location.** Distance is measured only from places on the activity that the viewer is shown (`activitySegments`, `usesVisibleTo`). When none is, places order by name and carry no distance.
 
@@ -98,13 +98,23 @@ The method joins the athlete permission set and `ATHLETE_APPVIEW_METHODS`. A ses
 
 In the two-line preview the links are coloured and not tappable, since the whole row opens Comments.
 
-### D7. The iOS field reports its cursor, and stays the system's
+### D7. The iOS field reports its cursor, from a `UITextView`
 
-iOS's `TextFieldState` gains the cursor's offset in UTF-16 units, and `:core-textfield` a common way to read it and to replace a range and place the cursor. Swift feeds it from SwiftUI's `TextField(text:selection:)`, available from the app's oldest supported iOS, 18.0. This is proved first, on 18.0 and on the current iOS, with a multi-line field, emoji and a hardware keyboard: if SwiftUI's selection is unreliable there, a `UITextView` behind the same `TextFieldModel` replaces it for this field, and nothing above it changes.
+iOS's `TextFieldState` gains the cursor's offset in UTF-16 units, and `:core-textfield` a common way to read it and to replace a range and place the cursor. On iOS a field that asks for its cursor is a `UITextView` behind the same `TextFieldModel`; every other field stays SwiftUI's.
 
-SwiftUI's field draws one style, so on iOS a mention takes its colour once sent. Compose's field colours it while writing, through an output transformation over the same ranges.
+SwiftUI's `TextField(text:selection:)` was tried first (Dec 23, 2026), on iOS 18.4 (the oldest runtime at hand; 18.0 wasn't installed), 26.0 and 27.1, against 27 checks of typing at five speeds, deleting, composing (marked) text, one long insert, moving the cursor and a presenter's replacements, with emoji and accents:
 
-*Alternative:* a `UITextView` from the start, for the colour. It means owning growth, focus, dictation, accessibility and the glass look of a field the system already does well.
+| | 18.4 | 26.0 | 27.1 |
+|---|---|---|---|
+| SwiftUI, growing | passes | crashes | crashes |
+| SwiftUI, one line | 3 wrong | 7 wrong | 9 wrong |
+| `UITextView` | passes | passes | passes |
+
+SwiftUI hands over the selection as string indices before the text they belong to, and in that text's own encoding. Reading one against another text is a fatal error in Swift, with no way to ask first. `UITextView` gives a plain UTF-16 range with its text.
+
+The view owns what SwiftUI's field gave for nothing: growing to five lines and then scrolling, focus, the hint, Dynamic Type and Return sending. A comment's text on iOS therefore wraps, as on Android, where it scrolled sideways on one line.
+
+A mention takes its colour on iOS once sent. The `UITextView` could colour it while writing; that waits until the field has proved itself. Compose's field colours it while writing, through an output transformation over the same ranges.
 
 ### D8. The setting
 
@@ -117,7 +127,9 @@ SwiftUI's field draws one style, so on iOS a mention takes its colour once sent.
 - [What's typed after @ goes to the AppView] → It is our own AppView, only after an @, and the call log keeps the method alone. `privacy-model.md` says so.
 - [A page of comments costs more to serve] → The rule runs only for comments with facets, in a fixed number of queries a page; the read-path test counts them.
 - [One-character searches over many names] → Prefix only for people, on the index the sign-in typeahead uses; places wait for two characters.
-- [SwiftUI's selection misbehaves with some keyboards] → D7's spike comes first and has a fallback behind the same type.
+- [Our own iOS field drifts from the system's] → Only the comment field uses it, behind `AppTextField`, and its look is held by snapshots.
+- [A public account's missing link can only mean a block] → When someone takes mentions from everyone and is shown to the reader, a mention of them left as plain text says the writer and they are in a block, one way or the other. The alternative, linking someone who blocked the writer, is worse. A policy narrower than Public hides it.
+- [A place on a ride can be named to more people than see the map] → The list offers a commenter what they are shown of the ride, so on a Public ride with a Followers map, a follower can put its trail in a public comment. They could type the name by hand, but the list makes it easier. Open question for the user.
 - [Another app reading the public record shows a mention the setting refuses] → Unavoidable for public records; the setting's explanation speaks of this app only.
 
 ## Migration Plan
@@ -126,4 +138,4 @@ SwiftUI's field draws one style, so on iOS a mention takes its colour once sent.
 2. Publish the changed lexicons and permission set where the namespace resolves (locally, `publish-lexicons.sh`).
 3. Then the clients. A client that is ahead of its AppView gets a failed suggestions call and shows no list.
 
-Rolling back the AppView leaves records with facets it ignores; a reindex of those repos brings them back. Rolling back a client leaves plain text.
+Rolling back the AppView leaves records with facets it ignores. A comment first indexed while it's rolled back stays without them after it comes forward again, even through a reindex, which skips a comment whose CID hasn't changed; its text still reads right, and editing or resyncing it isn't worth a tool. A profile's policy does come back, since a reindex always writes the profile. Rolling back a client leaves plain text.

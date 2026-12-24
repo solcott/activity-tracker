@@ -15,11 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.mentions.UnderMentionList
+import io.github.solcott.activitytracker.app.mentions.rememberMentionHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 
 /**
  * [CommentComposer] as the bar at a page's foot (the Comments screen, a club thread): over a hairline, kept above the keyboard and the
- * navigation bar, in the readable width. [focusRequester] lets the page put the cursor in the field, and [hint] names what it answers.
+ * navigation bar, in the readable width, with the list an @ opens right above it (feed/mentions). [focusRequester] lets the page put the
+ * cursor in the field, and [hint] names what it answers.
  */
 @Composable
 fun CommentComposerBar(
@@ -28,10 +32,19 @@ fun CommentComposerBar(
     focusRequester: FocusRequester = remember { FocusRequester() },
     hint: String? = null,
 ) {
-    Surface(modifier, color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            CommentComposer(state, Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp), focusRequester, hint)
+    val highlight = rememberMentionHighlight(state.mentions)
+    val row = Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp)
+    // As wide as the field with a pointer, where it reads as the field's own menu; on a phone, as the row.
+    val list = if (LocalUiPlatform.current.hasPointer) row.padding(end = SEND_WIDTH) else row
+    UnderMentionList(state.mentions, highlight, modifier, list) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                CommentComposer(state, highlight, row.padding(vertical = 8.dp), focusRequester, hint)
+            }
         }
     }
 }
+
+/** Send, 40dp with a pointer, and the 4dp before it, beside the field. */
+private val SEND_WIDTH = 44.dp

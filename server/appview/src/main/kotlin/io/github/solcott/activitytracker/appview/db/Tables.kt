@@ -27,6 +27,11 @@ object Actors : Table("actors") {
     val training = text("training").nullable()
     /** `FollowPolicy.APPROVE`, or null for an open policy (the profile record had none, or a value we don't know). */
     val followPolicy = varchar("follow_policy", 16).nullable()
+    /**
+     * Whose mentions of the athlete count (graph/mention-policy): a known `MentionPolicy`, `mutuals` for a value we don't know, or null
+     * while their profile states none, when the default is worked out as it's read (`api/Mentions.kt`).
+     */
+    val mentionPolicy = varchar("mention_policy", 16).nullable()
     /** The profile record's `sports` as a JSON array of tokens, clamped ([ProfileSportRules.encodeSports]); null when it lists none. */
     val sports = text("sports").nullable()
     /** The profile record's `createdAt`, epoch ms: when the athlete says they joined. Shown, never used for ordering. */
@@ -1191,6 +1196,9 @@ object Comments : Table("comments") {
     /** The comment a reply answers (`reply.parent`); null on a top-level comment. */
     val parentUri = varchar("parent_uri", 512).nullable()
     val parentCid = varchar("parent_cid", 255).nullable()
+
+    /** The record's facets as a JSON array, as written: serving judges them (`api/Mentions.kt`). Null for none. */
+    val facets = text("facets").nullable()
     override val primaryKey = PrimaryKey(uri)
 }
 

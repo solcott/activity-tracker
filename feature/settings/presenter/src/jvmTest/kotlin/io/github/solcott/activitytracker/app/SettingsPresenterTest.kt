@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.sensors.SensorsTexts
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsEvent
+import io.github.solcott.activitytracker.app.settings.SettingsIndex
 import io.github.solcott.activitytracker.app.settings.SettingsPresenter
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.settings.SettingsSources
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -43,7 +45,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Settings' list (ui/settings-layout): units, the rows' summaries, opening pages and moderation. */
 /** The repositories Settings' search reads through. */
 internal fun SessionTestFixture.Repos.sources() =
-    SettingsSources(units, defaults, privacy, segmentPrefs, leaderboardBrackets, groupPrefs, blueskySearch)
+    SettingsSources(units, defaults, privacy, segmentPrefs, leaderboardBrackets, groupPrefs, blueskySearch, organizations)
 
 class SettingsPresenterTest {
     private val fixture = SessionTestFixture()
@@ -145,6 +147,70 @@ class SettingsPresenterTest {
             val state = awaitUntil { it.signedOutShown != null && it.bskyHidesSignedOut }
             assertEquals(false, state.signedOutShown)
             assertEquals(AppText.named("settings_signed_out_bsky"), SettingsTexts.signedOutStatus(state))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val profileType = """"${'$'}type":"app.activitytracker.actor.profile""""
+
+    private suspend fun mentionPolicyShown(): String? {
+        var shown: String? = null
+        fixture.settings {
+            shown = awaitUntil { it.mentions != null }.mentions?.selected
+            cancelAndIgnoreRemainingEvents()
+        }
+        return shown
+    }
+
+    @Test
+    fun choosingWhoCanMentionYouSavesThatOneFieldOnce() = runTest {
+        fixture.profileRecord = """{$profileType,"displayName":"Alice","kept":"as it was"}"""
+        val repos = fixture.settings {
+            val initial = awaitUntil { it.mentions != null }
+            assertEquals(MentionPolicy.MUTUALS, initial.mentions?.selected)
+            val choose = SettingsEvent.Choose(SettingsIndex.Keys.MENTIONS, MentionPolicy.FOLLOWERS)
+            initial.eventSink(choose)
+            initial.eventSink(choose)
+            val saved = awaitUntil { it.mentions?.selected == MentionPolicy.FOLLOWERS && it.mentions?.enabled == true }
+            assertEquals(SettingsTexts.mentionPolicy(MentionPolicy.FOLLOWERS), saved.mentions?.summary)
+            assertNull(saved.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, repos.activities.sync(), "the queued change is sent")
+        val record = fixture.putRecords.single()
+        assertEquals(MentionPolicy.FOLLOWERS, record["mentionPolicy"]?.jsonPrimitive?.content)
+        assertEquals("as it was", record["kept"]?.jsonPrimitive?.content)
+        assertEquals("Alice", record["displayName"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun choosingTheDefaultBackIsWritten() = runTest {
+        fixture.profileRecord = """{$profileType,"mentionPolicy":"public"}"""
+        val repos = fixture.settings {
+            val initial = awaitUntil { it.mentions?.selected == MentionPolicy.PUBLIC }
+            initial.eventSink(SettingsEvent.Choose(SettingsIndex.Keys.MENTIONS, MentionPolicy.MUTUALS))
+            awaitUntil { it.mentions?.selected == MentionPolicy.MUTUALS }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, repos.activities.sync())
+        assertEquals(MentionPolicy.MUTUALS, fixture.putRecords.single()["mentionPolicy"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun anOrganizationStartsAtPublicAndAnUnknownChoiceReadsAsMutuals() = runTest {
+        fixture.organizationRecord =
+            """{"${'$'}type":"app.activitytracker.actor.organization","kind":"trailOrganization","createdAt":"2026-01-01T00:00:00Z"}"""
+        assertEquals(MentionPolicy.PUBLIC, mentionPolicyShown())
+        fixture.profileRecord = """{$profileType,"mentionPolicy":"friends"}"""
+        assertEquals(MentionPolicy.MUTUALS, mentionPolicyShown())
+    }
+
+    @Test
+    fun aProfileThatCantBeReadShowsNoMentionSetting() = runTest {
+        fixture.profileRecord = "not a record"
+        fixture.settings {
+            val state = awaitUntil { it.defaultActivityVisibility != null || it.organization != null || it.privacyZoneCount != null }
+            assertNull(state.mentions)
             cancelAndIgnoreRemainingEvents()
         }
     }

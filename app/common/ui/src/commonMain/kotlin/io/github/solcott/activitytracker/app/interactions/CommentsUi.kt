@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,10 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionHighlight
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.mentionKeys
+import io.github.solcott.activitytracker.app.mentions.mentionString
+import io.github.solcott.activitytracker.app.mentions.rememberMentionColoring
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -48,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
@@ -164,7 +172,7 @@ private fun CommentRow(
         profile = comment.author,
         avatarSize = avatarSize,
         author = LabelText.name(comment.author).string(),
-        text = comment.text,
+        text = remember(comment) { MentionText.of(comment.text, comment.facets) },
         createdAt = comment.createdAt,
         hidden = comment.hidden == true,
         actions = actions,
@@ -184,7 +192,7 @@ private fun SentCommentRow(comment: SentComment, state: CommentsState, modifier:
         profile = comment.author,
         avatarSize = avatarSize,
         author = LabelText.name(comment.author).string(),
-        text = comment.text,
+        text = remember(comment) { MentionText.of(comment.text, comment.facets) },
         createdAt = comment.createdAt,
         hidden = false,
         actions = persistentSetOf(CommentAction.Delete),
@@ -200,7 +208,7 @@ private fun CommentRow(
     profile: ProfileViewBasic,
     avatarSize: Dp,
     author: String,
-    text: String,
+    text: MentionText,
     createdAt: Instant,
     hidden: Boolean,
     actions: ImmutableSet<CommentAction>,
@@ -225,7 +233,12 @@ private fun CommentRow(
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CommentAuthorLine(author, createdAt)
             ModerationNotice(decision, isOwn = false)
-            PointerSelectable { Text(text, style = MaterialTheme.typography.bodyMedium) }
+            PointerSelectable {
+                Text(
+                    mentionString(text) { state.eventSink(CommentEvent.OpenMention(it)) },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (hidden) {
                 Text(
                     CommentsTexts.hiddenNote(state).string(),
@@ -289,12 +302,14 @@ private fun CommentsLoading(state: CommentsState, modifier: Modifier = Modifier)
 
 /**
  * The field to add a comment (feed/comments), at the Comments screen's foot: which comment it answers, with a way back to a top-level one,
- * the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put the cursor in it, and
- * [hint] replaces the field's "Add a comment" (a club thread's "Reply to Carol's thread").
+ * who mentioned won't see it, the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put
+ * the cursor in it, and [hint] replaces the field's "Add a comment" (a club thread's "Reply to Carol's thread"). [highlight] is the open
+ * mention list's, which takes some keys from the field; [CommentComposerBar] draws the list itself.
  */
 @Composable
-fun CommentComposer(
+internal fun CommentComposer(
     state: CommentsState,
+    highlight: MentionHighlight,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester = remember { FocusRequester() },
     hint: String? = null,
@@ -315,11 +330,13 @@ fun CommentComposer(
                 )
             }
         }
+        state.mentions?.unseen?.let { UnseenLine(it.string()) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppTextField(
                 state = state.draft,
                 placeholder = hint ?: stringResource(Res.string.detail_comment_placeholder),
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                modifier = Modifier.weight(1f).focusRequester(focusRequester).mentionKeys(state.mentions, highlight),
+                outputTransformation = state.mentions?.let { rememberMentionColoring(it.draft) },
             )
             AppIconButton(
                 AppIcon.Send,
@@ -328,6 +345,22 @@ fun CommentComposer(
             )
         }
         state.error?.let { ErrorText(it) }
+    }
+}
+
+/** Who mentioned in the comment won't see it, in ink: it's worth knowing, and nothing is wrong (feed/mentions). */
+@Composable
+private fun UnseenLine(text: String) {
+    Row(
+        Modifier.padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val style = MaterialTheme.typography.labelMedium
+        // Beside the first line, however many there are.
+        Box(Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
+            PlatformIcon(AppIcon.Hide, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

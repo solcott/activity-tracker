@@ -130,6 +130,7 @@ import io.github.solcott.activitytracker.lexicon.app.FollowApprovalRecord
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.FollowRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.MuteRecord
 import io.github.solcott.activitytracker.lexicon.app.PrivateDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
@@ -1299,6 +1300,7 @@ private fun JdbcTransaction.upsertComment(record: CommentRecord, author: Did, ur
         it[threadCid] = reply?.root?.cid?.value
         it[parentUri] = reply?.parent?.uri?.value
         it[parentCid] = reply?.parent?.cid?.value
+        it[facets] = record.facets?.take(CommentRecord.MAX_FACETS)?.ifEmpty { null }?.let { f -> AtJson.encodeToString(FACETS, f) }
     }
 }
 
@@ -1393,6 +1395,8 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
         it[heightMm] = details?.height
         it[training] = ProfileDetailRules.encodeTraining(details?.training)
         it[followPolicy] = record?.followPolicy?.takeIf { policy -> policy == FollowPolicy.APPROVE }
+        // A policy we don't know is held as the narrowest, so nothing reads it wider than meant (graph/mention-policy).
+        it[mentionPolicy] = record?.mentionPolicy?.let { policy -> policy.takeIf { p -> p in MentionPolicy.all } ?: MentionPolicy.MUTUALS }
         it[sports] = ProfileSportRules.encodeSports(record?.sports)
         it[signedOutHidden] = record?.hideWhenSignedOut == true
         // A client can date its record ahead. A phone a little fast dates its sign-up a moment after it's indexed, so that's taken as now;

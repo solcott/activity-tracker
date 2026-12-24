@@ -35,19 +35,21 @@ struct CommentsView: View {
 
 extension View {
     /// A list of comments (`CommentsSection`) with the field to add one at its foot (`CommentComposer`), in the page's bottom bar, which
-    /// takes the focus whenever Reply is chosen: the Comments screen and a club thread's page, for a member, both place it.
+    /// takes the focus whenever Reply is chosen, and the list an @ opens over the comments (`mentionList`): the Comments screen and a club
+    /// thread's page, for a member, both place it.
     func commentComposer(_ state: CommentsState, focused: FocusState<Bool>.Binding, hint: (any AppText)? = nil) -> some View {
-        pageBar(edge: .bottom) {
-            CommentComposer(state: state, focused: focused, hint: hint)
-        }
-        .onChange(of: state.replyingTo?.uri.value) { _, replying in
-            if replying != nil { focused.wrappedValue = true }
-        }
+        mentionList(state.mentions)
+            .pageBar(edge: .bottom) {
+                CommentComposer(state: state, focused: focused, hint: hint)
+            }
+            .onChange(of: state.replyingTo?.uri.value) { _, replying in
+                if replying != nil { focused.wrappedValue = true }
+            }
     }
 }
 
 /// The field to add a comment, at the Comments screen's foot over the bar material: which comment it answers with a way back to a
-/// top-level one, the field and Send, and why the last send, delete, hide or block failed (feed/comments). `hint` replaces the field's
+/// top-level one, who mentioned won't see it, the field and Send, and why the last send, delete, hide or block failed (feed/comments). `hint` replaces the field's
 /// "Add a comment" (a club thread's "Reply to Carol's thread").
 struct CommentComposer: View {
     let state: CommentsState
@@ -71,10 +73,21 @@ struct CommentComposer: View {
                     AppIconButton(.close, label: CommentsTexts.shared.cancelReply) { send(CommentEvent.CancelReply.shared) }
                 }
             }
+            if let unseen = state.mentions?.unseen {
+                // In ink: it's worth knowing, and nothing is wrong.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(AppIcon.hide).accessibilityHidden(true)
+                    Text(unseen)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+            }
             HStack(spacing: 4) {
                 AppTextField(
                     label: hint ?? CommentsTexts.shared.placeholder, model: draft, state: state.draft, layout: .bare,
-                    hint: Text(hint ?? CommentsTexts.shared.placeholder), onSubmit: { send(CommentEvent.Send.shared) }
+                    options: TextFieldOptions(reportsCursor: true), hint: Text(hint ?? CommentsTexts.shared.placeholder),
+                    onSubmit: { send(CommentEvent.Send.shared) }
                 )
                 .focused(focused)
                 AppIconButton(.send, label: CommentsTexts.shared.send) { send(CommentEvent.Send.shared) }
@@ -116,7 +129,7 @@ struct CommentsPreviewRows: View {
                     CommentAuthorLine(author: Text(LabelText.shared.name(name: row.author))) {
                         row.posted(now: $0.now, zone: $0.kotlinZone)
                     }
-                    Text(verbatim: row.text).lineLimit(2)
+                    MentionedText(text: row.text).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

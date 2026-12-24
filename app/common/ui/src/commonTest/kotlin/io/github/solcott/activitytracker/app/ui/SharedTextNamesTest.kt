@@ -50,6 +50,9 @@ import io.github.solcott.activitytracker.app.identity.NameReservedKind
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.MentionRow
+import io.github.solcott.activitytracker.app.mentions.MentionTexts
+import io.github.solcott.activitytracker.app.mentions.MentionedPerson
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
 import io.github.solcott.activitytracker.app.record.GearCollectionOption
 import io.github.solcott.activitytracker.app.record.GearField
@@ -125,12 +128,14 @@ import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Gender
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
 import io.github.solcott.activitytracker.lexicon.app.OrganizationClass
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RiverTrend
 import io.github.solcott.activitytracker.lexicon.app.RiverView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -958,6 +963,27 @@ class SharedTextNamesTest {
                 ShellAddChoices.label() +
                 // The Add menu's toggle when open, and the split button's arrow (ShellAdd.kt).
                 listOf("shell_add_close", "shell_add_more").map { AppText.named(it) }
+        assertAllExist(texts)
+    }
+
+    /** A field's mentions (feed/mentions): why each is offered, in every sport's words, and who of those mentioned won't see the text. */
+    @Test
+    fun everyMentionTextHasAString() {
+        val dan = ProfileViewBasic(Did("did:plc:dan"), handle = Handle("dan.test"), displayName = "Dan")
+        val inside = MentionedPerson(AppText.written("Dana"), Visibility.PUBLIC)
+        val texts =
+            (Sport.all + "kitesurf").flatMap { sport ->
+                listOf(MentionTexts.author(sport), MentionTexts.onActivity(sport)) +
+                    UnitSystem.entries.map { MentionTexts.away(1_900, sport, it) }
+            } +
+                listOf(MentionTexts.author(null), MentionTexts.commented, MentionTexts.segment, MentionTexts.count(2)) +
+                listOf(MentionPolicy.FOLLOWERS, MentionPolicy.MUTUALS).map { MentionTexts.refusal(dan, it) } +
+                MentionRow.Person(dan, name = AppText.written("Dan"), line = MentionTexts.commented).spoken +
+                listOf(Visibility.FOLLOWERS, Visibility.MUTUALS, "other").flatMap { audience ->
+                    listOf(true, false).flatMap { own ->
+                        listOf(listOf(inside), listOf(inside, inside)).mapNotNull { MentionTexts.unseen(it, dan, audience, own) }
+                    }
+                }
         assertAllExist(texts)
     }
 

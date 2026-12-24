@@ -2,10 +2,8 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.ProfileDetailRules
 import io.github.solcott.activitytracker.appview.db.Actors
-import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.ProfileDetails
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewerState
@@ -17,10 +15,8 @@ import org.jetbrains.exposed.v1.core.TextColumnType
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.anyFrom
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -96,13 +92,7 @@ internal class FollowSet(private val viewer: String, private val listed: List<St
  * the outer `follows` row, so it holds whichever of the follow and the approval (or block) was indexed first, and a policy change needs no
  * rewrite.
  */
-internal fun effectiveFollow(): Op<Boolean> =
-    (notExists(Actors.select(Actors.did).where { (Actors.did eq Follows.subjectDid) and (Actors.followPolicy eq FollowPolicy.APPROVE) }) or
-        exists(
-            FollowApprovals.select(FollowApprovals.uri).where {
-                (FollowApprovals.authorDid eq Follows.subjectDid) and (FollowApprovals.subjectDid eq Follows.authorDid)
-            },
-        )) and not(blocked(Follows.authorDid, Follows.subjectDid))
+internal fun effectiveFollow(): Op<Boolean> = acceptedFollow() and not(blocked(Follows.authorDid, Follows.subjectDid))
 
 /**
  * A follow whose [other] side [viewer] may be shown: [effectiveFollow] and [accountShownTo]. Follower and follow lists and their counts

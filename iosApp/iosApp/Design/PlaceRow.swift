@@ -59,9 +59,21 @@ enum PlaceMark {
         }
     }
 
-    @ViewBuilder var view: some View {
+    /// The mark of a line or a site in a list that has both (a mention's, feed/mentions).
+    init(_ mark: BrowseMark) {
+        if mark is BrowseMark.Line {
+            self.init(line: mark)
+        } else {
+            self.init(site: mark)
+        }
+    }
+
+    var view: some View { view(showsUnrated: false) }
+
+    /// This mark, where an unrated line is the map's grey one with `showsUnrated`, else nothing.
+    @ViewBuilder func view(showsUnrated: Bool) -> some View {
         switch self {
-        case .rating(let rating): RatingSwatch(rating: rating)
+        case .rating(let rating): RatingSwatch(rating: rating, showsUnrated: showsUnrated)
         // As wide as a summit's swatch, so a dive site's name lines up with a trail's.
         case .site(let overhead):
             Circle()

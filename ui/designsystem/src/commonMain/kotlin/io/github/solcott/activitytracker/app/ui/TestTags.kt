@@ -141,6 +141,9 @@ object TestTags {
     /** A venue sign's row of facility chips (sites/venues). */
     const val PLACE_SIGN_CHIPS = "placeSignChips"
 
+    /** The list an @ opens over a field that takes mentions. */
+    const val MENTION_LIST = "mentionList"
+
     /** The line arrow inside a cave's or cavern's ring. */
     const val PLACE_MARK_LINE_ARROW = "placeMarkLineArrow"
 

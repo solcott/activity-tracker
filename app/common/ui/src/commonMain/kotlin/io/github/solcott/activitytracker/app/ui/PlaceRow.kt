@@ -193,14 +193,15 @@ private val BrowseMark.draws: Boolean
     get() = this !is BrowseMark.Line || rating != null
 
 /**
- * A place's mark: a trail's rating swatch (nothing when unrated), a dive site's violet ring, holding cave diving's line arrow at a cave or
- * cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch, or an amenity's neutral
- * tile holding its glyph (places/amenities), or a graded rapid's class numeral in its place.
+ * A place's mark: a trail's rating swatch (nothing when unrated, unless [showUnrated] asks for the map's grey line), a dive site's violet
+ * ring, holding cave diving's line arrow at a cave or cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's
+ * or pass's granite swatch, or an amenity's neutral tile holding its glyph (places/amenities), or a graded rapid's class numeral in its
+ * place.
  */
 @Composable
-fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier) {
+fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier, showUnrated: Boolean = false) {
     when (mark) {
-        is BrowseMark.Line -> RatingSwatch(mark.rating, modifier)
+        is BrowseMark.Line -> RatingSwatch(mark.rating, modifier, showUnrated)
         is BrowseMark.Site -> SiteRing(mark.overhead, modifier)
         is BrowseMark.Summit -> SummitSwatch(pass = mark.pass, modifier)
         is BrowseMark.Crag -> CragSwatch(boulder = mark.boulder, modifier)

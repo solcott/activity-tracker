@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 
 /**
  * What Settings' list and its native pages say that follows a rule, chosen here for the shared and the native UI (dev/shared-display-text).
@@ -145,6 +146,29 @@ object SettingsTexts {
             bskyHides -> AppText.named("settings_signed_out_bsky")
             else -> null
         }
+
+    /** What a mention does, and what one that isn't admitted is (graph/mention-policy). */
+    val mentionsExplanation: ExplanationText
+        get() = ExplanationText(AppText.named("settings_mentions_line"))
+
+    /**
+     * Who can mention the athlete, each with who that is; keys are `MentionPolicy` values. While they don't approve followers
+     * ([approvesFollowers]), Followers says that anyone can become one.
+     */
+    fun mentionOptions(approvesFollowers: Boolean): List<ChoiceOption> =
+        MentionPolicy.all.map { policy ->
+            val line =
+                when (policy) {
+                    MentionPolicy.PUBLIC -> "settings_mentions_public_line"
+                    MentionPolicy.FOLLOWERS ->
+                        if (approvesFollowers) "visibility_followers_line" else "settings_mentions_followers_open_line"
+                    else -> "visibility_mutuals_line"
+                }
+            ChoiceOption(policy, mentionPolicy(policy), AppText.named(line))
+        }
+
+    /** What a mention policy is called: the audience it admits. */
+    fun mentionPolicy(policy: String): AppText = LabelText.visibility(policy)
 
     val followDeletesExplanation: ExplanationText
         get() = ExplanationText(AppText.named("settings_follow_deletes_line"), AppText.named("settings_follow_deletes_more"))
