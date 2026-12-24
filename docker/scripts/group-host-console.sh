@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the group host's console (its pages: signing in as a group, consenting to an app) on the Docker host at 127.0.0.1:2601 (a PDS refuses a loopback client at localhost), from the
 # console build inside the pinned group-host image, with the Mac's own Node. The host sends browsers here (CONSOLE_URL in
-# docker/compose.yaml), and the console hands /xrpc, /oauth, /console and /img back to the host at :2600. Needed for a club sign-in
+# docker/compose.yaml), and the console hands /xrpc, /oauth, /oauth-client-metadata.json, /console and /img back to the host at :2600. Needed for a club sign-in
 # (add-clubs-core 6.9); nothing else uses it. Stop it with Ctrl-C.
 set -euo pipefail
 

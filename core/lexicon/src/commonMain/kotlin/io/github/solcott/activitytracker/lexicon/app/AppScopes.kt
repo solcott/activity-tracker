@@ -62,6 +62,13 @@ object AppScopes {
     const val CLUB_VOUCH_SCOPE = "repo:${Nsid.ACTOR_VOUCH}?action=create&action=update&action=delete"
 
     /**
+     * Uploading a club's photos as the club: its avatar and cover, and its trail updates'. A group host takes an upload only from a grant
+     * naming its type, and since group-host 0.16.0 only from a member whose role may write records or names the type too, so the `steward`
+     * role, which has no write of its own, holds this as well. No permission set can hold a `blob` permission.
+     */
+    const val CLUB_PHOTO_SCOPE = "blob:image/*"
+
+    /**
      * What the app asks for as a club's account (clubs/club-hosting, design D6), from `provisionGroup` or signing in to the club: managing
      * it (roles, memberships, rules, about, config) and writing its club space's profile. A group host grants a space write only for the
      * collections a scope names, reading no declaration, so the profile is named. The host narrows a grant to the member's roles. It also
@@ -74,11 +81,11 @@ object AppScopes {
      * application into its club space, and creates its trails space and writes trail updates there as the club, which members with the
      * `steward` role may do too (clubs/trail-stewards). Owners and admins also set the club's goals in its club space (goals/club-goals).
      * An organization club that may vouch writes its vouches into its own public repo, and nothing else there
-     * (clubs/delegated-verification; [CLUB_VOUCH_SCOPE]).
+     * (clubs/delegated-verification; [CLUB_VOUCH_SCOPE]). It uploads the club's photos ([CLUB_PHOTO_SCOPE]).
      *
-     * Each scope asks for one thing, since the host keeps or drops a scope whole: one that also manages the space is dropped for everyone
-     * who can't, which is all but owners, and one naming two collections for anyone whose role writes only one of them (moderators write a
-     * discussion space's labels, not its pins).
+     * Each scope asks for one thing, since the host keeps or drops a scope whole: one naming two collections is dropped for anyone whose
+     * role writes only one of them (moderators write a discussion space's labels, not its pins). Managing a space is asked for apart too:
+     * hosts before group-host 0.16.0 dropped a scope that also managed the space for everyone who can't, which is all but owners.
      */
     const val CLUB_SCOPE =
         "atproto ${AtgrpScopes.MANAGE_ADMIN} " +
@@ -91,7 +98,7 @@ object AppScopes {
             "space:${Nsid.SPACE_CLUB_DISCUSSION}$MANAGE " +
             "$CLUB_EVENTS_HOST_SCOPE " +
             "space:${Nsid.SPACE_CLUB_TRAILS}?collection=${Nsid.CLUB_TRAIL_UPDATE}$EVERY_WRITE " +
-            "space:${Nsid.SPACE_CLUB_TRAILS}$MANAGE $CLUB_VOUCH_SCOPE " +
+            "space:${Nsid.SPACE_CLUB_TRAILS}$MANAGE $CLUB_VOUCH_SCOPE $CLUB_PHOTO_SCOPE " +
             "rpc:${Nsid.CLUB_NOTIFY_CLUB}?aud=*"
 
     /** The AppView's service in its DID document, which service auth for it names (`<did>#activity_appview`; auth/permission-sets). */
@@ -288,13 +295,15 @@ object AppScopes {
                 .joinToString(" ")
 
     /**
-     * What the app asks for as a club's account (clubs/club-hosting): with [permissionSets], Atmosphere Groups' admin set, the club set and
-     * the club's events space, which the club set can't hold; without, the same grants spelled out ([CLUB_SCOPE]), which is also what a
-     * host that can't resolve the club set gets.
+     * What the app asks for as a club's account (clubs/club-hosting): with [permissionSets], Atmosphere Groups' admin set, the club set,
+     * and the club's events space and its photos, which the club set can't hold; without, the same grants spelled out ([CLUB_SCOPE]), which
+     * is also what a host that can't resolve the club set gets.
      */
     fun club(permissionSets: Boolean): String =
         if (!permissionSets) CLUB_SCOPE
-        else listOf("atproto", AtgrpScopes.MANAGE_ADMIN, "include:${Nsid.AUTH_CLUB}", CLUB_EVENTS_HOST_SCOPE).joinToString(" ")
+        else
+            listOf("atproto", AtgrpScopes.MANAGE_ADMIN, "include:${Nsid.AUTH_CLUB}", CLUB_EVENTS_HOST_SCOPE, CLUB_PHOTO_SCOPE)
+                .joinToString(" ")
 
     /** Every scope the app may ask for, which its client metadata declares: those of [athlete] and [club] for the same switch. */
     fun declared(appViewDid: String, permissionSets: Boolean): String =

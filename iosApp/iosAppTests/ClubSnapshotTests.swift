@@ -52,7 +52,7 @@ struct ClubSnapshotTests {
     nonisolated private static let discoverVariants = ["blank", "nearMe", "nearMeRun"]
     nonisolated private static let createSamples = [
         "blank", "filled", "badHandle", "pin", "noPlaceSearch", "creating", "failed", "noHost", "editing", "membersShown", "organization",
-        "reservedName",
+        "reservedName", "editingSignIn",
     ]
 
     @Test(arguments: homeSamples + homeVariants)

@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
 import io.github.solcott.activitytracker.app.segment.ReportPhotoChoice
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.clubs.ClubPhotosScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.ClubSignIn
 import io.github.solcott.activitytracker.data.clubs.ClubTrailRepository
@@ -215,7 +216,9 @@ fun rememberTrailStatusDraft(
         flights.launchAsClub(
             TrailStatusEvent.Post,
             UiError.Kind.PostTrailUpdate,
-            ClubSignInNeed({ it is ClubTrailsScopeMissingException }) { draft.needsClubSignIn = it },
+            ClubSignInNeed({ it is ClubTrailsScopeMissingException || it is ClubPhotosScopeMissingException }) {
+                draft.needsClubSignIn = it
+            },
             onError = { draft.error = it },
         ) {
             // Asked first: reading whether the trails space exists needs a session as the club at all, and without one this asks for it.

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -18,8 +19,11 @@ import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.clubs.ClubDraft
 import io.github.solcott.activitytracker.data.clubs.ClubHandleTakenException
+import io.github.solcott.activitytracker.data.clubs.ClubPhotosScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubProfileEdit
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
+import io.github.solcott.activitytracker.data.clubs.ClubSignIn
+import io.github.solcott.activitytracker.data.clubs.GroupSessionRefusedException
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -50,21 +54,27 @@ internal val HANDLE_CHECK_DEBOUNCE = 400.milliseconds
  */
 @CircuitInject(CreateClubScreen::class, SessionScope::class)
 @Composable
-fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClubState = clubForm(navigator, clubs, editing = null)
+fun CreateClubPresenter(navigator: Navigator, clubs: ClubRepository): CreateClubState =
+    clubForm(navigator, clubs, editing = null, signIn = null)
 
 /**
  * Edit profile (clubs/club-page "Managing a club"): Create club's form over the club's about and profile as the club holds them, read
- * through its session; Save writes them back, a new photo uploaded in place of the one kept, and goes back to Manage club.
+ * through its session; Save writes them back, a new photo uploaded in place of the one kept, and goes back to Manage club. Without a
+ * session as the club that may upload photos, it offers signing in as the club again before anything is typed.
  */
 @CircuitInject(EditClubProfileScreen::class, SessionScope::class)
 @Composable
-fun EditClubProfilePresenter(screen: EditClubProfileScreen, navigator: Navigator, clubs: ClubRepository): CreateClubState =
-    clubForm(navigator, clubs, editing = Did(screen.club))
+fun EditClubProfilePresenter(
+    screen: EditClubProfileScreen,
+    navigator: Navigator,
+    clubs: ClubRepository,
+    signIn: ClubSignIn,
+): CreateClubState = clubForm(navigator, clubs, editing = Did(screen.club), signIn = signIn)
 
-/** Create club's form, or, for [editing], Edit profile's. */
+/** Create club's form, or, for [editing], Edit profile's, with [signIn] to sign in as the club again. */
 @Composable
 @Suppress("CyclomaticComplexMethod", "LongMethod") // One form's fields and events.
-private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?): CreateClubState {
+private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?, signIn: ClubSignIn?): CreateClubState {
     val name = rememberTextFieldState()
     val handle = rememberTextFieldState()
     val about = rememberTextFieldState()
@@ -122,7 +132,26 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
     var keptAvatar by rememberRetained { mutableStateOf(false) }
     var keptCover by rememberRetained { mutableStateOf(false) }
     var saved by rememberRetained { mutableStateOf<Pair<String?, String?>?>(null) }
-    LaunchedEffect(editing) {
+    val flights = rememberSingleFlight()
+    var needsClubSignIn by rememberRetained { mutableStateOf(false) }
+    // Counts sign-ins as the club, so what waited for one is asked again.
+    var signIns by rememberRetained { mutableIntStateOf(0) }
+    val signInFlow = signIn?.let {
+        rememberClubSignInFlow(
+            editing,
+            it,
+            flights,
+            onSignedIn = {
+                error = null
+                signIns++
+            },
+            onError = { e -> error = e },
+        )
+    }
+    LaunchedEffect(editing, signIns) {
+        if (editing != null) needsClubSignIn = !clubs.canUploadPhotos(editing)
+    }
+    LaunchedEffect(editing, signIns) {
         if (editing == null || edited != null) return@LaunchedEffect
         // The photos as the AppView serves them, for the picker to show; the records alone hold only their blobs.
         runSuspendCatching { clubs.club(editing.value) }.onSuccess { saved = it.basic.avatar to it.cover }
@@ -140,10 +169,10 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                 keptCover = read.profile?.cover != null
                 edited = read
             }
-            .onFailure { error = uiErrorOf(UiError.Kind.LoadClub, it) }
+            // Without a session as the club, the form offers signing in instead.
+            .onFailure { if (it !is GroupSessionRefusedException) error = uiErrorOf(UiError.Kind.LoadClub, it) }
     }
     val reservedName = rememberReservedName(name, enabled = editing == null || edited != null) { clubs.reservedName(it, editing) }
-    val flights = rememberSingleFlight()
     val state =
         CreateClubState(
             name = name,
@@ -174,6 +203,8 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             savedAvatar = saved?.first,
             savedCover = saved?.second,
             reservedName = reservedName,
+            needsClubSignIn = needsClubSignIn,
+            signingIn = signInFlow?.signingIn == true,
         )
     return state.copy { event ->
         when (event) {
@@ -193,6 +224,10 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
             is CreateClubEvent.VisibilityChanged -> visibility = event.visibility
             is CreateClubEvent.JoinPolicyChanged -> joinPolicy = event.joinPolicy
             is CreateClubEvent.MembersShownChanged -> membersShown = event.shown
+            CreateClubEvent.SignInAsClub -> {
+                error = null
+                signInFlow?.start?.invoke()
+            }
             CreateClubEvent.DismissError -> error = null
             is CreateClubEvent.AvatarPicked -> avatar = event.jpeg
             CreateClubEvent.RemoveAvatar -> {
@@ -208,7 +243,12 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?)
                 if (editing != null) {
                     val read = edited?.takeIf { state.canSave } ?: return@copy
                     error = null
-                    flights.launchAction(CREATE, UiError.Kind.SaveClub, { error = it }) {
+                    flights.launchAsClub(
+                        CREATE,
+                        UiError.Kind.SaveClub,
+                        ClubSignInNeed({ it is ClubPhotosScopeMissingException }) { if (it) needsClubSignIn = true },
+                        onError = { error = it },
+                    ) {
                         val (about, profile) = editedRecords(state, read)
                         clubs.saveProfile(editing, about, profile, avatar?.toByteArray(), cover?.toByteArray())
                         navigator.pop()

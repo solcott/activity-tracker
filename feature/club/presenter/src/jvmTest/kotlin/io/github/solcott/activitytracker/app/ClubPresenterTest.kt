@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.app.club.CreateClubEvent
 import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
 import io.github.solcott.activitytracker.app.club.CreateClubTexts
+import io.github.solcott.activitytracker.app.club.EditClubProfilePresenter
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
 import io.github.solcott.activitytracker.app.club.PlaceSearchEvent
@@ -1934,6 +1935,24 @@ class ClubPresenterTest {
             val cancelled = awaitUntil { it.editingRule == null }
             assertEquals("", cancelled.ruleTitle.text.toString())
             assertEquals(listOf("No drop", "Lights after dusk"), cancelled.rules.map { it.title }, "nothing changed")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editProfileAsksForTheClubsSignInWhenItsSessionCantUploadPhotos() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = EditClubProfileScreen("did:plc:lonepeak")
+        actAsClub(AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_PHOTO_SCOPE}", ""))
+        presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            awaitUntil { it.needsClubSignIn }.eventSink(CreateClubEvent.SignInAsClub)
+            awaitUntil { it.signingIn || it.error != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        actAsClub(AppScopes.CLUB_SCOPE)
+        presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            assertFalse(awaitUntil { it.loaded || it.error != null }.needsClubSignIn)
             cancelAndIgnoreRemainingEvents()
         }
     }

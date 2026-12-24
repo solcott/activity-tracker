@@ -106,7 +106,7 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
         val images =
             draft.photos.take(ClubTrailUpdateRecord.MAX_IMAGES).map { photo ->
                 ActivityMedia.Image(
-                    image = sessions.call(club) { it.uploadBlob(photo.bytes, photo.mimeType) },
+                    image = sessions.uploadPhoto(club, photo.bytes, photo.mimeType),
                     aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
                 )
             }

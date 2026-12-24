@@ -20,8 +20,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * What each role may write once signed in as the club (clubs/club-hosting "Admins act as the club through a group session"): the club scope
  * as the group host narrows it for the role, over the roles and space policies the app gives a new club.
  *
- * The host keeps or drops a `space:` scope whole (group-host v0.15.0, `oauth_scope.rs`): one with a `manage` only for someone who may do
- * each to spaces of its type, whatever it writes, and any other only where the role writes every collection it names.
+ * The host reads a `space:` scope that both manages and names collections as two (group-host v0.16.0, `oauth_scope.rs`), then keeps or
+ * drops each whole: a `manage` only for someone who may do each to spaces of its type, a write only where the role writes every collection
+ * it names. A write the role's own record covers is kept as asked; one only a space's policy grants is kept for that space alone.
  */
 class ClubRoleGrantsTest : ClubRepositoryFixture() {
     private val clubSpace = listOf(Nsid.CLUB_PROFILE, Nsid.CLUB_STEWARDSHIP_APPLICATION, Nsid.CLUB_GOAL).map { Nsid.SPACE_CLUB to it }
@@ -36,39 +37,63 @@ class ClubRoleGrantsTest : ClubRepositoryFixture() {
 
     private fun JsonObject.permissions() = this["permissions"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }
 
-    /** The `space:` permissions [role] holds in the club the app just made: its role record's, then each space policy's. */
-    private fun permissionsOf(role: String): List<Pair<String, Parameters>> {
-        val record =
+    private fun spacePermissions(scopes: List<String>): List<Pair<String, Parameters>> =
+        scopes
+            .filter { it.startsWith("space:") }
+            .map { it.removePrefix("space:").substringBefore('?') to parseQueryString(it.substringAfter('?', "")) }
+
+    /** The `space:` permissions [role]'s own record holds, in every space of the club the app just made. */
+    private fun recordPermissionsOf(role: String): List<Pair<String, Parameters>> =
+        spacePermissions(
             bodies("com.atproto.space.putRecord")
                 .last { it.str("collection") == Nsid.ATGRP_ROLE && it.str("rkey") == role }
                 .getValue("record")
                 .jsonObject
-        val granted =
+                .permissions(),
+        )
+
+    /** The `space:` permissions the club's spaces' policies grant [role], each in its own space. */
+    private fun policyPermissionsOf(role: String): List<Pair<String, Parameters>> =
+        spacePermissions(
             bodies("com.atproto.space.createSpace").flatMap { create ->
                 val grants = create.getValue("policy").jsonObject["grants"]?.jsonArray.orEmpty().map { it.jsonObject }
                 grants.filter { it.str("role") == role }.flatMap { it.permissions() }
-            }
-        return (record.permissions() + granted)
-            .filter { it.startsWith("space:") }
-            .map { it.removePrefix("space:").substringBefore('?') to parseQueryString(it.substringAfter('?', "")) }
+            },
+        )
+
+    /** [scope] as the host reads it: one that manages and names collections as its writes and its managing apart. */
+    private fun apart(scope: String): List<String> {
+        val pairs = scope.substringAfter('?', "").split('&')
+        if (pairs.none { it.startsWith("manage=") } || pairs.none { it.startsWith("collection=") }) return listOf(scope)
+        val name = scope.substringBefore('?')
+        return listOf("manage=", "collection=").map { left -> "$name?" + pairs.filterNot { it.startsWith(left) }.joinToString("&") }
     }
 
-    /** The scopes of [requested] the host keeps for [role]. */
+    /** The scopes of [requested] the host keeps for [role], as it writes them. */
     private fun narrowed(role: String, requested: String): String {
-        val held = permissionsOf(role)
-        fun holds(type: String, name: String, value: String) = held.any { (of, params) ->
-            (of == "*" || of == type) && params.getAll(name).orEmpty().any { it == "*" || it == value }
+        val everywhere = recordPermissionsOf(role)
+        val held = everywhere + policyPermissionsOf(role)
+        fun List<Pair<String, Parameters>>.hold(type: String, name: String, values: List<String>) = values.all { value ->
+            any { (of, params) -> (of == "*" || of == type) && params.getAll(name).orEmpty().any { it == "*" || it == value } }
         }
         return requested
             .split(' ')
-            .filter { scope ->
-                if (!scope.startsWith("space:")) return@filter false
+            .filter { it.startsWith("space:") }
+            .flatMap(::apart)
+            .mapNotNull { scope ->
                 val type = scope.removePrefix("space:").substringBefore('?')
-                val params = parseQueryString(scope.substringAfter('?', ""))
+                val query = scope.substringAfter('?', "")
+                val params = parseQueryString(query)
                 val manage = params.getAll("manage").orEmpty()
-                if (manage.isNotEmpty()) manage.all { holds(type, "manage", it) }
-                else params.getAll("collection").orEmpty().all { holds(type, "collection", it) }
+                val collections = params.getAll("collection").orEmpty()
+                when {
+                    manage.isNotEmpty() -> scope.takeIf { everywhere.hold(type, "manage", manage) }
+                    everywhere.hold(type, "collection", collections) -> scope
+                    held.hold(type, "collection", collections) -> "space:$type?authority=${club.value}&skey=self&$query"
+                    else -> null
+                }
             }
+            .distinct()
             .joinToString(" ")
     }
 
@@ -110,11 +135,12 @@ class ClubRoleGrantsTest : ClubRepositoryFixture() {
     }
 
     @Test
-    fun aScopeAskingForMoreThanTheRoleHasIsLostWhole() = runTest {
+    fun aWriteTheRoleLacksIsLostWithTheRestOfItsScopeAndManagingIsNot() = runTest {
         makeClubWithTrails()
         val writes = "action=read&action=create&action=update&action=delete"
         val profile = "space:${Nsid.SPACE_CLUB}?collection=${Nsid.CLUB_PROFILE}&$writes"
-        assertEquals(profile, narrowed(ClubRole.ADMIN, "$profile $profile&manage=create&manage=update"))
+        val kept = "space:${Nsid.SPACE_CLUB}?authority=${club.value}&skey=self&collection=${Nsid.CLUB_PROFILE}&$writes"
+        assertEquals(kept, narrowed(ClubRole.ADMIN, "$profile&manage=create&manage=update"))
         val both = "space:${Nsid.SPACE_CLUB_DISCUSSION}?collection=${Nsid.CLUB_PIN}&collection=${Nsid.LABEL_RECORD}&$writes"
         assertEquals("", narrowed(ClubRole.MODERATOR, both))
     }

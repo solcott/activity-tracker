@@ -154,6 +154,12 @@ class ClubTrailsScopeMissingException(val club: Did) : Exception("Sign in as $cl
  */
 class ClubGoalsScopeMissingException(val club: Did) : Exception("Sign in as $club again to set its goals")
 
+/**
+ * The athlete's session as [club] doesn't cover uploading photos ([AppScopes.CLUB_PHOTO_SCOPE]): it was granted before the app asked for
+ * that, or their role as the club doesn't allow it. Nothing was uploaded, and they sign in as the club again.
+ */
+class ClubPhotosScopeMissingException(val club: Did) : Exception("Sign in as $club again to add photos")
+
 /** [domain] doesn't point at the club yet, or isn't a domain the host takes as a handle: Manage club shows the record to add. */
 class ClubDomainNotPointingException(val domain: String, cause: Throwable) : Exception("$domain doesn't point at the club yet", cause)
 
@@ -533,9 +539,9 @@ class ClubRepository(
         createDiscussionSpace(club)
         createEventsSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
-        val avatar = draft.avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val avatar = draft.avatar?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
         if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
-        val cover = draft.cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val cover = draft.cover?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
         // A Private club never shows its members to non-members.
         val profile =
             draft.profile.copy(cover = cover ?: draft.profile.cover, membersShown = draft.profile.membersShown?.takeIf { draft.metaPublic })
@@ -736,6 +742,12 @@ class ClubRepository(
     suspend fun canActAs(club: Did): Boolean = sessions.has(club)
 
     /**
+     * Whether the athlete's session as [club] may upload its photos: false for one granted before the app asked for that, or with none,
+     * when adding one asks them to sign in as the club again.
+     */
+    suspend fun canUploadPhotos(club: Did): Boolean = sessions.canUploadPhotos(club)
+
+    /**
      * Drops this device's session as [club] once the athlete no longer holds a role that acts as it (clubs/club-hosting "Stepping down ends
      * acting as the club"): another owner's change, or stepping down elsewhere. The host already limits the session to their roles and ends
      * their app passwords and group tokens. [roles], as the AppView serves them, only says when to ask: it may lag a new role, so the
@@ -806,8 +818,8 @@ class ClubRepository(
      * changed is written, a failed write is settled ([settle]), and leaving the page doesn't stop it between the two.
      */
     suspend fun saveProfile(club: Did, about: AboutRecord, profile: ClubProfileRecord, avatar: ByteArray?, cover: ByteArray?) {
-        val avatarBlob = avatar?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
-        val coverBlob = cover?.let { bytes -> sessions.call(club) { it.uploadBlob(bytes, JPEG) } }
+        val avatarBlob = avatar?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
+        val coverBlob = cover?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
         val edit =
             ClubProfileEdit(
                 if (avatarBlob != null) about.copy(avatar = avatarBlob) else about,
@@ -919,9 +931,21 @@ class ClubRepository(
     suspend fun turnOnTrails(club: Did) {
         if (!canTurnOnTrails(club)) throw ClubTrailsScopeMissingException(club)
         // The policy grants `steward`, and the host refuses a policy naming a role the club lacks: clubs made before stewards have none.
-        setRole(club, ClubRole.STEWARD, STEWARD_ROLE)
+        // A session from before club photos can't hand on an upload it doesn't hold; [letStewardsUpload] adds it later.
+        setRole(club, ClubRole.STEWARD, if (sessions.canUploadPhotos(club)) STEWARD_ROLE else STEWARD_ROLE.copy(permissions = null))
         sessions.asClub(club) { it.createSpace(Nsid.SPACE_CLUB_TRAILS, SELF, trailsSpacePolicy()) }
         notifyAsClub(club)
+    }
+
+    /**
+     * Lets [club]'s stewards add photos to its trail updates when its `steward` role is from before they could, keeping the rest of the
+     * role. Only an owner's session that may upload photos itself asks; a club without the role, or with one that has it, is left alone.
+     */
+    suspend fun letStewardsUpload(club: Did) {
+        if (!canTurnOnTrails(club) || !sessions.canUploadPhotos(club)) return
+        val role = getAsClub(club, spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_ROLE, RoleRecord.serializer(), ClubRole.STEWARD) ?: return
+        val held = role.permissions.orEmpty()
+        if (AppScopes.CLUB_PHOTO_SCOPE !in held) setRole(club, ClubRole.STEWARD, role.copy(permissions = held + AppScopes.CLUB_PHOTO_SCOPE))
     }
 
     /** Whether the athlete's session as [club] may create its trails space: false for one granted before stewards, or with none. */
@@ -1190,11 +1214,17 @@ class ClubRepository(
      * the host's `getRecord` wants a space credential, which the club's own session doesn't hold. Every caller writes the record back as
      * the club, so without a session as the club here it's refused first ([GroupSessionRefusedException]).
      */
-    private suspend fun <T> getAsClub(club: Did, space: SpaceUri, collection: String, serializer: KSerializer<T>): T? {
+    private suspend fun <T> getAsClub(
+        club: Did,
+        space: SpaceUri,
+        collection: String,
+        serializer: KSerializer<T>,
+        rkey: String = SELF,
+    ): T? {
         if (!sessions.has(club)) throw GroupSessionRefusedException(club)
         val params = ListSpaceRecords.Params(club, space = space, collection = collection, limit = ListSpaceRecords.MAX_LIMIT)
         val records = asMember(club) { it.query(ListSpaceRecords.method, params) }.records
-        val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == SELF } ?: return null
+        val record = records.firstOrNull { it.repo == club && SpaceRecordUri(it.uri).rkey == rkey } ?: return null
         return AtJson.decodeFromJsonElement(serializer, record.value)
     }
 
@@ -1264,10 +1294,10 @@ class ClubRepository(
         val BANNED_ROLE = RoleRecord(displayName = "Banned")
 
         /**
-         * Members who may post trail updates as the club besides owners and admins (clubs/trail-stewards); its grant is in the trails
-         * space.
+         * Members who may post trail updates as the club besides owners and admins (clubs/trail-stewards); its grant to write them is in
+         * the trails space, and only a role can hold the one to upload their photos.
          */
-        val STEWARD_ROLE = RoleRecord(displayName = "Steward")
+        val STEWARD_ROLE = RoleRecord(displayName = "Steward", permissions = listOf(AppScopes.CLUB_PHOTO_SCOPE))
 
         val OWNER_PERMISSIONS =
             listOf(

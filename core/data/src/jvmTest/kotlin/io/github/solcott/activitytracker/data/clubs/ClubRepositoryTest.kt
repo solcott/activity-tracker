@@ -86,6 +86,52 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun aSessionFromBeforePhotosIsAskedToSignInAgainAndKept() = runTest {
+        provisionScope = AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_PHOTO_SCOPE}", "")
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        assertFalse(repository.canUploadPhotos(club))
+        val read = repository.editableProfile(club)
+        calls.clear()
+        assertFailsWith<ClubPhotosScopeMissingException> {
+            repository.saveProfile(club, read.about, read.profile!!, avatar = byteArrayOf(1), cover = null)
+        }
+        assertTrue(calls.none { it.second == "com.atproto.repo.uploadBlob" }, "refused before the host is asked")
+        assertTrue(sessions.has(club))
+    }
+
+    @Test
+    fun aStewardRoleFromBeforePhotosGetsThemOnce() = runTest {
+        val repository = repository()
+        repository.create("https://host.test", draft)
+        suspend fun written(role: String?): List<String> {
+            stewardRole = role
+            calls.clear()
+            repository.letStewardsUpload(club)
+            return calls.filter { it.second == "com.atproto.space.putRecord" }.map { it.third }
+        }
+        val before = written("""{"${'$'}type":"org.atgrp.role","displayName":"Trail crew"}""").single()
+        assertTrue("Trail crew" in before && AppScopes.CLUB_PHOTO_SCOPE in before, before)
+        assertEquals(emptyList(), written("""{"${'$'}type":"org.atgrp.role","permissions":["${AppScopes.CLUB_PHOTO_SCOPE}"]}"""))
+        assertEquals(emptyList(), written(null), "no role to change")
+    }
+
+    @Test
+    fun turningTrailsOnGivesStewardsPhotosOnlyFromASessionThatHasThem() = runTest {
+        suspend fun stewardRoleFrom(scope: String): String {
+            provisionScope = scope
+            val repository = repository()
+            repository.create("https://host.test", draft)
+            calls.clear()
+            repository.turnOnTrails(club)
+            return calls.first { it.second == "com.atproto.space.putRecord" }.third
+        }
+        assertTrue(AppScopes.CLUB_PHOTO_SCOPE in stewardRoleFrom(AppScopes.CLUB_SCOPE))
+        val old = AppScopes.CLUB_SCOPE.replace(" ${AppScopes.CLUB_PHOTO_SCOPE}", "")
+        assertFalse(AppScopes.CLUB_PHOTO_SCOPE in stewardRoleFrom(old))
+    }
+
+    @Test
     fun aFailedCreateRetriesTheSameClub() = runTest {
         val repository = repository()
         failing += "com.atproto.space.putRecord" to Nsid.CLUB_PROFILE

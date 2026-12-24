@@ -121,6 +121,7 @@ class AppScopesTest {
                 written("space:app.activitytracker.space.clubTrails", "app.activitytracker.club.trailUpdate"),
                 managed("space:app.activitytracker.space.clubTrails"),
                 listOf("repo:app.activitytracker.actor.vouch", "action=create", "action=update", "action=delete"),
+                listOf("blob:image/*"),
                 listOf(
                     "rpc:app.activitytracker.club.notifyClub",
                     "aud=*",
