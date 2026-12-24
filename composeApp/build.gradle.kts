@@ -35,6 +35,8 @@ kotlin {
             implementation(libs.compose.material.icons.core)
             implementation(libs.compose.material3.adaptive)
             implementation(libs.compose.material3.adaptive.layout)
+            // The session's graph outlives an Android activity's recreation (App.kt).
+            implementation(libs.compose.runtime.retain)
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.vico.multiplatform)
         }
@@ -50,6 +52,7 @@ kotlin {
             // FeedFilterThroughHostTest runs the real filter bar over the shared session fixture.
             implementation(projects.appCommonPresenterTesting)
             implementation(projects.appFixtures)
+            implementation(libs.circuit.retained)
             // LoginThroughHostTest runs the real sign-in presenter through the presenter host.
             implementation(libs.kermit)
             implementation(libs.ktor.client.mock)
