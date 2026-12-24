@@ -144,19 +144,21 @@ class ActivityMoves(
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
-        val full = activity.effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks).withVenue(venue)
+        // One save may have rewritten the record just before (its text, say): [activity] is as it was then, and what's shown mustn't be.
+        val current = feed.rewrites.current(activity.uri) ?: activity.record
+        val full = activity.copy(record = current).effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks).withVenue(venue)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
             MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks, venue),
-            label = activity.record.title,
+            label = current.title,
         )
-        for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = activity.record.title)
+        for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = current.title)
         // After each move, its for-my record follows (feed/formy-mirror): written once Public, never left once narrower.
-        formy.queueSync(activity.uri, activity.record.title, combined = activity.combinedInto)
-        for (uri in followers - activity.uri) formy.queueSync(uri, activity.record.title, combined = activity.uri)
+        formy.queueSync(activity.uri, current.title, combined = activity.combinedInto)
+        for (uri in followers - activity.uri) formy.queueSync(uri, current.title, combined = activity.uri)
 
         val desired = Shares.of(to, capped.tiers)
         val saved = Visibility.all.associateWith { desired[it].records(full, null, activity.uri) }

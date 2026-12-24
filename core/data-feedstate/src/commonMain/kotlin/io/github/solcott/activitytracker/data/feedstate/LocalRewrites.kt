@@ -25,6 +25,9 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
 
     fun set(uri: AtUri, record: ActivityRecord) = records.update { it + (uri.value to record) }
 
+    /** The record the athlete last rewrote [uri] to, while the AppView hasn't caught up; null otherwise. */
+    fun current(uri: AtUri): ActivityRecord? = records.value[uri.value]
+
     /** Shows [uri] at [visibility], which the athlete moved it to (feed/activity-visibility), until the AppView serves it there. */
     fun setVisibility(uri: AtUri, visibility: String) = visibilities.update { it + (uri.value to visibility) }
 
