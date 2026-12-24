@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.InboxMark
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -77,13 +79,14 @@ import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
 import io.github.solcott.activitytracker.app.ui.adaptive.withoutFocus
+import io.github.solcott.activitytracker.app.ui.inboxMark
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.app_name
 import io.github.solcott.activitytracker.composeApp.resources.feed_add
 import io.github.solcott.activitytracker.composeApp.resources.feed_add_manual
 import io.github.solcott.activitytracker.composeApp.resources.feed_import
-import io.github.solcott.activitytracker.composeApp.resources.nav_menu
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -98,6 +101,8 @@ internal sealed interface WebHeaderMode {
         val select: (TopLevelDestination) -> Unit,
         val navigator: Navigator,
         val shellAdd: ShellAdd,
+        /** What the athlete's Inbox holds, which You (or the compact bar's menu, which You is in) is marked with. */
+        val inbox: InboxCounts = InboxCounts(),
     ) : WebHeaderMode
 
     /** The front page's bar: Sign in, and Create an account as the white pill; [home] is the mark's, back to the page's top. */
@@ -157,7 +162,7 @@ private fun RowScope.SignedInBar(mode: WebHeaderMode.SignedIn, chrome: WebChrome
     if (compact) {
         Spacer(Modifier.weight(1f))
         AddActivity(mode.navigator, mode.shellAdd, compact = true)
-        DestinationMenu(current, select)
+        DestinationMenu(current, mode.inbox, select)
     } else {
         Spacer(Modifier.size(28.dp))
         Row(Modifier.fillMaxHeight()) {
@@ -171,7 +176,7 @@ private fun RowScope.SignedInBar(mode: WebHeaderMode.SignedIn, chrome: WebChrome
         Spacer(Modifier.size(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             AddActivity(mode.navigator, mode.shellAdd, compact = false)
-            YouButton(current == TopLevelDestination.You) { select(TopLevelDestination.You) }
+            YouButton(current == TopLevelDestination.You, mode.inbox) { select(TopLevelDestination.You) }
         }
     }
 }
@@ -301,16 +306,17 @@ private fun AddActivity(navigator: Navigator, add: ShellAdd, compact: Boolean) {
     }
 }
 
-/** You: a ring around the person glyph, solid while the profile is shown. */
+/** You: a ring around the person glyph, solid while the profile is shown, marked while the [inbox] holds something. */
 @Composable
-private fun YouButton(selected: Boolean, onClick: () -> Unit) {
+private fun YouButton(selected: Boolean, inbox: InboxCounts, onClick: () -> Unit) {
     val colors = webChromeColors()
-    val label = TopLevelDestination.You.title.string()
+    val label = TopLevelDestination.You.spoken(inbox).string()
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusVisibleAsState()
     Box(
         Modifier.size(36.dp)
             .skyFocusRing(focused, colors.onSky, CircleShape)
+            .inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.shown != null })
             .clip(CircleShape)
             .background(colors.onSky.copy(alpha = 0.16f))
             .border(2.dp, if (selected) colors.onSky else colors.onSky.copy(alpha = 0.5f), CircleShape)
@@ -327,13 +333,20 @@ private fun YouButton(selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** A compact bar's menu of every destination, the current one checked. */
+/** A compact bar's menu of every destination, the current one checked; it's marked, and You says why, while the [inbox] holds something. */
 @Composable
-private fun DestinationMenu(current: TopLevelDestination?, select: (TopLevelDestination) -> Unit) {
+private fun DestinationMenu(current: TopLevelDestination?, inbox: InboxCounts, select: (TopLevelDestination) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val titles = TopLevelDestination.entries.map { it.title.string() }
+    val titles = TopLevelDestination.entries.map { it.spoken(inbox).string() }
+    val colors = webChromeColors()
+    val menu = TopLevelDestination.withInbox(AppText.named("nav_menu"), inbox).string()
     Box {
-        AppIconButton(AppIcon.Menu, stringResource(Res.string.nav_menu), { open = true })
+        AppIconButton(
+            AppIcon.Menu,
+            menu,
+            { open = true },
+            Modifier.inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.shown != null }),
+        )
         AppMenu(
             expanded = open,
             onDismiss = { open = false },

@@ -34486,6 +34486,17 @@
         }
       }
     },
+    "nav_inbox_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ in Inbox"
+          }
+        }
+      }
+    },
     "nav_menu" : {
       "extractionState" : "manual",
       "localizations" : {

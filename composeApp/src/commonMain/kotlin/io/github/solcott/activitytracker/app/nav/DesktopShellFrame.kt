@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.revealHeadingOnScrollUp
 import io.github.solcott.activitytracker.data.clubs.SidebarClub
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -103,6 +104,7 @@ internal fun DesktopShellPanel(
     select: (TopLevelDestination) -> Unit,
     navigator: Navigator,
     avatarUrl: String?,
+    inbox: InboxCounts,
     clubs: ImmutableList<SidebarClub>,
     window: DesktopWindow,
     desktopChrome: DesktopChrome,
@@ -127,6 +129,7 @@ internal fun DesktopShellPanel(
             current,
             select,
             avatarUrl,
+            inbox,
             clubs,
             openClub,
             titleBarHeight = if (window.fullWindowContent) MAC_TITLE_BAR_HEIGHT else 0.dp,

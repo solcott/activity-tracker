@@ -271,6 +271,7 @@ typealias InboxEvent = InboxPackage.InboxEvent
 typealias InboxTexts = InboxPackage.InboxTexts
 typealias InboxFold = InboxPackage.InboxFold
 typealias InboxFigure = InboxPackage.InboxFigure
+typealias InboxCounts = ExportedKotlinPackages.io.github.solcott.activitytracker.data.inbox.InboxCounts
 
 // Clubs (clubs/club-page, clubs/club-search, clubs/club-invites, clubs/club-hosting): their screens and the views they show.
 typealias ClubPackage = ExportedKotlinPackages.io.github.solcott.activitytracker.app.club

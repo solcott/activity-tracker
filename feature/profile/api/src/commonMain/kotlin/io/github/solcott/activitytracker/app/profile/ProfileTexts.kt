@@ -281,18 +281,13 @@ object ProfileTexts {
         )
 
     /**
-     * The athlete's own entries, in order: Edit profile, Starred segments, and Inbox (graph/people-inbox) with what's waiting ("Inbox (3)",
-     * "Inbox (500+)" when there were more requests than were counted), shown while something waits or they approve followers, and with no
-     * number while nothing does. None on anyone else's.
+     * The athlete's own entries, in order: Edit profile, Starred segments, and Inbox (graph/people-inbox) with what waits and what's new
+     * together ("Inbox (3)", "Inbox (100+)" when there's more than was counted), shown while [ProfileState.showsInbox], and with no number
+     * while there's nothing. None on anyone else's.
      */
     fun ownEntries(state: ProfileState): List<ProfileEntry> {
         if (!state.isSelf) return emptyList()
-        val count = state.inboxCount
-        val inbox =
-            when {
-                count > 0 -> AppText.named("profile_inbox_count", AppText.written(if (state.moreFollowRequests) "$count+" else "$count"))
-                else -> AppText.named("profile_inbox")
-            }
+        val inbox = state.inbox.shown?.let { AppText.named("profile_inbox_count", AppText.written(it)) } ?: AppText.named("profile_inbox")
         return listOfNotNull(
             ProfileEntry(AppText.named("profile_edit"), ProfileEvent.EditProfile),
             // An organization edits its kind, about, contact and club in Settings; it has no starred segments to list.

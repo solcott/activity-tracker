@@ -639,6 +639,8 @@
     <string name="nav_clubs">Clubs</string>
     <string name="nav_you">You</string>
     <string name="nav_menu">Menu</string>
+    <!-- You (or the web's menu, which holds it) while the Inbox holds something: its name, then how much, "100+" included. -->
+    <string name="nav_inbox_count">%1$s, %2$s in Inbox</string>
     <string name="web_footer_tagline">Your activities live in your own account, not ours. You choose who sees each part.</string>
     <string name="web_footer_explore">Explore</string>
     <string name="web_footer_about">About</string>

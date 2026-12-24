@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.trim.TrimScreen
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 
 /**
  * The signed-in app's tabs (sidebar entries on wide desktop and web). Each keeps its own back stack. Both shells name them by [title]; each
@@ -40,6 +41,9 @@ enum class TopLevelDestination {
                 },
             )
 
+    /** [title] as a screen reader says it: You with what the athlete's Inbox holds ("You, 4 in Inbox"), the rest by their names. */
+    fun spoken(inbox: InboxCounts): AppText = if (this == You) withInbox(title, inbox) else title
+
     /** The root screen of this tab's back stack. */
     fun screen(viewerDid: String): Screen =
         when (this) {
@@ -50,6 +54,10 @@ enum class TopLevelDestination {
         }
 
     companion object {
+        /** [name], and how much the Inbox holds while it holds something: You, or the web's menu that You is in (ui/app-shell). */
+        fun withInbox(name: AppText, inbox: InboxCounts): AppText =
+            inbox.shown?.let { AppText.named("nav_inbox_count", name, AppText.written(it)) } ?: name
+
         /** The tab whose back stack has [root] at the bottom, or null when [root] isn't a tab's root. */
         fun of(root: Screen, viewerDid: String): TopLevelDestination? = entries.firstOrNull { it.screen(viewerDid) == root }
 

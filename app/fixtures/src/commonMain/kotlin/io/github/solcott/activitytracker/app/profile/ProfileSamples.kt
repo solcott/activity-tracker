@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.people.RowFollows
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.data.inbox.InboxCounts
 import io.github.solcott.activitytracker.data.profile.DetailGroup
 import io.github.solcott.activitytracker.data.profile.DetailsVisibility
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -316,9 +317,7 @@ object ProfileSamples {
                 "ownApproving" to
                     own.copy(
                         content = ContentStates.loaded(profile.copy(followPolicy = FollowPolicy.APPROVE)),
-                        followRequestCount = 500,
-                        moreFollowRequests = true,
-                        activityInviteCount = 2,
+                        inbox = InboxCounts(followRequests = 500, moreFollowRequests = true, activityInvites = 2),
                     ),
                 "details" to state(ContentStates.loaded(profile.copy(details = allDetails))),
                 // A mutual who approves followers: she follows the viewer back, and they see her Mutuals details.

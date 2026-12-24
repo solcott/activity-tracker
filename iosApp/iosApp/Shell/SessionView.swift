@@ -48,7 +48,11 @@ private struct TabsView: View {
             Following(session.shownRecording) { recording in
                 Following(session.shownWeek) { week in
                     Following(session.shownClubs) { clubs in
-                        tabs(chosen: shown.destination, week: week.week, recording: recording.recording, clubs: sidebar ? clubs.clubs : [])
+                        Following(session.shownInbox) { inbox in
+                            tabs(
+                                chosen: shown.destination, week: week.week, recording: recording.recording,
+                                clubs: sidebar ? clubs.clubs : [], inbox: inbox.counts)
+                        }
                     }
                 }
             }
@@ -62,12 +66,18 @@ private struct TabsView: View {
             }
         }
         .onChange(of: sidebar, initial: true) { session.wantsSidebarClubs(wants: sidebar) }
-        .onChange(of: scenePhase) { if scenePhase == .active { session.reloadSidebarClubs() } }
+        .onChange(of: scenePhase, initial: true) {
+            // Inactive is a moment on the way to either, as under an alert or in the app switcher.
+            if scenePhase != .inactive { session.inForeground(shown: scenePhase == .active) }
+            if scenePhase == .active { session.reloadSidebarClubs() }
+        }
     }
 
-    private func tabs(chosen: TopLevelDestination, week: WeekSummary?, recording: RecordingPill?, clubs: [SidebarClub]) -> some View {
+    private func tabs(
+        chosen: TopLevelDestination, week: WeekSummary?, recording: RecordingPill?, clubs: [SidebarClub], inbox: InboxCounts
+    ) -> some View {
         ShellTabs(
-            destinations: session.tabs.map(\.destination), chosen: chosen, photo: photo, sidebar: sidebar, clubs: clubs,
+            destinations: session.tabs.map(\.destination), chosen: chosen, photo: photo, sidebar: sidebar, clubs: clubs, inbox: inbox,
             accessory: FeedAccessory(
                 week: week, recording: recording, add: { session.add(kind: $0) }, openRecording: { session.openRecording() },
                 pause: { session.pauseRecording() }, resume: { session.resumeRecording() }),
@@ -87,7 +97,7 @@ private struct TabsView: View {
 }
 
 /// The tabs as the system draws them, around each destination's [content] (ui/ios-native-shell): Feed, Clubs and You as tabs, Search as
-/// the search tab, You as the athlete's photo, and with [sidebar] the iPad's sidebar, opening with Add activity and closing with Your
+/// the search tab, You as the athlete's photo with the system's badge while their Inbox holds something, and with [sidebar] the iPad's sidebar, opening with Add activity and closing with Your
 /// clubs and their unread counts (hidden with no clubs). From iOS 26.1 [accessory] is the tab bar's bottom accessory where Kotlin's
 /// `ShellAccessory` shows it. `SessionView` draws it over the session; the gallery and snapshots over samples.
 struct ShellTabs<Content: View>: View {
@@ -98,6 +108,8 @@ struct ShellTabs<Content: View>: View {
     let photo: YouTabImages?
     let sidebar: Bool
     let clubs: [SidebarClub]
+    /// What the athlete's Inbox holds, which You's badge counts (ui/app-shell).
+    let inbox: InboxCounts
     let accessory: FeedAccessory
     let choose: (ShellTab) -> Void
     let add: (ShellAddKind) -> Void
@@ -113,6 +125,8 @@ struct ShellTabs<Content: View>: View {
                 } label: {
                     label(destination)
                 }
+                .badge(destination == .You ? inbox.shown.map { Text(verbatim: $0) } : nil)
+                .accessibilityLabel(Text(destination.spoken(inbox: inbox)))
             }
             if sidebar && !clubs.isEmpty {
                 TabSection {
