@@ -75,6 +75,8 @@ struct ExploreView: View {
             cardSheet(selection)
         }
         .overlay(alignment: .top) { floatingSearch }
+        // The keyboard covers the list's end, which a scroll brings back by closing it, rather than moving the map and its area.
+        .ignoresSafeArea(.keyboard)
     }
 
     /// A phone on its side, too short for a sheet: the places down the leading side, or the chosen one's card in their place, and the
@@ -172,7 +174,7 @@ struct ExploreView: View {
     /// The list's heading, its filters or a name search's scope, and what it lists.
     private var places: some View {
         VStack(spacing: 0) {
-            MapBrowseHeading(heading: state.heading) {
+            MapBrowseHeading(heading: state.heading, refreshing: state.areaRefreshing) {
                 ForEach(Array(state.filterMenus.enumerated()), id: \.offset) { _, menu in filterMenu(menu) }
             }
             if state.browse.offersScope {

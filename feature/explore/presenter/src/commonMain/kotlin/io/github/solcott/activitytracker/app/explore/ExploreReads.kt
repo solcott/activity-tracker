@@ -220,8 +220,8 @@ internal fun siteNameParams(
 
 /**
  * The area's trails and roads (segments/segment-browse): a row for each of [paths] its runs lie on, and one per segment group on none
- * (segments/segment-groups), each as near the viewport's centre as its nearest run, nearest first; and its lifts as map lines. A segment
- * group is shown as its first run of [sport] when one is chosen.
+ * (segments/segment-groups), nearest the viewport's centre first ([metersTo]); and its lifts as map lines. A segment group is shown as its
+ * first run of [sport] when one is chosen.
  */
 internal fun trailArea(
     found: List<SegmentView>,
@@ -233,16 +233,11 @@ internal fun trailArea(
     val centre = pointE7(viewport.centerLat, viewport.centerLng)
     val (lifts, runs) = found.partition { SegmentKind.of(it.record.kind) == SegmentKind.LIFT }
     val away = runs.associate { it.uri to it.metersTo(centre) }
-    fun nearest(row: BrowseRow): Int =
-        when (row) {
-            is BrowseRow.Path -> row.groups.minOfOrNull { group -> group.members.minOf { away.getValue(it.uri) } } ?: Int.MAX_VALUE
-            is BrowseRow.Group -> row.group.members.minOf { away.getValue(it.uri) }
-        }
     return ExploreArea(
         places =
             // Nearest first before they're grouped, which shows each group as its first run.
             BrowseRow.of(runs.sortedWith(compareBy({ away.getValue(it.uri) }, { it.currentName })), paths, sport)
-                .map { FoundPlace(ExplorePlace.Trail(it), nearest(it)) }
+                .map { row -> ExplorePlace.Trail(row).let { FoundPlace(it, it.metersTo(centre)) } }
                 .nearestFirst()
                 .toImmutableList(),
         lifts = lifts.mapNotNull { it.mapSegmentLine() }.toImmutableList(),

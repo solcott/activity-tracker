@@ -61,9 +61,15 @@ internal fun ExplorePlace.points(): List<GeoPoint>? =
         is ExplorePlace.Site -> listOf(site.centre)
     }
 
-/** How close the place comes to [centre] in metres: a trail by the nearest point of its line; a line that doesn't decode is furthest. */
-internal fun ExplorePlace.metersTo(centre: GeoPoint): Int =
-    points()?.minOfOrNull { SegmentGeometry.distanceMeters(it, centre) }?.roundToInt() ?: Int.MAX_VALUE
+/**
+ * How close the place comes to [centre] in metres, the same in its row and on its card: a trail by the nearest point of all its lines, not
+ * only of the segments an area read, and a segment group by its nearest run. A line that doesn't decode is furthest.
+ */
+internal fun ExplorePlace.metersTo(centre: GeoPoint): Int {
+    val group = ((this as? ExplorePlace.Trail)?.row as? BrowseRow.Group)?.group
+    if (group != null) return group.members.minOf { it.metersTo(centre) }
+    return points()?.minOfOrNull { SegmentGeometry.distanceMeters(it, centre) }?.roundToInt() ?: Int.MAX_VALUE
+}
 
 /** How close [this] segment's line comes to [centre], to its nearest point; unknown lines are furthest. */
 internal fun SegmentView.metersTo(centre: GeoPoint): Int =

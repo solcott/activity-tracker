@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -36,9 +37,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -68,6 +72,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** Explore (places/explore): the map under its search, chips and places, on a phone's sheet and a wide window's panel. */
 @OptIn(ExperimentalTestApi::class)
@@ -344,17 +349,36 @@ class ExploreUiTest {
         onNodeWithText("Hogback Climb").assertIsDisplayed()
     }
 
+    /** The list anchors on the row that was first, which would leave a new area's nearer places, and the cap notice, above the fold. */
     @Test
-    fun theWebShowsNoFooterUnderTheMap() = runComposeUiTest {
+    fun aNewAreaOpensAtItsNearestPlace() = runComposeUiTest {
+        fun places(numbers: IntRange) = numbers.map { number ->
+            val run = fakeSegment("3karea$number", record = fakeSegmentRecord("Ridge $number"))
+            FoundPlace(ExplorePlace.Trail(BrowseRow.Group(SegmentGroupRow.groupOf(listOf(run)))), metersAway = number * 100)
+        }
+        var area by mutableStateOf(ExploreArea(places(21..50).toImmutableList()))
+        setContent { AppPreview { ExploreUi(ExploreSamples.loaded.copy(area = ContentStates.loaded(area))) } }
+        onNodeWithText("Ridge 21").assertIsDisplayed()
+
+        area = ExploreArea(places(1..50).toImmutableList(), capped = true)
+        onNodeWithText("Ridge 1").assertIsDisplayed()
+        onNodeWithText("More here than shown. Zoom in to see it all.").assertIsDisplayed()
+    }
+
+    @Test
+    fun theWebNamesTheTabAndShowsNoFooterUnderTheMap() = runComposeUiTest {
+        val chrome = WebChrome(footer = { Text("Site footer") })
         setContent {
             AppPreview(platform = UiPlatform.Web, width = null) {
-                CompositionLocalProvider(LocalWebChrome provides WebChrome(footer = { Text("Site footer") })) {
+                CompositionLocalProvider(LocalWebChrome provides chrome) {
                     ExploreUi(ExploreSamples.loaded)
                 }
             }
         }
         row("Ridge Trail").assertExists()
         onNodeWithText("Site footer").assertDoesNotExist()
+        assertEquals("Explore", chrome.page?.title, "it has no bar to take the title from")
+        assertEquals(false, chrome.page?.titleInBar)
     }
 
     /** segments/trail-ratings: among other places' marks an unrated trail shows the map's grey line, named "Unrated". */
@@ -391,6 +415,16 @@ class ExploreUiTest {
         waitForIdle()
         runOnIdle { back.press() }
         assertEquals(1, browseEvents.size, "with no card, Back is the page's own")
+    }
+
+    /** A clicked map has the keyboard and takes an Escape for itself, so the card must hear it first. */
+    @Test
+    fun escapeClosesTheCardWhateverHasTheKeyboard() = runComposeUiTest {
+        showWide(ExploreSamples.selectedTrail)
+        val open = onNodeWithText("Open trail")
+        open.requestFocus()
+        open.performKeyInput { pressKey(Key.Escape) }
+        assertEquals<List<MapBrowseEvent>>(listOf(MapBrowseEvent.Select(null)), browseEvents)
     }
 
     @Test

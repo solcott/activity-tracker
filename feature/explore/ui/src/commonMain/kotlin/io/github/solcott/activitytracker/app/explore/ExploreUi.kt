@@ -62,6 +62,8 @@ import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.BarlessBack
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShowsFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.WebPageTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.escapeFirst
 import io.github.solcott.activitytracker.app.ui.mapBrowseAreaRows
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseList
@@ -69,8 +71,11 @@ import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.selectablePlace
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.nav_explore
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.coroutines.flow.drop
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Explore (places/explore): the map fills the page, and the search, the kind chips and the places float over it. On a phone and in a Medium
@@ -105,9 +110,10 @@ fun ExploreUi(state: ExploreState, modifier: Modifier = Modifier) {
     SideEffect(selection != null) { if (selection != null) focus.clearFocus() }
     BarlessBack(enabled = selection != null) { state.closeCard(selection) }
 
+    WebPageTitle(stringResource(Res.string.nav_explore))
     // A full-window map: no site footer under it (ui/web-shell).
     CompositionLocalProvider(LocalShowsFooter provides false) {
-        BoxWithConstraints(modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier.fillMaxSize().escapeFirst(selection != null) { state.closeCard(selection) }) {
             // One map for every layout, so crossing a width keeps where it was panned and zoomed.
             val cover = remember { MapCover() }
             val layout = ExploreLayout.of(maxWidth, maxHeight)
@@ -256,7 +262,7 @@ private fun ExploreState.closeCard(selection: BrowseSelection?) {
 /** The list's heading ("In this area · 12", "Results") with, under Trails & roads, the Sport chip and the one its sport adds. */
 @Composable
 internal fun ExploreHeading(state: ExploreState) {
-    MapBrowseHeading(state.heading) { state.filterMenus.forEach { FilterMenu(state, it) } }
+    MapBrowseHeading(state.heading, refreshing = state.areaRefreshing) { state.filterMenus.forEach { FilterMenu(state, it) } }
 }
 
 /** What the list shows: the area's places, those named like the query, or why there are none. */

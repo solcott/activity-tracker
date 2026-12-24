@@ -14,7 +14,7 @@ The signed-in app SHALL have an Explore tab, second after Feed, with a compass i
 - **THEN** Crags is still chosen over Moab, with the same list
 
 ### Requirement: One list of every kind of place
-With no name searched, Explore SHALL list and draw what the visible area holds: paths and loose segment groups (`segments/segment-browse`) and sites of every known kind the AppView serves the athlete (`sites/site-kinds`), in one list, nearest the map's centre first. Each row SHALL lead with its place's mark and say what it is, with how far away it is trailing.
+With no name searched, Explore SHALL list and draw what the visible area holds: paths and loose segment groups (`segments/segment-browse`) and sites of every known kind the AppView serves the athlete (`sites/site-kinds`), in one list, nearest the map's centre first. Each row SHALL lead with its place's mark and say what it is, with how far away it is trailing. A new area's list SHALL open at its nearest place, unless a place is chosen.
 
 #### Scenario: A canyon with a bit of everything
 - **WHEN** the area holds the Ghost Falls trail 0.4 km away, the crag Lone Rock 0.9 km away and the dive site Blue Reservoir 1.6 km away
@@ -57,6 +57,10 @@ In a window at least 600dp wide and under 500dp tall, too short for a sheet, the
 - **WHEN** an athlete turns their phone on its side
 - **THEN** the list stands beside the map, which keeps the screen's whole height
 
+#### Scenario: What a turn keeps
+- **WHEN** an athlete with Trails & roads, Ride and a trail's card chosen turns their phone
+- **THEN** the same kind, sport and trail are still chosen, over the same middle of the map at the same zoom
+
 ### Requirement: The area is the part of the map in view
 What the sheet or the panel covers SHALL NOT count as the visible area: places are listed for the part left open, "nearest" is from that part's centre, and a place or location the map moves to SHALL land in it. A full sheet SHALL count as a halfway one.
 
@@ -79,7 +83,7 @@ Tapping a line or a mark, or on a touch screen a row, SHALL choose the place: it
 - **THEN** its swatch is ringed on the map and its card shows, with Open crag
 
 ### Requirement: The card takes the list's place until it closes
-On a phone the card SHALL take the list's place, in the sheet or at the side, and in the sheet a pull down SHALL close it; in an expanded window it SHALL float over the map's trailing bottom corner with the list still shown and the row marked. Closing it, back, or a tap away from every place SHALL bring the list back as it was. The card SHALL stay while the map moves. With a pointer, clicking a row SHALL open the place.
+On a phone the card SHALL take the list's place, in the sheet or at the side, and in the sheet a pull down SHALL close it; in an expanded window it SHALL float over the map's trailing bottom corner with the list still shown and the row marked. Closing it, back (Escape on desktop and web, whatever has the keyboard), or a tap away from every place SHALL bring the list back as it was. The card SHALL stay while the map moves. With a pointer, clicking a row SHALL open the place.
 
 #### Scenario: On a phone
 - **WHEN** an athlete taps Ghost Falls' line
@@ -92,6 +96,10 @@ On a phone the card SHALL take the list's place, in the sheet or at the side, an
 #### Scenario: Closing
 - **WHEN** the athlete closes the card
 - **THEN** the sheet shows the list again where it was scrolled
+
+#### Scenario: Escape after clicking the map
+- **WHEN** an athlete on the web clicks a trail's line and presses Escape
+- **THEN** its card closes
 
 ### Requirement: Places are found by name together
 A non-blank query SHALL list the paths, loose segment groups and sites whose names match, of the chosen kind, in one list: the best match first (the whole name, its start, a word's start, anywhere in it), then the nearest, a page at a time. The map SHALL draw them. Clearing the query SHALL return to the area.

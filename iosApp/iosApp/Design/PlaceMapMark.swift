@@ -17,7 +17,7 @@ struct PlaceMapMark: View {
             .overlay {
                 if chosen {
                     RoundedRectangle(cornerRadius: round ? PlaceMapMarks.plate : 10, style: round ? .circular : .continuous)
-                        .stroke(Color.accentColor, lineWidth: 3)
+                        .stroke(Color(.accent), lineWidth: 3)
                         .padding(-1.5)
                 }
             }
@@ -72,6 +72,14 @@ extension MKMapRect {
         return MKMapRect(
             x: minX + edges.left(direction) * across, y: minY + edges.top * down,
             width: width - (edges.leading + edges.trailing) * across, height: height - (edges.top + edges.bottom) * down)
+    }
+
+    /// What a map this rect fills at `size` shows once it is `newSize`, as when a phone turns: the same middle at the same zoom.
+    func resized(from size: CGSize, to newSize: CGSize) -> MKMapRect {
+        guard size.width > 0, size.height > 0, newSize.width > 0, newSize.height > 0 else { return self }
+        let scale = width / size.width
+        let resized = MKMapSize(width: newSize.width * scale, height: newSize.height * scale)
+        return MKMapRect(origin: MKMapPoint(x: midX - resized.width / 2, y: midY - resized.height / 2), size: resized)
     }
 
     /// Whether the two are the same place at the same zoom, but for MapKit's rounding.

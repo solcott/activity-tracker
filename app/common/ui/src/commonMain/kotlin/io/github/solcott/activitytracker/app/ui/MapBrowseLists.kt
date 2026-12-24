@@ -32,7 +32,10 @@ import kotlinx.collections.immutable.ImmutableList
 
 // The lists a map browse screen shows under its header (segments/segment-browse, sites/site-browse), and where they're scrolled.
 
-/** The [area]'s list once loaded: its refresh status over the screen's [rows] of it (ui/content-loading). */
+/**
+ * The [area]'s list once loaded: why its last refresh failed over the screen's [rows] of it (ui/content-loading). A refresh's progress is
+ * the heading's ([MapBrowseHeading]), so the rows don't move each time the map does.
+ */
 @Composable
 fun <A> MapBrowseAreaList(
     area: ContentState<A>,
@@ -44,7 +47,7 @@ fun <A> MapBrowseAreaList(
 ) {
     ContentStateLayout(area, errorKind, onRetry, modifier) { loaded ->
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
-            item(key = "refresh") { RefreshStatus(area, errorKind, onRetry, Modifier.padding(horizontal = 16.dp)) }
+            item(key = "refresh") { RefreshStatus(area, errorKind, onRetry, Modifier.padding(horizontal = 16.dp), showProgress = false) }
             rows(loaded)
         }
     }
@@ -63,7 +66,7 @@ fun <T : Any> LazyListScope.mapBrowseAreaRows(
     key: (T) -> Any,
     row: @Composable (T) -> Unit,
 ) {
-    if (capped) item(key = "capped") { EmptyListText(cappedText.string()) }
+    if (capped) item(key = "capped") { ListNote(cappedText.string()) }
     // One card of place rows (DESIGN.md "Place row", Card rows).
     itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
         Box(Modifier.lazyCardRow(first = index == 0, last = index == items.lastIndex)) { row(item) }
@@ -113,10 +116,11 @@ fun <T : Any> MapBrowseNameResults(
 
 /**
  * Where the list is scrolled: the selected item is brought into view (never the hovered one), at the index [indexOf] gives for it (-1 when
- * it isn't listed), and a new search's results open at their best match, whose key is [firstResult] (null while no name is searched).
+ * it isn't listed), and new results open at their first: a search's best match or a new area's nearest, whose key is [first] (null with
+ * none). While an item is selected the list stays where it is.
  */
 @Composable
-fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, firstResult: String?, indexOf: (AtUri) -> Int) {
+fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, first: String?, indexOf: (AtUri) -> Int) {
     val currentIndexOf by rememberUpdatedState(indexOf)
     val reduced = reducesMotion()
     LaunchedEffect(browse.selected) {
@@ -124,7 +128,7 @@ fun MapBrowseListPosition(browse: MapBrowseState, listState: LazyListState, firs
         val index = currentIndexOf(selected)
         if (index >= 0) listState.bringToTop(index, reduced = reduced)
     }
-    OpenNewResultsAtTop(listState, firstResult)
+    OpenNewResultsAtTop(listState, first, held = browse.selected != null)
 }
 
 /**
@@ -149,7 +153,10 @@ fun <R : Any, A> rememberMapBrowseList(
     MapBrowseListPosition(
         browse,
         listState,
-        firstResult = if (browse.searchingNames) results.items.firstOrNull()?.let(resultKey)?.value else null,
+        // The cap notice stands over the area's first row, so an area that gains or loses it opens at its top too.
+        first =
+            if (browse.searchingNames) results.items.firstOrNull()?.let(resultKey)?.value
+            else area.firstOrNull()?.let { "${areaKey(it).value} $areaCapped" },
     ) { selected ->
         if (browse.searchingNames) results.items.indexOfFirst { resultKey(it) == selected }
         else area.indexOfFirst { areaKey(it) == selected }.takeIf { it >= 0 }?.let { it + areaRowsBefore(areaCapped) } ?: -1

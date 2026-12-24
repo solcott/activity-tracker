@@ -5,12 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -95,10 +96,16 @@ fun MapBrowseMap(
 
 /**
  * The list's [heading] ("In this area · 12", "Results"), with the screen's filter [chips] trailing on its line and wrapping under it when
- * they don't fit; nothing without a heading or chips.
+ * they don't fit; nothing without a heading or chips. While what it heads is [refreshing] a spinner follows its words, where it moves
+ * nothing.
  */
 @Composable
-fun MapBrowseHeading(heading: AppText?, modifier: Modifier = Modifier, chips: @Composable FlowRowScope.() -> Unit = {}) {
+fun MapBrowseHeading(
+    heading: AppText?,
+    modifier: Modifier = Modifier,
+    refreshing: Boolean = false,
+    chips: @Composable FlowRowScope.() -> Unit = {},
+) {
     FlowRow(
         modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,14 +114,21 @@ fun MapBrowseHeading(heading: AppText?, modifier: Modifier = Modifier, chips: @C
     ) {
         if (heading != null) {
             // One line: when the chips don't fit beside it they wrap under it, never the heading's own words.
-            Text(
-                heading.string(),
-                Modifier.heightIn(min = 32.dp).wrapContentHeight(Alignment.CenterVertically).semantics { heading() },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false,
-            )
+            Row(
+                Modifier.heightIn(min = 32.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    heading.string(),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (refreshing) AppProgressIndicator(Modifier.testTag(TestTags.REFRESHING), small = true)
+            }
             Spacer(Modifier.weight(1f))
         }
         chips()

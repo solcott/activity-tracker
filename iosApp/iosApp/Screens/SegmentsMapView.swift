@@ -251,6 +251,7 @@ private struct LiveSegmentsMap: View {
         .onGeometryChange(for: CGSize.self) {
             $0.size
         } action: { newSize in
+            rect = rect?.resized(from: size, to: newSize)
             size = newSize
             move()
         }
@@ -266,7 +267,8 @@ private struct LiveSegmentsMap: View {
             if let framing, before.top != now.top {
                 frame(framing)
             } else if let rect {
-                position = .rect(rect.open(margins, size: size, direction))
+                // Once MapKit has laid its new safe area out: before that it would fit the new open part into the old one, zooming out.
+                DispatchQueue.main.async { position = .rect(rect.open(margins, size: size, direction)) }
             }
         }
     }
@@ -370,7 +372,8 @@ enum SegmentsMapStyle {
     static let selected = StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)
     /// A selected run's violet halo on the browse map, as the shared map draws it (`SELECTION_HALO_WIDTH`, `SELECTION_HALO_ALPHA`).
     static let halo = StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round)
-    static let haloColor = Color.accentColor.opacity(0.28)
+    /// The catalog's colour by name: a map draws `Color.accentColor` in the system's blue.
+    static let haloColor = Color(.accent).opacity(0.28)
     static let lift = StrokeStyle(lineWidth: 2, lineCap: .butt, dash: [6, 4])
     /// A finger's width from a tap, as the shared map's tap box reaches.
     static let tapSlop: CGFloat = 12

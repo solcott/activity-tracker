@@ -7,12 +7,17 @@ import SwiftUI
 /// A browse list's heading ("In this area · 12", "Results") with the page's filter chips trailing, wrapping under it when they don't fit.
 struct MapBrowseHeading<Chips: View>: View {
     let heading: (any AppText)?
+    /// Whether what it heads is loading again: a spinner follows its words, where it moves nothing.
+    var refreshing = false
     @ViewBuilder let chips: Chips
 
     var body: some View {
         FlowRow(spacing: 8, lineSpacing: 6) {
             if let heading {
-                Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 8) {
+                    Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                    if refreshing { AppProgress(small: true) }
+                }
             }
             chips
         }
@@ -114,7 +119,8 @@ struct MapBrowseList<Names: View, Area: View>: View {
     }
 }
 
-/// A browse page's area list: its refresh status, why it lists only some (`capped`), the rows nearest first, or why it lists none.
+/// A browse page's area list: why its last refresh failed, why it lists only some (`capped`), the rows nearest first, or why it lists
+/// none. A refresh's progress is the heading's, so the rows don't move each time the map does.
 struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
     let area: KotlinContentState
     let errorKind: UiError.Kind
@@ -129,15 +135,19 @@ struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
     var body: some View {
         ContentStateView(area, errorKind: errorKind, retry: retry) {
             List {
-                RefreshStatusView(state: area, errorKind: errorKind, retry: retry).listStatusRow()
-                if let capped {
-                    EmptyMessage(capped).listStatusRow()
-                }
+                RefreshStatusView(state: area, errorKind: errorKind, showsProgress: false, retry: retry).listStatusRow()
                 if !items.isEmpty {
                     // One card of rows (Card rows), on the browse ground.
                     Section {
                         ForEach(items, id: id) { item in
                             row(item)
+                        }
+                    } header: {
+                        // Close over the card, at the page's margin as its heading is.
+                        if let capped {
+                            Text(capped).font(.footnote).foregroundStyle(Color(.secondaryLabel)).textCase(nil)
+                                .accessibilityRemoveTraits(.isHeader)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                         }
                     }
                 } else {

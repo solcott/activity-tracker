@@ -109,6 +109,13 @@ struct ExploreTextTests {
         #expect(!MKMapRect(x: 1_100, y: 2_200, width: 200, height: 400).isAbout(sent))
     }
 
+    @Test func aTurnKeepsTheMapsMiddleAndZoom() {
+        let upright = MKMapRect(x: 1_000, y: 2_000, width: 400, height: 800)
+        let turned = upright.resized(from: CGSize(width: 100, height: 200), to: CGSize(width: 200, height: 100))
+        #expect(turned.isAbout(MKMapRect(x: 800, y: 2_200, width: 800, height: 400)))
+        #expect(upright.resized(from: .zero, to: CGSize(width: 200, height: 100)).isAbout(upright), "not laid out yet")
+    }
+
     @Test func aSheetOverTheWholeMapStillLeavesMapKitAPartToFrame() {
         let edges = MapEdges(top: 160, bottom: 760, leading: 0).within(size)
         #expect(edges == MapEdges(top: 160, bottom: size.height - 160 - MapEdges.leastOpen, leading: 0))
