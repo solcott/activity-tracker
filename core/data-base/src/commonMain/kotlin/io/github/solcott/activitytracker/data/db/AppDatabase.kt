@@ -46,6 +46,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_17_18,
         MIGRATION_18_19,
         MIGRATION_19_20,
+        MIGRATION_20_21,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -290,6 +291,15 @@ private val MIGRATION_19_20 =
         it.runSql("CREATE INDEX IF NOT EXISTS `index_known_account_lastSignedInAt` ON `known_account` (`lastSignedInAt`)")
     }
 
+/** 20 → 21 (graph/inbox-updates): how far each account has read its Inbox on this device. */
+private val MIGRATION_20_21 =
+    Migration(20, 21) {
+        it.runSql(
+            "CREATE TABLE IF NOT EXISTS `inbox_seen` (`account` TEXT NOT NULL, `seenAt` INTEGER NOT NULL, `recordedAt` INTEGER, " +
+                "PRIMARY KEY(`account`))",
+        )
+    }
+
 @Database(
     entities =
         [
@@ -317,8 +327,9 @@ private val MIGRATION_19_20 =
             RecordingSensorEntity::class,
             PairedSensorEntity::class,
             KnownAccountEntity::class,
+            InboxSeenEntity::class,
         ],
-    version = 20,
+    version = 21,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -351,6 +362,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun pairedSensors(): PairedSensorDao
 
     abstract fun knownAccounts(): KnownAccountDao
+
+    abstract fun inboxSeen(): InboxSeenDao
 }
 
 @Suppress("KotlinNoActualForExpect")
@@ -538,6 +551,17 @@ data class OutboxBlobEntity(
     val ref: String? = null,
 )
 
+/**
+ * Queued operations the athlete is never told of: their upload isn't counted, listed or asked about at sign-out, since there's nothing to
+ * decide about them. A kind says so by starting with [PREFIX], and its operation gives up a refused write itself, so none is ever held.
+ */
+object QuietOperations {
+    const val PREFIX = "quiet:"
+}
+
+/** An outbox row whose operation isn't one of the [QuietOperations]. */
+internal const val NOT_QUIET = "operation NOT LIKE '${QuietOperations.PREFIX}%'"
+
 /** Every [OutboxEntity] column, with a null `blob` ([OutboxDao.pending]). */
 private const val OUTBOX_WITHOUT_BLOB =
     "id, did, operation, collection, rkey, recordJson, NULL AS blob, blobMimeType, blobField, attempts, lastError, createdAt, space, " +
@@ -573,9 +597,9 @@ interface OutboxDao {
     @Query("UPDATE outbox SET attempts = attempts + 1, lastError = :error, rejectedAt = :at WHERE id = :id")
     suspend fun markRejected(id: Long, at: Long, error: String)
 
-    /** Writes still to send: not rejected, and not held back by a rejected write with their hold key. */
+    /** Writes still to send: not rejected, not held back by a rejected write with their hold key, and not quiet ([QuietOperations]). */
     @Query(
-        "SELECT COUNT(*) FROM outbox WHERE did = :did AND rejectedAt IS NULL " +
+        "SELECT COUNT(*) FROM outbox WHERE did = :did AND rejectedAt IS NULL AND $NOT_QUIET " +
             "AND holdKey NOT IN (SELECT holdKey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL)",
     )
     fun pendingCount(did: String): Flow<Int>

@@ -132,6 +132,7 @@ activitytracker:
       - GearDefaults
       - GearCollections
       - SelfRecordSaves
+      - InboxSeenSaves
       # The for-my mirror's operations (feed/formy-mirror).
       - FormySync
       - FormyBulk

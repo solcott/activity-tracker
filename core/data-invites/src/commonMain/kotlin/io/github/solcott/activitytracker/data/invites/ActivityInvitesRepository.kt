@@ -51,6 +51,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonObject
 
@@ -81,6 +83,9 @@ class ActivityInvitesRepository(
 
     // Invites answered this session, laid over every read of the inbox: the AppView lists an accepted one until it indexes the copy.
     private val answered = MutableStateFlow(Answered())
+
+    /** The invites the athlete accepted or declined in this session, on any screen: none of them waits any more. */
+    val answeredHere: Flow<Set<AtUri>> = answered.map { it.accepted + it.declined }.distinctUntilChanged()
 
     /** Whether this session can add people: not one signed in before its `space:` grant listed invites. */
     val canInvite: Boolean

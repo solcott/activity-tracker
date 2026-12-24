@@ -240,9 +240,12 @@ interface UploadDao {
     @Query("SELECT rkey FROM upload_item WHERE did = :did AND batchId = :batchId AND rkey IS NOT NULL ORDER BY id")
     suspend fun rkeysOfBatch(did: String, batchId: String): List<String>
 
-    /** Changes (hold keys) with writes still to send that aren't live items: likes, comments, deletes, and writes queued before the log. */
+    /**
+     * Changes (hold keys) with writes still to send that aren't live items: likes, comments, deletes, and writes queued before the log,
+     * less the [QuietOperations].
+     */
     @Query(
-        "SELECT COUNT(DISTINCT o.holdKey) FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL " +
+        "SELECT COUNT(DISTINCT o.holdKey) FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL AND o.$NOT_QUIET " +
             "AND o.holdKey NOT IN (SELECT holdKey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL) " +
             "AND o.holdKey NOT IN (SELECT rkey FROM upload_item WHERE did = :did AND finishedAt IS NULL AND rkey IS NOT NULL)",
     )

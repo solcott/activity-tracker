@@ -203,6 +203,20 @@ class MigrationTest {
     }
 
     @Test
+    fun version20GainsAnEmptyInboxSeenTable() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 20)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
+        assertEquals(null, db.inboxSeen().get("did:plc:alice"))
+        db.inboxSeen().advance("did:plc:alice", 5)
+        db.inboxSeen().advance("did:plc:alice", 3)
+        assertEquals(InboxSeenEntity("did:plc:alice", seenAt = 5), db.inboxSeen().get("did:plc:alice"))
+        db.close()
+    }
+
+    @Test
     fun version16KeepsItsRecordingAndGainsSensors() = runTest {
         val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
         createVersion(file, 16)

@@ -72,6 +72,7 @@ listOf(
         "core/data-gear",
         "core/data-goals",
         "core/data-importsave",
+        "core/data-inbox",
         "core/data-invites",
         "core/data-moderation",
         "core/data-profile",

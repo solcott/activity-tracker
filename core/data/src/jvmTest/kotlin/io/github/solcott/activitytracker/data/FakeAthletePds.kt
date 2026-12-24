@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
 import io.github.solcott.activitytracker.data.goals.GoalSaves
+import io.github.solcott.activitytracker.data.inbox.InboxSeenSaves
 import io.github.solcott.activitytracker.data.profile.AiPreferenceRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -234,6 +235,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     val appViewAnswers = mutableMapOf<String, String>()
     val appViewAsked = mutableListOf<String>()
 
+    /** AppView methods the session's permission set was signed in without: the PDS mints no service auth for them (`ScopeMissingError`). */
+    val methodsNotGranted = mutableSetOf<String>()
+
     var onPut: ((key: String, record: JsonObject) -> Unit)? = null
 
     /** The `uris` of each `getComments` lookup, in order. */
@@ -320,6 +324,12 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                 path == "/xrpc/com.atproto.server.getServiceAuth" -> {
                                     // The athlete set must name every AppView method a session calls (auth/permission-sets).
                                     val lxm = request.url.parameters["lxm"].orEmpty()
+                                    if (lxm in methodsNotGranted)
+                                        return@addHandler spacesProbe(
+                                            HttpStatusCode.Forbidden,
+                                            "ScopeMissingError",
+                                            """Missing required scope \"rpc:$lxm\"""",
+                                        )
                                     check(!lxm.startsWith("${Nsid.NAMESPACE}.") || lxm in AppScopes.ATHLETE_APPVIEW_METHODS) {
                                         "$lxm is missing from AppScopes.ATHLETE_APPVIEW_METHODS"
                                     }
@@ -775,6 +785,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val sharePrefs: SharePrefsRepository,
         /** The athlete's AI preference records (profile/ai-preference), sent by [outbox]. */
         val aiPreferences: AiPreferenceRepository,
+        /** How far the Inbox was read (graph/inbox-updates), which [outbox] sends. */
+        val inboxSeen: InboxSeenSaves,
         /** Posts to Bluesky (feed/bluesky-cross-post), which [outbox] runs. */
         val blueskyPosts: BlueskyPostOperation,
         /** Deletes of those posts, which [outbox] runs. */
@@ -842,6 +854,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
             val selfRecords = testSelfRecords(db, clients).also { kinds += it }
             val goalSaves = GoalSaves(db, clients, Clock.System).also { kinds += it }
+            val inboxSeen = InboxSeenSaves(db, clients, clock, Logger).also { kinds += it }
             val blueskyPosts = BlueskyPostOperation(db, clients, Clock.System).also { kinds += it }
             val blueskyDeletes = BlueskyPostDelete(db, clients, Clock.System).also { kinds += it }
             val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
@@ -918,6 +931,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.
                 SharePrefsRepository(clients, Clock.System, selfRecords, formy).also { runCatching { it.load() } },
                 AiPreferenceRepository(clients, writer, outbox, clock),
+                inboxSeen,
                 blueskyPosts,
                 blueskyDeletes,
             )
