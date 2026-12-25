@@ -62,10 +62,9 @@ internal constructor(
             DetailCategory.all
                 .filter { it in offered() }
                 .let { shown ->
-                    fieldsOf(choice, canChoose, ::onEvent, approvesFollowers(), shown)
+                    fieldsOf(choice, canChoose, ::onEvent, approvesFollowers(), shown, spacesUnsupported)
                         .copy(
                             runningForm = runningForm(),
-                            spacesUnsupported = spacesUnsupported,
                             defaults = defaults.defaultsFor(shown),
                             clubsShown = (!clubsHidden).takeIf { clubsOffered },
                         )
@@ -128,12 +127,14 @@ fun rememberNewActivityVisibility(
  * [choice] as a form shows it: each of [offered] (every category unless said) at its visibility, capped at the activity's. Changes go to
  * [eventSink].
  */
+@Suppress("LongParameterList") // The choice, and what the form says of who may see it.
 fun fieldsOf(
     choice: VisibilityChoice,
     canChoose: Boolean,
     eventSink: (VisibilityEvent) -> Unit,
     approvesFollowers: Boolean = false,
     offered: List<String> = DetailCategory.all,
+    spacesUnsupported: Boolean = false,
 ): VisibilityFields {
     val tiers = choice.tiers
     return VisibilityFields(
@@ -141,6 +142,7 @@ fun fieldsOf(
         categories = offered.map { CategoryVisibility(it, tiers.getValue(it)) }.toImmutableList(),
         canChoose = canChoose,
         approvesFollowers = approvesFollowers,
+        spacesUnsupported = spacesUnsupported,
         eventSink = eventSink,
     )
 }

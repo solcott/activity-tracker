@@ -3,15 +3,11 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.profile.OrganizationRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
@@ -29,15 +25,13 @@ import kotlinx.collections.immutable.toImmutableList
 class MentionSetting
 internal constructor(
     private val profiles: ProfileRepository,
-    private val current: MutableState<MentionChoice?>,
-    private val flights: SingleFlight,
-    private val onError: (UiError?) -> Unit,
+    private val setting: OwnProfileSetting<MentionChoice>,
 ) {
     /** The setting as Settings and its search draw it; null while unknown (not read yet, or unreadable). */
     val choice: SettingsMatch.Choice?
         get() {
-            val (policy, approvesFollowers) = current.value ?: return null
-            val saving = flights.isRunning(KEY)
+            val (policy, approvesFollowers) = setting.current ?: return null
+            val saving = setting.saving
             return SettingsMatch.Choice(
                 SettingsIndex.Keys.MENTIONS,
                 AppText.named("settings_mentions"),
@@ -50,19 +44,10 @@ internal constructor(
             )
         }
 
-    /** Saves [policy], also when it's what holds by default: the athlete has then chosen it. */
+    /** Saves [policy], unless it's the one that holds, by choice or by default. */
     fun set(policy: String) {
-        val before = current.value ?: return
-        if (policy == before.policy || policy !in MentionPolicy.all) return
-        onError(null)
-        flights.launchAction(KEY, UiError.Kind.SaveSettings, onError) {
-            profiles.saveMentionPolicy(policy)
-            current.value = before.copy(policy = policy)
-        }
-    }
-
-    private companion object {
-        const val KEY = "mentionPolicy"
+        val before = setting.current ?: return
+        if (policy in MentionPolicy.all) setting.save(before.copy(policy = policy)) { profiles.saveMentionPolicy(policy) }
     }
 }
 
@@ -73,9 +58,9 @@ internal fun rememberMentionSetting(
     flights: SingleFlight,
     onError: (UiError?) -> Unit,
 ): MentionSetting {
-    val current = remember { mutableStateOf<MentionChoice?>(null) }
-    LaunchedEffect(Unit) { current.value = runSuspendCatching { mentionChoice(profiles, organizations) }.getOrNull() }
-    return remember(profiles, flights) { MentionSetting(profiles, current, flights, onError) }
+    val setting = remember(flights) { OwnProfileSetting<MentionChoice>("mentionPolicy", flights, onError) }
+    LaunchedEffect(setting) { setting.read { mentionChoice(profiles, organizations) } }
+    return remember(profiles, setting) { MentionSetting(profiles, setting) }
 }
 
 /** The choice that holds: the record's, an unknown one read as Mutuals; without one Mutuals, or Public for an organization. */

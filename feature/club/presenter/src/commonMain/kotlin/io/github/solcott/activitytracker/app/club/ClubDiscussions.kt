@@ -185,7 +185,7 @@ internal fun rememberClubDiscussions(
     fun post() {
         val did = club ?: return
         draftError = null
-        val written = mentions.written().draft
+        val written = mentions.savedOver(null)
         flights.launch(Post) {
             runSuspendCatching {
                 discussions.postThread(
@@ -194,7 +194,7 @@ internal fun rememberClubDiscussions(
                     written.text,
                     photos.map { ThreadPhoto(it.toNewPhoto()) },
                     embed?.toEmbed(),
-                    written.facets(),
+                    written.facets,
                 )
             }
                 .onSuccess { closeDraft() }

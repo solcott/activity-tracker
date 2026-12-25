@@ -34,7 +34,7 @@ internal constructor(private val defaults: ActivityDefaults, flights: SingleFlig
         get() = setting.shown(stored)
 
     val fields: VisibilityFields?
-        get() = shown?.let { fieldsOf(it, defaults.canChoose, ::onEvent).copy(spacesUnsupported = defaults.spacesUnsupported) }
+        get() = shown?.let { fieldsOf(it, defaults.canChoose, ::onEvent, spacesUnsupported = defaults.spacesUnsupported) }
 
     val saving: Boolean
         get() = setting.saving

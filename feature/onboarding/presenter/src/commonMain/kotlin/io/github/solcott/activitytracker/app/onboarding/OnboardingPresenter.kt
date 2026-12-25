@@ -125,19 +125,17 @@ fun OnboardingPresenter(
         audience =
             audience?.let { choice ->
                 fieldsOf(
-                        choice,
-                        defaults.canChoose,
-                        eventSink = { change ->
-                            if (
-                                change is VisibilityEvent.ActivityChanged &&
-                                    defaults.canChoose &&
-                                    !flights.isRunning(OnboardingEvent.Continue)
-                            ) {
-                                audience = choice.withActivity(change.visibility)
-                            }
-                        },
-                    )
-                    .copy(spacesUnsupported = defaults.spacesUnsupported)
+                    choice,
+                    defaults.canChoose,
+                    eventSink = { change ->
+                        if (
+                            change is VisibilityEvent.ActivityChanged && defaults.canChoose && !flights.isRunning(OnboardingEvent.Continue)
+                        ) {
+                            audience = choice.withActivity(change.visibility)
+                        }
+                    },
+                    spacesUnsupported = defaults.spacesUnsupported,
+                )
             },
         continuing = flights.isRunning(OnboardingEvent.Continue),
         suggestions = suggestions.state,

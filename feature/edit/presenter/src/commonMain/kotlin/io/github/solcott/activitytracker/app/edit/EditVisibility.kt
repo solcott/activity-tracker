@@ -109,10 +109,9 @@ internal constructor(
     /** What the form shows; null until loaded. */
     val fields: VisibilityFields?
         get() = shown?.let {
-            fieldsOf(it, canChoose, ::onEvent, approvesFollowers(), offeredNow)
+            fieldsOf(it, canChoose, ::onEvent, approvesFollowers(), offeredNow, spacesUnsupported)
                 .copy(
                     runningForm = runningForm,
-                    spacesUnsupported = spacesUnsupported,
                     defaults = defaults.defaultsFor(offeredNow),
                     // An activity already kept off shows the switch even outside clubs, so it can be put back.
                     clubsShown = (!clubsHidden).takeIf { clubsOffered || savedClubsHidden },

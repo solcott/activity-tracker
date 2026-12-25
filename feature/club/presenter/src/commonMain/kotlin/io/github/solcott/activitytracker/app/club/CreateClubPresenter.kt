@@ -34,7 +34,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubKind
 import io.github.solcott.activitytracker.lexicon.app.ClubPlace
 import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
-import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.PlaceView
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
@@ -272,10 +271,10 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?,
                     return@copy
                 }
                 val plain = state.takeIf { it.canCreate }?.let(::draftOf) ?: return@copy
-                val description = mentions.written().draft
+                val description = mentions.savedOver(null)
                 error = null
                 flights.launchAction(CREATE, UiError.Kind.CreateClub, { error = it }) {
-                    val edit = ClubProfileEdit(plain.about, plain.profile).describedAs(FacetedText(description.text, description.facets()))
+                    val edit = ClubProfileEdit(plain.about, plain.profile).describedAs(description)
                     val draft = plain.copy(about = edit.about, profile = checkNotNull(edit.profile))
                     val club =
                         try {
