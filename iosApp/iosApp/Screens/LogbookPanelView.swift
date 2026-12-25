@@ -103,7 +103,7 @@ private struct LogbookAuthorLine: View {
                 page.eventSink(ActivityDetailEvent.OpenAuthor.shared)
             } label: {
                 HStack(spacing: 8) {
-                    Avatar(url: page.activity.author.avatar, name: name, size: 22)
+                    Avatar(account: page.activity.author, name: name, size: 22)
                     Text(verbatim: name).font(.subheadline.weight(.semibold)).lineLimit(1)
                 }
                 .frame(minHeight: 44)

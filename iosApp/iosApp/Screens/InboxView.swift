@@ -399,7 +399,7 @@ private struct InboxCommentRow: View {
         if InboxTexts.shared.isClubs(item: item) {
             ClubAvatar(did: author.did.value, name: name, avatar: author.avatar)
         } else {
-            Avatar(url: author.avatar, name: name, size: 40, blurred: ModerationTexts.shared.avatarBlurred(account: author))
+            Avatar(account: author, name: name)
         }
     }
 

@@ -244,9 +244,7 @@ private struct QuotedAvatar: View {
     let author: ProfileViewBasic
 
     var body: some View {
-        Avatar(
-            url: author.avatar, name: AppStrings.string(LabelText.shared.shownName(account: author)), size: 24,
-            blurred: ModerationTexts.shared.avatarBlurred(account: author))
+        Avatar(account: author, name: AppStrings.string(LabelText.shared.shownName(account: author)), size: 24)
     }
 }
 

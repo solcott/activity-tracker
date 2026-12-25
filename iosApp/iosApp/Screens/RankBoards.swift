@@ -208,7 +208,7 @@ struct RankRow: View {
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             // The shared row's size, leaving the day line room beside a count.
-            Avatar(url: athlete?.avatar, name: name, size: 36)
+            Avatar(account: athlete, name: name, size: 36)
         }
     }
 
@@ -361,7 +361,7 @@ struct LeaderCardView: View {
                 if let leader {
                     let name = AppStrings.string(LabelText.shared.name(account: leader))
                     HStack(spacing: 12) {
-                        Avatar(url: leader.avatar, name: name, size: 36)
+                        Avatar(account: leader, name: name, size: 36)
                         if stacked {
                             VStack(alignment: .leading, spacing: 0) {
                                 if let value {

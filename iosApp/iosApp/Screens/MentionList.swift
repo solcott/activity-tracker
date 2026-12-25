@@ -147,10 +147,7 @@ struct MentionRowView: View {
 
     @ViewBuilder private var leading: some View {
         if let person = row as? MentionRow.Person {
-            Avatar(
-                url: person.account.avatar, name: AppStrings.string(row.name), size: Self.picture,
-                blurred: ModerationTexts.shared.avatarBlurred(account: person.account)
-            )
+            Avatar(account: person.account, name: AppStrings.string(row.name), size: Self.picture)
         } else if let place = row as? MentionRow.Place {
             // Rows are told apart by what leads them, so an unrated trail has its mark here too, the map's grey line.
             PlaceMark(place.mark).view(showsUnrated: true)

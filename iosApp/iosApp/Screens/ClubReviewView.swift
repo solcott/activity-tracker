@@ -265,7 +265,7 @@ private struct ClubReviewByline: View {
     var body: some View {
         let name = AppStrings.string(LabelText.shared.name(account: author))
         HStack(spacing: 8) {
-            Avatar(url: author.avatar, name: name, size: 24)
+            Avatar(account: author, name: name, size: 24)
             Text(verbatim: name).font(.subheadline).foregroundStyle(.secondary)
         }
     }

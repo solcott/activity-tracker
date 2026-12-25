@@ -916,7 +916,7 @@ private struct ActivityTogether: View {
             ForEach(Array(page.partners.elements(as: GroupPartner.self).enumerated()), id: \.offset) { index, partner in
                 let name = AppStrings.string(LabelText.shared.name(account: partner.author))
                 AppItemRow(Text(verbatim: name), opens: { send(ActivityDetailEvent.OpenActivity(uri: partner.uri)) }) {
-                    Avatar(url: partner.author.avatar, name: name, size: 32)
+                    Avatar(account: partner.author, name: name, size: 32)
                 }
                 .anchored(index == 0 ? anchor : nil)
             }

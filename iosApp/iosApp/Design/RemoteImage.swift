@@ -116,6 +116,16 @@ struct Avatar: View {
     }
 }
 
+extension Avatar {
+    /// The picture of `account`, named `name`, blurred when a media label on the account says so (moderation/labels): how every athlete's
+    /// picture is drawn where the account is known, so no place forgets the blur. Without an account it is `name`'s initial.
+    init(account: ProfileViewBasic?, name: String, size: CGFloat = 40) {
+        self.init(
+            url: account?.avatar, name: name, size: size,
+            blurred: account.map { ModerationTexts.shared.avatarBlurred(account: $0) } ?? false)
+    }
+}
+
 /// A thing's photo in a small rounded square, such as a gear item's, on the system's fill until it loads and when there is none.
 struct Thumbnail: View {
     let url: String?

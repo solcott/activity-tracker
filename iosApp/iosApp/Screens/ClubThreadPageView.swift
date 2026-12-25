@@ -168,7 +168,7 @@ private struct ClubThreadBody: View {
                     send(ClubThreadEvent.OpenProfile(did: thread.author.did.value))
                 } label: {
                     HStack(spacing: 12) {
-                        Avatar(url: thread.author.avatar, name: AppStrings.string(LabelText.shared.name(account: thread.author)), size: 40)
+                        Avatar(account: thread.author, name: AppStrings.string(LabelText.shared.name(account: thread.author)))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 8) {

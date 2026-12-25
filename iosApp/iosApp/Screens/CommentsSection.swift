@@ -227,12 +227,9 @@ struct CommentRowView: View {
     private var comment: some View {
         let author = row.author ?? AppText.Companion.shared.written(text: "")
         return HStack(alignment: .top, spacing: 8) {
-            Avatar(
-                url: row.comment?.author.avatar, name: AppStrings.string(author), size: row.isReply ? 24 : 32,
-                blurred: row.comment.map { ModerationTexts.shared.avatarBlurred(account: $0.author) } ?? false
-            )
-            .opacity(row.hidden ? 0.55 : 1)
-            .accessibilityHidden(true)
+            Avatar(account: row.comment?.author, name: AppStrings.string(author), size: row.isReply ? 24 : 32)
+                .opacity(row.hidden ? 0.55 : 1)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 CommentAuthorLine(author: Text(author)) { row.posted(now: $0.now, zone: $0.kotlinZone) }
                     .accessibilityElement(children: .combine)

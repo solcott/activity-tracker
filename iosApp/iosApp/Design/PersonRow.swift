@@ -59,7 +59,7 @@ struct PersonRow<Trailing: View>: View {
     private var identity: some View {
         let name = AppStrings.string(LabelText.shared.name(account: account))
         return HStack(alignment: .center, spacing: 12) {
-            Avatar(url: account.avatar, name: name, size: PersonRowLayout.avatar)
+            Avatar(account: account, name: name, size: PersonRowLayout.avatar)
             VStack(alignment: .leading, spacing: 2) {
                 // The badge goes under a long name rather than squeezing it.
                 ViewThatFits(in: .horizontal) {

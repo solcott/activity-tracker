@@ -122,18 +122,20 @@ private struct TrailReportRowView: View {
                 if let club = row.club, let clubDid = row.clubDid {
                     ClubAvatar(did: clubDid, name: club, avatar: row.avatar, size: 32)
                 } else {
-                    Avatar(url: row.avatar, name: AppStrings.string(LabelText.shared.name(name: row.author)), size: 32)
+                    Avatar(
+                        url: row.avatar, name: AppStrings.string(LabelText.shared.name(name: row.author)), size: 32,
+                        blurred: row.avatarBlurred)
                 }
                 StripLabel(
                     Text(row.title)
                         .foregroundStyle(row.current ? .primary : .secondary),
                     summary: row.summary.map { Text($0) })
             }
-        }
-    }
             // The strip's own, not the group's: opened, its body is another row of the list, which comes and goes by itself.
             .onAppear { shown(true) }
             .onDisappear { shown(false) }
+        }
+    }
 
     private var menu: some View {
         Menu {
@@ -229,7 +231,9 @@ struct TrailPhotosView: View {
     private func riderCaption(_ page: TrailPhotoPage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Avatar(url: page.avatar, name: AppStrings.string(LabelText.shared.name(name: page.author)), size: 32)
+                Avatar(
+                    url: page.avatar, name: AppStrings.string(LabelText.shared.name(name: page.author)), size: 32,
+                    blurred: page.avatarBlurred)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(LabelText.shared.name(name: page.author)).font(.headline)
                     Text(page.age).font(.subheadline).foregroundStyle(.white.opacity(0.8))
