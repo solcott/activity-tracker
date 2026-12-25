@@ -152,10 +152,7 @@ private class StaysAboveFootNode(var cover: FootCover, var line: WrittenLine) : 
     }
 
     override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
-        val asked = {
-            val own = requireLayoutCoordinates()
-            boundsProvider()?.takeIf { childCoordinates.isAttached }?.translate(own.localPositionOf(childCoordinates))
-        }
+        val asked = { boundsHere(childCoordinates, boundsProvider) }
         last = asked
         bringIntoView { asked()?.withRoom() }
     }
@@ -166,6 +163,15 @@ private class StaysAboveFootNode(var cover: FootCover, var line: WrittenLine) : 
     }
 
     private fun Rect.withRoom(): Rect = copy(bottom = bottom + cover.room)
+}
+
+/**
+ * What [child] asks to be seen, [bounds], where this node has it; null once either has left the screen, since what scrolls asks again on
+ * later frames, by when a section may have closed over the field.
+ */
+private fun Modifier.Node.boundsHere(child: LayoutCoordinates, bounds: () -> Rect?): Rect? {
+    if (!isAttached || !child.isAttached) return null
+    return bounds()?.translate(requireLayoutCoordinates().localPositionOf(child))
 }
 
 /**
@@ -227,10 +233,7 @@ private class StaysClearOfBarsNode(var bars: Bars) : Modifier.Node(), BringIntoV
     }
 
     override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
-        val asked = {
-            val own = requireLayoutCoordinates()
-            boundsProvider()?.takeIf { childCoordinates.isAttached }?.translate(own.localPositionOf(childCoordinates))
-        }
+        val asked = { boundsHere(childCoordinates, boundsProvider) }
         last = asked
         bringIntoView { asked()?.clear() }
     }

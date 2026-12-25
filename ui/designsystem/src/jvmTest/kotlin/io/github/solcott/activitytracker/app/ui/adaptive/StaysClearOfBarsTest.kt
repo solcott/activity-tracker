@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -84,6 +86,35 @@ class StaysClearOfBarsTest {
         foot = KEYBOARD
         waitForIdle()
         assertEquals(before, fieldBottom())
+    }
+
+    /** What scrolls asks where the line is on every frame, by when its field may have gone: its section closed, or its page left. */
+    @Test
+    fun aFieldGoneWhileItScrollsIntoViewIsLetGo() = runComposeUiTest {
+        var shown by mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalFootCover provides remember { FootCover() }) {
+                Box(Modifier.size(390.dp, PAGE)) {
+                    ReadableScrollColumn(PaddingValues(top = TOP, bottom = foot)) {
+                        Spacer(Modifier.height(560.dp))
+                        if (shown) BasicTextField(rememberTextFieldState(), Modifier.staysAboveFoot().height(40.dp).testTag(FIELD))
+                        Spacer(Modifier.height(900.dp))
+                    }
+                }
+            }
+        }
+        onNodeWithTag(FIELD).performClick()
+        waitForIdle()
+        val before = fieldBottom()
+
+        mainClock.autoAdvance = false
+        foot = KEYBOARD
+        repeat(5) { mainClock.advanceTimeByFrame() }
+        assertTrue(fieldBottom() < before, "it is on its way up")
+        shown = false
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithTag(FIELD).assertDoesNotExist()
     }
 
     private companion object {
