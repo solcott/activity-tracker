@@ -253,12 +253,15 @@ class ProfileTextsTest {
         assertEquals(listOf("profile_edit", "starred_segments_title", "Inbox (3)"), ProfileTexts.ownEntries(busy).map { it.label.read() })
         assertEquals(ProfileEvent.OpenInbox, ProfileTexts.ownEntries(busy).last().event)
         assertEquals(
-            "Inbox (500+)",
+            "Inbox (inbox_more_than 500)",
             ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(followRequests = 500, moreFollowRequests = true))).last().label.read(),
         )
         // Invites alone, with an open policy.
         assertEquals("Inbox (2)", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(activityInvites = 2))).last().label.read())
-        assertEquals("Inbox (100+)", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(new = 100, moreNew = true))).last().label.read())
+        assertEquals(
+            "Inbox (inbox_more_than 100)",
+            ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(new = 100, moreNew = true))).last().label.read(),
+        )
         // Everything seen and nothing waiting: Inbox with no number, since it still lists something.
         assertEquals("profile_inbox", ProfileTexts.ownEntries(own.copy(inbox = InboxCounts(anyListed = true))).last().label.read())
         // Approving followers with nothing waiting: the same.

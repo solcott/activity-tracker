@@ -316,7 +316,7 @@ private fun YouButton(selected: Boolean, inbox: InboxCounts, onClick: () -> Unit
     Box(
         Modifier.size(36.dp)
             .skyFocusRing(focused, colors.onSky, CircleShape)
-            .inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.shown != null })
+            .inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.total > 0 })
             .clip(CircleShape)
             .background(colors.onSky.copy(alpha = 0.16f))
             .border(2.dp, if (selected) colors.onSky else colors.onSky.copy(alpha = 0.5f), CircleShape)
@@ -345,7 +345,7 @@ private fun DestinationMenu(current: TopLevelDestination?, inbox: InboxCounts, s
             AppIcon.Menu,
             menu,
             { open = true },
-            Modifier.inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.shown != null }),
+            Modifier.inboxMark(InboxMark(colors.onSky, colors.sky).takeIf { inbox.total > 0 }),
         )
         AppMenu(
             expanded = open,

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.record.RecordScreen
 import io.github.solcott.activitytracker.app.segment.SegmentMapScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.InboxCountTexts
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.data.inbox.InboxCounts
 
@@ -56,7 +57,7 @@ enum class TopLevelDestination {
     companion object {
         /** [name], and how much the Inbox holds while it holds something: You, or the web's menu that You is in (ui/app-shell). */
         fun withInbox(name: AppText, inbox: InboxCounts): AppText =
-            inbox.shown?.let { AppText.named("nav_inbox_count", name, AppText.written(it)) } ?: name
+            InboxCountTexts.text(inbox)?.let { AppText.named("nav_inbox_count", name, it) } ?: name
 
         /** The tab whose back stack has [root] at the bottom, or null when [root] isn't a tab's root. */
         fun of(root: Screen, viewerDid: String): TopLevelDestination? = entries.firstOrNull { it.screen(viewerDid) == root }

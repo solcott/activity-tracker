@@ -37,8 +37,4 @@ data class InboxCounts(
     /** Whether [total] is short of all there is. */
     val more: Boolean
         get() = moreFollowRequests || moreNew
-
-    /** [total] as every place shows it, "100+" when there's more; null while there's nothing. */
-    val shown: String?
-        get() = if (total == 0) null else if (more) "$total+" else "$total"
 }

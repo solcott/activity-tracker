@@ -44,7 +44,7 @@ class TopLevelDestinationTest {
         val you = TopLevelDestination.You
         assertEquals(AppText.named("nav_inbox_count", you.title, AppText.written("4")), you.spoken(holding))
         assertEquals(
-            AppText.named("nav_inbox_count", you.title, AppText.written("100+")),
+            AppText.named("nav_inbox_count", you.title, AppText.named("inbox_more_than", AppText.whole(100))),
             you.spoken(InboxCounts(new = 100, moreNew = true)),
         )
         assertEquals(you.title, you.spoken(InboxCounts(anyListed = true)))

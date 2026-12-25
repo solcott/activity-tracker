@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.moderation.NoticeText
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.InboxCountTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
@@ -334,22 +335,18 @@ object InboxTexts {
     fun lead(waiting: Int, new: Int, moreNew: Boolean): InboxLead {
         val figures = buildList {
             if (waiting > 0) add(InboxFigure(AppText.whole(waiting), AppText.Plural("inbox_waiting_label", waiting)))
-            if (new > 0) add(InboxFigure(number(new, moreNew), AppText.Plural("inbox_new_label", new)))
+            if (new > 0) add(InboxFigure(InboxCountTexts.number(new, moreNew), AppText.Plural("inbox_new_label", new)))
         }
         val spoken =
             AppText.joined(
                 listOfNotNull(
                     AppText.countOrNull("inbox_waiting", waiting),
-                    AppText.Plural("inbox_new", new, persistentListOf(number(new, moreNew))).takeIf { new > 0 },
+                    AppText.Plural("inbox_new", new, persistentListOf(InboxCountTexts.number(new, moreNew))).takeIf { new > 0 },
                 ),
             )
         val nothing = AppText.named("inbox_nothing_waiting")
         return InboxLead(figures.ifEmpty { listOf(InboxFigure(null, nothing)) }.toImmutableList(), spoken ?: nothing)
     }
-
-    /** "3", or "100+" when there are [more] than that. */
-    fun number(count: Int, more: Boolean): AppText =
-        if (more) AppText.named("inbox_more_than", AppText.whole(count)) else AppText.whole(count)
 
     /** Shows all of a folded section's cards: "Show all 8". */
     fun showAll(count: Int): AppText = AppText.named("inbox_show_all", AppText.whole(count))

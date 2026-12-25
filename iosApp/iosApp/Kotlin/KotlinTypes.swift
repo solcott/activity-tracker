@@ -438,6 +438,7 @@ typealias AppText = TextPackage.AppText
 typealias TextSource = TextPackage.TextSource
 typealias StatText = TextPackage.StatText
 typealias LabelText = TextPackage.LabelText
+typealias InboxCountTexts = TextPackage.InboxCountTexts
 typealias OrganizationTexts = TextPackage.OrganizationTexts
 typealias BrandNotice = TextPackage.BrandNotice
 typealias ErrorTexts = TextPackage.ErrorTexts

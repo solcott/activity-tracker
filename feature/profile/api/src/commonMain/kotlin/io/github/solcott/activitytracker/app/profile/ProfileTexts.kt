@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.InboxCountTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StatText
@@ -287,7 +288,7 @@ object ProfileTexts {
      */
     fun ownEntries(state: ProfileState): List<ProfileEntry> {
         if (!state.isSelf) return emptyList()
-        val inbox = state.inbox.shown?.let { AppText.named("profile_inbox_count", AppText.written(it)) } ?: AppText.named("profile_inbox")
+        val inbox = InboxCountTexts.text(state.inbox)?.let { AppText.named("profile_inbox_count", it) } ?: AppText.named("profile_inbox")
         return listOfNotNull(
             ProfileEntry(AppText.named("profile_edit"), ProfileEvent.EditProfile),
             // An organization edits its kind, about, contact and club in Settings; it has no starred segments to list.

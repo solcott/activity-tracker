@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.inbox
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.InboxCountTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
@@ -187,7 +188,13 @@ class InboxTextsTest {
             rows +
                 placed +
                 leads.flatMap { lead -> lead.figures.map { it.label } + lead.spoken } +
-                listOf(InboxTexts.title, InboxTexts.comments, InboxTexts.noComments, InboxTexts.showAll(8), InboxTexts.number(100, true))
+                listOf(
+                    InboxTexts.title,
+                    InboxTexts.comments,
+                    InboxTexts.noComments,
+                    InboxTexts.showAll(8),
+                    InboxCountTexts.number(100, true),
+                )
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }

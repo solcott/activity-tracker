@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.solcott.activitytracker.app.text.InboxCountTexts
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.InboxMark
 import io.github.solcott.activitytracker.app.ui.YouAvatar
@@ -177,7 +178,7 @@ private fun DestinationRow(
         expanded,
         onClick = onClick,
         label = destination.spoken(inbox).string(),
-        badge = inbox.shown.takeIf { isYou && expanded },
+        badge = InboxCountTexts.text(inbox)?.takeIf { isYou && expanded }?.string(),
     ) {
         if (isYou) {
             YouAvatar(
@@ -185,7 +186,7 @@ private fun DestinationRow(
                 selected,
                 ring = colors.onDusk,
                 size = PANEL_ICON,
-                mark = InboxMark(colors.onDusk, colors.dusk).takeIf { !expanded && inbox.shown != null },
+                mark = InboxMark(colors.onDusk, colors.dusk).takeIf { !expanded && inbox.total > 0 },
             )
         } else {
             PlatformIcon(

@@ -125,7 +125,7 @@ struct ShellTabs<Content: View>: View {
                 } label: {
                     label(destination)
                 }
-                .badge(destination == .You ? inbox.shown.map { Text(verbatim: $0) } : nil)
+                .badge(destination == .You ? InboxCountTexts.shared.text(counts: inbox).map { Text($0) } : nil)
                 .accessibilityLabel(Text(destination.spoken(inbox: inbox)))
             }
             if sidebar && !clubs.isEmpty {

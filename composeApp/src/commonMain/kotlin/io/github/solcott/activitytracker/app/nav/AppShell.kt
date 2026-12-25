@@ -477,7 +477,7 @@ private fun DestinationIcon(destination: TopLevelDestination, current: TopLevelD
     val selected = destination == current
     if (destination == TopLevelDestination.You) {
         val white = shellColors().onDusk
-        YouAvatar(avatarUrl, selected, ring = white, mark = InboxMark(white, attachedDusk()).takeIf { inbox.shown != null })
+        YouAvatar(avatarUrl, selected, ring = white, mark = InboxMark(white, attachedDusk()).takeIf { inbox.total > 0 })
     } else {
         PlatformIcon(destination.icon, null, filled = selected)
     }
