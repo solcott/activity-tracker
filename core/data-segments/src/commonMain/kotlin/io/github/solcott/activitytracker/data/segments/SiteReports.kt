@@ -116,12 +116,18 @@ class SiteReports(
         return uri
     }
 
-    /** Deletes the athlete's own [report] on [site]. */
-    suspend fun delete(report: AtUri, site: AtUri) {
+    /** Deletes the athlete's own [report] on [site], whose [photos] (their URLs) leave the site's strip with it. */
+    suspend fun delete(report: AtUri, site: AtUri, photos: List<String> = emptyList()) {
         val rkey = requireNotNull(report.rkey)
         writes.write(
             site,
-            { it.copy(deleted = it.deleted + report.value, posted = it.posted.filterNot { p -> p.uri == report }) },
+            {
+                it.copy(
+                    posted = it.posted.filterNot { p -> p.uri == report },
+                    deleted = it.deleted + report.value,
+                    deletedPhotos = it.deletedPhotos + (report.value to photos.map(::blobOf).toSet()),
+                )
+            },
         ) {
             writer.delete(Nsid.FEED_SITE_REPORT, rkey)
         }
@@ -155,19 +161,38 @@ class SiteReports(
     /** Forgets what this session did to the athlete's report at [report], since its refused write was discarded. */
     suspend fun discarded(report: AtUri) {
         writes.forget {
-            { change -> change.copy(posted = change.posted.filterNot { it.uri == report }, deleted = change.deleted - report.value) }
+            { change ->
+                change.copy(
+                    posted = change.posted.filterNot { it.uri == report },
+                    deleted = change.deleted - report.value,
+                    deletedPhotos = change.deletedPhotos - report.value,
+                )
+            }
         }
     }
 }
 
-/** The athlete's changes to one site's reports this session: what they posted and deleted. */
-data class SiteReportChanges(val posted: List<SiteReportView> = emptyList(), val deleted: Set<String> = emptySet())
+/** The athlete's changes to one site's reports this session: what they posted and deleted, and the deleted reports' photos ([blobOf]). */
+data class SiteReportChanges(
+    val posted: List<SiteReportView> = emptyList(),
+    val deleted: Set<String> = emptySet(),
+    val deletedPhotos: Map<String, Set<String>> = emptyMap(),
+) {
+    /** [photos] of a site's strip, which don't say whose they are, less the deleted reports'; one posted again since stays. */
+    internal fun withoutDeleted(photos: List<ActivityMediaView.Image>?): List<ActivityMediaView.Image>? {
+        val gone = deletedPhotos.values.flatten().toSet() - posted.flatMap { it.images }.map { blobOf(it.fullsize) }.toSet()
+        return if (gone.isEmpty()) photos else photos?.filterNot { blobOf(it.fullsize) in gone }
+    }
+}
+
+/** The blob a photo's [url] ends with, the same for one held on this device and as the AppView serves it. */
+private fun blobOf(url: String): String = url.substringAfterLast('/')
 
 /**
  * [served] crag conditions with [changes] laid over them at [now]: a report the AppView hasn't counted yet ([postedReports]) adds the
  * athlete as a climber unless a report of theirs from this session is counted already, its tags to their climbers and the lead to the tag
- * most climbers name (its own breaking a tie), its note as the latest, and its photos first. A deleted report's note leaves; counts and
- * photos catch up with the AppView.
+ * most climbers name (its own breaking a tie), its note as the latest, and its photos first. A deleted report's note and photos leave;
+ * counts catch up with the AppView.
  */
 internal fun applySiteReportChanges(served: CragConditions?, changes: SiteReportChanges, now: Instant): CragConditions? {
     val posted =
@@ -183,6 +208,7 @@ internal fun applySiteReportChanges(served: CragConditions?, changes: SiteReport
     }
     return shown.copy(
         latestNote = shown.latestNote?.takeUnless { it.uri.value in changes.deleted },
+        photos = changes.withoutDeleted(shown.photos),
     )
 }
 

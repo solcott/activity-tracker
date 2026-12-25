@@ -75,7 +75,10 @@ fun SiteReportsPresenter(
             name = rememberShownName(screen.name, site) { sites.site(site).currentName },
             report = screen.report,
             photosAt = { SiteReportPhotosScreen(screen.site, start = it) },
-            delete = { reports.delete(it, site) },
+            delete = { report ->
+                val photos = page.state.items.firstOrNull { it.uri == report.value }?.photos.orEmpty()
+                reports.delete(report, site, photos.map { it.url })
+            },
         ),
         navigator,
         moderation,

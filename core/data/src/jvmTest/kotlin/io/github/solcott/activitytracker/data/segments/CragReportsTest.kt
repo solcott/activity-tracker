@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
@@ -78,6 +79,21 @@ class CragReportsTest {
         val shown = requireNotNull(site.applyTo(view(dry(now - 30.seconds))).cragConditions)
         assertEquals(1, shown.climbers)
         assertEquals(1, shown.leadClimbers)
+    }
+
+    @Test
+    fun aDeletedReportsPhotosLeaveTheStripUntilItsRefused() = runTest {
+        val site = reports()
+        val mine = AtUri.of(Did("did:plc:alice"), Nsid.FEED_SITE_REPORT, "a1")
+        val strip = listOf("alice/bafymine1", "alice/bafymine2", "maya/bafymaya").map { ActivityMediaView.Image("https://cdn.test/$it") }
+        val served = view(dry(now).copy(photos = strip, photoCount = 3))
+
+        // Listed while the photos were still held on the device, under other URLs than the AppView's.
+        site.delete(mine, crag.uri, listOf("held:/bafymine1", "held:/bafymine2"))
+        assertEquals(strip.takeLast(1), site.applyTo(served).cragConditions?.photos)
+
+        site.discarded(mine)
+        assertEquals(strip, site.applyTo(served).cragConditions?.photos)
     }
 
     @Test

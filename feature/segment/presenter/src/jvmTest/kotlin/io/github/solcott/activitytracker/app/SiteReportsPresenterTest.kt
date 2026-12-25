@@ -220,7 +220,9 @@ class SiteReportsPresenterTest {
             loaded.eventSink(TrailReportsEvent.Delete(alices.uri.value))
             val after = awaitUntil { it.reports.items.size == 2 }
             assertEquals(listOf(bobs, carols).map { it.uri.value }, after.reports.items.map { it.uri })
-            assertEquals(setOf(alices.uri.value), reports.changes.value[site.value]?.deleted)
+            val change = assertNotNull(reports.changes.value[site.value])
+            assertEquals(setOf(alices.uri.value), change.deleted)
+            assertEquals(setOf("1.webp", "2.webp"), change.deletedPhotos[alices.uri.value], "which leave the site's strip")
             cancelAndIgnoreRemainingEvents()
         }
     }

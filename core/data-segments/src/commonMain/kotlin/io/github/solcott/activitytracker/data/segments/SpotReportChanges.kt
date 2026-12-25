@@ -11,7 +11,7 @@ import kotlin.time.Instant
  * [served] spot conditions with [changes] laid over them at [now] (sites/water-spots): a report the AppView hasn't counted yet
  * ([postedReports]) adds the athlete as a reporter unless a report of theirs from this session is counted already, leads each group it
  * answers that had no lead or names the lead again (one more reporter), adds its hazards, gives the water temperature when none was served,
- * and puts its note and photos first. A deleted report's note leaves; the rest catches up with the AppView.
+ * and puts its note and photos first. A deleted report's note and photos leave; the rest catches up with the AppView.
  */
 internal fun applySpotReportChanges(served: SpotConditions?, changes: SiteReportChanges, now: Instant): SpotConditions? {
     val posted =
@@ -25,7 +25,10 @@ internal fun applySpotReportChanges(served: SpotConditions?, changes: SiteReport
         shown = shown.withReport(report, counted)
         if (report.conditions.isNotEmpty() || report.waterTemp != null) counted = true
     }
-    return shown.copy(latestNote = shown.latestNote?.takeUnless { it.uri.value in changes.deleted })
+    return shown.copy(
+        latestNote = shown.latestNote?.takeUnless { it.uri.value in changes.deleted },
+        photos = changes.withoutDeleted(shown.photos),
+    )
 }
 
 /** [tag] named by one more report: listed from 1 reporter when new, else [add] more. */
