@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.MentioningText
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationPeople
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -205,6 +206,73 @@ object InboxSamples {
         )
     }
 
+    /** [count] people did what [reason] says to [on], [latest] last, [ago]. */
+    @Suppress("LongParameterList") // One per part of the item.
+    private fun done(
+        reason: String,
+        latest: ProfileViewBasic,
+        on: NotificationSubject,
+        ago: Duration,
+        count: Int = 1,
+        comment: CommentView? = null,
+    ) =
+        NotificationItem(
+            reason,
+            subject = on,
+            at = Fixed.NOW - ago,
+            comment = comment,
+            isNew = true.takeIf { ago < 3.hours },
+            people = NotificationPeople(accounts = listOf(latest), count = count),
+        )
+
+    /**
+     * What others did (graph/inbox-reactions): Bob and six others liked Alice's ride and Fay followed her, both new; Fay liked her comment
+     * on Dave's ride and Carol her thread, Erin and one other reposted her post, Dave quoted it, Gus approved her and Carol joined her
+     * ride.
+     */
+    val people: ImmutableList<NotificationItem> = run {
+        val mine = NotificationSubject.Activity(ridgeLoop, author = fakeProfileBasic(Fixed.ALICE), sport = Sport.RIDE, title = "Ridge loop")
+        val post = NotificationSubject.Post(Fixed.uri(Fixed.ALICE, Nsid.FEED_POST, "3kmine"), author = fakeProfileBasic(Fixed.ALICE))
+        val daves =
+            NotificationSubject.Activity(
+                Fixed.uri(People.DAVE, Nsid.FEED_ACTIVITY, "3kdusk"),
+                author = fakeProfileBasic(People.DAVE),
+                sport = Sport.RIDE,
+                title = "Dusk loop",
+            )
+        val thread =
+            NotificationSubject.Discussion(
+                Fixed.uri(Fixed.ALICE, Nsid.CLUB_THREAD, "3kpumps"),
+                club = Did("did:plc:lonepeak"),
+                clubName = "Lone Peak Riders",
+                title = "Spare pumps",
+            )
+        val fay = fakeProfileBasic(People.FAY)
+        val gus = fakeProfileBasic(People.GUS)
+        persistentListOf(
+            done(NotificationReason.LIKE, fakeProfileBasic(Fixed.BOB), mine, 5.minutes, count = 7),
+            done(NotificationReason.FOLLOW, fay, NotificationSubject.Profile(fay), 40.minutes),
+            done(
+                NotificationReason.LIKE,
+                fay,
+                daves,
+                4.hours,
+                comment = fakeComment("3ki6", fakeProfileBasic(Fixed.ALICE), "That last climb is a proper wall.", Fixed.NOW - 2.days),
+            ),
+            done(NotificationReason.REPOST, fakeProfileBasic(People.ERIN), post, 6.hours, count = 2),
+            NotificationItem(
+                NotificationReason.QUOTE,
+                subject =
+                    NotificationSubject.Post(Fixed.uri(People.DAVE, Nsid.FEED_POST, "3kquote"), author = fakeProfileBasic(People.DAVE)),
+                at = Fixed.NOW - 9.hours,
+                text = MentioningText(fakeProfileBasic(People.DAVE), text = "This is the line to ride."),
+            ),
+            done(NotificationReason.LIKE, fakeProfileBasic(Fixed.CAROL), thread, 26.hours),
+            done(NotificationReason.APPROVAL, gus, NotificationSubject.Profile(gus), 2.days),
+            done(NotificationReason.JOIN, fakeProfileBasic(Fixed.CAROL), mine, 3.days),
+        )
+    }
+
     /** How far Alice had read as the page opened. */
     private val seenAt: Instant? = Fixed.NOW - 3.hours
 
@@ -344,6 +412,15 @@ object InboxSamples {
                             ContentStates.loaded(InboxInvites()),
                             ContentStates.loaded(InboxClubInvites()),
                             comments = PagedStates.end(clubs, seenAt),
+                        )
+                        .copy(new = 1, viewer = Fixed.ALICE),
+                // What others did: a new follower counts as new, and the new likes only carry the dot.
+                "people" to
+                    sections(
+                            ContentStates.loaded(InboxRequests()),
+                            ContentStates.loaded(InboxInvites()),
+                            ContentStates.loaded(InboxClubInvites()),
+                            comments = PagedStates.end(people, seenAt),
                         )
                         .copy(new = 1, viewer = Fixed.ALICE),
             )

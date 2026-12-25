@@ -239,4 +239,23 @@ class InboxSeenTest {
         assertEquals(1, item.text?.facets?.size)
         assertIs<NotificationSubject.Activity>(item.subject)
     }
+
+    /** What a row can't say is left out, and a page of nothing else is gone past as an empty one is. */
+    @Test
+    fun aReasonOfANewerAppIsLeftOutUnlessItHasAComment() = runTest {
+        val bob = """{"did":"did:plc:bob","handle":"bob.test"}"""
+        val on =
+            """"subject":{"${'$'}type":"${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#profileSubject","account":$bob},"at":"2026-12-23T11:00:00Z""""
+        val people = """"people":{"accounts":[$bob],"count":4}"""
+        val comment =
+            """"comment":{"uri":"at://did:plc:bob/${Nsid.FEED_COMMENT}/3kx","cid":"bafyreib","text":"Nice","author":$bob,""" +
+                """"createdAt":"2026-12-23T09:19:00Z"}"""
+        pds.appViewAnswers[Nsid.NOTIFICATION_LIST_NOTIFICATIONS] =
+            """{"items":[{"reason":"wave",$people,$on},{"reason":"like",$people,$on},{"reason":"like",$on},""" +
+                """{"reason":"wave",$comment,$on}],""" +
+                """"seenAt":"2026-12-22T00:00:00Z"}"""
+        val shown = assertIs<Outcome.Data<Page<NotificationItem, Instant?>>>(inbox().page(null)).data.items
+        assertEquals(listOf("like", "wave"), shown.map { it.reason })
+        assertEquals(4, shown.first().people?.count)
+    }
 }

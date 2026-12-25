@@ -33,7 +33,7 @@ import io.github.solcott.uistate.updated
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.flow
 
-/** The Inbox's comments, replies and mentions, as the page shows them. */
+/** What the Inbox's Latest lists, as the page shows it. */
 internal class InboxComments(
     /** Each item new as it was when the page opened. */
     val listed: PagedState<NotificationItem, Instant?>,
@@ -54,10 +54,9 @@ internal class InboxComments(
 private data class Opened(val seenAt: Instant, val counted: InboxCounts)
 
 /**
- * The comments, replies and mentions (graph/inbox-updates), a page at a time. Once the list has loaded, everything up to its newest is
- * seen, here and on the athlete's other devices. What was new as the page opened stays marked while they're on it, through opening one and
- * coming back: later pages and refreshes are asked for after the list was seen, so each item is judged by how far the athlete had read
- * before.
+ * Latest (graph/inbox-updates, graph/inbox-reactions), a page at a time. Once the list has loaded, everything up to its newest is seen,
+ * here and on the athlete's other devices. What was new as the page opened stays marked while they're on it, through opening one and coming
+ * back: later pages and refreshes are asked for after the list was seen, so each item is judged by how far the athlete had read before.
  */
 @Composable
 internal fun rememberInboxComments(count: InboxCount, inbox: InboxRepository): InboxComments {
@@ -97,12 +96,12 @@ internal fun rememberInboxComments(count: InboxCount, inbox: InboxRepository): I
 private data class NewOnes(val count: Int, val more: Boolean)
 
 /**
- * How many are new: those marked, or, while all it has loaded are and there's more to load, the count as the page opened ([counted]). There
- * may be more than those once a refresh has brought more than that count knew of.
+ * How many are new, likes and reposts left out: those marked, or, while all it has loaded are and there's more to load, the count as the
+ * page opened ([counted]). There may be more than those once a refresh has brought more than that count knew of.
  */
 private fun PagedState<NotificationItem, *>.newOnes(counted: InboxCounts?): NewOnes {
-    val marked = items.count { it.isNew == true }
-    val mayGoOn = counted != null && marked > 0 && marked == items.size && !endReached
+    val marked = items.count { it.isNew == true && InboxTexts.callsForAttention(it) }
+    val mayGoOn = counted != null && items.isNotEmpty() && items.all { it.isNew == true } && !endReached
     return when {
         !mayGoOn || counted.new == marked -> NewOnes(marked, more = mayGoOn && counted.moreNew)
         counted.new > marked -> NewOnes(counted.new, counted.moreNew)
@@ -111,8 +110,8 @@ private fun PagedState<NotificationItem, *>.newOnes(counted: InboxCounts?): NewO
 }
 
 /**
- * Where [item]'s words are: its comment where it was written, opened at it, or the page its text is on, a report's list opened at that
- * report. Null for a place this app doesn't know.
+ * What [item] is about: its comment where it was written, opened at it, the page its text is on, a report's list opened at that report, or
+ * the page of what was liked, joined or followed. Null for a place this app doesn't know.
  */
 internal fun screenOf(item: NotificationItem): Screen? {
     val comment = item.comment?.uri?.value ?: return pageOf(item.subject)

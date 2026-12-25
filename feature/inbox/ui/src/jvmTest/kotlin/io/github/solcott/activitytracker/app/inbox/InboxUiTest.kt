@@ -145,7 +145,7 @@ class InboxUiTest {
     fun commentsAreLastEachReadAsOneButtonThatOpensIt() = runComposeUiTest {
         val events = mutableListOf<InboxEvent>()
         setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })) } }
-        scrollTo(hasText("Comments and mentions"))
+        scrollTo(hasText("Latest"))
         val new = hasContentDescription("New. Carol mentioned you", substring = true)
         scrollTo(new)
         onNode(new and hasContentDescription("On Dave's Dusk loop, 20 minutes ago", substring = true) and hasRole(Role.Button))
@@ -154,6 +154,33 @@ class InboxUiTest {
         // Seen before, so not said to be new.
         onNodeWithContentDescription("Carol commented, Brutal climb up the ridge., On your Ridge loop", substring = true).assertExists()
         scrollTo(hasContentDescription("On Saturday's route, Lone Peak Riders", substring = true))
+    }
+
+    @Test
+    fun whatOthersDidReadsAsOneButtonThatOpensIt() = runComposeUiTest {
+        val events = mutableListOf<InboxEvent>()
+        setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("people").copy(eventSink = { events += it })) } }
+        onNodeWithContentDescription("1 new").assertExists()
+        InboxSamples.people
+            .zip(
+                listOf(
+                    "New. Bob and 6 others liked your activity, Ridge loop, 5 minutes ago",
+                    "New. Fay followed you, 40 minutes ago",
+                    "Fay liked your comment, That last climb is a proper wall., On Dave's Dusk loop, 4 hours ago",
+                    "Erin and 1 other reposted your post, 6 hours ago",
+                    "Dave quoted your post, This is the line to ride., 9 hours ago",
+                    "Carol liked your thread, Spare pumps, Lone Peak Riders",
+                    "Gus approved your request to follow",
+                    "Carol joined your activity, Ridge loop",
+                ),
+            )
+            .forEach { (item, spoken) ->
+                // A day and a time follow those of days before.
+                val row = hasContentDescription(spoken, substring = true) and hasRole(Role.Button)
+                scrollTo(row)
+                onNode(row).performClick()
+                assertEquals(InboxEvent.OpenComment(item), events.last())
+            }
     }
 
     /** The title is cut before its club and the time, which go under it in a narrow window or large text. Each row still reads whole. */
@@ -169,7 +196,7 @@ class InboxUiTest {
         val thread = hasText("In Who has the code", substring = true)
         val club = hasText("Lone Peak Riders · 50", substring = true)
         fun bounds(of: SemanticsMatcher) = onAllNodes(of, useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot
-        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Comments and mentions"))
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Latest"))
         assertEquals(bounds(thread).top, bounds(club).top, "on one line")
         assertTrue(bounds(club).right <= 400f, "${bounds(club)}")
         assertTrue(bounds(thread).right <= bounds(club).left)
@@ -208,7 +235,7 @@ class InboxUiTest {
         val events = mutableListOf<InboxEvent>()
         setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("commentsFailed").copy(eventSink = { events += it })) } }
         onNodeWithContentDescription("7 waiting").assertExists()
-        scrollTo(hasText("Couldn't load comments and mentions", substring = true))
+        scrollTo(hasText("Couldn't load the latest", substring = true))
         onNodeWithTag(TestTags.RETRY, useUnmergedTree = true).performClick()
         assertEquals(InboxEvent.RetryComments, events.last())
     }
@@ -218,14 +245,14 @@ class InboxUiTest {
         setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("olderSession")) } }
         onAllNodesWithText("Sign in again").fetchSemanticsNodes().let { assertEquals(1, it.size) }
         scrollTo(hasText("Declined (3)"))
-        onNodeWithText("Comments and mentions").assertDoesNotExist()
-        onNodeWithText("mentions of you show here", substring = true).assertDoesNotExist()
+        onNodeWithText("Latest").assertDoesNotExist()
+        onNodeWithText("new followers show here", substring = true).assertDoesNotExist()
     }
 
     @Test
     fun nothingSaidYetSaysWhatWillShow() = runComposeUiTest {
         setContent { AppPreview { InboxUi(InboxSamples.all.getValue(SampleKind.EMPTY)) } }
-        onNodeWithText("Comments on your activities, replies to you and mentions of you show here.").assertExists()
+        onNodeWithText("Comments, mentions, likes and new followers show here.").assertExists()
     }
 
     @Test

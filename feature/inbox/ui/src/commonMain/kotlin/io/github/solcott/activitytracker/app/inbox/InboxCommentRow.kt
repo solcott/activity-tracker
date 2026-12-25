@@ -37,8 +37,9 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 
 /**
- * A comment, reply or mention that reached the athlete (graph/inbox-updates; DESIGN.md, Inbox): who wrote it and why it's here, a dot
- * before that while it's new, up to two lines of its words, then where it was written and when. The whole row opens it there.
+ * Something that reached the athlete (graph/inbox-updates, graph/inbox-reactions; DESIGN.md, Inbox): who wrote it, or did it last, and why
+ * it's here, a dot before that while it's new, up to two lines of its words if it has any, then where it was written, or what was liked or
+ * joined, and when. The whole row opens that.
  */
 @Composable
 internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {

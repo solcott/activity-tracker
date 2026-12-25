@@ -19,11 +19,11 @@ data class InboxCounts(
     val clubInvites: Int = 0,
     /** Open reports in the clubs the athlete moderates. */
     val clubReports: Int = 0,
-    /** Comments, replies and mentions the athlete hasn't seen, at most what one count says. */
+    /** What of Latest the athlete hasn't seen, likes and reposts left out, at most what one count says. */
     val new: Int = 0,
     /** There are more than [new] of them. */
     val moreNew: Boolean = false,
-    /** Whether any comment, reply or mention is listed at all, seen or not. */
+    /** Whether Latest lists anything at all, seen or not, a like alone included. */
     val anyListed: Boolean = false,
 ) {
     /** How many things wait for an answer. */

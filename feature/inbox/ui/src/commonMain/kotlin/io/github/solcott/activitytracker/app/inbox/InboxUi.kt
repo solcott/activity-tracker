@@ -62,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Inbox (graph/people-inbox; DESIGN.md, Inbox and Decisions lead): a banner with how many wait and how many are new, then Follow
  * requests, Activity invites, Club invites (clubs/club-invites) and Club reports as decision cards, a long section folded, then one
- * Declined fold, and last Comments and mentions (graph/inbox-updates), each section loading and failing on its own.
+ * Declined fold, and last Latest (graph/inbox-updates, graph/inbox-reactions), each section loading and failing on its own.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable

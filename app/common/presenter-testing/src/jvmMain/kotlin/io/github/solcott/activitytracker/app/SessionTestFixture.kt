@@ -120,6 +120,7 @@ import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -204,7 +205,7 @@ class SessionTestFixture {
     /** `getUnreadCount`'s answer to [request], over the same items. */
     private fun inboxUnread(request: HttpRequestData): String {
         val seen = maxOf(inboxSeen, request.url.parameters["seenAt"]?.let(Instant::parse) ?: inboxSeen)
-        val new = inboxServed.count { it.at > seen }
+        val new = inboxServed.count { it.at > seen && it.reason != NotificationReason.LIKE && it.reason != NotificationReason.REPOST }
         val output =
             GetUnreadCount.Output(
                 count = new.coerceAtMost(MOST_UNREAD),

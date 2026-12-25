@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.MentioningText
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationPeople
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
@@ -46,6 +47,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -283,6 +287,86 @@ class InboxCommentsTest {
                 text = MentioningText(carol, text = "Out with @alice.test"),
             )
         }
+        inbox {
+            val listed = awaitListed()
+            leads.forEachIndexed { n, (_, page) ->
+                listed.eventSink(InboxEvent.OpenComment(listed.comments.items[n]))
+                assertEquals<Screen>(page, navigator.awaitNextScreen())
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** [people] liked Carol's ride, or did what [reason] says to [on], [n] minutes before noon. */
+    private fun done(n: Int, reason: String = NotificationReason.LIKE, on: NotificationSubject = onDans, people: Int = 1) =
+        NotificationItem(
+            reason,
+            subject = on,
+            at = noon - n.minutes,
+            people = NotificationPeople(accounts = listOf(carol), count = people),
+        )
+
+    @Test
+    fun aNewLikeIsMarkedAndSeenButNeverCounted() = runTest {
+        fixture.inboxServed = listOf(done(0, people = 7))
+        fixture.inboxSeen = noon - 2.minutes
+        inbox {
+            val listed = awaitListed()
+            assertEquals(true, listed.comments.items.single().isNew)
+            assertEquals(0, listed.new)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf<String?>("2026-12-23T12:00:00Z"), recorded())
+    }
+
+    @Test
+    fun aPageOfNewLikesStillSaysHowManyOthersAreNew() = runTest {
+        fixture.inboxPageSize = 2
+        fixture.inboxServed = listOf(done(0), done(1, NotificationReason.REPOST), item(2), item(3), item(9))
+        fixture.inboxSeen = noon - 5.minutes
+        repos = fixture.repos()
+        backgroundScope.launch { repos.inboxCount.run(MutableStateFlow(true)) }
+        repos.inboxCount.counts.first { it.new == 2 }
+        inbox {
+            // Counted though none of the first page is one.
+            val first = awaitUntil { it.comments.items.size == 2 && it.new == 2 }
+            first.eventSink(InboxEvent.LoadMoreComments)
+            assertEquals(2, awaitListed(4).new)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aGroupThatMovesBetweenPagesIsListedOnceAtItsFirstPlace() = runTest {
+        fixture.inboxPageSize = 2
+        fixture.inboxServed = listOf(done(0, people = 3), item(1), item(2), item(3))
+        inbox {
+            val first = awaitListed(2)
+            // The latest like is taken back meanwhile, so the ride comes again further down.
+            fixture.inboxServed = listOf(item(4), item(1), done(2, people = 2), item(3))
+            first.eventSink(InboxEvent.LoadMoreComments)
+            val all = awaitListed(3)
+            assertEquals(listOf(3, null, null), all.comments.items.map { it.people?.count })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun whatOthersDidOpensWhatItIsAbout() = runTest {
+        val post = AtUri("at://did:plc:carol/${Nsid.FEED_POST}/3kp")
+        val thread = AtUri("at://did:plc:alice/${Nsid.CLUB_THREAD}/3kt")
+        val leads =
+            listOf(
+                done(0) to ActivityDetailScreen(ride.value),
+                done(1, NotificationReason.REPOST, NotificationSubject.Post(post, author = carol)) to PostPageScreen(post.value),
+                item(2).copy(reason = NotificationReason.LIKE, people = done(2).people) to
+                    CommentsScreen(ride.value, comment = item(2).comment?.uri?.value),
+                done(3, on = NotificationSubject.Discussion(thread, club = Did("did:plc:club"), clubName = "Lone Peak")) to
+                    ClubThreadScreen("did:plc:club", thread.value),
+                done(4, NotificationReason.FOLLOW, NotificationSubject.Profile(carol)) to ProfileScreen("did:plc:carol"),
+                done(5, NotificationReason.JOIN) to ActivityDetailScreen(ride.value),
+            )
+        fixture.inboxServed = leads.map { it.first }
         inbox {
             val listed = awaitListed()
             leads.forEachIndexed { n, (_, page) ->

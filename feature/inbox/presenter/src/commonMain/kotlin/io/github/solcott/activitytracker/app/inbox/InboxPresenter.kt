@@ -54,8 +54,8 @@ private data class ClubInviteKey(val uri: String)
  * The Inbox (graph/people-inbox): the follow requests, the activity invites and the club invites, each loaded and retried on its own,
  * answered through the same writes their old pages used ([FollowRequestsRepository.approve] and `decline`,
  * [ActivityInvitesRepository.decline], [ClubRepository.acceptInvite] and `declineInvite`). Accepting a club invite opens the club. Then the
- * comments, replies and mentions that reached the athlete (graph/inbox-updates), seen once they have loaded here. The sections load through
- * [InboxCount], so what the profile and You count is what this page lists.
+ * comments, replies and mentions that reached the athlete (graph/inbox-updates) and what others did (graph/inbox-reactions), seen once they
+ * have loaded here. The sections load through [InboxCount], so what the profile and You count is what this page lists.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable

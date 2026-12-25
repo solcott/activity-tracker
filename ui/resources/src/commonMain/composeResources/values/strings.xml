@@ -131,7 +131,7 @@
     <string name="error_load_follow_requests">Couldn't load follow requests</string>
     <string name="error_answer_follow_request">Couldn't answer the follow request</string>
     <string name="error_load_inbox">Couldn't load your Inbox</string>
-    <string name="error_load_inbox_comments">Couldn't load comments and mentions</string>
+    <string name="error_load_inbox_comments">Couldn't load the latest</string>
     <string name="error_load_activity_invites">Couldn't load activity invites</string>
     <string name="error_load_clubs">Couldn't load your clubs</string>
     <string name="error_load_club">Couldn't load this club</string>
@@ -1490,11 +1490,45 @@
     </plurals>
     <string name="inbox_more_than">%1$s+</string>
     <string name="inbox_show_all">Show all %1$s</string>
-    <string name="inbox_comments">Comments and mentions</string>
-    <string name="inbox_comments_none">Comments on your activities, replies to you and mentions of you show here.</string>
+    <string name="inbox_comments">Latest</string>
+    <string name="inbox_comments_none">Comments, mentions, likes and new followers show here.</string>
     <string name="inbox_mentioned">%1$s mentioned you</string>
     <string name="inbox_replied">%1$s replied to you</string>
     <string name="inbox_commented">%1$s commented</string>
+    <string name="inbox_liked_activity">%1$s liked your activity</string>
+    <plurals name="inbox_liked_activity_others">
+        <item quantity="one">%1$s and %2$s other liked your activity</item>
+        <item quantity="other">%1$s and %2$s others liked your activity</item>
+    </plurals>
+    <string name="inbox_liked_post">%1$s liked your post</string>
+    <plurals name="inbox_liked_post_others">
+        <item quantity="one">%1$s and %2$s other liked your post</item>
+        <item quantity="other">%1$s and %2$s others liked your post</item>
+    </plurals>
+    <string name="inbox_liked_comment">%1$s liked your comment</string>
+    <plurals name="inbox_liked_comment_others">
+        <item quantity="one">%1$s and %2$s other liked your comment</item>
+        <item quantity="other">%1$s and %2$s others liked your comment</item>
+    </plurals>
+    <string name="inbox_liked_thread">%1$s liked your thread</string>
+    <plurals name="inbox_liked_thread_others">
+        <item quantity="one">%1$s and %2$s other liked your thread</item>
+        <item quantity="other">%1$s and %2$s others liked your thread</item>
+    </plurals>
+    <string name="inbox_liked_something">%1$s liked something of yours</string>
+    <plurals name="inbox_liked_something_others">
+        <item quantity="one">%1$s and %2$s other liked something of yours</item>
+        <item quantity="other">%1$s and %2$s others liked something of yours</item>
+    </plurals>
+    <string name="inbox_reposted_post">%1$s reposted your post</string>
+    <plurals name="inbox_reposted_post_others">
+        <item quantity="one">%1$s and %2$s other reposted your post</item>
+        <item quantity="other">%1$s and %2$s others reposted your post</item>
+    </plurals>
+    <string name="inbox_quoted">%1$s quoted your post</string>
+    <string name="inbox_followed">%1$s followed you</string>
+    <string name="inbox_approved">%1$s approved your request to follow</string>
+    <string name="inbox_joined">%1$s joined your activity</string>
     <string name="inbox_on_yours">On your %1$s</string>
     <string name="inbox_on_theirs">On %1$s's %2$s</string>
     <string name="inbox_on_your_post">On your post</string>
