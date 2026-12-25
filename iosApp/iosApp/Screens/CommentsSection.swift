@@ -55,20 +55,14 @@ struct CommentsSection<Top: View>: View {
         }
     }
 
-    /// Opens the list at the comment it was opened at (feed/comments), a quarter of the way down so what comes before it shows above: tried
-    /// again while the rows around it are laid out, since a list scrolls only to a row it has placed. Then VoiceOver starts from it, and
-    /// its light goes. Coming back to the page finds nothing left to land on.
+    /// Opens the list at the comment it was opened at (feed/comments), a quarter of the way down so what comes before it shows above
+    /// (`ScrollViewProxy.land`). Then VoiceOver starts from it, and its light goes. Coming back to the page finds nothing left to land on.
     private func land(_ proxy: ScrollViewProxy) async {
         guard let landing, state.landOn != nil else {
             isLanding = false
             return
         }
-        for _ in 0..<40 {
-            proxy.scrollTo(landing, anchor: UnitPoint(x: 0.5, y: 0.25))
-            try? await Task.sleep(for: .milliseconds(50))
-            if onScreen.contains(landing) { break }
-        }
-        proxy.scrollTo(landing, anchor: UnitPoint(x: 0.5, y: 0.25))
+        await proxy.land(on: landing, anchor: UnitPoint(x: 0.5, y: 0.25)) { onScreen.contains(landing) }
         isLanding = false
         // Laying the rows out can take longer than the light lasts, so it's timed from when they show.
         try? await Task.sleep(for: .milliseconds(50))

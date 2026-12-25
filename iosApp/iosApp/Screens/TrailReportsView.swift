@@ -10,6 +10,8 @@ struct TrailReportsView: View {
     let state: TrailReportsState
     /// The report whose author Block asks about.
     @State private var blocking: TrailReportRow?
+    /// The reports on screen, by URI, which say when the list has got to the one it opens at.
+    @State private var onScreen: Set<String> = []
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -20,7 +22,8 @@ struct TrailReportsView: View {
                 ListErrorRow(state.error)
             } row: { row in
                 TrailReportRowView(
-                    row: row, open: state.isOpen(row: row), offersReport: state.reporting.available, send: send
+                    row: row, open: state.isOpen(row: row), offersReport: state.reporting.available,
+                    shown: { if $0 { onScreen.insert(row.uri) } else { onScreen.remove(row.uri) } }, send: send
                 ) { blocking = row }
             } empty: {
                 EmptyMessage(.trailConditionsNone)
@@ -56,14 +59,11 @@ struct TrailReportsView: View {
         state.landOn.flatMap { uri in state.reports.items.contains { ($0 as? TrailReportRow)?.uri == uri } ? uri : nil }
     }
 
-    /// Opens the list at that report, open already: tried again while the rows around it are laid out, since a list scrolls only to a row
-    /// it has placed.
+    /// Opens the list at that report, open already. Left on the way, it lands when the page is back.
     private func land(_ proxy: ScrollViewProxy) async {
         guard let landing else { return }
-        for _ in 0..<5 {
-            proxy.scrollTo(landing, anchor: .top)
-            try? await Task.sleep(for: .milliseconds(50))
-        }
+        await proxy.land(on: landing, anchor: .top) { onScreen.contains(landing) }
+        guard !Task.isCancelled else { return }
         send(TrailReportsEvent.Landed.shared)
     }
 
@@ -83,6 +83,8 @@ private struct TrailReportRowView: View {
     let open: Bool
     /// Whether Report is offered: a labeler is set up (`Reporting.available`).
     let offersReport: Bool
+    /// Told when its strip comes on screen and leaves it.
+    let shown: (Bool) -> Void
     let send: (any TrailReportsEvent) -> Void
     let block: () -> Void
 
@@ -129,6 +131,9 @@ private struct TrailReportRowView: View {
             }
         }
     }
+            // The strip's own, not the group's: opened, its body is another row of the list, which comes and goes by itself.
+            .onAppear { shown(true) }
+            .onDisappear { shown(false) }
 
     private var menu: some View {
         Menu {
