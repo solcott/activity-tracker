@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,10 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,34 +16,15 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseSelection
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 
 /**
- * The card a map browse selection pins between the heading and the rows (DESIGN.md "Map browse"): the place's mark and name with a clear
- * button ([onClear]), the muted line of what it is, its figures in thirds, and the one filled action ([onOpen]). It enters and leaves with
- * the strip spring, keeping the last selection's content while it folds away. In its amenity form (places/amenities) it shows the amenity's
- * open lines, source and outlined Directions in place of the figures and Open.
- */
-@Composable
-fun BrowseSelectionCard(selection: BrowseSelection?, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    var shown by remember { mutableStateOf(selection) }
-    if (selection != null) shown = selection
-    AnimatedVisibility(selection != null, modifier, enter = StripMotion.enter, exit = StripMotion.exit) {
-        shown?.let { SelectionCard(it, onClear, onOpen, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-    }
-}
-
-@Composable
-private fun SelectionCard(selection: BrowseSelection, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier) { BrowseSelectionContent(selection, onClear, onOpen) }
-}
-
-/**
- * What a [BrowseSelectionCard] holds, for a surface that is the card itself: Explore's sheet, or its card over the map (places/explore).
+ * What the card of a map browse selection holds (DESIGN.md "Map browse"), on Explore's sheet or its card over the map (places/explore): the
+ * place's mark and name with a clear button ([onClear]), the muted line of what it is, its figures in thirds, and the one filled action
+ * ([onOpen]). In its amenity form (places/amenities) it shows the amenity's open lines, source and outlined Directions in place of the
+ * figures and Open.
  */
 @Composable
 fun BrowseSelectionContent(selection: BrowseSelection, onClear: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {

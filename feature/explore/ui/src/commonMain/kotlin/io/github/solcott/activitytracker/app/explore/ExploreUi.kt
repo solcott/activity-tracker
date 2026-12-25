@@ -108,12 +108,12 @@ fun ExploreUi(state: ExploreState, modifier: Modifier = Modifier) {
     // A chosen place answers the search, so the keyboard makes way for its card.
     val focus = LocalFocusManager.current
     SideEffect(selection != null) { if (selection != null) focus.clearFocus() }
-    BarlessBack(enabled = selection != null) { state.closeCard(selection) }
+    BarlessBack(enabled = selection != null) { state.closeCard() }
 
     WebPageTitle(stringResource(Res.string.nav_explore))
     // A full-window map: no site footer under it (ui/web-shell).
     CompositionLocalProvider(LocalShowsFooter provides false) {
-        BoxWithConstraints(modifier.fillMaxSize().escapeFirst(selection != null) { state.closeCard(selection) }) {
+        BoxWithConstraints(modifier.fillMaxSize().escapeFirst(selection != null) { state.closeCard() }) {
             // One map for every layout, so crossing a width keeps where it was panned and zoomed.
             val cover = remember { MapCover() }
             val layout = ExploreLayout.of(maxWidth, maxHeight)
@@ -144,7 +144,7 @@ fun ExploreUi(state: ExploreState, modifier: Modifier = Modifier) {
                             listState,
                             sheetState,
                             cover,
-                            MapSheetCard(selection != null, { state.closeCard(selection) }, { cover.card = it }) { card(Modifier) },
+                            MapSheetCard(selection != null, { state.closeCard() }, { cover.card = it }) { card(Modifier) },
                         )
                 }
             }
@@ -247,17 +247,15 @@ private fun BoxScope.CornerCard(shown: Boolean, modifier: Modifier = Modifier, c
 private fun ExploreCard(state: ExploreState, selection: BrowseSelection, modifier: Modifier = Modifier) {
     BrowseSelectionContent(
         selection,
-        onClear = { state.closeCard(selection) },
+        onClear = { state.closeCard() },
         onOpen = { state.openSelectedEvent?.let(state.eventSink) },
         // Clear of the window's bottom edge where no bar is under it.
         modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 8.dp),
     )
 }
 
-/** Closes the card: an amenity's unpins it, a place's chooses none. */
-private fun ExploreState.closeCard(selection: BrowseSelection?) {
-    browse.eventSink(if (selection?.amenity != null) browse.selectAmenityEvent(null) else browse.clearSelectionEvent)
-}
+/** Closes the card, an amenity's or a place's. */
+private fun ExploreState.closeCard() = browse.eventSink(browse.clearSelectionEvent)
 
 /** The list's heading ("In this area · 12", "Results") with, under Trails & roads, the Sport chip and the one its sport adds. */
 @Composable

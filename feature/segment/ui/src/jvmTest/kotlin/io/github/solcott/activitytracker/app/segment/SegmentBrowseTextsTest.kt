@@ -32,18 +32,15 @@ class SegmentBrowseTextsTest {
     }
 
     @Test
-    fun aRunReadsItsLengthTypeAndHowFarAway() {
+    fun aRunReadsItsLengthAndType() {
         val segment = ridge.group.shown
         val units = UnitSystem.Metric
         assertEquals(
             AppText.dotted(
-                AppText.dotted(
-                    StatText.distance(segment.distanceMeters.toDouble(), units),
-                    SegmentTexts.type(segment.record.sport, segment.record.kind),
-                ),
-                AppText.named("segment_browse_away", StatText.distance(120.0, units)),
+                StatText.distance(segment.distanceMeters.toDouble(), units),
+                SegmentTexts.type(segment.record.sport, segment.record.kind),
             ),
-            SegmentBrowseTexts.details(ridge, 120, units),
+            SegmentBrowseTexts.details(ridge, units),
         )
     }
 
@@ -247,11 +244,10 @@ class SegmentBrowseTextsTest {
                 StatText.distance(8_690.0, units),
                 AppText.joined(listOf("ride", "run", "hike").map(SegmentTexts::sportGroup))!!,
                 AppText.Plural("path_segment_count", 2, persistentListOf(AppText.written("2"))),
-                AppText.named("segment_browse_away", StatText.distance(3_100.0, units)),
             )
         assertEquals(
             checkNotNull(AppText.dotted(parts)),
-            SegmentBrowseTexts.details(row, 3_100, units),
+            SegmentBrowseTexts.details(row, units),
         )
         assertEquals(AppText.named("path_kind_road"), SegmentBrowseTexts.kind(BrowseRowSamples.pineRow))
     }
@@ -263,7 +259,6 @@ class SegmentBrowseTextsTest {
                 listOf(null, *SnowKind.entries.toTypedArray()).map(SegmentBrowseTexts::snowChoice) +
                 listOf(null, *SurfaceClass.entries.toTypedArray()).map(SegmentBrowseTexts::surfaceChoice) +
                 rows.map { SegmentBrowseTexts.details(it, UnitSystem.Imperial) } +
-                rows.map { SegmentBrowseTexts.details(it, 120, UnitSystem.Imperial) } +
                 SegmentBrowseTexts.allSports +
                 listOf(SegmentCredit.OpenStreetMap("ODbL"), SegmentCredit.Agency("PD", "USFS"), SegmentCredit.Agency("PD")).flatMap { credit
                     ->

@@ -2,9 +2,11 @@ package io.github.solcott.activitytracker.android.screenshots
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
 import io.github.solcott.activitytracker.app.amenity.AmenitySamples
@@ -29,8 +31,9 @@ import io.github.solcott.activitytracker.app.fixtures.fakeVenue
 import io.github.solcott.activitytracker.app.fixtures.fakeVenueRecord
 import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.BrowseSelectionCard
+import io.github.solcott.activitytracker.app.ui.BrowseSelectionContent
 import io.github.solcott.activitytracker.app.ui.PlaceRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -244,7 +247,10 @@ private fun AmenityRows(glyphs: ImmutableList<AmenityGlyph>, selected: Int, grad
 @PreviewComponentVariants
 @Composable
 private fun AmenitySelectionCard() {
-    ComponentPreview { BrowseSelectionCard(AmenityTexts.selection(AmenitySamples.browse().first()), onClear = {}, onOpen = {}) }
+    val selection = AmenityTexts.selection(AmenitySamples.browse().first())
+    ComponentPreview {
+        AppCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { BrowseSelectionContent(selection, onClear = {}, onOpen = {}) }
+    }
 }
 
 /** The card a map browse selection pins (DESIGN.md, Map browse): a trail's, with Length, Segments and Away, and Open trail. */
@@ -252,7 +258,10 @@ private fun AmenitySelectionCard() {
 @PreviewComponentVariants
 @Composable
 private fun BrowseSelectionCards() {
-    ComponentPreview { BrowseSelectionCard(ExploreSamples.selectedTrail.selection(UnitSystem.Metric), onClear = {}, onOpen = {}) }
+    val selection = checkNotNull(ExploreSamples.selectedTrail.selection(UnitSystem.Metric))
+    ComponentPreview {
+        AppCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { BrowseSelectionContent(selection, onClear = {}, onOpen = {}) }
+    }
 }
 
 /**

@@ -485,7 +485,7 @@ class ExploreUiTest {
         onNode(inCard and hasText("Directions"), useUnmergedTree = true).assertExists()
         onNode(inCard and hasText("Open trail"), useUnmergedTree = true).assertDoesNotExist()
         onNodeWithContentDescription("Clear selection").performClick()
-        assertEquals(MapBrowseEvent.SelectAmenity(null), browseEvents.last())
+        assertEquals(MapBrowseEvent.Select(null), browseEvents.last())
     }
 
     private companion object {

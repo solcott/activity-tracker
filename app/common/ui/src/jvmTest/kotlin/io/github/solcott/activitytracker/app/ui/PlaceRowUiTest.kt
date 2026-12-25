@@ -161,7 +161,7 @@ class PlaceRowUiTest {
         val calls = mutableListOf<String>()
         setContent {
             AppPreview(width = null, uriHandler = links) {
-                BrowseSelectionCard(AmenityTexts.selection(row), onClear = { calls += "clear" }, onOpen = { calls += "open" })
+                BrowseSelectionContent(AmenityTexts.selection(row), onClear = { calls += "clear" }, onOpen = { calls += "open" })
             }
         }
         onNodeWithText("Rim Trailhead parking").assertIsDisplayed()
@@ -184,7 +184,7 @@ class PlaceRowUiTest {
                 openLabel = AppText.named("map_browse_open_dive_site"),
             )
         setContent {
-            AppPreview(width = null) { BrowseSelectionCard(selection, onClear = { calls += "clear" }, onOpen = { calls += "open" }) }
+            AppPreview(width = null) { BrowseSelectionContent(selection, onClear = { calls += "clear" }, onOpen = { calls += "open" }) }
         }
         onNodeWithTag(TestTags.BROWSE_SELECTION).assertIsDisplayed()
         onNodeWithText("Shag Rock").assertIsDisplayed()
@@ -192,11 +192,5 @@ class PlaceRowUiTest {
         onNodeWithText("Open dive site").performClick()
         onNodeWithContentDescription("Clear selection").performClick()
         assertEquals(listOf("open", "clear"), calls)
-    }
-
-    @Test
-    fun noSelectionShowsNoCard() = runComposeUiTest {
-        setContent { AppPreview(width = null) { BrowseSelectionCard(null, onClear = {}, onOpen = {}) } }
-        onNodeWithTag(TestTags.BROWSE_SELECTION).assertDoesNotExist()
     }
 }

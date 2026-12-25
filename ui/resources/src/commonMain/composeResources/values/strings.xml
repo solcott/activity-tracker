@@ -1599,7 +1599,6 @@
     <string name="segment_browse_none_here">No trails or roads with segments here yet</string>
     <string name="segment_browse_capped">More here than shown. Zoom in to see it all.</string>
     <string name="segment_browse_search_everywhere">Search everywhere</string>
-    <string name="segment_browse_away">%1$s away</string>
     <string name="segment_browse_both_ways">Both ways</string>
     <string name="segment_browse_show_on_map">Show on map</string>
     <string name="segment_browse_open">Open</string>

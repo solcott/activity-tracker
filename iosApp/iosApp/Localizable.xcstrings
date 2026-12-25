@@ -42450,17 +42450,6 @@
         }
       }
     },
-    "segment_browse_away" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ away"
-          }
-        }
-      }
-    },
     "segment_browse_both_ways" : {
       "extractionState" : "manual",
       "localizations" : {

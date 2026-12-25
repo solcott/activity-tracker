@@ -62,23 +62,20 @@ object SegmentBrowseTexts {
         }
 
     /** A name result's line under its name: its length and type ("1.2 mi · Ride"). */
-    fun details(segment: SegmentView, units: UnitSystem): AppText = joined(segment, null, units)
+    fun details(segment: SegmentView, units: UnitSystem): AppText = joined(segment, units)
 
     /**
      * A segment group's line under its name (segments/segment-groups): its length, its runs' types, and which ways each goes: Both ways,
      * one way only ("Uphill only"), or, for a mixed group, each wording after its sport groups ("Run, Hike both ways · Ride uphill only").
      * "5.40 mi · Ride, Run, Hike · Both ways".
      */
-    fun details(group: SegmentGroupRow, units: UnitSystem): AppText = joined(group, null, units)
+    fun details(group: SegmentGroupRow, units: UnitSystem): AppText = joined(group, units)
 
     /**
      * A row's line under its name: a trail or road's kind, length, sport groups and how many segment groups it holds ("Trail · 5.40 mi ·
      * Ride, Run, Hike · 3 segments"), or a segment group's line.
      */
-    fun details(row: BrowseRow, units: UnitSystem): AppText = joined(row, null, units)
-
-    /** A row's line when it lies [metersAway] from the map's centre: as [details], then how far ("… · 0.1 mi away"). */
-    fun details(row: BrowseRow, metersAway: Int, units: UnitSystem): AppText = joined(row, metersAway, units)
+    fun details(row: BrowseRow, units: UnitSystem): AppText = joined(row, units)
 
     /**
      * What ends a row's line (segments/segment-browse): the snowflake and "Winter only" when its served trail attributes give winter as
@@ -232,25 +229,18 @@ object SegmentBrowseTexts {
 /** What a selection's card takes from its row, before its figures are made. */
 private data class SelectionParts(val line: AppText, val length: Double, val count: Int, val open: String)
 
-private fun joined(segment: SegmentView, metersAway: Int?, units: UnitSystem): AppText =
+private fun joined(segment: SegmentView, units: UnitSystem): AppText =
     joined(
         StatText.distance(segment.distanceMeters.toDouble(), units),
         SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track),
         null,
-        metersAway,
-        units,
     )
 
-private fun joined(row: BrowseRow, metersAway: Int?, units: UnitSystem): AppText =
+private fun joined(row: BrowseRow, units: UnitSystem): AppText =
     when (row) {
-        is BrowseRow.Group -> joined(row.group, metersAway, units)
-        is BrowseRow.Path -> {
-            // With one sport group chosen, the row says what that group holds where the list knows it; else the whole path's, as served.
-            val parts =
-                SegmentBrowseTexts.pathParts(row, units) +
-                    listOfNotNull(metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) })
-            checkNotNull(AppText.dotted(parts))
-        }
+        is BrowseRow.Group -> joined(row.group, units)
+        // With one sport group chosen, the row says what that group holds where the list knows it; else the whole path's, as served.
+        is BrowseRow.Path -> checkNotNull(AppText.dotted(SegmentBrowseTexts.pathParts(row, units)))
     }
 
 /** [SegmentBrowseTexts.pathSports] as the parts a line joins. */
@@ -323,7 +313,7 @@ private sealed interface WayWording {
     }
 }
 
-private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem): AppText {
+private fun joined(group: SegmentGroupRow, units: UnitSystem): AppText {
     val shown = group.shown
     val length = StatText.distance(shown.distanceMeters.toDouble(), units)
     val types = {
@@ -334,22 +324,14 @@ private fun joined(group: SegmentGroupRow, metersAway: Int?, units: UnitSystem):
     fun said(way: AppText?) = way.takeUnless { it == BOTH_WAYS && '↔' in SegmentGroupRow.displayName(shown.currentName, group.bothWays) }
     // Rows built before ways were known: the sports, then Both ways when they go both ways.
     if (group.ways.isEmpty()) {
-        return joined(length, types(), said(BOTH_WAYS.takeIf { group.bothWays }), metersAway, units)
+        return joined(length, types(), said(BOTH_WAYS.takeIf { group.bothWays }))
     }
     // The sports then one wording, or, mixed, each wording after its sport groups, the groups that say nothing last.
     val parts = sportsAndWays(group.ways, plainFirst = false, types)
-    return joined(length, parts.getOrNull(0), said(parts.getOrNull(1)), metersAway, units)
+    return joined(length, parts.getOrNull(0), said(parts.getOrNull(1)))
 }
 
 private val BOTH_WAYS = AppText.named("segment_browse_both_ways")
 
-private fun joined(length: AppText, types: AppText?, bothWays: AppText?, metersAway: Int?, units: UnitSystem): AppText {
-    val parts =
-        listOfNotNull(
-            length,
-            types,
-            bothWays,
-            metersAway?.let { AppText.named("segment_browse_away", StatText.distance(it.toDouble(), units)) },
-        )
-    return checkNotNull(AppText.dotted(parts))
-}
+private fun joined(length: AppText, types: AppText?, bothWays: AppText?): AppText =
+    checkNotNull(AppText.dotted(listOfNotNull(length, types, bothWays)))
