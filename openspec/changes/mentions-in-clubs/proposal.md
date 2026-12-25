@@ -4,7 +4,7 @@
 
 Clubs are where people most need to call on each other ("@bob, can you lead Saturday?"), but clubmates often don't follow each other, so the default of Mutuals would leave most of those mentions as plain text. `add-club-discussions` left mentions to later work. This change adds them with a rule that fits clubs.
 
-Depends on `mentions-in-comments` and `inbox-mentions-and-replies`.
+Builds on `mentions-in-comments`, `inbox-mentions-and-replies` and `mentions-in-posts-and-reports`, all archived.
 
 ## What Changes
 
@@ -19,8 +19,6 @@ Depends on `mentions-in-comments` and `inbox-mentions-and-replies`.
 
 Held Dec 23, 2026. All recommended options were chosen: in a thread, people outside the club are listed last, dimmed and with why (1A), right after @ in a new thread the people who run the club are suggested (2A), one line under the club's description says anyone can read the names in it (3A), the Inbox names the thread and the club (4A), and the list of threads colours names without linking them (5A). A club's description may mention its members and accounts that let everyone mention them. The brief is `.impeccable/surfaces/vitytracker-app-club-clubdiscussionsui-kt-fb5a5604.md`.
 
-The specs, design and tasks are written once `inbox-mentions-and-replies` is archived, and after `mentions-in-posts-and-reports` if that is built first, since they edit the same specs.
-
 ## Capabilities
 
 ### New Capabilities
@@ -30,6 +28,7 @@ None.
 ### Modified Capabilities
 - `feed/mentions`: club threads, their comments and club descriptions may hold mentions.
 - `graph/mention-policy`: confirmed clubmates, and the club itself, may mention a member inside that club.
+- `feed/comments`: a comment on a club thread takes mentions.
 - `clubs/club-discussions`: threads and their comments carry mentions, in the compose sheet, the list and the thread page.
 - `clubs/club-page`: the description's mentions on the page, where it shows whole, and in Create club and Edit club.
 - `clubs/club-records`: where a description's mentions are kept.
@@ -37,11 +36,11 @@ None.
 
 ## Impact
 
-- **Lexicons:** `club.thread` already has facets, which no client writes or draws yet; its description names links and tags only. The club's description is in `org.atgrp.about`, to which the app may add no field (`clubs/club-records`), so its mentions go in our `club.profile` beside it. If another app then changes the description, a mention that no longer matches its words reads as plain text.
-- **Two records, one save:** a club's settings already save the description and the rest in separate records; the design says what shows when only one is written.
-- **Public data:** a Public club's profile can be read by anyone, so a member's DID in a description's mention can be too, as their name in the text would be. Hiding the link governs this app only, which is why the line under the description is there.
-- **AppView:** the clubmates rule read from `club_members` when served, and the description's mentions filtered per viewer; `privacy-model.md`.
-- **Clients:** the thread compose sheet, thread and comment text, and the club's page and settings, in Compose and SwiftUI.
+- **Lexicons:** `club.thread` already has facets, which no client writes or draws yet; its description names links and tags only. The suggestions query learns about clubs, and the Inbox gains an item for a club. The club's description is in `org.atgrp.about`, to which the app may add no field (`clubs/club-records`), so its mentions go in our `club.profile` beside it, with a hash of the words they belong to. If another app then changes the description, its names read as plain text.
+- **Two records, one save:** a club's settings already save the description and the rest in separate records; when only one is written, the names read as plain text until the save is finished.
+- **Public data:** a Public club's profile can be read by anyone, so a member's DID in a description's mention can be too, as their name in the text would be. Hiding the link governs this app only, which is why the line under the description is there. The design's risks say what else such a record can tell.
+- **AppView:** a migration (`V143`), the clubmates rule read from `club_members` when served, and the description's mentions filtered per viewer; `privacy-model.md`.
+- **Clients:** the thread compose sheet, thread and comment text, and the club's page and settings, the Inbox, and one line in "Who can mention you", in Compose and SwiftUI.
 
 ## Later work (not in this change)
 
