@@ -117,6 +117,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.builtins.ListSerializer
@@ -709,6 +710,13 @@ class EditActivityPresenterTest {
 
     private fun handle(name: String) = AppText.named("handle_format", AppText.written(name))
 
+    /** Returns once the AppView has been asked about people: on the client's own threads, which the test's clock doesn't wait for. */
+    @Suppress("InjectDispatcher") // Real time, off the test scheduler, is the point.
+    private suspend fun awaitAsked() =
+        withContext(Dispatchers.Default) {
+            withTimeoutOrNull(10.seconds) { while (suggestions.asked.isEmpty()) delay(10.milliseconds) }
+        }
+
     /** Whatever comes once everything asked for has been answered says nothing about anyone. */
     @Suppress("InjectDispatcher") // Real time, off the test scheduler, is the point.
     private suspend fun ReceiveTurbine<EditActivityState>.expectNoLine() {
@@ -737,9 +745,9 @@ class EditActivityPresenterTest {
         suggestions.people = emptyList()
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
             awaitUntil { it.visibility != null && it.details?.mentions?.draft?.links?.size == 1 }
-            testScheduler.advanceUntilIdle()
-            assertEquals(1, suggestions.asked.size)
+            awaitAsked()
             expectNoLine()
+            assertEquals(1, suggestions.asked.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

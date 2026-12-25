@@ -37,6 +37,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import java.util.Base64
+import java.util.Collections
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +51,7 @@ open class ClubRepositoryFixture {
     protected val appView = "did:web:appview.test"
 
     /** Every call, as (host, method, JSON body or query). */
-    protected val calls = mutableListOf<Triple<String, String, String>>()
+    protected val calls: MutableList<Triple<String, String, String>> = Collections.synchronizedList(mutableListOf())
 
     /** Methods the host refuses with a 500 until cleared, as (method, collection or "") pairs. */
     protected val failing = mutableSetOf<Pair<String, String>>()
