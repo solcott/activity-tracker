@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A text and its mentions (feed/mentions, Kotlin's `MentionText`), each in semibold violet. Given `open`, each is a link that calls it
-/// with whom or what it mentions; without, they are only coloured, for text in something that opens as a whole.
+/// with whom or what it mentions; without, they are only coloured, for a text shown in full in something that opens as a whole (one cut
+/// short is a `CutMentionedText`).
 struct MentionedText: View {
     let text: MentionText
     /// The font around it, which a mention takes in semibold.

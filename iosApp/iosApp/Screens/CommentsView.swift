@@ -122,7 +122,7 @@ struct CommentsPreviewRows: View {
                     CommentAuthorLine(author: Text(LabelText.shared.name(name: row.author))) {
                         row.posted(now: $0.now, zone: $0.kotlinZone)
                     }
-                    MentionedText(text: row.text).lineLimit(2)
+                    CutMentionedText(text: row.text, lines: 2, font: .body)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())

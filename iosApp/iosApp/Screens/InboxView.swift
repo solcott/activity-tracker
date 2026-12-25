@@ -366,7 +366,7 @@ private struct InboxCommentRow: View {
                     }
                     let words = texts.words(item: item, viewer: viewer)
                     if !words.text.isEmpty {
-                        MentionedText(text: words, font: .subheadline).lineLimit(2)
+                        CutMentionedText(text: words, lines: 2)
                     }
                     if let line = texts.threadLine(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone) {
                         InboxThreadLineView(thread: AppStrings.string(line.thread), rest: clock.string(line.clubAndTime))
