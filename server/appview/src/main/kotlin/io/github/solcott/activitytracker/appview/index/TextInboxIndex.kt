@@ -2,18 +2,21 @@
 
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.BioText
+import io.github.solcott.activitytracker.appview.api.PostText
+import io.github.solcott.activitytracker.appview.api.SiteReportText
+import io.github.solcott.activitytracker.appview.api.TextColumns
+import io.github.solcott.activitytracker.appview.api.ThreadText
+import io.github.solcott.activitytracker.appview.api.TrailReportText
 import io.github.solcott.activitytracker.appview.api.WrittenText
+import io.github.solcott.activitytracker.appview.api.descriptionBy
 import io.github.solcott.activitytracker.appview.api.mentionedIn
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
-import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSource
-import io.github.solcott.activitytracker.appview.db.Posts
-import io.github.solcott.activitytracker.appview.db.SiteReports
-import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -26,9 +29,8 @@ import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -77,7 +79,7 @@ internal fun JdbcTransaction.indexingTextMentions(
 }
 
 /** The places of [uri]'s rows by the account each is for. */
-private fun JdbcTransaction.inboxPlaces(uri: String): Map<String, Long> =
+internal fun JdbcTransaction.inboxPlaces(uri: String): Map<String, Long> =
     InboxItems.select(InboxItems.did, InboxItems.sortAt)
         .where { InboxItems.uri eq uri }
         .associate { it[InboxItems.did] to it[InboxItems.sortAt] }
@@ -120,41 +122,21 @@ private fun JdbcTransaction.memberPlaces(uri: AtUri, accounts: List<String>): Ma
 
 /** The text of [source]'s kind stored for [uri], with its mentions; null when there is none, or no such row. */
 private fun JdbcTransaction.heldText(source: InboxSource, uri: AtUri): WrittenText? {
-    fun written(row: ResultRow, text: Column<String?>, facets: Column<String?>) =
-        WrittenText(uri.authority, row[text].orEmpty(), row[facets])
+    fun held(columns: TextColumns, also: Op<Boolean> = Op.TRUE, key: String = uri.value) =
+        columns.key.table.select(columns.all).where { (columns.key eq key) and also }.firstOrNull()?.let { columns.textOf(it) }
     return when (source) {
         InboxSource.ACTIVITY ->
             Activities.select(Activities.record)
                 .where { Activities.uri eq uri.value }
                 .firstOrNull()
                 ?.let { AtJson.decodeFromString(ActivityRecord.serializer(), it[Activities.record]) }
-                ?.let { WrittenText(uri.authority, it.description.orEmpty(), storedFacets(it.descriptionFacets)) }
-        InboxSource.POST ->
-            Posts.select(Posts.text, Posts.facets)
-                .where { Posts.uri eq uri.value }
-                .firstOrNull()
-                ?.let { written(it, Posts.text, Posts.facets) }
-        InboxSource.TRAIL_REPORT ->
-            TrailReports.select(TrailReports.note, TrailReports.facets)
-                .where { TrailReports.uri eq uri.value }
-                .firstOrNull()
-                ?.let { written(it, TrailReports.note, TrailReports.facets) }
-        InboxSource.SITE_REPORT ->
-            SiteReports.select(SiteReports.note, SiteReports.facets)
-                .where { SiteReports.uri eq uri.value }
-                .firstOrNull()
-                ?.let { written(it, SiteReports.note, SiteReports.facets) }
+                ?.descriptionBy(uri.authority)
+        InboxSource.POST -> held(PostText)
+        InboxSource.TRAIL_REPORT -> held(TrailReportText)
+        InboxSource.SITE_REPORT -> held(SiteReportText)
         InboxSource.BIO ->
-            Actors.select(Actors.description, Actors.descriptionFacets)
-                .where { (Actors.did eq uri.authority) and (Actors.hasProfile eq true) }
-                .firstOrNull()
-                ?.takeIf { uri.rkey == ProfileRecord.RKEY }
-                ?.let { written(it, Actors.description, Actors.descriptionFacets) }
-        InboxSource.THREAD ->
-            ClubThreads.select(ClubThreads.clubDid, ClubThreads.text, ClubThreads.facets)
-                .where { ClubThreads.uri eq uri.value }
-                .firstOrNull()
-                ?.let { WrittenText(uri.authority, it[ClubThreads.text].orEmpty(), it[ClubThreads.facets], club = it[ClubThreads.clubDid]) }
+            if (uri.rkey == ProfileRecord.RKEY) held(BioText, also = Actors.hasProfile eq true, key = uri.authority) else null
+        InboxSource.THREAD -> held(ThreadText)
         InboxSource.CLUB_ABOUT -> Clubs.select(ClubDescribed).where { Clubs.did eq uri.authority }.firstOrNull()?.let(::clubDescription)
         InboxSource.COMMENT -> error("a comment's rows are indexInboxItems'")
     }

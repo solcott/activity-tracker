@@ -145,8 +145,7 @@ class ClubDiscussionViews(
                 .mapNotNull { row -> row[ClubThreads.text]?.let { row to it } }
                 .associate { (row, text) ->
                     val shown = if (whole) text else ActivityRecord.clampText(text, LIST_TEXT_GRAPHEMES)
-                    row[ClubThreads.uri] to
-                        WrittenText(row[ClubThreads.authorDid], shown, row[ClubThreads.facets], club = row[ClubThreads.clubDid])
+                    row[ClubThreads.uri] to ThreadText.textOf(row, shown)
                 }
         val mentions = servedMentions(texts, viewer)
         return rows.map { row ->

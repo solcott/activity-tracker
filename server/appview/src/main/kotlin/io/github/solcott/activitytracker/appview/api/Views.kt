@@ -536,9 +536,7 @@ class Views(
             handle = Handle(row[Actors.handle]),
             displayName = identity.name,
             description = row[Actors.description],
-            descriptionFacets =
-                servedMentions(mapOf(did to WrittenText(did, row[Actors.description].orEmpty(), row[Actors.descriptionFacets])), viewer)[
-                    did],
+            descriptionFacets = servedMentions(listOf(row), BioText, viewer)[did],
             avatar = avatars.url(did, row[Actors.avatarCid]),
             details = publicDetails(row),
             units = row[Actors.units],

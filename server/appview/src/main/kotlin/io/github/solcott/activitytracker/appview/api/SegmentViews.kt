@@ -832,7 +832,7 @@ class SegmentViews(
     /** Run segments that name search lists to [viewer]: served, unhidden, listed, of [sports] when given, and with a point in [box]. */
     private fun nameListed(viewer: Did?, sports: Set<String>?, box: SearchBox?): Op<Boolean> {
         val inBox = box?.let(::segmentsNear) ?: Op.TRUE
-        return SegmentPlace.shownInSearch(viewer) and (Segments.kind neq SegmentKind.LIFT) and sportIn(sports) and inBox
+        return onPathListed(viewer) and sportIn(sports) and inBox
     }
 
     /** The sport groups a search asks for: [sports] when given, else [sport], else null for every group. */
@@ -846,9 +846,6 @@ class SegmentViews(
             sports.size == 1 -> Segments.sport eq sports.first()
             else -> Segments.sport inList sports
         }
-
-    /** Segments on a path that [viewer] may find: what [nameListed] admits without a sport or a box. */
-    private fun onPathListed(viewer: Did?): Op<Boolean> = nameListed(viewer, sports = null, box = null)
 
     /**
      * [rows] of [Paths] as [viewer] sees them: what the segments on each that search lists to them cover, and a river's gauge and flow (the
@@ -1854,3 +1851,6 @@ internal fun trackViewOf(kind: String, type: String?, distanceM: Long): TrackVie
 /** Whether a steward or land manager says anything on a trail now: a status, a notice or tags (segments/trail-updates). */
 private fun saysSomething(said: TrailStewardship?): Boolean =
     said != null && (said.status != null || said.notice != null || said.tags.isNotEmpty())
+
+/** Segments on a path that [viewer] may find: those a search by name lists to them, whatever their sport and wherever they are. */
+internal fun onPathListed(viewer: Did?): Op<Boolean> = SegmentPlace.shownInSearch(viewer) and (Segments.kind neq SegmentKind.LIFT)

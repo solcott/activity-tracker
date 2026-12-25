@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import io.github.solcott.activitytracker.appview.AppViewConfig
 import io.github.solcott.activitytracker.appview.ops.AdminPlacement
+import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.atproto.oauth.PendingAuthorization
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching

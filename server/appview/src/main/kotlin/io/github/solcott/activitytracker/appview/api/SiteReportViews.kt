@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.SiteReportBlobs
 import io.github.solcott.activitytracker.appview.db.SiteReportTags
 import io.github.solcott.activitytracker.appview.db.SiteReports
+import io.github.solcott.activitytracker.appview.db.Sites
+import io.github.solcott.activitytracker.appview.index.REPORTED_KINDS
 import io.github.solcott.activitytracker.appview.index.TRAIL_REPORT_CURRENT_WINDOW
 import io.github.solcott.activitytracker.appview.index.known
 import io.github.solcott.activitytracker.appview.segments.ConditionTags
@@ -43,6 +45,9 @@ internal fun siteReportsShownTo(viewer: Did?): Op<Boolean> = recordShownTo(viewe
 /** Crag reports a list or photo strip shows [viewer]: [siteReportsShownTo], less the authors they mute. */
 internal fun siteReportsListedTo(viewer: Did?): Op<Boolean> =
     recordListedTo(viewer, SiteReports.authorDid, SiteReports.uri, SiteReports.cid)
+
+/** The [Sites] rows whose reports list opens for [viewer]. */
+internal fun reportedSites(viewer: Did?): Op<Boolean> = SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind inList REPORTED_KINDS)
 
 /**
  * [site]'s conditions as [viewer] sees them at [now]: each climber's newest tagged report in the last 14 days, as trail conditions are
@@ -190,13 +195,7 @@ internal fun JdbcTransaction.siteReportViews(
             .groupBy({ it[SiteReportBlobs.reportUri] }, { siteImageOf(it, media) })
     val labels = labelViews(rows.associate { it[SiteReports.uri] to it[SiteReports.cid] })
     val profiles = basicProfiles(rows.map { it[SiteReports.authorDid] }, avatars)
-    val mentions =
-        servedMentions(
-            rows.associate {
-                it[SiteReports.uri] to WrittenText(it[SiteReports.authorDid], it[SiteReports.note].orEmpty(), it[SiteReports.facets])
-            },
-            viewer,
-        )
+    val mentions = servedMentions(rows, SiteReportText, viewer)
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     return rows.map {
         val uri = it[SiteReports.uri]

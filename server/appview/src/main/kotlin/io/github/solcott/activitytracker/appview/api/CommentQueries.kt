@@ -25,7 +25,6 @@ import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
@@ -45,17 +44,7 @@ import org.jetbrains.exposed.v1.jdbc.select
  * wherever it's stored, but never wider than the audience it was written for.
  */
 internal fun admittedComments(subject: Subject) =
-    Comments.join(subject.table, JoinType.INNER, Comments.subjectUri, subject.uri)
-        .join(
-            Roots,
-            JoinType.LEFT,
-            Comments.threadUri,
-            Roots[Comments.uri],
-            additionalConstraint = { Roots[Comments.subjectUri] eq Comments.subjectUri },
-        )
-
-/** The top-level comment of each comment's thread, in [admittedComments], when it's indexed on the same subject. */
-internal val Roots = Comments.alias("roots")
+    Comments.join(subject.table, JoinType.INNER, Comments.subjectUri, subject.uri).withThreadRoots()
 
 /**
  * Comments on subjects [viewer] may already see (the caller filters the subjects) that they may see too: while the commenter may still see
@@ -164,7 +153,7 @@ internal fun JdbcTransaction.commentViews(
             rows.associate {
                 // A comment on a thread is served only from its club's discussion space.
                 val club = if (subject == Subject.THREAD) SpaceUri(it[Comments.origin]).authority.value else null
-                it[Comments.uri] to WrittenText(it[Comments.authorDid], it[Comments.text], it[Comments.facets], club)
+                it[Comments.uri] to CommentText.textOf(it, club = club)
             },
             viewer,
         )

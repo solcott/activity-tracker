@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview.api
 
-import io.github.solcott.activitytracker.appview.index.storedFacets
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -10,11 +9,7 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 /** The mentions [viewer] is served in the descriptions of [records], activities' by their URIs. */
 internal fun JdbcTransaction.descriptionMentions(records: Map<String, ActivityRecord>, viewer: Did?): Map<String, List<RichTextFacet>> =
     servedMentions(
-        records
-            .filterValues { it.descriptionFacets != null }
-            .mapValues { (uri, record) ->
-                WrittenText(AtUri(uri).authority, record.description.orEmpty(), storedFacets(record.descriptionFacets))
-            },
+        records.filterValues { it.descriptionFacets != null }.mapValues { (uri, record) -> record.descriptionBy(AtUri(uri).authority) },
         viewer,
     )
 

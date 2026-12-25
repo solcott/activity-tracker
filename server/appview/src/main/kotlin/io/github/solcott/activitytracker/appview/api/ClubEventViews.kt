@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.appview.segments.actingClubsOf
 import io.github.solcott.activitytracker.appview.segments.grantEndOf
 import io.github.solcott.activitytracker.appview.segments.linkable
 import io.github.solcott.activitytracker.appview.segments.notCancelled
+import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -686,7 +687,7 @@ class CalendarFeedTokens(secret: String) {
         fun randomSecret(): String = ByteArray(SECRET_BYTES).also { SecureRandom().nextBytes(it) }.toHexString()
 
         /** What's stored of [token]: its SHA-256, as lower-case hex. */
-        fun hash(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).toHexString()
+        fun hash(token: String): String = sha256Hex(token)
     }
 }
 

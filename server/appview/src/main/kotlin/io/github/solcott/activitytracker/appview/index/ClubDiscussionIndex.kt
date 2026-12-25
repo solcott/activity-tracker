@@ -30,7 +30,6 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -208,8 +207,7 @@ internal fun JdbcTransaction.dropClubDiscussion(space: SpaceUri) {
     val club = space.authority.value
     Likes.deleteWhere { origin eq space.value }
     deleteComments(Comments.origin eq space.value)
-    InboxItems.deleteWhere { InboxItems.uri inSubQuery ClubThreads.select(ClubThreads.uri).where { ClubThreads.clubDid eq club } }
-    ClubThreads.deleteWhere { clubDid eq club }
+    deleteWithInboxRows(ClubThreads.uri, ClubThreads.clubDid eq club)
     ClubPins.deleteWhere { clubDid eq club }
     ClubDiscussionWriters.deleteWhere { clubDid eq club }
     Clubs.update({ Clubs.did eq club }) { it[discussionWritersCursor] = null }

@@ -45,13 +45,10 @@ class ActorTypeahead(private val db: Database, private val avatars: AvatarUrls) 
                     // Over-read a little: a reserved name or handle label is filtered after the query.
                     .limit(limit * 2)
                     .map { it[did] }
-            val profiles = basicProfiles(rows, avatars)
             val found =
-                rows
-                    .mapNotNull { profiles[it] }
-                    .filter { findableBy(q, it.did.value, it.handle.value, it.displayName, it.nameReserved, String::lowercase) }
-                    .take(limit)
-                    .map { ActorSuggestion(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar) }
+                findableProfiles(rows, q, limit, avatars).map {
+                    ActorSuggestion(did = it.did, handle = it.handle, displayName = it.displayName, avatar = it.avatar)
+                }
             SearchActorsTypeahead.Output(actors = found)
         }
     }

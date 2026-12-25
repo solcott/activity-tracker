@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.time.Duration.Companion.days
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inSubQuery
@@ -66,10 +67,7 @@ private val InboxComment = listOf(Comments.authorDid, Comments.subjectUri, Comme
 internal fun JdbcTransaction.indexInboxItems(uri: String) {
     val row =
         Comments.select(InboxComment + Comments.origin + Comments.createdAt + Comments.indexedAt).where { Comments.uri eq uri }.single()
-    val places =
-        InboxItems.select(InboxItems.did, InboxItems.sortAt)
-            .where { InboxItems.uri eq uri }
-            .associate { it[InboxItems.did] to it[InboxItems.sortAt] }
+    val places = inboxPlaces(uri)
     val reasons =
         inboxReasons(
             HeldComment(
@@ -97,15 +95,15 @@ internal fun JdbcTransaction.indexInboxItems(uri: String) {
 }
 
 /** Deletes the posts [rows] picks and the Inbox rows their texts left. */
-internal fun JdbcTransaction.deletePosts(rows: Op<Boolean>) {
-    InboxItems.deleteWhere { InboxItems.uri inSubQuery Posts.select(Posts.uri).where { rows } }
-    Posts.deleteWhere { rows }
-}
+internal fun JdbcTransaction.deletePosts(rows: Op<Boolean>) = deleteWithInboxRows(Posts.uri, rows)
 
 /** Deletes the comments [rows] picks and the Inbox rows they left: every place that deletes comments goes through it. */
-internal fun JdbcTransaction.deleteComments(rows: Op<Boolean>) {
-    InboxItems.deleteWhere { InboxItems.uri inSubQuery Comments.select(Comments.uri).where { rows } }
-    Comments.deleteWhere { rows }
+internal fun JdbcTransaction.deleteComments(rows: Op<Boolean>) = deleteWithInboxRows(Comments.uri, rows)
+
+/** Deletes the texts [rows] picks of the table [uri] is the address in, and first the Inbox rows they left. */
+internal fun JdbcTransaction.deleteWithInboxRows(uri: Column<String>, rows: Op<Boolean>) {
+    InboxItems.deleteWhere { InboxItems.uri inSubQuery uri.table.select(uri).where { rows } }
+    uri.table.deleteWhere { rows }
 }
 
 /** How far [author] has read their Inbox, from their `self` space. */

@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.OutsideVerification
 import io.github.solcott.activitytracker.lexicon.app.PausedVerification
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import java.text.Normalizer
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
@@ -232,4 +233,16 @@ internal fun findableBy(
         (hasHandle && fold(handle) == q) ||
         (name != null && fold(name).contains(q)) ||
         (hasHandle && fold(searchedHandle).contains(q))
+}
+
+/**
+ * The first [limit] of [dids], the accounts a prefix search for [q] read, that it may list ([findableBy]), in their order. Give it more
+ * than [limit]: a reserved name or handle label is told only here, after the query (identity/reserved-names).
+ */
+internal fun JdbcTransaction.findableProfiles(dids: List<String>, q: String, limit: Int, avatars: AvatarUrls): List<ProfileViewBasic> {
+    val profiles = basicProfiles(dids, avatars)
+    return dids
+        .mapNotNull { profiles[it] }
+        .filter { findableBy(q, it.did.value, it.handle.value, it.displayName, it.nameReserved, String::lowercase) }
+        .take(limit)
 }

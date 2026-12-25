@@ -15,7 +15,6 @@ import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.LIVE_STATUSES
-import io.github.solcott.activitytracker.appview.index.REPORTED_KINDS
 import io.github.solcott.activitytracker.appview.index.SiteKinds
 import io.github.solcott.activitytracker.appview.index.VisitRule
 import io.github.solcott.activitytracker.appview.index.mayReportSite
@@ -199,7 +198,7 @@ class SiteViews(
      */
     suspend fun siteReports(viewer: Did?, params: GetSiteReports.Params): GetSiteReports.Output = db.tx {
         val site = movedSiteUri(params.site.value)
-        val served = (Sites.uri eq site) and SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind inList REPORTED_KINDS)
+        val served = (Sites.uri eq site) and reportedSites(viewer)
         if (Sites.select(Sites.uri).where { served }.empty()) throw notFound()
         val page = siteReportPage(site, viewer, Paging.clamp(params.limit), params.cursor)
         GetSiteReports.Output(siteReportViews(page.rows, viewer, clock.now().toEpochMilliseconds(), avatars, media), cursor = page.cursor)

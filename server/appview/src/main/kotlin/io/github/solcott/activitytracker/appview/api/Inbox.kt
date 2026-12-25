@@ -356,13 +356,7 @@ private class Listing(private val transaction: JdbcTransaction, private val view
             .fold(from.join(Comments, JoinType.INNER, from[InboxItems.uri], Comments.uri)) { join, subject ->
                 join.join(subject.table, JoinType.LEFT, Comments.subjectUri, subject.uri)
             }
-            .join(
-                Roots,
-                JoinType.LEFT,
-                Comments.threadUri,
-                Roots[Comments.uri],
-                additionalConstraint = { Roots[Comments.subjectUri] eq Comments.subjectUri },
-            )
+            .withThreadRoots()
             .select(Comments.columns + from[InboxItems.sortAt] + mentioned + ClubThreads.uri + Posts.uri + answers)
             .where {
                 // A thread's author has the club's own count of what is said on it.

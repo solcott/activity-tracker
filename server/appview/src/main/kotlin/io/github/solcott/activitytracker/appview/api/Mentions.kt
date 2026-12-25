@@ -4,24 +4,33 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubMembers
+import io.github.solcott.activitytracker.appview.db.ClubThreads
+import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Paths
+import io.github.solcott.activitytracker.appview.db.Posts
+import io.github.solcott.activitytracker.appview.db.SiteReports
+import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.appview.index.FACETS
 import io.github.solcott.activitytracker.appview.index.resolveHandoffs
+import io.github.solcott.activitytracker.appview.index.storedFacets
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.placeOrNull
 import org.jetbrains.exposed.v1.core.Coalesce
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
@@ -41,6 +50,45 @@ import org.jetbrains.exposed.v1.jdbc.select
  * thread's or a comment's on one, or that whose description it is, when it is the [author] too.
  */
 internal class WrittenText(val author: String, val text: String, val stored: String?, val club: String? = null)
+
+/**
+ * The columns a table keeps a text that takes mentions in: what its rows are known by ([key]), its [author], the [text], its [facets] and,
+ * for a text of a club's, the [club]. Which rows a viewer is served is each kind's own rule, never said here.
+ */
+internal class TextColumns(
+    val key: Column<String>,
+    private val author: Column<String>,
+    private val text: Column<out String?>,
+    private val facets: Column<String?>,
+    private val club: Column<String>? = null,
+) {
+    /** What [textOf] reads of a row. */
+    val all: List<Column<*>> = listOfNotNull(key, author, text, facets, club).distinct()
+
+    /** The text [row] holds, as [shown] when only a part of it is served, in [club]. */
+    fun textOf(row: ResultRow, shown: String = row[text].orEmpty(), club: String? = this.club?.let { row[it] }): WrittenText =
+        WrittenText(row[author], shown, row[facets], club)
+}
+
+internal val PostText = TextColumns(Posts.uri, Posts.authorDid, Posts.text, Posts.facets)
+internal val CommentText = TextColumns(Comments.uri, Comments.authorDid, Comments.text, Comments.facets)
+internal val TrailReportText = TextColumns(TrailReports.uri, TrailReports.authorDid, TrailReports.note, TrailReports.facets)
+internal val SiteReportText = TextColumns(SiteReports.uri, SiteReports.authorDid, SiteReports.note, SiteReports.facets)
+internal val ThreadText = TextColumns(ClubThreads.uri, ClubThreads.authorDid, ClubThreads.text, ClubThreads.facets, ClubThreads.clubDid)
+
+/** An athlete's bio, known by their DID. */
+internal val BioText = TextColumns(Actors.did, Actors.did, Actors.description, Actors.descriptionFacets)
+
+/** The description of the activity this is, by [author]. */
+internal fun ActivityRecord.descriptionBy(author: String): WrittenText =
+    WrittenText(author, description.orEmpty(), storedFacets(descriptionFacets))
+
+/** [servedMentions] of the texts [rows] hold in [columns], by their [TextColumns.key]. */
+internal fun JdbcTransaction.servedMentions(
+    rows: List<ResultRow>,
+    columns: TextColumns,
+    viewer: Did?,
+): Map<String, List<RichTextFacet>> = servedMentions(rows.associate { it[columns.key] to columns.textOf(it) }, viewer)
 
 /**
  * The facets to serve [viewer] with each of [texts] (by any key), a text with none being absent. A person's mention is served while their

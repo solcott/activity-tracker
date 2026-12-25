@@ -61,13 +61,7 @@ internal fun JdbcTransaction.postViews(rows: List<ResultRow>, viewer: Did?, avat
     val authors = basicProfiles((rows + quoted.values).map { it[Posts.authorDid] }, avatars)
     val labels = labelViews(rows.associate { it[Posts.uri] to it[Posts.cid] })
     val counts = postCounts(rows.map { it[Posts.uri] }, viewer)
-    val mentions =
-        servedMentions(
-            (rows + quoted.values).associate {
-                it[Posts.uri] to WrittenText(it[Posts.authorDid], it[Posts.text].orEmpty(), it[Posts.facets])
-            },
-            viewer,
-        )
+    val mentions = servedMentions(rows + quoted.values, PostText, viewer)
     return rows.mapNotNull { row ->
         val quotes = row[Posts.quotedUri]
         val embed =

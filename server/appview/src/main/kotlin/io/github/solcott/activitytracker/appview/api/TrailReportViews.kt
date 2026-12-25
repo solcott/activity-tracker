@@ -271,13 +271,7 @@ internal fun JdbcTransaction.trailReportViews(
             .groupBy({ it[TrailReportBlobs.reportUri] }, { imageOf(it, media) })
     val labels = labelViews(rows.associate { it[TrailReports.uri] to it[TrailReports.cid] })
     val profiles = basicProfiles(rows.map { it[TrailReports.authorDid] }, avatars)
-    val mentions =
-        servedMentions(
-            rows.associate {
-                it[TrailReports.uri] to WrittenText(it[TrailReports.authorDid], it[TrailReports.note].orEmpty(), it[TrailReports.facets])
-            },
-            viewer,
-        )
+    val mentions = servedMentions(rows, TrailReportText, viewer)
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     return rows.map {
         val uri = it[TrailReports.uri]

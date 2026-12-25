@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.admin
 
 import io.github.solcott.activitytracker.appview.db.AdminSessions
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.lexicon.Did
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -74,8 +75,6 @@ internal fun randomSecret(): String =
     Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(SECRET_BYTES).also(random::nextBytes))
 
 private const val SECRET_BYTES = 32
-
-internal fun sha256Hex(value: String): String = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()).toHexString()
 
 /** Compares secrets in time independent of where they differ. */
 internal fun sameSecret(a: String, b: String): Boolean = MessageDigest.isEqual(a.encodeToByteArray(), b.encodeToByteArray())

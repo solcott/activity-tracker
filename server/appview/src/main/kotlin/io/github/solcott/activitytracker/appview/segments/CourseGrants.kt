@@ -17,13 +17,13 @@ import io.github.solcott.activitytracker.appview.db.CourseGrants
 import io.github.solcott.activitytracker.appview.db.OrgClasses
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.OrganizationView
-import java.security.MessageDigest
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -65,8 +65,7 @@ internal val COURSE_GRANT_KEPT = 30.days
 internal fun grantEndOf(windowEnd: Long): Long = windowEnd + COURSE_GRANT_GRACE.inWholeMilliseconds
 
 /** A course as stored and decided: its segment URIs in order, hashed (SHA-256, hex). */
-internal fun courseHashOf(course: List<String>): String =
-    MessageDigest.getInstance("SHA-256").digest(course.joinToString("\n").toByteArray()).joinToString("") { "%02x".format(it) }
+internal fun courseHashOf(course: List<String>): String = sha256Hex(course.joinToString("\n"))
 
 /** [event]'s race course as stored, in order. */
 internal fun JdbcTransaction.storedCourseOf(event: String): List<String> =

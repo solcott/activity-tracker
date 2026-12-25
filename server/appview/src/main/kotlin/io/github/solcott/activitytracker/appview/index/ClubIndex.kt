@@ -2,7 +2,6 @@
 
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.admin.sha256Hex
 import io.github.solcott.activitytracker.appview.api.WrittenText
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
@@ -13,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.refreshCourseHoldsOfClubs
+import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle

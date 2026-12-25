@@ -11,19 +11,18 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
  * page's statements, so only these are: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right
  * after. A failed read aborts the transaction, which ends the setting with it, so only a read that succeeds resets it.
  */
-internal fun <T> JdbcTransaction.customPlanned(read: () -> T): T {
-    if (db.dialect !is PostgreSQLDialect) return read()
-    exec("SET LOCAL plan_cache_mode = force_custom_plan")
-    return read().also { exec("SET LOCAL plan_cache_mode TO DEFAULT") }
-}
+internal fun <T> JdbcTransaction.customPlanned(read: () -> T): T = planned("force_custom_plan", read)
 
 /**
  * [read] on the plan PostgreSQL keeps for the statement, once the driver has prepared it: [Listing]'s names every rule for every kind of
  * subject, so planning it takes 115 ms and running it 5 to 30, and its bounded candidates make one plan as good for any athlete
  * (docs/perf/appview-read-path.md). Set back right after, for the transaction's other statements.
  */
-internal fun <T> JdbcTransaction.genericPlanned(read: () -> T): T {
+internal fun <T> JdbcTransaction.genericPlanned(read: () -> T): T = planned("force_generic_plan", read)
+
+/** [read] with PostgreSQL's `plan_cache_mode` set to [mode], and back to its default after; as it is on any other database. */
+private fun <T> JdbcTransaction.planned(mode: String, read: () -> T): T {
     if (db.dialect !is PostgreSQLDialect) return read()
-    exec("SET LOCAL plan_cache_mode = force_generic_plan")
+    exec("SET LOCAL plan_cache_mode = $mode")
     return read().also { exec("SET LOCAL plan_cache_mode TO DEFAULT") }
 }

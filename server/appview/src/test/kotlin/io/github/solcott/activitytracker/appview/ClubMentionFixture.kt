@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.admin.sha256Hex
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.index.setConfirmation
 import io.github.solcott.activitytracker.appview.index.upsertClubRecord

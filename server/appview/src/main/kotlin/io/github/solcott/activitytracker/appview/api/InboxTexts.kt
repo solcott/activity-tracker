@@ -16,9 +16,7 @@ import io.github.solcott.activitytracker.appview.db.SiteReports
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
-import io.github.solcott.activitytracker.appview.index.REPORTED_KINDS
 import io.github.solcott.activitytracker.appview.index.clubDescription
-import io.github.solcott.activitytracker.appview.index.storedFacets
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -27,9 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.MentioningText
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -105,9 +101,6 @@ private fun JdbcTransaction.clubsNaming(viewer: Did, uris: List<String>): List<S
         .map { clubs.getValue(it[Clubs.did]) }
 }
 
-/** The [Sites] rows whose reports list opens for [viewer], as `getSiteReports` finds them. */
-private fun reportedSites(viewer: Did): Op<Boolean> = SitePlace.servedTo(viewer) and knownKinds() and (Sites.kind inList REPORTED_KINDS)
-
 /** A mention's text as an Inbox item carries it, and where it is. */
 internal class ListedText(val text: MentioningText, val subject: NotificationSubject)
 
@@ -145,9 +138,6 @@ internal fun JdbcTransaction.listedTexts(
     }
 }
 
-private fun textOf(row: ResultRow, author: Column<String>, text: Column<String?>, facets: Column<String?>) =
-    WrittenText(row[author], row[text].orEmpty(), row[facets])
-
 private fun JdbcTransaction.written(source: InboxSource, uris: List<String>): Map<String, Written> =
     when (source) {
         InboxSource.ACTIVITY ->
@@ -157,7 +147,7 @@ private fun JdbcTransaction.written(source: InboxSource, uris: List<String>): Ma
                     val record = AtJson.decodeFromString(ActivityRecord.serializer(), row[Activities.record])
                     row[Activities.uri] to
                         Written(
-                            WrittenText(row[Activities.authorDid], record.description.orEmpty(), storedFacets(record.descriptionFacets)),
+                            record.descriptionBy(row[Activities.authorDid]),
                             row[Activities.cid],
                         ) {
                             activitySubject(row, it)
@@ -168,7 +158,7 @@ private fun JdbcTransaction.written(source: InboxSource, uris: List<String>): Ma
                 .where { Posts.uri inList uris }
                 .associate { row ->
                     row[Posts.uri] to
-                        Written(textOf(row, Posts.authorDid, Posts.text, Posts.facets), row[Posts.cid]) {
+                        Written(PostText.textOf(row), row[Posts.cid]) {
                             NotificationSubject.Post(uri = AtUri(row[Posts.uri]), author = it)
                         }
                 }
@@ -180,7 +170,7 @@ private fun JdbcTransaction.written(source: InboxSource, uris: List<String>): Ma
                 .where { Actors.did inList byWriter.keys }
                 .associate { row ->
                     byWriter.getValue(row[Actors.did]) to
-                        Written(textOf(row, Actors.did, Actors.description, Actors.descriptionFacets), cid = null) {
+                        Written(BioText.textOf(row), cid = null) {
                             NotificationSubject.Profile(account = it)
                         }
                 }
@@ -213,7 +203,7 @@ private fun JdbcTransaction.writtenThreads(uris: List<String>): Map<String, Writ
         val club = row[ClubThreads.clubDid]
         row[ClubThreads.uri] to
             Written(
-                WrittenText(row[ClubThreads.authorDid], row[ClubThreads.text].orEmpty(), row[ClubThreads.facets], club = club),
+                ThreadText.textOf(row),
                 row[ClubThreads.cid],
             ) {
                 NotificationSubject.Discussion(
@@ -259,7 +249,7 @@ private fun JdbcTransaction.writtenTrailReports(uris: List<String>): Map<String,
         .where { TrailReports.uri inList uris }
         .associate { row ->
             row[TrailReports.uri] to
-                Written(textOf(row, TrailReports.authorDid, TrailReports.note, TrailReports.facets), row[TrailReports.cid]) {
+                Written(TrailReportText.textOf(row), row[TrailReports.cid]) {
                     reportSubject(row[TrailReports.uri], row[Segments.uri], row[Segments.currentName])
                 }
         }
@@ -270,7 +260,7 @@ private fun JdbcTransaction.writtenSiteReports(uris: List<String>): Map<String, 
         .where { SiteReports.uri inList uris }
         .associate { row ->
             row[SiteReports.uri] to
-                Written(textOf(row, SiteReports.authorDid, SiteReports.note, SiteReports.facets), row[SiteReports.cid]) {
+                Written(SiteReportText.textOf(row), row[SiteReports.cid]) {
                     reportSubject(row[SiteReports.uri], row[Sites.uri], row[Sites.currentName])
                 }
         }
