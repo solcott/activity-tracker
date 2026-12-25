@@ -72,6 +72,29 @@ class ClubMentionSuggestionsTest : ClubMentionFixture() {
     }
 
     @Test
+    fun anAccountTheClubTookDownIsOfferedNeitherAsAMemberNorAsSomeoneOutside() = served {
+        riders(carolJoins = true)
+        joins(bob, "admin", "member")
+        admits(DAVE, MentionPolicy.PUBLIC)
+        admits(bob, MentionPolicy.PUBLIC)
+        val uri = names(alice, "3t1", "Hello")
+        threadComment(DAVE, "3c1", uri, minutesIn = 1)
+        assertEquals(listOf("dave member"), newThread("dave").told())
+        assertEquals(listOf("alice author", "dave commenter"), onThread(uri, viewer = carol).told())
+        assertEquals(listOf("alice owner", "bob admin"), newThread(viewer = carol).told())
+
+        clubLabel(members, "3l1", DAVE, "!takedown")
+        clubLabel(members, "3l2", bob, "!takedown")
+        assertEquals(emptyList(), newThread("dave").told())
+        assertEquals(emptyList(), onThread(uri, "dave", viewer = carol).told())
+        assertEquals(listOf("alice author"), onThread(uri, viewer = carol).told())
+        assertEquals(listOf("alice owner"), newThread(viewer = carol).told(), "one who runs the club too")
+        assertEquals(emptyList(), description("dave").told(), "though anyone may mention them")
+        assertEquals(emptyList(), suggested(alice, "club" to CLUB, "clubText" to "thread", "mentioned" to DAVE).told())
+        assertEquals(listOf("alice owner"), newThread("ali", viewer = DAVE).told(), "they still write there")
+    }
+
+    @Test
     fun atMostFourMembersThenTwoOutside() = served {
         riders()
         (1..6).forEach {

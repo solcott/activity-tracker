@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.PathSegments
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.location.pointE7
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -43,6 +45,7 @@ import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -182,15 +185,19 @@ class MentionSuggestions(
      * Those to offer in the club's [text], commented [on] or not: its confirmed members whatever they chose, then in a thread some who
      * aren't in it, whom the viewer may not pick, and in the description accounts that let everyone mention them, since a club can name
      * nobody else. With no [q], the thread's author and commenters, or for a new one those who run the club, while they're members. Never
-     * anyone in a block with the club's account when it is the writer.
+     * anyone in a block with the club's account when it is the writer, nor an account the club took down, as a member or as someone outside
+     * it.
      */
     private fun JdbcTransaction.clubPeople(text: ClubText, on: Interactable?, viewer: Did, q: String): List<GetMentionSuggestions.Person> {
         val club = text.club
         val writer = club?.takeIf { text.description }?.let(::Did)
         // An app that reads the club is nobody to name, in it or out.
         val apps = club?.let { appReadersOf(it) }.orEmpty()
-        val shown = mayBeListedTo(viewer) and notBlocked(writer, Actors.did) and (Actors.did notInList apps)
-        val member = if (club == null) Op.FALSE else Actors.did inSubQuery confirmedMembersOf(club)
+        val shown =
+            mayBeListedTo(viewer) and notBlocked(writer, Actors.did) and (Actors.did notInList apps) and servedIn(club, viewer, Actors.did)
+        val member =
+            if (club == null) Op.FALSE
+            else Actors.did inSubQuery ClubMembers.select(ClubMembers.memberDid).where { clubMembersShownTo(viewer, club) }
         val conversation = on?.let { listOf(it.author) + commenters(it, viewer) }.orEmpty().distinct()
         val dids =
             when {
@@ -203,10 +210,14 @@ class MentionSuggestions(
                 }
                 text.description || club == null -> emptyList()
                 on != null -> firstOf(conversation, shown and member)
-                else -> firstOf(runnersOf(club), shown and member)
+                else -> firstOf(runnersOf(club, viewer), shown and member)
             }
         return clubPersons(dids, text, on, viewer)
     }
+
+    /** Whether [account] may be named to [viewer] in [club]'s texts: not one it took down. Anyone may where there's no club yet. */
+    private fun servedIn(club: String?, viewer: Did, account: Expression<String>): Op<Boolean> =
+        if (club == null) Op.TRUE else clubAccountServed(viewer, stringParam(club), account)
 
     /**
      * [dids] as the list of a club's [text] holds them: each with their part in the conversation [on] or the club, and in a thread whether
@@ -219,7 +230,7 @@ class MentionSuggestions(
         viewer: Did,
     ): List<GetMentionSuggestions.Person> {
         val profiles = basicProfiles(dids, avatars)
-        val roles = text.club?.let { memberRoles(it, dids) }.orEmpty()
+        val roles = text.club?.let { memberRoles(it, viewer, dids) }.orEmpty()
         val commenters = on?.let { commenters(it, viewer) }.orEmpty().toSet()
         return dids.mapNotNull { did ->
             GetMentionSuggestions.Person(
@@ -258,7 +269,8 @@ class MentionSuggestions(
 
     /**
      * Those of [accounts], which a text on [on] (or on nothing) already mentions, that [viewer] is shown, in the order asked, with whose
-     * audience includes them. One who isn't shown is left out, whatever the reason, so the answer never tells of a block.
+     * audience includes them. One who isn't shown is left out, whatever the reason, so the answer never tells of a block, nor in a club's
+     * text of an account the club took down.
      */
     private fun JdbcTransaction.mentionedAlready(
         on: Interactable?,
@@ -269,7 +281,12 @@ class MentionSuggestions(
         val asked = accounts.map { it.value }.distinct()
         val shown =
             Actors.select(Actors.did)
-                .where { (Actors.did inList asked) and accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) }
+                .where {
+                    (Actors.did inList asked) and
+                        accountShownTo(viewer, Actors.did) and
+                        (Actors.did neq viewer.value) and
+                        servedIn(inClub?.club, viewer, Actors.did)
+                }
                 .mapTo(mutableSetOf()) { it[Actors.did] }
         val listed = asked.filter { it in shown }
         return if (inClub != null) clubPersons(listed, inClub, on, viewer) else persons(listed, on, viewer)
@@ -340,12 +357,7 @@ class MentionSuggestions(
                     if (byHandle.size < most) best(Op.TRUE)
                     else best(Actors.did inList (byHandle + best(follows) + conversation).distinct())
                 }
-        val profiles = basicProfiles(rows, avatars)
-        return rows
-            .filter { did ->
-                profiles[did]?.let { findableBy(q, did, it.handle.value, it.displayName, it.nameReserved, String::lowercase) } == true
-            }
-            .take(limit)
+        return findableProfiles(rows, q, limit, avatars).map { it.did.value }
     }
 
     /**
@@ -561,10 +573,7 @@ private fun JdbcTransaction.namedSegmentsOn(paths: List<String>, q: String, view
     Segments.join(PathSegments, JoinType.INNER, Segments.uri, PathSegments.segmentUri)
         .select(PathSegments.pathUri, Segments.uri, Segments.currentName, Segments.line)
         .where {
-            (PathSegments.pathUri inList paths) and
-                (Segments.currentName.lowerCase() like NameMatch(q).anywhere) and
-                SegmentPlace.shownInSearch(viewer) and
-                (Segments.kind neq SegmentKind.LIFT)
+            (PathSegments.pathUri inList paths) and (Segments.currentName.lowerCase() like NameMatch(q).anywhere) and onPathListed(viewer)
         }
         .groupBy { it[PathSegments.pathUri] }
         .mapValues { (_, named) -> named.minWith(compareBy({ rankOf(it[Segments.currentName].lowercase(), q) }, { it[Segments.uri] })) }
