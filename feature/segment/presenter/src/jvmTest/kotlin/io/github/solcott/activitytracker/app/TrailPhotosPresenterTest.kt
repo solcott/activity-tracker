@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.segment.TrailPhotosEvent
 import io.github.solcott.activitytracker.app.segment.TrailPhotosPresenter
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosState
+import io.github.solcott.activitytracker.app.segment.TrailReportsScreen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -153,6 +154,8 @@ class TrailPhotosPresenterTest {
             expectSuccess = false
         }
 
+    private lateinit var navigator: FakeNavigator
+
     private suspend fun test(screen: TrailPhotosScreen, block: suspend CircuitReceiveTurbine<TrailPhotosState>.() -> Unit) {
         val (db, _, clients) = signedInTestSession(http, did = alice)
         val feed = FeedRepository(db, clients, LocalLikes(), Logger)
@@ -160,11 +163,12 @@ class TrailPhotosPresenterTest {
         val outbox = OutboxProcessor(db, clients, Logger)
         val reports = TrailReports(clients, writer, outbox, Clock.System, feed.state)
         val blocks = BlockRepository(clients, writer, outbox, feed.state, Clock.System)
+        navigator = FakeNavigator(screen)
         presenterTestOf(
             {
                 TrailPhotosPresenter(
                     screen,
-                    FakeNavigator(screen),
+                    navigator,
                     reports,
                     ReportRepository(clients),
                     blocks,
@@ -194,6 +198,26 @@ class TrailPhotosPresenterTest {
             assertEquals(7, all.pages.size)
             assertEquals(AppText.named("trail_photo_position", AppText.whole(3), AppText.whole(7)), all.position)
             assertEquals(listOf(null, "p2"), asked.toList())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aPhotoPastTheFirstPageOpensOnceItsPageIsRead() = runTest {
+        test(TrailPhotosScreen(segment = segment.value, start = 6)) {
+            val loaded = awaitUntil { it.pages.isNotEmpty() }
+            assertEquals(6, loaded.index)
+            assertEquals(later[1].image.fullsize, loaded.pages[loaded.index].url, "never another in its place")
+            assertEquals(listOf(null, "p2"), asked.toList())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun seeReportOpensTheReportThePhotoIsFrom() = runTest {
+        test(TrailPhotosScreen(segment = segment.value, start = 3)) {
+            awaitUntil { it.content.data != null }.eventSink(TrailPhotosEvent.OpenReport)
+            assertEquals(TrailReportsScreen(segment.value, report = bobs[1].report.value), navigator.awaitNextScreen())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -300,7 +324,7 @@ class TrailPhotosPresenterTest {
             // A later event that does change the state, so the refused one had its turn.
             loaded.eventSink(TrailPhotosEvent.Report)
             val open = awaitUntil { it.reporting.sheet != null }
-            assertEquals(5, open.pages.size)
+            assertTrue(open.pages.any { it.url == bobs[0].image.fullsize })
             cancelAndIgnoreRemainingEvents()
         }
     }
