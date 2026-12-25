@@ -111,7 +111,7 @@ Only creating the club and turning access on SHALL make the AppView ask to join 
 - **THEN** the AppView doesn't ask the club's host to join, so an open club doesn't admit it again
 
 ### Requirement: Admins act as the club through a group session
-Writes made as the club, such as roles, memberships, rules, `about`, `config` and the club profile, SHALL use a session for the club's account. They SHALL NOT use the admin's own session or the AppView. The creator SHALL get that session at creation. Any other owner, admin or moderator SHALL get it by signing in to the club's account through its host, which checks their roles. The app SHALL ask the host for each kind of record the club writes apart from the others and from creating or changing the space, since the host drops a scope whole when the member's roles don't cover all of it: signing in SHALL give each of them every write their role has.
+Writes made as the club, such as roles, memberships, rules, `about`, `config` and the club profile, SHALL use a session for the club's account. They SHALL NOT use the admin's own session or the AppView. The creator SHALL get that session at creation. Any other owner, admin or moderator SHALL get it by signing in to the club's account through its host, which checks their roles. The app SHALL ask the host for each kind of record the club writes apart from the others and from creating or changing the space, since the host drops a scope whole when the member's roles don't cover all of it: signing in SHALL give each of them every write their role has. When the athlete closes the sign-in browser, or comes back to the app from it without having finished, the page SHALL stop waiting and offer signing in again, with no error. A browser left open behind the app SHALL still be able to finish the sign-in.
 
 #### Scenario: Second admin
 - **WHEN** Bob is made admin of Alice's club and opens Manage club
@@ -120,6 +120,14 @@ Writes made as the club, such as roles, memberships, rules, `about`, `config` an
 #### Scenario: Moderator hides a reported thread
 - **WHEN** a moderator signs in to the club's account and hides a reported thread
 - **THEN** the host accepts the club's label in the discussion space, and still refuses them a pin there
+
+#### Scenario: Closing the browser
+- **WHEN** Bob taps Sign in as the club on a phone or on desktop and closes the browser before signing in
+- **THEN** the page stops waiting for the browser, shows no error, and he can tap Sign in as the club again
+
+#### Scenario: Finishing after coming back
+- **WHEN** Bob comes back to the desktop app with the browser still open, then returns to the browser and signs in
+- **THEN** he is signed in as the club without starting again
 
 ### Requirement: Group sessions are dropped when they stop working
 The app SHALL keep each club's session in secure storage, tied to the signed-in account. It SHALL drop the session on sign-out and when the host refuses it.

@@ -22,6 +22,7 @@ import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -110,6 +111,12 @@ fun App(
                 LifecycleStartEffect(sessionGraph) {
                     sessionGraph.sessionRunner.inForeground(true)
                     onStopOrDispose { sessionGraph.sessionRunner.inForeground(false) }
+                }
+                // On Android and desktop, coming back without a redirect is all that tells of a sign-in as a club given up in the browser
+                // (clubs/club-hosting).
+                LifecycleResumeEffect(sessionGraph) {
+                    graph.authCoordinator.returnedToApp()
+                    onPauseOrDispose {}
                 }
                 val mode by sessionGraph.sessionRunner.mode.collectAsState()
                 val units by sessionGraph.unitsRepository.units.collectAsState()

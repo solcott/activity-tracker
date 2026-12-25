@@ -39,6 +39,9 @@ class AuthCoordinator(
     val status: StateFlow<AuthStatus>
         field = MutableStateFlow<AuthStatus>(AuthStatus.Idle)
 
+    /** Whether [handleRedirect] is at work. */
+    private var redirecting = false
+
     suspend fun signIn(handle: String) {
         status.value = AuthStatus.Starting
         runSuspendCatching {
@@ -80,6 +83,15 @@ class AuthCoordinator(
      * params says it's signing in from its first frame rather than showing sign-in itself (ui/web-shell).
      */
     suspend fun handleRedirect(params: Map<String, String>) {
+        redirecting = true
+        try {
+            complete(params)
+        } finally {
+            redirecting = false
+        }
+    }
+
+    private suspend fun complete(params: Map<String, String>) {
         val before = status.value
         status.value = AuthStatus.Completing
         val state = params["state"]
@@ -102,8 +114,26 @@ class AuthCoordinator(
             }
     }
 
+    /** The athlete cancelled the account's own sign-in, or its last status is no longer worth showing. */
     fun cancelled() {
         status.value = AuthStatus.Idle
+    }
+
+    /**
+     * The platform's browser was closed without a redirect, so no sign-in can finish: the account's, or another domain's
+     * ([SignInRedirect]). Only iOS says so, whose sign-in sheet reports its own closing; elsewhere see [returnedToApp].
+     */
+    suspend fun browserClosed() {
+        cancelled()
+        redirects.forEach { it.browserClosed() }
+    }
+
+    /**
+     * The app is in front again, which is all Android and desktop can tell of a browser that was closed. Nothing while a redirect is being
+     * completed: that is what brought the app back. The account's own sign-in keeps waiting, since its page has a Cancel.
+     */
+    fun returnedToApp() {
+        if (!redirecting) redirects.forEach { it.returnedToApp() }
     }
 }
 

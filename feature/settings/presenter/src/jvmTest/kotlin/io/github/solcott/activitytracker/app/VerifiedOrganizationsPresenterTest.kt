@@ -169,6 +169,51 @@ class VerifiedOrganizationsPresenterTest {
         }
     }
 
+    @Test
+    fun closingTheBrowserStopsWaitingWithNoError() = runTest {
+        fixture.vouchScope = rootScope()
+        val host = ClubHostSignIn(fixture.did, SessionTestFixture.CLUB, grants = AppScopes.CLUB_SCOPE)
+        presenterTestOf(presenter(club, clubScope = beforeVouches, signIn = { host.signIn(fixture.clubSessions) })) {
+            awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.eventSink(VerifiedOrganizationsEvent.SignInAsClub)
+            awaitUntil { it.signingIn }
+            host.close()
+            val closed = awaitUntil { !it.signingIn }
+            assertTrue(closed.needsClubSignIn, "it can be tapped again")
+            assertNull(closed.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun comingBackStopsWaitingAndTheSignInMayStillFinish() = runTest {
+        fixture.vouchScope = rootScope()
+        val host = ClubHostSignIn(fixture.did, SessionTestFixture.CLUB, grants = AppScopes.CLUB_SCOPE)
+        presenterTestOf(presenter(club, clubScope = beforeVouches, signIn = { host.signIn(fixture.clubSessions) })) {
+            awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.eventSink(VerifiedOrganizationsEvent.SignInAsClub)
+            awaitUntil { it.signingIn }
+            host.comeBack()
+            assertNull(awaitUntil { !it.signingIn }.error)
+            host.finish()
+            assertNull(awaitUntil { it.offersSearch }.error)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRefusalAfterComingBackIsStillShown() = runTest {
+        fixture.vouchScope = rootScope()
+        val host = ClubHostSignIn(fixture.did, SessionTestFixture.CLUB, grants = AppScopes.CLUB_SCOPE)
+        presenterTestOf(presenter(club, clubScope = beforeVouches, signIn = { host.signIn(fixture.clubSessions) })) {
+            awaitUntil { it.vouches.hasLoaded && it.needsClubSignIn }.eventSink(VerifiedOrganizationsEvent.SignInAsClub)
+            awaitUntil { it.signingIn }
+            host.comeBack()
+            awaitUntil { !it.signingIn }
+            host.refuse()
+            assertEquals(UiError.Kind.SignInAsClub, awaitUntil { it.error != null }.error?.kind)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** The host gives an admin's sign-in no vouches, so asking again would go round for ever. */
     @Test
     fun signingInAsAnAdminSaysOnlyOwnersVerify() = runTest {

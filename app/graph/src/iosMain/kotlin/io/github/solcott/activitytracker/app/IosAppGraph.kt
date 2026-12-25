@@ -66,7 +66,7 @@ class IosAuthBrowser(private val coordinator: () -> AuthCoordinator) : AuthBrows
                     if (redirect != null) {
                         coordinator().handleRedirect(parseRedirectParams(redirect))
                     } else {
-                        if (error != null) coordinator().cancelled()
+                        if (error != null) coordinator().browserClosed()
                     }
                 }
                 session = null

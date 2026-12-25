@@ -133,6 +133,41 @@ class ClubSignInsTest {
         assertNull(sessions.load(alice, club))
     }
 
+    @Test
+    fun closingTheBrowserEndsItAsCancelledAndForgetsIt() = runTest {
+        signIns.browserClosed()
+        assertNull(signIns.last.value, "no club sign-in was open")
+
+        signIns.begin(alice, club)
+        signIns.browserClosed()
+        assertEquals(ClubSignInResult.Cancelled(alice, club), signIns.last.value)
+        assertFalse(signIns.owns(pendingState()))
+        assertNull(sessions.load(alice, club))
+    }
+
+    @Test
+    fun comingBackEndsTheWaitButTheRedirectStillSignsIn() = runTest {
+        signIns.begin(alice, club)
+        val state = pendingState()
+
+        signIns.returnedToApp()
+        assertEquals(ClubSignInResult.Cancelled(alice, club), signIns.last.value)
+
+        signIns.complete(mapOf("code" to "c1", "state" to state, "iss" to "https://host.test"))
+        assertEquals(ClubSignInResult.SignedIn(alice, club), signIns.last.value)
+
+        signIns.returnedToApp()
+        assertEquals(ClubSignInResult.SignedIn(alice, club), signIns.last.value, "it had ended")
+    }
+
+    @Test
+    fun closingTheBrowserLaterLeavesAFinishedSignIn() = runTest {
+        signIns.begin(alice, club)
+        signIns.complete(mapOf("code" to "c1", "state" to pendingState(), "iss" to "https://host.test"))
+        signIns.browserClosed()
+        assertEquals(ClubSignInResult.SignedIn(alice, club), signIns.last.value)
+    }
+
     /** The state of the one sign-in begun, as the redirect would carry it. */
     private fun pendingState(): String = states.single()
 }
