@@ -7,7 +7,7 @@ Tells an athlete what people did with what they shared, and who follows them now
 ## ADDED Requirements
 
 ### Requirement: Likes reach the Inbox as one row for each thing liked
-The Inbox's Latest list SHALL hold one row for each activity, post, comment and club thread of the athlete's that others like, however many like it. The row SHALL name the athlete who liked it last and say how many others did.
+The Inbox's Latest list SHALL hold one row for each activity, post, comment and club thread of the athlete's that others like, however many like it. The row SHALL name the athlete who liked it last and say how many others did. When more than 500 like one thing, only the latest 500 SHALL be counted and the row SHALL say there are more.
 
 #### Scenario: One like
 - **WHEN** bob likes alice's "Ridge loop"
@@ -16,6 +16,10 @@ The Inbox's Latest list SHALL hold one row for each activity, post, comment and 
 #### Scenario: Several likes
 - **WHEN** six others had liked it before bob
 - **THEN** the same one row reads "Bob and 6 others liked your activity"
+
+#### Scenario: Very many likes
+- **WHEN** 3,000 athletes like alice's ride, bob last
+- **THEN** its row reads "Bob and 499+ others liked your activity"
 
 #### Scenario: A liked comment
 - **WHEN** fay likes alice's comment on Dan's ride
