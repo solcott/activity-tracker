@@ -4,19 +4,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +34,11 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.FormSheetColumn
+import io.github.solcott.activitytracker.app.mentions.MentionHost
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.MentionTextField
+import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -57,6 +62,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.adaptive.sheetGround
 import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.rememberPhotoPicks
 import io.github.solcott.activitytracker.app.ui.string
@@ -178,12 +184,12 @@ internal fun ClubThreadRow(
                 )
             }
             ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
-            Text(
-                ClubPageTexts.threadLine(thread).string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = muted,
+            val line = ClubPageTexts.threadLine(thread).string()
+            val words = ClubPageTexts.threadWords(thread)
+            MentionedText(
+                remember(line, words) { words?.within(line) ?: MentionText(line) },
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(color = muted),
             )
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -209,36 +215,44 @@ internal fun ClubThreadRow(
 internal fun ClubThreadSheet(draft: ClubThreadDraft) {
     val send = draft.eventSink
     AppBottomSheet(onDismiss = { send(ClubThreadDraftEvent.Cancel) }, sheetState = rememberAppSheetState()) {
-        AppSheetHeader(
-            title = ClubDiscussionTexts.newThread.string(),
-            cancelLabel = stringResource(Res.string.action_cancel),
-            onCancel = { send(ClubThreadDraftEvent.Cancel) },
-            confirmLabel = stringResource(Res.string.club_thread_post),
-            onConfirm = { send(ClubThreadDraftEvent.Post) },
-            confirmEnabled = draft.canPost,
-        )
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            draft.signInNotice?.let { notice -> SignInAgainNoticeUi(notice, { send(ClubThreadDraftEvent.SignInAgain) }) }
-            AppTextField(
-                draft.title,
-                label = stringResource(Res.string.club_thread_title),
-                isError = !draft.titleFits,
-                supportingText = ClubDiscussionTexts.titleCounter(draft)?.string(),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                modifier = Modifier.fillMaxWidth(),
+        ClubThreadForm(draft)
+    }
+}
+
+/** What [ClubThreadSheet] holds, with the text's mentions (feed/mentions); the title takes none. */
+@Composable
+fun ClubThreadForm(draft: ClubThreadDraft, modifier: Modifier = Modifier) {
+    val send = draft.eventSink
+    MentionHost(draft.mentions, modifier, ground = sheetGround) {
+        Column(Modifier.fillMaxWidth()) {
+            AppSheetHeader(
+                title = ClubDiscussionTexts.newThread.string(),
+                cancelLabel = stringResource(Res.string.action_cancel),
+                onCancel = { send(ClubThreadDraftEvent.Cancel) },
+                confirmLabel = stringResource(Res.string.club_thread_post),
+                onConfirm = { send(ClubThreadDraftEvent.Post) },
+                confirmEnabled = draft.canPost,
             )
-            AppTextField(
-                draft.text,
-                label = stringResource(Res.string.club_thread_text),
-                isError = !draft.textFits,
-                supportingText = ClubDiscussionTexts.textCounter(draft)?.string(),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = TEXT_LINES),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            DraftStrips(draft)
+            FormSheetColumn(Modifier.fillMaxWidth(), padding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+                draft.signInNotice?.let { notice -> SignInAgainNoticeUi(notice, { send(ClubThreadDraftEvent.SignInAgain) }) }
+                AppTextField(
+                    draft.title,
+                    label = stringResource(Res.string.club_thread_title),
+                    isError = !draft.titleFits,
+                    supportingText = ClubDiscussionTexts.titleCounter(draft)?.string(),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                MentionTextField(
+                    draft.text,
+                    draft.mentions,
+                    label = stringResource(Res.string.club_thread_text),
+                    isError = !draft.textFits,
+                    supportingText = ClubDiscussionTexts.textCounter(draft)?.string(),
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = TEXT_LINES),
+                )
+                DraftStrips(draft)
+            }
         }
     }
 }

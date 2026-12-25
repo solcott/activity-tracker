@@ -56,7 +56,7 @@ fun ActivityRecord.Companion.publishedTitle(title: String?): String? =
 
 /** A description as published: trimmed, at most [ActivityRecord.MAX_DESCRIPTION_GRAPHEMES] graphemes, null when blank. */
 fun ActivityRecord.Companion.publishedDescription(description: String?): String? =
-    description?.trim()?.ifEmpty { null }?.let { clampText(it, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES).trimEnd() }
+    publishedText(description, null, ActivityRecord.MAX_DESCRIPTION_GRAPHEMES)?.text
 
 /** The ranking for [channel], or null when none is stored. */
 fun CombinedActivity.sourcesOf(channel: String): List<AtUri>? = sources.firstOrNull { it.channel == channel }?.members

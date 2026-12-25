@@ -109,6 +109,7 @@ class ImportSharedActivityTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

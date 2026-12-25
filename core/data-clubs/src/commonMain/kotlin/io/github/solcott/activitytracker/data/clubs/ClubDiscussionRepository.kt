@@ -39,10 +39,13 @@ import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadViewerState
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.of
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.graphemeCount
@@ -160,9 +163,17 @@ class ClubDiscussionRepository(
      * must be 1 to [ClubThreadRecord.MAX_TITLE_GRAPHEMES] graphemes, [text] at most [ClubThreadRecord.MAX_TEXT_GRAPHEMES], and [photos] at
      * most [ClubThreadRecord.MAX_IMAGES]; anything over is refused, not cut. A session whose scope doesn't cover the space is refused
      * before anything is uploaded or queued (`ScopeMissingError`), so what was typed stays with the caller. Photos upload first, so a
-     * thread with photos needs a connection. Returns its URI.
+     * thread with photos needs a connection. The mentions in [text] are its [facets] (feed/mentions). Returns its URI.
      */
-    suspend fun postThread(club: Did, title: String, text: String?, photos: List<ThreadPhoto>, embed: ClubThreadEmbed?): AtUri {
+    @Suppress("LongParameterList") // What a thread holds.
+    suspend fun postThread(
+        club: Did,
+        title: String,
+        text: String?,
+        photos: List<ThreadPhoto>,
+        embed: ClubThreadEmbed?,
+        facets: List<RichTextFacet>? = null,
+    ): AtUri {
         val trimmedTitle = title.trim()
         val trimmedText = text?.trim()?.ifEmpty { null }
         require(trimmedTitle.isNotEmpty()) { "A thread needs a title" }
@@ -170,13 +181,22 @@ class ClubDiscussionRepository(
         require(trimmedText == null || graphemeCount(trimmedText) <= ClubThreadRecord.MAX_TEXT_GRAPHEMES) { "The text is too long" }
         require(photos.size <= ClubThreadRecord.MAX_IMAGES) { "At most ${ClubThreadRecord.MAX_IMAGES} photos" }
         clients.requireClubDiscussionsFor(Nsid.CLUB_THREAD)
+        val written = publishedText(text, facets, ClubThreadRecord.MAX_TEXT_GRAPHEMES)
         val images = photos.map { (photo, alt) ->
             clients.upload(photo, held).copy(alt = storedAlt(alt ?: photo.alt))
         }
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.CLUB_THREAD, rkey)
         val now = clock.now()
-        val record = ClubThreadRecord(trimmedTitle, createdAt = now, text = trimmedText, images = images.ifEmpty { null }, embed = embed)
+        val record =
+            ClubThreadRecord(
+                trimmedTitle,
+                createdAt = now,
+                text = written?.text,
+                facets = written?.facets,
+                images = images.ifEmpty { null },
+                embed = embed,
+            )
         val view =
             ClubThreadView(
                 uri = uri,
@@ -187,7 +207,8 @@ class ClubDiscussionRepository(
                 createdAt = now,
                 indexedAt = now,
                 lastActivity = now,
-                text = trimmedText,
+                text = written?.text,
+                facets = written?.facets,
                 images =
                     images
                         .map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) }
@@ -198,6 +219,14 @@ class ClubDiscussionRepository(
         }
         return uri
     }
+
+    /**
+     * Whom and what an @ and [q] after it suggest in a new thread's text in [club] (feed/mentions): with a blank [q], those who run the
+     * club. A comment on a thread asks as any other does ([FeedRepository.mentionSuggestions]). [q] is what the athlete is typing, so
+     * nothing keeps or logs it.
+     */
+    suspend fun mentionSuggestions(club: Did, q: String): GetMentionSuggestions.Output =
+        clients.appView.query(GetMentionSuggestions.method, GetMentionSuggestions.Params(q = askedOf(q), club = club, clubText = "thread"))
 
     /**
      * Deletes the athlete's own [thread] from their copy of its club's discussion space, through the outbox; it leaves [threadsPage] at

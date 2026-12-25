@@ -6,7 +6,7 @@ How the iOS app's navigation behaves now that the system's own tabs, stacks and 
 ## Requirements
 
 ### Requirement: The system's tabs and stacks hold the screens
-On iOS the signed-in app SHALL show its tabs, Feed, Clubs and You, with the system's tab control, and Search as the system's search tab, drawn apart from the others where the system places it. You SHALL show the athlete's avatar (`ui/app-shell`). The app SHALL open and close screens with the system's navigation transitions. A screen closed by the app itself, such as after a save, SHALL leave the same way a screen closed by the athlete does. The tab bar SHALL NOT minimize on scroll, and nothing SHALL draw behind the tab bar or the navigation bars.
+On iOS the signed-in app SHALL show its tabs, Feed, Explore, Clubs and You, with the system's tab control. You SHALL show the athlete's avatar (`ui/app-shell`). The app SHALL open and close screens with the system's navigation transitions. A screen closed by the app itself, such as after a save, SHALL leave the same way a screen closed by the athlete does. The tab bar SHALL NOT minimize on scroll, and nothing SHALL draw behind the tab bar or the navigation bars but Explore's map and sheet (`places/explore`).
 
 #### Scenario: Opening an activity
 - **WHEN** an athlete taps an activity in the feed
@@ -16,9 +16,9 @@ On iOS the signed-in app SHALL show its tabs, Feed, Clubs and You, with the syst
 - **WHEN** an athlete saves an edit to an activity
 - **THEN** the edit screen leaves with the system's pop transition and the activity's page shows
 
-#### Scenario: Search tab
+#### Scenario: Four tabs
 - **WHEN** the app runs on an iPhone with iOS 26
-- **THEN** Feed, Clubs and You share the tab bar and Search is a round button beside it
+- **THEN** Feed, Explore, Clubs and You share the tab bar, with no Search button beside it
 
 #### Scenario: Scrolling the feed
 - **WHEN** the athlete scrolls the feed down on iOS 26
@@ -32,7 +32,7 @@ On iOS the signed-in app SHALL show its tabs, Feed, Clubs and You, with the syst
 Each tab SHALL keep its own stack of screens. Choosing another tab and coming back SHALL show the screen that was on top, and choosing the tab already shown SHALL return it to its first screen.
 
 #### Scenario: Away and back
-- **WHEN** an athlete opens an activity from the feed, chooses Search, then chooses Feed
+- **WHEN** an athlete opens an activity from the feed, chooses Explore, then chooses Feed
 - **THEN** the activity's page shows, and back returns to the feed
 
 #### Scenario: Choosing the current tab
@@ -45,6 +45,17 @@ A screen that another screen covered, or whose tab the athlete left, SHALL show 
 #### Scenario: Back to the feed
 - **WHEN** an athlete scrolls the feed, opens an activity and goes back
 - **THEN** the feed shows the same activities at the same scroll position, with no first-load spinner
+
+### Requirement: A sheet goes with its page
+When another page takes the place of the page on screen, whether a link opened it or the athlete did, whatever sheet or question the first page had up SHALL close, as a swipe down closes it, so nothing is left over the new page. Record's sheet, which is part of its page, SHALL show only while Record is the page on screen, and SHALL be back when the athlete returns to it.
+
+#### Scenario: A link over a report
+- **WHEN** a link to a club's review opens while the report sheet is up over a thread
+- **THEN** the sheet closes and the review shows
+
+#### Scenario: A link while recording
+- **WHEN** a link to a club opens while Record is on screen, and the athlete then goes back
+- **THEN** the club shows with nothing over it, and Record is back with its sheet
 
 ### Requirement: Whole-window flows hide the tabs
 The tabs SHALL NOT show over a flow that takes the whole window: recording, adding an activity by hand, importing, editing an activity, editing the profile, the media gallery, and the full-screen route and segment maps. They SHALL show again when the flow closes.
@@ -72,15 +83,15 @@ The iOS app SHALL show the sign-in screen while signed out and the tabs, startin
 A tap on the recording notification SHALL open Record, and a tap on the export-ready notification SHALL open Settings and its Account page, on the tab then shown. An unfinished recording of the signed-in account SHALL be offered when the app opens. A link the app is opened with, whether an `activitytracker` URL or a Universal Link, SHALL open its page on the tab it belongs to, with its parents under it (`ui/deep-links`).
 
 #### Scenario: Recording notification
-- **WHEN** an athlete on the Search tab taps the recording notification
-- **THEN** Record opens over the Search tab
+- **WHEN** an athlete on the Explore tab taps the recording notification
+- **THEN** Record opens over the Explore tab
 
 #### Scenario: Unfinished recording
 - **WHEN** the app opens signed in with a recording of that account still going
 - **THEN** Record opens over the feed
 
 #### Scenario: Link to a settings page
-- **WHEN** `activitytracker://settings/training-zones/history` is opened while the athlete is on the Search tab
+- **WHEN** `activitytracker://settings/training-zones/history` is opened while the athlete is on the Explore tab
 - **THEN** the You tab is chosen, and its stack shows the profile, Settings, Training zones and History, with the system's back button on History
 
 #### Scenario: Link while the app is running
@@ -179,7 +190,7 @@ The iOS app SHALL draw every screen, sheet and sub-screen natively, and SHALL sh
 - **THEN** it draws its screens with the shared Compose UI exactly as before
 
 ### Requirement: The iPad sidebar
-On iPad the tabs SHALL be sidebar-adaptable: the sidebar SHALL open with an Add activity row opening Add's choices as the system menu, then Feed, Search, Clubs and You, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this device SHALL show their number as the row's badge. Collapsing the sidebar SHALL show the tabs at the top as the system does.
+On iPad the tabs SHALL be sidebar-adaptable: the sidebar SHALL open with an Add activity row opening Add's choices as the system menu, then Feed, Explore, Clubs and You, then a Your clubs section listing the athlete's clubs with their logos and names, each opening the club's page on the Clubs tab. A club whose discussions have threads that moved since the athlete last opened its Discussions on this device SHALL show their number as the row's badge. Collapsing the sidebar SHALL show the tabs at the top as the system does.
 
 #### Scenario: Opening a club from the sidebar
 - **WHEN** the athlete taps Wasatch Trail Runners under Your clubs

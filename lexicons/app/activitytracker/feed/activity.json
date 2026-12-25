@@ -24,6 +24,12 @@
           },
           "title": { "type": "string", "maxLength": 1000, "maxGraphemes": 100 },
           "description": { "type": "string", "maxLength": 10000, "maxGraphemes": 1000 },
+          "descriptionFacets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+            "description": "Who and what description mentions, by UTF-8 byte range (feed/mentions): a person as app.bsky.richtext.facet#mention, a place as app.activitytracker.richtext.facet#place. description reads complete without them. Absent when it mentions nothing. It is stored with description, at the activity's own visibility."
+          },
           "startedAt": { "type": "string", "format": "datetime", "description": "The start, or the start of its local day when the start time is narrower than the activity." },
           "elapsedTime": { "type": "integer", "minimum": 0, "description": "Wall-clock duration in seconds." },
           "movingTime": { "type": "integer", "minimum": 0, "description": "Seconds spent moving." },

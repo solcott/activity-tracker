@@ -1,27 +1,31 @@
 import SwiftUI
 
-/// Every report on a segment (segments/trail-reports), drawn from the states `TrailReportsPresenter` publishes and pushed over the
-/// segment page: "Last 14 days · 5 reports", then "Older · 3" with its reports muted, each a strip (a disclosure row: its author's
-/// picture, name and age over its tags and photo count) opening in place, one at a time from `state.openReport`, the newest at first, to
-/// its tags, note and photos (a photo opens the viewer), with a menu offering Report and Block (which asks first) on someone else's
-/// report or Delete on the viewer's own; the next page loads at the end. Report opens the native report sheet (`reporting(_:)`). Every word is Kotlin's (`TrailReportRow`, `TrailReportTexts`).
+/// Every report on a segment (segments/trail-reports), or on a crag or water spot (sites/crags), drawn from the states
+/// `TrailReportsPresenter` and `SiteReportsPresenter` publish and pushed over the place's page: "Last 14 days · 5 reports", then
+/// "Older · 3" with its reports muted, each a strip (a disclosure row: its author's picture, name and age over its tags and photo count)
+/// opening in place, one at a time from `state.openReport`, the newest at first, to its tags, note and photos (a photo opens the viewer),
+/// with a menu offering Report and Block (which asks first) on someone else's report or Delete on the viewer's own; the next page loads at
+/// the end. Report opens the native report sheet (`reporting(_:)`). Every word is Kotlin's (`TrailReportRow`, `TrailReportTexts`).
 struct TrailReportsView: View {
     let state: TrailReportsState
     /// The report whose author Block asks about.
     @State private var blocking: TrailReportRow?
 
     var body: some View {
-        PagedList(
-            state.reports, of: TrailReportRow.self, errorKind: .LoadTrailReports, id: { $0.uri },
-            sections: sections, retry: retry, loadMore: { send(TrailReportsEvent.LoadMore.shared) }
-        ) {
-            ListErrorRow(state.error)
-        } row: { row in
-            TrailReportRowView(
-                row: row, open: state.isOpen(row: row), offersReport: state.reporting.available, send: send
-            ) { blocking = row }
-        } empty: {
-            EmptyMessage(.trailConditionsNone)
+        ScrollViewReader { proxy in
+            PagedList(
+                state.reports, of: TrailReportRow.self, errorKind: .LoadTrailReports, id: { $0.uri },
+                sections: sections, retry: retry, loadMore: { send(TrailReportsEvent.LoadMore.shared) }
+            ) {
+                ListErrorRow(state.error)
+            } row: { row in
+                TrailReportRowView(
+                    row: row, open: state.isOpen(row: row), offersReport: state.reporting.available, send: send
+                ) { blocking = row }
+            } empty: {
+                EmptyMessage(.trailConditionsNone)
+            }
+            .task(id: landing) { await land(proxy) }
         }
         .pageTitle(Text(verbatim: state.name), subtitle: Text(.trailConditionsTitle))
         .cardSpacing()
@@ -45,6 +49,22 @@ struct TrailReportsView: View {
             }
         }
         return sections
+    }
+
+    /// The report a mention's Inbox row or a link opened the list at, once it's listed.
+    private var landing: String? {
+        state.landOn.flatMap { uri in state.reports.items.contains { ($0 as? TrailReportRow)?.uri == uri } ? uri : nil }
+    }
+
+    /// Opens the list at that report, open already: tried again while the rows around it are laid out, since a list scrolls only to a row
+    /// it has placed.
+    private func land(_ proxy: ScrollViewProxy) async {
+        guard let landing else { return }
+        for _ in 0..<5 {
+            proxy.scrollTo(landing, anchor: .top)
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        send(TrailReportsEvent.Landed.shared)
     }
 
     private func retry() {
@@ -78,7 +98,7 @@ private struct TrailReportRowView: View {
                         ConditionTags(tags: tags)
                     }
                     if let note = row.note {
-                        Text(verbatim: note)
+                        MentionedText(text: note) { send(TrailReportsEvent.OpenMention(target: $0)) }
                     }
                 }
                 .opacity(row.current ? 1 : 0.6)
@@ -175,7 +195,7 @@ struct TrailPhotosView: View {
 
     /// Close, and the position and the photo's menu at the other end.
     private func bar(_ page: TrailPhotoPage?) -> some View {
-        GalleryChrome(counter: state.position, showsMenu: page?.fromRider == true, close: { send(TrailPhotosEvent.Back.shared) }) {
+        GalleryChrome(counter: state.position, showsMenu: page?.offersMenu == true, close: { send(TrailPhotosEvent.Back.shared) }) {
             if let page {
                 RiderMenuItems(
                     own: page.own, removal: .trailPhotoRemove, offersReport: state.reporting.available,
@@ -219,7 +239,9 @@ struct TrailPhotosView: View {
             }
             HStack(spacing: 20) {
                 AppTextButton(.trailPhotoSeeReport) { send(TrailPhotosEvent.OpenReport.shared) }
-                AppTextButton(.trailPhotoSeeSegment) { send(TrailPhotosEvent.OpenSegment.shared) }
+                if page.offersSegment {
+                    AppTextButton(.trailPhotoSeeSegment) { send(TrailPhotosEvent.OpenSegment.shared) }
+                }
             }
             .font(.subheadline.weight(.semibold))
             .padding(.top, 4)

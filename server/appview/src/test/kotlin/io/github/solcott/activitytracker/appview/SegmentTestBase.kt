@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcBytes
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
@@ -375,17 +376,28 @@ open class SegmentTestBase(terrainDir: File? = null, clock: Clock = Clock.System
         db.tx { SegmentMatchJobs.selectAll().map { it[SegmentMatchJobs.kind] to it[SegmentMatchJobs.subjectUri] } }
     }
 
-    /** [query] (`k=v` pairs, unencoded values) as [viewer], or signed out. */
-    protected suspend fun HttpClient.xrpc(method: XrpcQuery<*, *>, query: Map<String, String>, viewer: String? = null): HttpResponse =
+    /** [query] (`k=v` pairs, unencoded values) as [viewer], or signed out, from a client that names [features]. */
+    protected suspend fun HttpClient.xrpc(
+        method: XrpcQuery<*, *>,
+        query: Map<String, String>,
+        viewer: String? = null,
+        features: String? = null,
+    ): HttpResponse =
         get("/xrpc/${method.nsid}?" + query.entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }) {
+            features?.let { header(ClientFeatures.HEADER, it) }
             viewer?.let {
                 val key = keys.getOrPut(it, ::TestAccountKey)
                 header(HttpHeaders.Authorization, "Bearer ${key.serviceJwt(it, service, method.nsid)}")
             }
         }
 
-    protected suspend fun <O> HttpClient.xrpcOk(method: XrpcQuery<*, O>, query: Map<String, String>, viewer: String? = null): O {
-        val response = xrpc(method, query, viewer)
+    protected suspend fun <O> HttpClient.xrpcOk(
+        method: XrpcQuery<*, O>,
+        query: Map<String, String>,
+        viewer: String? = null,
+        features: String? = null,
+    ): O {
+        val response = xrpc(method, query, viewer, features)
         val body = response.bodyAsText()
         assertEquals(HttpStatusCode.OK, response.status, body)
         return AtJson.decodeFromString(method.output, body)

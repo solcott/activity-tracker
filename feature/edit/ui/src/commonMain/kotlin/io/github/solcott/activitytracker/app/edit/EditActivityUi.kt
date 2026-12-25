@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RouteMapTile
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.UnseenMentionsUnder
 import io.github.solcott.activitytracker.app.ui.WithPhotoReminder
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -99,6 +100,7 @@ fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
         saveBar = { inPane -> SaveBar(state, inPane) },
         modifier = modifier,
         pane = { state.preview?.let { Preview(it) } },
+        mentions = state.details?.mentions,
     ) {
         Cards(state)
     }
@@ -145,8 +147,7 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 state.title,
                 LabelText.activityType(sport.selected),
                 details,
-                // A title or description past its limit keeps its strip open, so what holds Save back stays in view.
-                open == ActivityFormTags.TITLE || !state.textsFit,
+                open == ActivityFormTags.TITLE || state.keepsTitleOpen,
                 enabled,
                 onToggle = { toggle(ActivityFormTags.TITLE) },
                 withDiveSite = false,
@@ -217,12 +218,14 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
                 isOpen = open == ACTIVITY_STRIP,
                 onToggle = { toggle(ACTIVITY_STRIP) },
             ) {
-                ChoiceOptions(
-                    EditActivityTexts.activityOptions(fields).toImmutableList(),
-                    fields.activity,
-                    onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
-                    enabled = canChoose,
-                )
+                UnseenMentionsUnder(fields, gap = 12.dp) {
+                    ChoiceOptions(
+                        EditActivityTexts.activityOptions(fields).toImmutableList(),
+                        fields.activity,
+                        onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                        enabled = canChoose,
+                    )
+                }
             }
             fields.categories.forEach { category ->
                 AppStripDivider()

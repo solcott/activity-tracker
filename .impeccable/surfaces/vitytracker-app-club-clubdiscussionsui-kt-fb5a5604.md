@@ -58,3 +58,7 @@ The one line of text: semibold violet and no link, and the row stays one target.
 Signature interaction: the same as in every form, the list rising over the sheet and leaving with the pick. Motion grammar: the platform's own menu appearance; nothing decorative.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/mentions-in-clubs-options.html`.
+
+## Finish review
+
+2026-12-24, Android captures and iOS snapshots, light and dark: fix, then fixed. The list, the line under the description and the Inbox rows held against the chosen options. Fixed after the review: on iOS an Inbox row's time was cut at large text, so the thread's title now has a line of its own, cut there, and the club's name and the time wrap whole below it; the line under the description stays unsaid while the club's visibility couldn't be read, so a Private club is never told anyone can read it. Left open, with why: the reply list's dividers run to the card's edge and the words around a mention are cut at large text, as in every other list and row (shared pieces, for a change of their own). Not in any image, tried live on an iPhone instead: the list right after @ in a reply, places in a club's list, Edit profile's list on its side.

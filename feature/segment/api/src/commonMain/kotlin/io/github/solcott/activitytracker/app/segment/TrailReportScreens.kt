@@ -16,9 +16,18 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Every report on the segment at [segment] (segments/trail-reports), titled with its [name] (loaded when absent, as from a link): the last
- * 14 days first, then older ones.
+ * 14 days first, then older ones. With [report], a report's AT-URI (the Inbox and its link), it opens at that one, or as usual when it
+ * isn't there.
  */
-@CircuitSerializable(SessionScope::class) data class TrailReportsScreen(val segment: String, val name: String? = null) : Screen
+@CircuitSerializable(SessionScope::class)
+data class TrailReportsScreen(val segment: String, val name: String? = null, val report: String? = null) : Screen
+
+/**
+ * Every report on the crag or water spot at [site] (sites/crags, sites/water-spots), as [TrailReportsScreen] lists a segment's, from the
+ * same [TrailReportsState].
+ */
+@CircuitSerializable(SessionScope::class)
+data class SiteReportsScreen(val site: String, val name: String? = null, val report: String? = null) : Screen
 
 @Immutable
 data class TrailReportsState(
@@ -29,8 +38,10 @@ data class TrailReportsState(
     val reporting: Reporting = Reporting(),
     /** Why the last delete or block failed. */
     val error: UiError? = null,
-    /** The one report open to its note and photos (the newest at first); null with all closed. */
+    /** The one report open to its note and photos (at first the one it was opened at, else the newest); null with all closed. */
     val openReport: String? = null,
+    /** The report it was opened at, listed now: the list scrolls to it, then says [TrailReportsEvent.Landed]. */
+    val landOn: String? = null,
     val eventSink: (TrailReportsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**
@@ -75,6 +86,12 @@ sealed interface TrailReportsEvent {
 
     data object DismissError : TrailReportsEvent
 
+    /** The list has scrolled to [TrailReportsState.landOn]. */
+    data object Landed : TrailReportsEvent
+
+    /** Opens the page of [target], a person or place mentioned in the open report's note (feed/mentions). */
+    data class OpenMention(val target: String) : TrailReportsEvent
+
     /** Opens the report [uri], closing the one open, or closes it when it's the one open. */
     data class ToggleReport(val uri: String) : TrailReportsEvent
 }
@@ -93,6 +110,12 @@ data class TrailPhotosScreen(
     val section: String? = null,
     val official: Boolean = false,
 ) : Screen
+
+/**
+ * The photos of the reports on the crag or water spot at [site] full screen, opened on photo [start] (from 0), from the same
+ * [TrailPhotosState].
+ */
+@CircuitSerializable(SessionScope::class) data class SiteReportPhotosScreen(val site: String, val start: Int = 0) : Screen
 
 @Immutable
 data class TrailPhotosState(
@@ -141,6 +164,8 @@ data class TrailPhotoPage(
     val credit: CreditLine? = null,
     /** The author's avatar, for the caption's person row; null without one. */
     val avatar: String? = null,
+    /** On a crag's or spot's report (sites/crags): it has no segment, and leaves only with its report. */
+    val ofSite: Boolean = false,
 ) {
     /** "2 days ago · with a report: Muddy, Downed tree", or just the age. */
     val caption: AppText
@@ -149,6 +174,14 @@ data class TrailPhotoPage(
     /** Whether the viewer offers its report and segment, and Report or Block: a rider's photo, not the land manager's. */
     val fromRider: Boolean
         get() = !official
+
+    /** Whether it offers See segment. */
+    val offersSegment: Boolean
+        get() = fromRider && !ofSite
+
+    /** Whether its menu has anything in it: Report and Block, or Remove on the viewer's own. */
+    val offersMenu: Boolean
+        get() = fromRider && !(own && ofSite)
 
     /** Block's confirmation, naming the photo's author. */
     val blockTitle: AppText

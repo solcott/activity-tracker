@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.TestAccountKey
 import io.github.solcott.activitytracker.appview.appView
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivitySegments
@@ -20,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
@@ -55,7 +57,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     private val appConfig = AppViewConfig.fromEnv(mapOf("LABELER_DID" to Seeder.LABELER, "SEGMENT_IMPORTER_DID" to Seeder.IMPORTER))
     private val verifier = ServiceAuthVerifier(appConfig.serviceDid, keys = { key.multibase })
 
-    /** One read as one viewer: its route, query and who signs the token ([issuer] for the managing-app callout). */
+    /** One read as one viewer: its route, query, who signs the token ([issuer] for the managing-app callout) and its app's features. */
     data class Read(
         val name: String,
         val viewer: String,
@@ -63,6 +65,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
         val query: Map<String, String>,
         val did: String? = null,
         val audience: String? = null,
+        val features: String? = null,
     )
 
     data class Result(
@@ -205,19 +208,34 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
                 )
                 add(Read("getMentionSuggestions 'se'", kind, mentions, mapOf("subject" to s.effortActivity, "q" to "se"), did))
             }
-            // An Inbox of 50,000 rows, nearly all left out by the policy or by the activity they're on, and an ordinary one.
+            val inClub = mapOf("club" to s.club, "clubText" to "thread")
+            add(Read("getMentionSuggestions club, nothing typed", "member", mentions, inClub, s.clubMember))
+            for (q in listOf("a", "athlete12", "se")) {
+                add(Read("getMentionSuggestions club '$q'", "member", mentions, inClub + ("q" to q), s.clubMember))
+            }
+            add(Read("getThreads", "member", GetThreads.method.nsid, club, s.clubMember))
+            add(Read("getComments thread of 50", "member", comments, mapOf("uri" to s.clubThread), s.clubMember))
+            // An Inbox of 50,000 rows, nearly all left out by the policy or by the activity they're on, one with as many in comments and
+            // other texts, and an ordinary one.
             for ((kind, did) in
                 listOf(
                     "refused" to Seeder.INBOX_REFUSED,
                     "unreadable" to Seeder.INBOX_UNREADABLE,
+                    "texts" to Seeder.INBOX_TEXTS,
+                    "clubs" to Seeder.INBOX_CLUBS,
                     "average" to s.average,
                     "popular" to p,
                 )) {
-                add(Read("listNotifications", kind, ListNotifications.method.nsid, emptyMap(), did))
-                add(Read("listNotifications (100)", kind, ListNotifications.method.nsid, mapOf("limit" to "100"), did))
-                add(Read("getUnreadCount", kind, GetUnreadCount.method.nsid, emptyMap(), did))
+                val list = Read("listNotifications", kind, ListNotifications.method.nsid, emptyMap(), did)
+                val hundred = Read("listNotifications (100)", kind, ListNotifications.method.nsid, mapOf("limit" to "100"), did)
+                val count = Read("getUnreadCount", kind, GetUnreadCount.method.nsid, emptyMap(), did)
                 // Seen long ago, so every row is a candidate for the count.
-                add(Read("getUnreadCount (all)", kind, GetUnreadCount.method.nsid, mapOf("seenAt" to "2020-01-01T00:00:00Z"), did))
+                val all = count.copy(name = "getUnreadCount (all)", query = mapOf("seenAt" to "2020-01-01T00:00:00Z"))
+                for (read in listOf(list, hundred, count, all)) {
+                    add(read.copy(features = ClientFeatures.supported.joinToString(",")))
+                    // An app from before mentions in other texts, which reads comments alone.
+                    add(read.copy(name = "${read.name}, comments alone"))
+                }
             }
             add(Read("searchActors 'athlete12'", "average", SearchActors.method.nsid, mapOf("q" to "athlete12"), s.average))
             add(Read("searchActors 'Athlete 77'", "average", SearchActors.method.nsid, mapOf("q" to "Athlete 77"), s.average))
@@ -227,7 +245,11 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
     private suspend fun get(client: HttpClient, read: Read): Pair<HttpStatusCode, String> {
         val url = "/xrpc/${read.nsid}?" + read.query.entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }
         val token = read.did?.let { key.serviceJwt(it, read.audience ?: appConfig.serviceDid, read.nsid, expSeconds = TOKEN_SECONDS) }
-        val response = client.get(url) { token?.let { header(HttpHeaders.Authorization, "Bearer $it") } }
+        val response =
+            client.get(url) {
+                token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+                read.features?.let { header(ClientFeatures.HEADER, it) }
+            }
         return response.status to response.bodyAsText()
     }
 

@@ -12,6 +12,8 @@ kotlin {
             // The athlete's time goal on the segment, and the goal screens it opens (goals/goal-marks).
             implementation(projects.featureGoalsApi)
             implementation(projects.featureProfileApi)
+            // What a crag's and a spot's reports say, whose list and photos are drawn as a segment's (sites/crags).
+            implementation(projects.featureSiteApi)
         }
     }
 }

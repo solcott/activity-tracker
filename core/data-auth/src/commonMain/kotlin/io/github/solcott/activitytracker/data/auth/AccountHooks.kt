@@ -39,6 +39,15 @@ interface SignInRedirect {
 
     /** Completes the sign-in [callback] came back from. */
     suspend fun complete(callback: Map<String, String>)
+
+    /** The browser was closed before it came back, whichever sign-in it was open for: end this one's, if it was waiting. */
+    suspend fun browserClosed() = Unit
+
+    /**
+     * The athlete is back in the app and no redirect has come, though the browser may still be open behind it: stop waiting for this one,
+     * but let it finish should its redirect come after all.
+     */
+    fun returnedToApp() = Unit
 }
 
 /** Declares the app's hook sets, so an app whose domains contribute none still has them. */

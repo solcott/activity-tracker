@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.placeMention
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.collections.immutable.toImmutableList
 
 /** feed/mentions: a text's mentions between the bytes a record keeps and the units a screen draws, and through edits. */
 class MentionTextTest {
@@ -115,5 +116,78 @@ class MentionTextTest {
         val both = draft.withMention(0, 4, "Wiggly Woods", trail)
         assertEquals("Wiggly Woods and @bob.test", both.text)
         assertEquals(listOf("Wiggly Woods" to trail, "@bob.test" to bob), both.words())
+    }
+
+    /** What a row shows around the first mention of [bob] in [text], which names him by [on]. */
+    private fun around(text: String, on: String = "@bob.test") = mentioning(text, on).around(bob)
+
+    @Test
+    fun aNameNearTheStartIsShownFromTheStart() {
+        assertEquals("@bob.test was there", around("@bob.test was there").text)
+        val near = "Forty characters come before the name: @bob.test"
+        assertEquals(near, around(near).text)
+        assertEquals("Up and over with @bob.test", around("Up and\nover with @bob.test").text, "on one line")
+    }
+
+    @Test
+    fun aNameFurtherInIsShownFromAWordShortlyBeforeIt() {
+        val middle = around("The whole loop was dry except for the last mile, which @bob.test had warned us about.")
+        assertEquals("…was dry except for the last mile, which @bob.test had warned us about.", middle.text)
+        assertEquals(listOf("@bob.test" to bob), middle.words())
+        val end = around("The whole loop was dry except for the last mile, and so said @bob.test")
+        assertEquals("…except for the last mile, and so said @bob.test", end.text)
+        assertEquals(listOf("@bob.test" to bob), end.words())
+    }
+
+    @Test
+    fun aWordOrTwoIsNotLeftOut() {
+        val near = "Rides Claim Jumper and Wiggly Woods most with @bob.test"
+        assertEquals(near, around(near).text)
+    }
+
+    @Test
+    fun oneLongWordBeforeANameIsLeftOutWhole() {
+        val long = around("a".repeat(60) + " @bob.test and on")
+        assertEquals("…@bob.test and on", long.text)
+        assertEquals(listOf("@bob.test" to bob), long.words())
+    }
+
+    @Test
+    fun emojiBeforeANameAreNeverSplit() {
+        val shown = around("🚵".repeat(30) + " " + "🚵".repeat(12) + " @bob.test")
+        assertEquals("…" + "🚵".repeat(12) + " @bob.test", shown.text)
+        assertEquals(listOf("@bob.test" to bob), shown.words())
+    }
+
+    @Test
+    fun theFirstOfTwoMentionsOfThemIsShownAndNoneIsCutInto() {
+        val text = "Somebody at the trailhead told us that Wiggly Woods North Side Loop was open, so @bob.test went and @bob.test was right"
+        val first = text.indexOf("@bob.test")
+        val woods = text.indexOf("Wiggly")
+        val links =
+            listOf(
+                MentionLink(woods, woods + "Wiggly Woods North Side Loop".length, trail),
+                MentionLink(first, first + 9, bob),
+                MentionLink(text.lastIndexOf("@bob.test"), text.lastIndexOf("@bob.test") + 9, bob),
+            )
+        val shown = MentionText(text, links.toImmutableList()).around(bob)
+        assertEquals("…was open, so @bob.test went and @bob.test was right", shown.text)
+        assertEquals(listOf("@bob.test" to bob, "@bob.test" to bob), shown.words())
+    }
+
+    @Test
+    fun aMentionACutRunsThroughIsPlain() {
+        val text = mentioning("Out with @bob.test today")
+        assertEquals(emptyList(), text.withoutCutMention(12).words())
+        assertEquals(text, text.withoutCutMention(18), "a cut right after it leaves it whole")
+        assertEquals(text, text.withoutCutMention(9), "one past the cut isn't drawn at all")
+    }
+
+    @Test
+    fun aTextInALongerLineKeepsItsMentionsThere() {
+        val text = mentioning("Out with @bob.test today")
+        assertEquals(listOf("@bob.test" to bob), text.within("Carol · Out with @bob.test today").words())
+        assertEquals(listOf("@bob.test" to bob), text.within(text.text).words())
+        assertEquals(emptyList(), text.within("Another line").words())
     }
 }

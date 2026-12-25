@@ -16,7 +16,7 @@ struct ActivityFormsSnapshotTests {
         "full", "twoChanges", "dive", "noRecording", "pastLimit", "saving", "saveFailed", "permissionsSignInAgain", "confirmDiscard",
         "confirmNarrowing",
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
-        "venuePicker", "venuePickerNearby", "venuePickerDenied",
+        "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain"]
@@ -53,6 +53,33 @@ struct ActivityFormsSnapshotTests {
             of: NavigationStack { EditActivityView(state: state) }.environment(\.horizontalSizeClass, .regular)
                 .environment(\.clock, Samples.clock),
             size: Self.iPad, named: "twoChanges-iPad")
+    }
+
+    /// The list an @ in the description opens (feed/mentions, "The list in a form"): over the save bar on a phone, a few whole rows of it
+    /// in the room a small one leaves above its keyboard, and over the form alone where Save has a pane of its own.
+    @Test(arguments: [("phone", 393, 852), ("large", 430, 932), ("short", 375, 330), ("iPad", 1_180, 820)])
+    func mentionList(name: String, width: Int, height: Int) throws {
+        let state = try #require(Samples.editActivityVariants["mentionList"])
+        let page = NavigationStack { EditActivityView(state: state) }.environment(\.clock, Samples.clock)
+            .environment(\.horizontalSizeClass, width > 1_000 ? .regular : .compact)
+        assertAppSnapshot(of: page, size: CGSize(width: width, height: height), named: name)
+    }
+
+    /// The list at an accessibility text size.
+    @Test func mentionListLargeText() throws {
+        let state = try #require(Samples.editActivityVariants["mentionList"])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), named: "mentionList")
+    }
+
+    /// Who mentioned can't see it: under the description, then under the choices of who sees it (feed/activity-visibility).
+    @Test(arguments: ["title", "activity"])
+    func mentionUnseen(strip: String) throws {
+        let state = try #require(Samples.editActivityVariants["mentionUnseen"])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state, openStrip: strip) }.environment(\.clock, Samples.clock),
+            size: CGSize(width: 393, height: 1_400), named: strip)
     }
 
     @Test(arguments: manualSamples + manualVariants)

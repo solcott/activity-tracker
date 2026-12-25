@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.RaceBoardScreen
@@ -20,9 +21,10 @@ import io.github.solcott.activitytracker.lexicon.isDid
 /** The paths under `/club/{DID or handle}`, as [AppLinkRoutes] reads them. */
 internal object ClubLinkRoutes {
     /**
-     * A club's page, or a page over it: Invite people, Manage club, Edit profile over Manage club (clubs/club-page), or one of its
-     * discussion threads by its author and record key (clubs/club-discussions), at one of its comments or not. The pages over a club are
-     * given its DID, which most of them need; for a handle that won't resolve, the club's page opens alone and says so.
+     * A club's page, on About or as it opens for the viewer, or a page over it: Invite people, Manage club, Edit profile over Manage club
+     * (clubs/club-page), or one of its discussion threads by its author and record key (clubs/club-discussions), at one of its comments or
+     * not. The pages over a club are given its DID, which most of them need; for a handle that won't resolve, the club's page opens alone
+     * and says so.
      */
     suspend fun plan(rest: List<String>, resolve: suspend (String) -> String?): LinkPlan? {
         val named = rest.firstOrNull()?.takeIf { it.isNotBlank() } ?: return null
@@ -79,6 +81,7 @@ internal object ClubLinkRoutes {
     private fun clubPage(club: String, tail: List<String>): List<Screen>? =
         when (tail) {
             emptyList<String>() -> listOf(ClubScreen(club))
+            listOf(CLUB_ABOUT) -> listOf(ClubScreen(club, ClubTab.About))
             listOf(CLUB_INVITE) -> listOf(ClubScreen(club), ClubInvitePeopleScreen(club))
             listOf(CLUB_SETTINGS) -> listOf(ClubScreen(club), ClubSettingsScreen(club))
             listOf(CLUB_SETTINGS, CLUB_PROFILE) -> listOf(ClubScreen(club), ClubSettingsScreen(club), EditClubProfileScreen(club))
@@ -92,6 +95,7 @@ internal object ClubLinkRoutes {
 }
 
 // The segments after a club, which AppLinkRoutes.linkOf writes too.
+internal const val CLUB_ABOUT = "about"
 internal const val CLUB_INVITE = "invite"
 internal const val CLUB_THREAD = "thread"
 internal const val CLUB_EVENT = "event"

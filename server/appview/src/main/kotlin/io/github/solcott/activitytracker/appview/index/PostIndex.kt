@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -37,13 +38,8 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
     // Posts have no Only me tier: a post in `self` would be seen by no one but its author.
     require(placement.visibility in SHARED_TIERS) { "a post at ${placement.visibility}" }
     val record = AtJson.decodeFromJsonElement(PostRecord.serializer(), json)
-    val text = record.text?.trim()?.takeIf { it.isNotEmpty() }
-    require(
-        text == null ||
-            (text.encodeToByteArray().size <= PostRecord.MAX_TEXT_LENGTH && graphemeCount(text) <= PostRecord.MAX_TEXT_GRAPHEMES),
-    ) {
-        "post text over its limit"
-    }
+    require(record.text?.trim().let { it == null || fitsPost(it) }) { "post text over its limit" }
+    val text = publishedText(record.text, record.facets, PostRecord.MAX_TEXT_GRAPHEMES)
     var proposal: AtUri? = null
     var quoted: PostEmbed.Quote? = null
     when (val embed = record.embed) {
@@ -82,7 +78,8 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
             it[proposalUri] = proposal?.value
             it[quotedUri] = quoted?.subject?.uri?.value
             it[quotedCid] = quoted?.subject?.cid?.value
-            it[Posts.text] = text
+            it[Posts.text] = text?.text
+            it[facets] = storedFacets(text?.facets)
             it[createdAt] = record.createdAt.toEpochMilliseconds()
             it[sortAt] = minOf(record.createdAt.toEpochMilliseconds(), now)
             it[indexedAt] = now
@@ -90,6 +87,9 @@ internal fun JdbcTransaction.upsertPost(author: Did, uri: AtUri, cid: String, js
         rebuildQuoteChains(uri, quoted?.subject?.uri)
     }
 }
+
+private fun fitsPost(text: String): Boolean =
+    text.encodeToByteArray().size <= PostRecord.MAX_TEXT_LENGTH && graphemeCount(text) <= PostRecord.MAX_TEXT_GRAPHEMES
 
 /**
  * Rebuilds [post]'s own chain from the post it [quotes] (none for a proposal post), then every quote whose chain runs through [post]: a

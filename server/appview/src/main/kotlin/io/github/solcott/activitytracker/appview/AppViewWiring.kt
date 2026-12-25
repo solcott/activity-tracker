@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.ClubImageUrls
 import io.github.solcott.activitytracker.appview.api.Inbox
 import io.github.solcott.activitytracker.appview.api.MediaUrls
 import io.github.solcott.activitytracker.appview.api.MentionSuggestions
@@ -51,6 +52,19 @@ internal fun startGaugePoller(supervisor: WorkerSupervisor, usgs: AppViewConfig.
     supervisor.loop(WorkerNames.RIVER_GAUGES) { gauges.run(it) }
 }
 
+/** The segment routes' views, with report photos linked through the media redirect and trails' stewards. */
+internal fun segmentViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfig, stewards: TrailStewardViews) =
+    SegmentViews(
+        db,
+        avatars,
+        segmentImporter = config.segmentImporter,
+        names = config.segmentNames,
+        trailDetails = config.trailDetails,
+        activeAthletes = config.segmentActiveAthletes,
+        media = MediaUrls(config.publicUrl),
+        stewards = stewards,
+    )
+
 /** The site routes' views, with crag report photos linked through the media redirect and crags' stewards (sites/crags). */
 internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfig, stewards: TrailStewardViews) =
     SiteViews(
@@ -69,10 +83,11 @@ internal fun Route.siteAndMentionRoutes(
     segments: SegmentViews,
     db: Database,
     avatars: AvatarUrls,
+    clubImages: ClubImageUrls,
     clock: Clock,
     verifier: ServiceAuthVerifier,
 ) {
     siteRoutes(sites, verifier)
     mentionRoutes(MentionSuggestions(db, avatars, segments, sites), verifier)
-    inboxRoutes(Inbox(db, avatars, clock), verifier)
+    inboxRoutes(Inbox(db, avatars, clubImages, clock), verifier)
 }

@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEv
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberOptimisticSetting
@@ -103,7 +104,7 @@ fun ClubPresenter(
     var joined by rememberRetained { mutableStateOf<Boolean?>(null) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
-    var chosenTab by rememberRetained { mutableStateOf<ClubTab?>(null) }
+    var chosenTab by rememberRetained { mutableStateOf(screen.tab) }
     // Show my activities here as switched on this page, ahead of the save; it goes by the stored choice otherwise.
     val shownSetting = rememberOptimisticSetting<Boolean>(flights, ShownHereSave)
     val choices by prefs.current.collectAsState()
@@ -191,6 +192,7 @@ fun ClubPresenter(
         rememberClubDiscussions(
             screen,
             club?.basic?.did?.takeIf { shell.canReadDiscussions },
+            clubName = club?.basic?.displayName.orEmpty(),
             shown = shell.tab == ClubTab.Discussions,
             reloadKey = reload.key,
             navigator = navigator,
@@ -390,6 +392,7 @@ fun ClubPresenter(
                 club?.takeUnless { clubs.needsSignIn }?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
             ClubEvent.Manage -> club?.let { navigator.goTo(ClubSettingsScreen(it.basic.did.value)) }
             is ClubEvent.OpenMember -> navigator.goTo(ProfileScreen(event.did))
+            is ClubEvent.OpenMention -> mentionScreen(event.target)?.let(navigator::goTo)
             is ClubEvent.OpenOrganization -> navigator.goTo(if (event.isClub) ClubScreen(event.did) else ProfileScreen(event.did))
             ClubEvent.LoadMoreOrganizations -> organizations.loadMore()
             ClubEvent.RetryOrganizations -> organizations.retry()

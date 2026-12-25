@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.feed.ImportBatchScreen
 import io.github.solcott.activitytracker.app.feedfilter.DateRange
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilter
 import io.github.solcott.activitytracker.app.feedfilter.FeedFilterScreen
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.onboarding.OnboardingScreen
 import io.github.solcott.activitytracker.app.people.BlueskyGlimpseEvent
 import io.github.solcott.activitytracker.app.posts.PostEvent
@@ -239,6 +240,7 @@ class FeedPresenterTest {
                     OnboardingCheck(r.db, r.clients, r.profiles, BlueskyProfileReader(r.clients)),
                     BlueskyFollows(r.clients),
                     BlueskySuggestionsDismissal(r.db, r.clients),
+                    OwnTextMentions(r.feed, r.units),
                 )
             },
             block = block,
@@ -509,6 +511,7 @@ class FeedPresenterTest {
                             OnboardingCheck(db, clients, profiles, BlueskyProfileReader(clients)),
                             BlueskyFollows(clients),
                             BlueskySuggestionsDismissal(db, clients),
+                            OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
                         )
                         .also { last = it }
                 }

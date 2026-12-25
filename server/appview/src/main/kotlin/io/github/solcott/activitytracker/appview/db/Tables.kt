@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.db
 
 import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
+import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.days
@@ -13,6 +14,8 @@ object Actors : Table("actors") {
     val handle = varchar("handle", 255)
     val displayName = text("display_name").nullable()
     val description = text("description").nullable()
+    /** The mentions in [description] as [Comments.facets] holds a comment's. */
+    val descriptionFacets = text("description_facets").nullable()
     val units = varchar("units", 16).nullable()
     val avatarCid = varchar("avatar_cid", 255).nullable()
     val avatarMime = varchar("avatar_mime", 64).nullable()
@@ -432,6 +435,8 @@ object Posts : Table("posts"), PlacedRow {
     val quotedUri = varchar("quoted_uri", 512).nullable()
     val quotedCid = varchar("quoted_cid", 255).nullable()
     val text = varchar("post_text", 10_000).nullable()
+    /** The mentions in [text] as [Comments.facets] holds a comment's. */
+    val facets = text("facets").nullable()
     /** As the record gives it. */
     val createdAt = long("created_at")
     /** The feed position (feed/timeline-order): [createdAt] capped at when it was first indexed. */
@@ -508,6 +513,8 @@ object TrailReports : Table("trail_reports") {
     val authorDid = varchar("author_did", 255)
     val segmentUri = varchar("segment_uri", 512)
     val note = text("note").nullable()
+    /** The mentions in [note] as [Comments.facets] holds a comment's. */
+    val facets = text("facets").nullable()
     /** Whether it holds a known tag, so only these count toward conditions. */
     val hasConditions = bool("has_conditions")
     /** When first indexed, epoch milliseconds, which dates it; a rewrite keeps it. */
@@ -799,6 +806,8 @@ object SiteReports : Table("site_reports") {
     val authorDid = varchar("author_did", 255)
     val siteUri = varchar("site_uri", 512)
     val note = text("note").nullable()
+    /** The mentions in [note] as [Comments.facets] holds a comment's. */
+    val facets = text("facets").nullable()
     /** Whether it holds a known tag, so only these count toward conditions. */
     val hasConditions = bool("has_conditions")
     /** A spot report's water temperature in tenths of a degree Celsius (sites/water-spots); null on a crag or when not given. */
@@ -1202,24 +1211,53 @@ object Comments : Table("comments") {
     override val primaryKey = PrimaryKey(uri)
 }
 
+/** The texts an Inbox lists (graph/inbox-updates), by the [token] [InboxItems] keeps and the [collection] of the record that holds each. */
+enum class InboxSource(val token: String, val collection: String) {
+    COMMENT("comment", Nsid.FEED_COMMENT),
+    ACTIVITY("activity", Nsid.FEED_ACTIVITY),
+    POST("post", Nsid.FEED_POST),
+    TRAIL_REPORT("trailReport", Nsid.FEED_TRAIL_REPORT),
+    SITE_REPORT("siteReport", Nsid.FEED_SITE_REPORT),
+    BIO("bio", Nsid.ACTOR_PROFILE),
+    THREAD("thread", Nsid.CLUB_THREAD),
+
+    /** A club's description, in its `org.atgrp.about`, by the address of the record that holds its mentions. */
+    CLUB_ABOUT("clubAbout", Nsid.CLUB_PROFILE);
+
+    companion object {
+        /** The text a record of [collection] holds, comments aside; null for one that takes no mentions. */
+        fun textIn(collection: String): InboxSource? = entries.firstOrNull { it != COMMENT && it.collection == collection }
+    }
+}
+
 /**
- * That a comment is for [did] (graph/inbox-updates): one row per account a comment mentions, answers or is on the activity or post of,
- * except its writer, written with the comment (`index/InboxIndex.kt`) and deleted with it. A row is only a candidate: whether [did] may
- * read the comment, and which of its reasons holds, is judged each time it's read (`api/Inbox.kt`).
+ * That a comment or another text is for [did] (graph/inbox-updates): one row per account a comment mentions, answers or is on the activity
+ * or post of, or that a description, post, bio, report's note, club thread or club's description mentions, except its writer, written with
+ * the text (`index/InboxIndex.kt`) and deleted with it. A row is only a candidate: whether [did] may read the text, and which of its
+ * reasons holds, is judged each time it's read (`api/Inbox.kt`).
  */
 object InboxItems : Table("inbox_items") {
     val did = varchar("did", 255)
 
-    /** The comment ([Comments.uri]). */
+    /** The comment ([Comments.uri]), or the record whose text it is. */
     val uri = varchar("uri", 512)
 
-    /** The comment's writer, held here so an Inbox full of mentions its athlete's policy refuses is read without their comments. */
+    /** What the text is: [InboxSource.token]. */
+    val textKind = varchar("text_kind", 16).default(InboxSource.COMMENT.token)
+
+    /** The text's writer, held here so an Inbox full of mentions its athlete's policy refuses is read without their texts. */
     val writerDid = varchar("writer_did", 255)
 
-    /** Its place in the list: when the comment was first held, or when it was written if that is long before. Set once. */
+    /** The club whose thread, comment on a thread, or description it is, for the mentions clubmates may make; null for any other text. */
+    val clubDid = varchar("club_did", 255).nullable()
+
+    /**
+     * Its place in the list: when the comment was first held or the mention first made, or when that was written if it is long before. Set
+     * once.
+     */
     val sortAt = long("sort_at")
 
-    /** One of the comment's facets names [did]. */
+    /** One of the text's facets names [did]; always so for one that isn't a comment. */
     val mentions = bool("mentions").default(false)
 
     /** The comment answers one of [did]'s, by the URI of its parent. */

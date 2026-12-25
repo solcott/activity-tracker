@@ -126,7 +126,7 @@ When a segment's segment group has other members the viewer may see, or the segm
 
 #### Scenario: Switching direction
 - **WHEN** the athlete then chooses Westbound
-- **THEN** the page shows the westbound run segment, Eastbound and Westbound keep their places, and back returns to the browse screen
+- **THEN** the page shows the westbound run segment, Eastbound and Westbound keep their places, and back returns to Explore
 
 #### Scenario: Alone in its segment group
 - **WHEN** an athlete opens a segment alone in its segment group that isn't one-way

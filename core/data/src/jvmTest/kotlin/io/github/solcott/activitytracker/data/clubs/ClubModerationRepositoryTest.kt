@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -18,9 +19,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /** A club's own moderation at its host (clubs/club-moderation): reports, the review's answers, bans and appeals. */
 class ClubModerationRepositoryTest : ClubRepositoryFixture() {
@@ -158,36 +157,41 @@ class ClubModerationRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
-    fun banKeepsTheMembershipAsBannedAloneAndLabelsTheAccount() = runTest {
+    fun banPutsTheMemberOutThenLabelsTheAccount() = runTest {
         moderation().answer(club, dave.value, dave, ReviewAnswer.BAN)
-        val puts = bodies("com.atproto.space.putRecord")
-        assertEquals(Nsid.ATGRP_ROLE to "banned", puts.first().let { it.str("collection") to it.str("rkey") }, "the role first")
-        val membership = puts.single { it.str("collection") == Nsid.ATGRP_MEMBERSHIP }
-        assertEquals(dave.value, membership.str("rkey"))
-        val roles = membership.getValue("record").jsonObject.getValue("roles").jsonArray.map { it.jsonPrimitive.content }
-        assertEquals(listOf("banned"), roles)
+        val removed = bodies("com.atproto.space.deleteRecord").single()
+        val members = "at:space/${club.value}/${Nsid.ATGRP_MEMBERS}/self"
+        assertEquals(listOf(members, Nsid.ATGRP_MEMBERSHIP, dave.value), listOf("space", "collection", "rkey").map { removed.str(it) })
         val label = labelPuts().single()
-        assertEquals("at:space/${club.value}/${Nsid.ATGRP_MEMBERS}/self", label.str("space"), "an account's label is in the members space")
+        assertEquals(members, label.str("space"), "an account's label is in the members space")
         assertEquals(dave.value, label.getValue("record").jsonObject.str("uri"))
         assertEquals(ClubModerationRepository.BANNED, label.getValue("record").jsonObject.str("val"))
+        val written = calls.map { it.second }.filter { it == "com.atproto.space.deleteRecord" || it == "com.atproto.space.putRecord" }
+        assertEquals(listOf("com.atproto.space.deleteRecord", "com.atproto.space.putRecord"), written, "nothing else, in this order")
         assertEquals("ban", resolved().str("note"))
     }
 
     @Test
-    fun aRefusedBannedMembershipSaysTheClubHasNoBannedRole() = runTest {
+    fun someoneTheHostWontPutOutIsNotLabeledAndTheReportStaysOpen() = runTest {
         val moderation = moderation()
-        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP] = "Forbidden"
-        assertFailsWith<ClubBanRoleMissingException> { moderation.ban(club, dave) }
+        // What the group host answers a moderator putting out an admin.
+        failingWith["com.atproto.space.deleteRecord" to Nsid.ATGRP_MEMBERSHIP] = "NotAssignable"
+        assertFailsWith<XrpcException> { moderation.answer(club, dave.value, dave, ReviewAnswer.BAN) }
         assertEquals(emptyList(), labelPuts())
+        assertTrue(calls.none { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT })
     }
 
     @Test
-    fun aServerFailureWritingTheBannedMembershipIsNotAMissingRole() = runTest {
+    fun aBanThatFailedAtTheLabelIsFinishedByAnsweringAgain() = runTest {
         val moderation = moderation()
-        failing += "com.atproto.space.putRecord" to Nsid.ATGRP_MEMBERSHIP
-        val error = assertFailsWith<Exception> { moderation.ban(club, dave) }
-        assertFalse(error is ClubBanRoleMissingException, "a 500 says nothing about the club's roles")
-        assertEquals(emptyList(), labelPuts())
+        failing += "com.atproto.space.putRecord" to Nsid.LABEL_RECORD
+        assertFailsWith<Exception> { moderation.answer(club, dave.value, dave, ReviewAnswer.BAN) }
+        assertTrue(calls.none { it.second == Nsid.ATGRP_MOD_UPDATE_SUBJECT }, "still open, so it can be answered again")
+        failing.clear()
+        calls.clear()
+        moderation.answer(club, dave.value, dave, ReviewAnswer.BAN)
+        assertEquals(dave.value, labelPuts().single().getValue("record").jsonObject.str("uri"))
+        assertEquals("ban", resolved().str("note"))
     }
 
     @Test

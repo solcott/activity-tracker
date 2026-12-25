@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.app.login.SignedOutLinks
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
@@ -100,6 +101,7 @@ fun SharedProfilePresenter(
             ProfileEvent.LoadMorePosts -> posts.loadMore()
             ProfileEvent.RetryPosts -> posts.retry()
             ProfileEvent.ToggleFollow -> links.ask(SignInReason.Follow(name))
+            is ProfileEvent.OpenMention -> mentionScreen(event.target)?.let(links::open)
             is ProfileEvent.Activity -> links.onActivity(event.event, openProfile)
             is ProfileEvent.Post -> links.onPost(event.event, openProfile)
             else -> links.ask(SignInReason.Open)
@@ -138,6 +140,7 @@ private fun SignedOutLinks.onPost(event: PostEvent, openProfile: (String) -> Uni
         is PostEvent.OpenPost -> open(PostPageScreen(event.post.uri.value))
         is PostEvent.OpenQuoted -> open(PostPageScreen(event.uri.value))
         is PostEvent.OpenAuthor -> openProfile(event.post.author.did.value)
+        is PostEvent.OpenMention -> mentionScreen(event.target)?.let(::open)
         is PostEvent.OpenReposter -> openProfile(event.reposter.did.value)
         is PostEvent.Like -> ask(SignInReason.Like)
         is PostEvent.Repost,

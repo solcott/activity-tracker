@@ -23,6 +23,9 @@ import io.github.solcott.activitytracker.app.interactions.until
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
+import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
+import io.github.solcott.activitytracker.app.mentions.stateInClub
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -99,6 +102,7 @@ fun ClubThreadPresenter(
     var pendingPin by rememberRetained { mutableStateOf<ClubThreadMenuItem?>(null) }
     val flights = rememberSingleFlight()
     val draft = rememberTextFieldState()
+    val mentions = rememberMentionComposer(draft) { q -> feed.mentionSuggestions(uri, q) }
     val replyingTo = remember { mutableStateOf<CommentView?>(null) }
 
     val clubContent = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
@@ -140,7 +144,7 @@ fun ClubThreadPresenter(
 
     val comments = rememberComments(uri, profiles.did, reload.key, feed, openAt = screen.comment?.let(AtUri::parseOrNull))
     val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }, navigator) { by ->
+        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }, navigator, mentions) { by ->
             feed.commentMoves.move(uri, by)
         }
     val reporting =
@@ -265,6 +269,7 @@ fun ClubThreadPresenter(
             ClubThreadEvent.DismissError -> error = null
             ClubThreadEvent.SignInAsClub -> signInFlow.start()
             is ClubThreadEvent.OpenProfile -> navigator.goTo(ProfileScreen(event.did))
+            is ClubThreadEvent.OpenMention -> mentionScreen(event.target)?.let(navigator::goTo)
             ClubThreadEvent.OpenEmbed ->
                 when (val embed = thread?.embed) {
                     is ClubThreadEmbedView.Activity -> navigator.goTo(ActivityDetailScreen(embed.activity.uri.value))
@@ -315,6 +320,7 @@ fun ClubThreadPresenter(
                     readOnly = !canInteract,
                     landOn = comments.opening.landOn,
                     notThere = comments.opening.notThere,
+                    mentions = mentions.stateInClub(club?.basic?.displayName.orEmpty(), author = current.author),
                     eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
                 ),
             viewerDid = profiles.did,
@@ -351,7 +357,9 @@ fun ClubThreadPresenter(
 
 /** The club labels the author is told about. */
 
-/** What a non-member may still do in the comments: read them, page through them, and block or mute their authors. */
+/**
+ * What a non-member may still do in the comments: read them, page through them, open whom they mention, and block or mute their authors.
+ */
 private fun CommentEvent.isReading(): Boolean =
     when (this) {
         CommentEvent.LoadMore,
@@ -360,6 +368,7 @@ private fun CommentEvent.isReading(): Boolean =
         is CommentEvent.LoadMoreReplies,
         is CommentEvent.BlockAuthor,
         is CommentEvent.MuteAuthor,
+        is CommentEvent.OpenMention,
         is CommentEvent.Delete -> true
         else -> false
     }

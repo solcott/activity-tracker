@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.vouchedOrganizations
-import io.github.solcott.activitytracker.lexicon.app.ClubView
 import kotlinx.collections.immutable.toImmutableList
 
 // The club page's Feed (clubs/club-feed): the view row and the members' activities.
@@ -47,7 +46,7 @@ internal fun LazyListScope.tabs(state: ClubState) {
     }
 }
 
-internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
+internal fun LazyListScope.tabContent(state: ClubState) {
     when (state.tab) {
         ClubTab.Feed -> feed(state)
         ClubTab.Events -> events(state)
@@ -60,7 +59,7 @@ internal fun LazyListScope.tabContent(state: ClubState, club: ClubView) {
             )
         ClubTab.Discussions -> discussions(state)
         ClubTab.Stats -> stats(state)
-        ClubTab.About -> details(state, club)
+        ClubTab.About -> details(state)
     }
 }
 

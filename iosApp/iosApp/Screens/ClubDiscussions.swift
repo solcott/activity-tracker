@@ -88,6 +88,16 @@ struct ClubThreadRow: View {
         }
     }
 
+    /// The author and the start of the thread's text, its mentions coloured (feed/mentions).
+    @ViewBuilder private var line: some View {
+        let line = AppStrings.string(ClubPageTexts.shared.threadLine(thread: thread))
+        if let words = ClubPageTexts.shared.threadWords(thread: thread) {
+            CutMentionedText(text: words.within(line: line), lines: 1, font: .footnote)
+        } else {
+            Text(verbatim: line).font(.footnote).lineLimit(1)
+        }
+    }
+
     private var whole: some View {
         let texts = ClubDiscussionTexts.shared
         return Button(action: open) {
@@ -107,10 +117,7 @@ struct ClubThreadRow: View {
                     if let badge = texts.badge(thread: thread) {
                         MarkBadge(text: badge)
                     }
-                    Text(ClubPageTexts.shared.threadLine(thread: thread))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    line.foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {
@@ -153,7 +160,7 @@ extension View {
 }
 
 /// The New thread sheet (clubs/club-discussions "Writing a thread"), as the shared sheet: Cancel and Post in its bar, Post enabled once
-/// the title isn't empty and nothing is over its limit; a refused post's reason (with Sign in again for a session from before
+/// the title isn't empty and nothing is over its limit, the list an @ opens in the text over its foot (feed/mentions); a refused post's reason (with Sign in again for a session from before
 /// discussions) over the title and text fields, each counting near its limit and red past it; then the photos and what it shares as
 /// strips that open in place, the share strip's one picker grouped by kind (recent activities, starred segments, recent dives' sites).
 /// Photos come from the library's picker through the photo compression (`PhotoPick`).
@@ -190,8 +197,8 @@ struct ClubThreadSheet: View {
                     AppTextField(
                         label: .clubThreadTitle, model: title, state: draft.title, layout: .multiline,
                         supportingText: texts.titleCounter(draft: draft).map { AppStrings.string($0) }, isError: !draft.titleFits)
-                    AppTextField(
-                        label: .clubThreadText, model: text, state: draft.text, layout: .multiline,
+                    MentionField(
+                        label: Text(.clubThreadText), model: text, state: draft.text, mentions: draft.mentions,
                         supportingText: texts.textCounter(draft: draft).map { AppStrings.string($0) }, isError: !draft.textFits)
                 }
                 Section {
@@ -216,6 +223,7 @@ struct ClubThreadSheet: View {
                 }
             }
             .disabled(draft.posting)
+            .formFoot(draft.mentions)
             .navigationTitle(Text(texts.newThread))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {

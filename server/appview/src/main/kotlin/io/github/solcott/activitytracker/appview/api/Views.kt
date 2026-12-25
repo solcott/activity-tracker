@@ -536,6 +536,9 @@ class Views(
             handle = Handle(row[Actors.handle]),
             displayName = identity.name,
             description = row[Actors.description],
+            descriptionFacets =
+                servedMentions(mapOf(did to WrittenText(did, row[Actors.description].orEmpty(), row[Actors.descriptionFacets])), viewer)[
+                    did],
             avatar = avatars.url(did, row[Actors.avatarCid]),
             details = publicDetails(row),
             units = row[Actors.units],
@@ -668,15 +671,20 @@ class Views(
                 ?.let { v -> foreignCoresOf(rows.filter { it[Activities.authorDid] == v.value }.map { it[Activities.uri] }).keys }
                 .orEmpty()
 
+        val records = rows.associate { it[Activities.uri] to AtJson.decodeFromString(ActivityRecord.serializer(), it[Activities.record]) }
+        val mentions = descriptionMentions(records, viewer)
+
         return rows.mapNotNull { row ->
             val uri = row[Activities.uri]
-            val record = AtJson.decodeFromString(ActivityRecord.serializer(), row[Activities.record])
+            val record = records.getValue(uri)
             val visibility = row[Activities.visibility]
             ActivityView(
                     uri = AtUri(uri),
                     cid = Cid(row[Activities.cid]),
                     author = authors[row[Activities.authorDid]] ?: return@mapNotNull null,
-                    record = record,
+                    // A moderator reads as the athlete, and isn't them.
+                    record = record.servedTo(mediaViewer, row[Activities.authorDid]),
+                    descriptionFacets = mentions[uri],
                     likeCount = likes[uri] ?: 0,
                     commentCount = comments[uri] ?: 0,
                     indexedAt = Instant.fromEpochMilliseconds(row[Activities.indexedAt]),

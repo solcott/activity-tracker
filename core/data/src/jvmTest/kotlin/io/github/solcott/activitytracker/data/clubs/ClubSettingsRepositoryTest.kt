@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.clubs
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -9,9 +10,12 @@ import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.dataresult.Outcome
+import io.ktor.http.parseQueryString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -253,6 +257,74 @@ class ClubSettingsRepositoryTest : ClubRepositoryFixture() {
         assertTrue(save.isCancelled)
         val saved = repository.editableProfile(club)
         assertEquals("New name" to listOf("run"), saved.about.displayName to saved.profile?.sports)
+    }
+
+    private val led = FacetedText("Rides led by @bob.test", listOf(mention(13, 22)))
+
+    private suspend fun ClubRepository.describe(read: ClubProfileEdit, description: FacetedText) {
+        val edit = read.describedAs(description)
+        saveProfile(club, edit.about, checkNotNull(edit.profile), avatar = null, cover = null)
+    }
+
+    @Test
+    fun aDescriptionsMentionsAreSavedBesideItWithItsHash() = runTest {
+        val (repository, read) = edited()
+        repository.describe(read, FacetedText("  Rides led by @bob.test ", listOf(mention(15, 24))))
+        val saved = repository.editableProfile(club)
+        assertEquals(led, saved.description(), "on their words, the blanks around them gone")
+        // printf 'Rides led by @bob.test' | shasum -a 256
+        assertEquals("c4b7b895c0824b291caf2035fc33127dc34df5e680c7e42bd21a1a3f658a0817", saved.profile?.descriptionSha256)
+        assertFalse("acets" in checkNotNull(clubRecords?.get(Nsid.ATGRP_ABOUT)), "the group's own record gains nothing")
+        calls.clear()
+        repository.describe(saved, checkNotNull(saved.description()))
+        assertEquals(emptyList(), puts("host.test"), "nothing changed, nothing written")
+        repository.describe(saved, FacetedText("Dusk rides"))
+        val plain = repository.editableProfile(club)
+        assertEquals(FacetedText("Dusk rides"), plain.description())
+        assertNull(plain.profile?.descriptionSha256)
+    }
+
+    @Test
+    fun anotherAppsDescriptionHasNoMentionsUntilTheWordsAreBack() = runTest {
+        val (repository, read) = edited()
+        repository.describe(read, led)
+        val ours = repository.editableProfile(club)
+        repository.setAbout(club, ours.about.copy(description = "Rides led by @fay.test"))
+        assertEquals(FacetedText("Rides led by @fay.test"), repository.editableProfile(club).description())
+        repository.setAbout(club, ours.about.copy(displayName = "Lone Peak"))
+        assertEquals(led, repository.editableProfile(club).description())
+    }
+
+    @Test
+    fun aRefusedDescriptionLeavesTheEarlierOneWithItsMentions() = runTest {
+        val (repository, read) = edited()
+        repository.describe(read, led)
+        val before = repository.editableProfile(club)
+        failingWith["com.atproto.space.putRecord" to Nsid.ATGRP_ABOUT] = "InvalidRequest"
+        assertFailsWith<XrpcException> { repository.describe(before, FacetedText("Ask @bob.test", listOf(mention(4, 13)))) }
+        assertEquals(before, repository.editableProfile(club))
+    }
+
+    @Test
+    fun theProfilesOtherSettingsKeepTheDescriptionsMentions() = runTest {
+        val (repository, read) = edited()
+        repository.describe(read, led)
+        repository.saveVisibility(club, ClubVisibility.UNLISTED)
+        repository.saveMembersShown(club, true)
+        val saved = repository.editableProfile(club)
+        assertEquals(true to true, saved.profile?.unlisted to saved.profile?.membersShown)
+        assertEquals(led, saved.description())
+    }
+
+    @Test
+    fun aDescriptionAsksWhomToMentionInItsClubOrInNoneYet() = runTest {
+        val repository = repository()
+        appViewAnswers[GetMentionSuggestions.NSID] = """{"people":[],"places":[]}"""
+        repository.mentionSuggestions(club, "wa")
+        repository.mentionSuggestions(null, "wa")
+        val asked = calls.filter { it.second == GetMentionSuggestions.NSID }.map { parseQueryString(it.third) }
+        assertEquals(listOf(club.value, null), asked.map { it["club"] })
+        assertEquals(setOf(listOf("wa", "description")), asked.map { listOf(it["q"], it["clubText"]) }.toSet())
     }
 
     @Test

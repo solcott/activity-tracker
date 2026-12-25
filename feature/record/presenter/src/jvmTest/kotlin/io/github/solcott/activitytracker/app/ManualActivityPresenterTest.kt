@@ -59,6 +59,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitItem()
@@ -124,6 +125,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitItem()
@@ -156,6 +158,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitItem()
@@ -210,6 +213,7 @@ class ManualActivityPresenterTest {
                     Clock.System,
                     repos.auth,
                     repos.photoReminder,
+                    repos.mentions,
                 )
             }
         presenterTestOf(form) {
@@ -246,6 +250,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitItem()
@@ -274,6 +279,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitItem()
@@ -301,6 +307,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.UnitsChanged(UnitSystem.Metric))
@@ -334,6 +341,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val form = awaitItem()
@@ -368,6 +376,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val initial = awaitUntil { it.type.quickTypes.isNotEmpty() }
@@ -397,6 +406,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val next = awaitUntil { it.type.quickTypes.firstOrNull() == gravel }
@@ -421,6 +431,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -456,6 +467,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -490,6 +502,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -519,6 +532,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val form = awaitItem()
@@ -549,6 +563,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val form = awaitItem()
@@ -572,6 +587,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.SignInAgain)
@@ -596,6 +612,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
@@ -651,6 +668,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
@@ -713,6 +731,7 @@ class ManualActivityPresenterTest {
                 Clock.System,
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             val ready = awaitUntil(until)

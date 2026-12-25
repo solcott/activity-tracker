@@ -38,6 +38,9 @@ sealed interface PostEvent {
     /** Opens the post's author's profile. */
     data class OpenAuthor(val post: PostView) : PostEvent
 
+    /** Opens the page of [target], a person or place mentioned in the post's text (feed/mentions). */
+    data class OpenMention(val target: String) : PostEvent
+
     /** Votes [direction] (a `SegmentNameVoteDirection` value) on the post's proposal, or takes the viewer's vote back when it's null. */
     data class Vote(val post: PostView, val direction: String?) : PostEvent
 

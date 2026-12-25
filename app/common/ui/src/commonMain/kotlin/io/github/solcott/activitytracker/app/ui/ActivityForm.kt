@@ -120,7 +120,8 @@ fun ActivityForm(
                 title,
                 titlePlaceholder,
                 details,
-                open == ActivityFormTags.TITLE,
+                // The mentions' list is the description's, which shows with it.
+                open == ActivityFormTags.TITLE || details?.mentions?.open == true,
                 enabled,
                 onToggle = { toggle(ActivityFormTags.TITLE) },
             )
@@ -228,7 +229,7 @@ fun ActivityFormTitleStrip(
     ) {
         ActivityTitleField(title, stringResource(Res.string.details_title_label), placeholder = placeholderText, enabled = enabled)
         if (fields == null) return@AppSummaryStrip
-        ActivityDescriptionField(fields.description, enabled = enabled)
+        ActivityDescriptionField(fields, enabled = enabled)
         if (withDiveSite) fields.diveSite?.let { DiveSiteField(it, enabled = enabled) }
         fields.cardPreview?.let { CardPreviewPicker(it, fields.eventSink, enabled) }
     }
@@ -266,13 +267,15 @@ fun ActivityFormVisibilityStrip(
         modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormTags.VISIBILITY),
     ) {
-        VisibilityPicker(
-            fields.activity,
-            onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
-            approvesFollowers = fields.approvesFollowers,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled && fields.canChoose,
-        )
+        UnseenMentionsUnder(fields, gap = 12.dp) {
+            VisibilityPicker(
+                fields.activity,
+                onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                approvesFollowers = fields.approvesFollowers,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && fields.canChoose,
+            )
+        }
         DetailVisibilityPicker(fields, Modifier.fillMaxWidth(), enabled = enabled, collapsible = true)
         // Another app's public copy stays whatever is chosen here (feed/formy-adoption).
         KeptPublicNote(fields)

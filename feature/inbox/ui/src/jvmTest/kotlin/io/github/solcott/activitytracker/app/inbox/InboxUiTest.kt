@@ -1,5 +1,14 @@
 package io.github.solcott.activitytracker.app.inbox
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -17,6 +26,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.People
@@ -26,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The Inbox (graph/people-inbox): the count, decision cards with one filled action each, and Declined folded. */
 @OptIn(ExperimentalTestApi::class)
@@ -141,7 +153,36 @@ class InboxUiTest {
         assertEquals(InboxEvent.OpenComment(InboxSamples.comments[0]), events.last())
         // Seen before, so not said to be new.
         onNodeWithContentDescription("Carol commented, Brutal climb up the ridge., On your Ridge loop", substring = true).assertExists()
-        onNodeWithContentDescription("In Saturday's route, Lone Peak Riders", substring = true).assertExists()
+        scrollTo(hasContentDescription("On Saturday's route, Lone Peak Riders", substring = true))
+    }
+
+    /** The title is cut before its club and the time, which go under it in a narrow window or large text. Each row still reads whole. */
+    @Test
+    fun aThreadsTitleIsCutBeforeItsClubAndTheTime() = runComposeUiTest {
+        var scale by mutableFloatStateOf(1f)
+        var width by mutableStateOf(400.dp)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+                Box(Modifier.size(width, 900.dp)) { AppPreview(width = null) { InboxUi(InboxSamples.variants.getValue("clubs")) } }
+            }
+        }
+        val thread = hasText("In Who has the code", substring = true)
+        val club = hasText("Lone Peak Riders · 50", substring = true)
+        fun bounds(of: SemanticsMatcher) = onAllNodes(of, useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot
+        onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Comments and mentions"))
+        assertEquals(bounds(thread).top, bounds(club).top, "on one line")
+        assertTrue(bounds(club).right <= 400f, "${bounds(club)}")
+        assertTrue(bounds(thread).right <= bounds(club).left)
+
+        width = 320.dp
+        for (size in listOf(1f, 2f)) {
+            scale = size
+            waitForIdle()
+            assertTrue(bounds(club).top >= bounds(thread).bottom, "${bounds(club)} under ${bounds(thread)}")
+            assertTrue(bounds(club).right <= 320f, "${bounds(club)}")
+        }
+        val whole = hasContentDescription("In Who has the code for the upper gate this Saturday morning?", substring = true)
+        onAllNodes(whole and hasRole(Role.Button)).onFirst().assertExists()
     }
 
     @Test

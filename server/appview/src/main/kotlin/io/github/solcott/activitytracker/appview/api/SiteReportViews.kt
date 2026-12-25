@@ -69,7 +69,8 @@ internal fun JdbcTransaction.cragConditionsOf(
             muted,
             ConditionTags.CRAG,
         )
-    val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
+    val note =
+        summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, viewer, now, avatars, media).single() }
     // Current reports' photos, as the summary counts current reports.
     val photos = photoStrip(site, viewer, now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds, CragConditions.MAX_PHOTOS, media)
     return CragConditions(
@@ -115,7 +116,8 @@ internal fun JdbcTransaction.spotConditionsOf(
             },
             now,
         )
-    val note = summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, now, avatars, media).single() }
+    val note =
+        summary.latestNote?.let { uri -> siteReportViews(rows.filter { it[SiteReports.uri] == uri }, viewer, now, avatars, media).single() }
     val photos = photoStrip(site, viewer, now - SPOT_DAYS_WINDOW.inWholeMilliseconds, SpotConditions.MAX_PHOTOS, media)
     return SpotConditions(
         groups = summary.leads.map { SpotConditionLead(group = it.group.token, value = it.value, reporters = it.reporters) },
@@ -168,9 +170,12 @@ private fun JdbcTransaction.siteTagsOf(reports: Collection<String>): Map<String,
         .mapValues { (_, tags) -> SiteCondition.known(tags) }
 }
 
-/** The views of crag report [rows] at [now], in their order: author, tags, note, photos, labels and whether they're current. */
+/**
+ * The views of crag report [rows] for [viewer] at [now], in their order: author, tags, note, photos, labels and whether they're current.
+ */
 internal fun JdbcTransaction.siteReportViews(
     rows: List<ResultRow>,
+    viewer: Did?,
     now: Long,
     avatars: AvatarUrls,
     media: MediaUrls,
@@ -185,6 +190,13 @@ internal fun JdbcTransaction.siteReportViews(
             .groupBy({ it[SiteReportBlobs.reportUri] }, { siteImageOf(it, media) })
     val labels = labelViews(rows.associate { it[SiteReports.uri] to it[SiteReports.cid] })
     val profiles = basicProfiles(rows.map { it[SiteReports.authorDid] }, avatars)
+    val mentions =
+        servedMentions(
+            rows.associate {
+                it[SiteReports.uri] to WrittenText(it[SiteReports.authorDid], it[SiteReports.note].orEmpty(), it[SiteReports.facets])
+            },
+            viewer,
+        )
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     return rows.map {
         val uri = it[SiteReports.uri]
@@ -199,6 +211,7 @@ internal fun JdbcTransaction.siteReportViews(
             indexedAt = Instant.fromEpochMilliseconds(it[SiteReports.indexedAt]),
             current = it[SiteReports.indexedAt] >= since,
             note = it[SiteReports.note],
+            noteFacets = mentions[uri],
             waterTemp = it.getOrNull(SiteReports.waterTemp),
             labels = labels[uri],
         )

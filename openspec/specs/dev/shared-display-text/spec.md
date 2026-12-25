@@ -582,18 +582,6 @@ An import card's months, count, sports and distance, and which routes it draws, 
 - **WHEN** both UIs show Bob's import of 312 activities from June 2019 to May 2026
 - **THEN** each reads "Imported 312 activities" and "Jun 2019 – May 2026", with at most four routes
 
-### Requirement: The Search tab reads the same in both UIs
-The Search tab's title for each mode, the modes' names, the prompt shown while the query is blank and the message when nothing matched
-(naming the trimmed query) SHALL be chosen once in shared code and resolved by each UI.
-
-#### Scenario: A blank query
-- **WHEN** the Search tab is in Athletes mode with nothing typed
-- **THEN** both UIs show the prompt and no empty message
-
-#### Scenario: No match
-- **WHEN** the query is "  zzz " and nothing matched
-- **THEN** both UIs read No athletes match “zzz”.
-
 ### Requirement: The left-elsewhere choice reads the same in both UIs
 What the screen after leaving on another device says SHALL be chosen once in shared code and resolved by each UI: the intro naming the
 handle, and a line for each kind of work this device holds (the changes counted, an import saving, an export not saved, a recording),
@@ -654,13 +642,13 @@ given, and the licence line when the record names one.
 - **WHEN** a segment's line came from an agency named "USFS" under "PD"
 - **THEN** both UIs read "From USFS trail data" and "Data licence: PD"
 
-### Requirement: Segment browse reads the same in both UIs
-What segment browse lists and says SHALL be chosen once in shared code: each row's length, type and distance away, which message the list
-shows instead of runs (locating, nowhere, zoom in, the web prompt), the capped and none-here notes, the no-match message and whether
+### Requirement: Explore's rows and messages are chosen once
+What Explore lists and says SHALL be chosen once in shared code: each trail's length, type and distance away, which message the list
+shows instead of places (locating, nowhere, zoom in), the capped and none-here notes, the no-match message and whether
 Search everywhere is offered, and the sport and scope choices' labels.
 
 #### Scenario: Too wide
-- **WHEN** the browse map shows more than segments are searched over and no name is typed
+- **WHEN** Explore's map shows more than places are searched over and no name is typed
 - **THEN** both UIs ask the athlete to zoom in
 
 ### Requirement: A map of many segments behaves the same in every UI
@@ -907,7 +895,7 @@ function that both UIs ask. Where the UIs differed, the shared wording SHALL be 
 - **THEN** both UIs ask with the delete title, message and Delete, or with "Block Carol?", its message and Block; no other action asks
 
 #### Scenario: A picker's null choice
-- **WHEN** segment browse's sport chip, a new device's kind, mount and profile link, and the zones models are listed
+- **WHEN** Explore's Sport chip, a new device's kind, mount and profile link, and the zones models are listed
 - **THEN** the null option reads "All", "None", "Nothing" and "Don't link" in both UIs, and each other option its name; a zones model reads its name
 
 #### Scenario: The export's steps
@@ -976,3 +964,14 @@ carry that wall clock, not text.
 #### Scenario: Another zone picked
 - **WHEN** the athlete picks another zone for the file
 - **THEN** the quoted start stays the same
+
+### Requirement: Find athletes and Explore read the same in both UIs
+Find athletes' title, prompt and no-match message (naming the trimmed query), and Explore's kinds, filters, heading, rows, card and messages SHALL be chosen once in shared code and resolved by each UI.
+
+#### Scenario: A blank query
+- **WHEN** Find athletes is open with nothing typed
+- **THEN** both UIs show the prompt and no empty message
+
+#### Scenario: No match
+- **WHEN** the query is "  zzz " and nothing matched
+- **THEN** both UIs read No athletes match “zzz”.

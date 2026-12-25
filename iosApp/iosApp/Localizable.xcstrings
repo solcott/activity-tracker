@@ -17491,17 +17491,6 @@
         }
       }
     },
-    "error_club_ban_role_missing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This club has no banned role yet. Ask its owner to ban first."
-          }
-        }
-      }
-    },
     "error_club_host_closed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29921,24 +29910,90 @@
         }
       }
     },
-    "inbox_in_club" : {
+    "inbox_in_a_thread" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In a discussion of %1$@"
+            "value" : "In a discussion"
           }
         }
       }
     },
-    "inbox_in_discussion" : {
+    "inbox_in_club_description" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In %1$@, %2$@"
+            "value" : "In the club's description"
+          }
+        }
+      }
+    },
+    "inbox_in_report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a report on %1$@"
+          }
+        }
+      }
+    },
+    "inbox_in_their_bio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s bio"
+          }
+        }
+      }
+    },
+    "inbox_in_their_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s post"
+          }
+        }
+      }
+    },
+    "inbox_in_theirs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@'s %2$@"
+          }
+        }
+      }
+    },
+    "inbox_in_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@"
+          }
+        }
+      }
+    },
+    "inbox_in_unnamed_report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a trail or site report"
           }
         }
       }
@@ -30071,6 +30126,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On %1$@'s %2$@"
+          }
+        }
+      }
+    },
+    "inbox_on_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %1$@"
           }
         }
       }
@@ -33353,6 +33419,61 @@
         }
       }
     },
+    "mention_choice_unseen_one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You mention %1$@, who won't see it."
+          }
+        }
+      }
+    },
+    "mention_choice_unseen_people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "You mention %2$@ person who won't see it."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "You mention %2$@ people who won't see it."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mention_club_names_public" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can read this, including the names of people you mention."
+          }
+        }
+      }
+    },
     "mention_commented" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33485,6 +33606,17 @@
         }
       }
     },
+    "mention_not_in_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in %1$@"
+          }
+        }
+      }
+    },
     "mention_on_activity" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33606,6 +33738,127 @@
         }
       }
     },
+    "mention_partner_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With you"
+          }
+        }
+      }
+    },
+    "mention_partner_climb" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Climbed with you"
+          }
+        }
+      }
+    },
+    "mention_partner_dive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dived with you"
+          }
+        }
+      }
+    },
+    "mention_partner_hike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiked with you"
+          }
+        }
+      }
+    },
+    "mention_partner_paddle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paddled with you"
+          }
+        }
+      }
+    },
+    "mention_partner_ride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rode with you"
+          }
+        }
+      }
+    },
+    "mention_partner_row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rowed with you"
+          }
+        }
+      }
+    },
+    "mention_partner_run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ran with you"
+          }
+        }
+      }
+    },
+    "mention_partner_ski" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skied with you"
+          }
+        }
+      }
+    },
+    "mention_partner_swim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swam with you"
+          }
+        }
+      }
+    },
+    "mention_partner_walk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walked with you"
+          }
+        }
+      }
+    },
     "mention_refused_followers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33624,6 +33877,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only mutuals can mention %1$@"
+          }
+        }
+      }
+    },
+    "mention_replied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replied"
           }
         }
       }
@@ -33712,6 +33976,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Segment"
+          }
+        }
+      }
+    },
+    "mention_started_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started this"
           }
         }
       }
@@ -44914,6 +45189,17 @@
         }
       }
     },
+    "settings_mentions_clubs_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People in your clubs can always mention you there."
+          }
+        }
+      }
+    },
     "settings_mentions_followers_open_line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48210,6 +48496,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What's it like?"
+          }
+        }
+      }
+    },
+    "spot_report_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water %1$@"
           }
         }
       }
@@ -51576,6 +51873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "text_line_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n%2$@"
           }
         }
       }

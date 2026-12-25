@@ -25,6 +25,8 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.rememberTickingNow
 import io.github.solcott.activitytracker.app.sensors.SensorsSheet
@@ -89,6 +91,7 @@ fun RecordPresenter(
     newDeviceChoices: NewDeviceChoices,
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
+    mentions: OwnTextMentions,
 ): RecordState {
     val did = profiles.did
     val recording by recorder.state.collectAsState()
@@ -97,7 +100,7 @@ fun RecordPresenter(
     val photos by recorder.photos.collectAsState()
     val usedSensors by recorder.sensors.collectAsState()
     val title = rememberTextFieldState()
-    val form = rememberDetailsForm()
+    val form = rememberDetailsForm(mentions)
     // The descriptions of photos taken on the way, by photo (feed/photo-descriptions); the form keeps those of photos added on Save.
     var takenAlts by remember { mutableStateOf(emptyMap<Long, String?>()) }
     val describer = remember {
@@ -168,7 +171,7 @@ fun RecordPresenter(
     val trimSpan by remember { drafts.span(RECORDING_DRAFT) }.collectAsState(null)
     LaunchedEffect(recording.status, recording.recovered, type.selected) {
         if (recording.status == RecordingState.Status.Paused) {
-            val draft = recorder.snapshot()?.let { ActivityDraft.fromRecording(it, type.selected, title = null, description = null) }
+            val draft = recorder.snapshot()?.let { ActivityDraft.fromRecording(it, type.selected, title = null) }
             trimmable = draft != null && drafts.offer(RECORDING_DRAFT, draft)
             trimOffered = drafts.draft(RECORDING_DRAFT)?.suggestion
         } else {
@@ -244,6 +247,7 @@ fun RecordPresenter(
                 }
             },
             descriptions = describer.state(reminder),
+            mentions = mentions.state(form.mentions, visibility.fields.activity),
         )
 
     // Read in composition, so typing over or back under a limit publishes a new state.
@@ -262,7 +266,7 @@ fun RecordPresenter(
         locationRefused = !hasPermission && (systemRefuses || promptSpent),
         saving = saving,
         error = error,
-        visibility = visibility.fields,
+        visibility = visibility.fields.saying(form.mentions),
         gear = gear.field,
         textsFit = textsFit,
         trim = TrimOffer(trimOffered, applied = trimSpan != null).takeIf { trimmable },
@@ -416,10 +420,10 @@ fun RecordPresenter(
                                             result,
                                             type.selected,
                                             title.text.toString().ifBlank { null },
-                                            form.description.text.toString().trim().ifEmpty { null },
                                         ),
                                     )
-                                    .copy(gear = linked.gear, photos = taken + form.newPhotos(), heartRateZones = heart.zones)
+                                    .copy(gear = linked.gear, heartRateZones = heart.zones)
+                                    .withDetails(form.writtenDescription(), diveSite = null, photos = taken + form.newPhotos())
                                     .let(visibility::applyTo),
                             )
                         drafts.drop(RECORDING_DRAFT)

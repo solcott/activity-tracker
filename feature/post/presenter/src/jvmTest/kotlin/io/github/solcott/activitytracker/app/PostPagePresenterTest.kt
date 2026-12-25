@@ -6,6 +6,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.interactions.CommentsPreviewEvent
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.post.PostPage
 import io.github.solcott.activitytracker.app.post.PostPageEvent
 import io.github.solcott.activitytracker.app.post.PostPagePresenter
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
+import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -35,6 +37,7 @@ import io.github.solcott.uistate.isLoading
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -68,6 +71,7 @@ class PostPagePresenterTest : ActivityTestBase() {
             r.reports,
             r.quotes,
             shareLinks = TEST_SHARE_LINKS,
+            r.mentions,
         )
     }
 
@@ -266,6 +270,43 @@ class PostPagePresenterTest : ActivityTestBase() {
         }
     }
 
+    /** feed/mentions: a quote keeps whom it mentions, and says who its audience leaves out. */
+    @Test
+    fun aQuoteKeepsWhomItMentions() = runTest {
+        val suggestions = FakeMentions().also { fakeMentions = it }
+        postFromAppView = post(visibility = "followers")
+        val r = repos()
+        presenterTestOf(presenterOf(r)) {
+            val state = awaitUntil { it.content.data != null }
+            state.eventSink(PostPageEvent.Post(PostEvent.Quote(state.content.data!!.post)))
+            val sheet = awaitPage { it.quote.quoting != null }.quote
+            val written = typeMention(sheet.text, "Ask @dan", "did:plc:dana") { it.content.data?.quote?.mentions }.content.data!!.quote
+            assertNull(written.mentions.unseen, "she follows Alice")
+            written.eventSink(QuoteEvent.AudienceChanged(Visibility.MUTUALS))
+            val narrowed = awaitPage { it.quote.mentions.unseen != null }.quote
+            assertEquals(
+                AppText.sentences(
+                    listOf(
+                        AppText.named("mention_unseen_one", AppText.named("handle_format", AppText.written("dana.test"))),
+                        AppText.named("mention_seen_own_mutuals"),
+                    ),
+                ),
+                narrowed.mentions.unseen,
+            )
+            narrowed.eventSink(QuoteEvent.Post)
+            awaitPage { it.quote.quoting == null }
+            val (space, json) = r.queued(Nsid.FEED_POST).single()
+            assertEquals(Visibility.MUTUALS, space)
+            val record = AtJson.decodeFromString(PostRecord.serializer(), json)
+            assertEquals("did:plc:dana", MentionText.of(record.text.orEmpty(), record.facets).links.single().target)
+            assertEquals(
+                listOf(mapOf("q" to listOf("dan"))),
+                suggestions.asked.map { asked -> asked.filterKeys { it != "mentioned" } }.take(1),
+            )
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test
     fun deletingTheirOwnQuoteAsksThenRemovesItAndLeavesItsPage() = runTest {
         val quoteUri = "at://did:plc:alice/${Nsid.FEED_POST}/3kquote"
@@ -289,6 +330,7 @@ class PostPagePresenterTest : ActivityTestBase() {
                 r.reports,
                 r.quotes,
                 shareLinks = TEST_SHARE_LINKS,
+                r.mentions,
             )
         }) {
             val state = awaitUntil { it.content.data != null }
@@ -325,7 +367,7 @@ class PostPagePresenterTest : ActivityTestBase() {
         val navigator = FakeNavigator(PostPageScreen("at://did:plc:carol/${Nsid.FEED_POST}/3kother"))
         val view = AtJson.decodeFromString(PostView.serializer(), post())
         presenterTestOf({
-            SinkState(rememberPostEventSink(navigator, r.names, r.activities, Reporting(), rememberQuoting(r.quotes) {}) {})
+            SinkState(rememberPostEventSink(navigator, r.names, r.activities, Reporting(), rememberQuoting(r.quotes, r.mentions) {}) {})
         }) {
             awaitItem().sink(PostEvent.OpenPost(view))
             assertEquals(PostPageScreen(postUri), navigator.awaitNextScreen())

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.site
 
 import io.github.solcott.activitytracker.app.browse.BrowseMark
+import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.SignGrades
 import io.github.solcott.activitytracker.app.text.AppText
@@ -15,6 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
 
 /** The crag page's sign, card and rows (sites/crags): Left Flank, closed Left Flank, a boulder field and a crag with no grades. */
 class CragPageTextsTest {
@@ -34,7 +36,17 @@ class CragPageTextsTest {
         val card = assertNotNull(SiteSamples.crag.reports.card)
         assertEquals(AppText.named("crag_condition_seeping"), card.lead)
         assertTrue(card.offersReport)
-        assertFalse(card.opensReports)
+        assertTrue(card.opensReports)
+    }
+
+    /** With nobody's report there is no list to open; an old one alone still has its list (sites/crags). */
+    @Test
+    fun theCardOpensAListOnlyOnceSomeoneReported() {
+        val site = assertNotNull(SiteSamples.crag.content.data)
+        val none = assertNotNull(CragPageTexts.card(site.copy(cragConditions = null), Fixed.NOW, TimeZone.UTC, canWrite = true))
+        assertTrue(none.offersReport)
+        assertFalse(none.opensReports)
+        assertTrue(assertNotNull(SiteSamples.cragNoConditions.reports.card).opensReports)
     }
 
     @Test

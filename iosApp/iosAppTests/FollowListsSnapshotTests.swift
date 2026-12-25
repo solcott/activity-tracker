@@ -15,7 +15,7 @@ struct FollowListsSnapshotTests {
     nonisolated private static let inboxSamples = ["loading", "failed", "empty", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let inboxVariants = [
         "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
-        "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession",
+        "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession", "texts", "clubs",
     ]
 
     @Test(arguments: listSamples + listVariants)
@@ -38,6 +38,15 @@ struct FollowListsSnapshotTests {
         assertAppSnapshot(
             of: NavigationStack { InboxView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
             size: CGSize(width: Snapshots.screen.width, height: 1_400), named: "onlyNew")
+    }
+
+    /// A thread's title is cut before its club and the time, which go under it in large text.
+    @Test(arguments: [("narrow", 320, DynamicTypeSize.large), ("largeText", 393, .accessibility2)])
+    func inboxClubs(name: String, width: Int, text: DynamicTypeSize) throws {
+        let state = try #require(Samples.inboxVariants["clubs"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }.environment(\.clock, Samples.clock).environment(\.dynamicTypeSize, text),
+            size: CGSize(width: width, height: 1_100), named: name)
     }
 
     @Test func everySampleHasASnapshot() {

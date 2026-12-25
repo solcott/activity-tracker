@@ -140,6 +140,7 @@ import io.github.solcott.activitytracker.lexicon.app.ReplyRef
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import java.util.concurrent.ConcurrentHashMap
@@ -613,7 +614,9 @@ class Indexer(
             val before = activity?.let { matchInputs(it) }
             val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
             deferringGoalMarks(clock) {
-                pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
+                indexingTextMentions(uri, record, now) {
+                    pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
+                }
                 if (activity != null) activityChanged(activity, before, segmentJobs, now)
                 if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
                 // An activity or goal decides which activity a met goal marks (goals/goal-met-marks).
@@ -786,7 +789,10 @@ class Indexer(
         val origin = next[RecordShadows.origin]
         try {
             val record = AtJson.parseToJsonElement(next[RecordShadows.record]).jsonObject
-            upsert(collection, Did(uri.authority), uri, next[RecordShadows.cid], record, Placement.of(origin))
+            // The mentions another copy already had keep their place in an Inbox; one only this copy has is new now.
+            indexingTextMentions(uri, record, clock.now().toEpochMilliseconds(), held = true) {
+                upsert(collection, Did(uri.authority), uri, next[RecordShadows.cid], record, Placement.of(origin))
+            }
         } catch (e: IllegalArgumentException) {
             log.debug("Dropping unpromotable {} copy of {}: {}", origin, uri, e.message)
         }
@@ -807,6 +813,7 @@ class Indexer(
         val before = activity?.let { matchInputs(it) }
         val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
         pairingOwnActivity(collection, Did(uri.authority), uri) { deleteRecord(collection, uri, placement) }
+        dropTextMentions(collection, uri)
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
         // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
         if (statDays != null) recomputeStatTotals(uri.authority, statDays + statDaysOf(uri.value))
@@ -1015,6 +1022,7 @@ class Indexer(
         // First, so a space sync still running finds its space gone ([spaceWrite]), or this waits for its write and then deletes it too.
         SpaceSync.deleteWhere { authorityDid eq did.value }
         val streamBlobs = streamBlobs { ActivityStreams.authorDid eq did.value }
+        dropTextMentionsBy(did)
         for (rows in ACCOUNT_ROWS) rows.table.deleteWhere { rows.account eq did.value }
         dropOrphanedStreamData(streamBlobs)
         for (held in HELD_ROWS) held.delete(this, held.author eq did.value)
@@ -1091,7 +1099,7 @@ class Indexer(
                 HeldRows(RouteTicks, RouteTicks.authorDid, RouteTicks.origin),
                 HeldRows(AthleteFtp, AthleteFtp.authorDid, AthleteFtp.origin),
                 // Placed by origin like activities, so deleted by record through deleteRecord's placed branch.
-                HeldRows(Posts, Posts.authorDid, Posts.origin),
+                HeldRows(Posts, Posts.authorDid, Posts.origin, delete = { deletePosts(it) }),
                 // Goals are placed by origin like gear items; their pause notes come from self only (goals/goal-pauses).
                 HeldRows(Goals, Goals.authorDid, Goals.origin),
                 HeldRows(GoalPauseNotes, GoalPauseNotes.authorDid, GoalPauseNotes.origin, Nsid.GOAL_PAUSE_NOTE, GoalPauseNotes.uri),
@@ -1140,7 +1148,8 @@ class Indexer(
                 AccountRows(AthleteStatTotalsBuilt, AthleteStatTotalsBuilt.did),
                 // Jetstream events about the account that indexing skipped (admin/ingest-health).
                 AccountRows(IngestFailures, IngestFailures.did),
-                // The comments that are for the athlete (graph/inbox-updates); a comment of theirs takes its own with it ([HELD_ROWS]).
+                // What is for the athlete (graph/inbox-updates); a text of theirs takes its own with it ([dropTextMentionsBy],
+                // [HELD_ROWS]).
                 AccountRows(InboxItems, InboxItems.did),
             ) +
                 // The choices in `self` (segment matching, grouping, leaderboard brackets, club feeds), and how far the Inbox is read.
@@ -1304,7 +1313,7 @@ private fun JdbcTransaction.upsertComment(record: CommentRecord, author: Did, ur
         it[threadCid] = reply?.root?.cid?.value
         it[parentUri] = reply?.parent?.uri?.value
         it[parentCid] = reply?.parent?.cid?.value
-        it[facets] = record.facets?.take(CommentRecord.MAX_FACETS)?.ifEmpty { null }?.let { f -> AtJson.encodeToString(FACETS, f) }
+        it[facets] = storedFacets(record.facets?.take(CommentRecord.MAX_FACETS))
     }
     indexInboxItems(uri.value)
 }
@@ -1385,9 +1394,11 @@ private const val PROFILE_CREATED_AT_SKEW_MS = 10 * 60 * 1000L
 private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, now: Long) {
     val avatar = record?.let { ProfileDetailRules.avatarCid(it.avatar) }
     val details = record?.let { ProfileDetailRules.sanitize(it.details) }
+    val bio = publishedText(record?.description, record?.descriptionFacets, ProfileRecord.MAX_DESCRIPTION_GRAPHEMES)
     Actors.update({ Actors.did eq author.value }) {
         it[displayName] = record?.displayName?.take(MAX_DISPLAY_NAME_LENGTH)
-        it[description] = record?.description?.take(MAX_DESCRIPTION_LENGTH)
+        it[description] = bio?.text
+        it[descriptionFacets] = storedFacets(bio?.facets)
         it[units] = record?.units?.take(MAX_UNITS_LENGTH)
         it[avatarCid] = avatar
         it[avatarMime] = record?.avatar?.mimeType?.takeIf { avatar != null }
@@ -1423,7 +1434,6 @@ private fun JdbcTransaction.writeProfile(author: Did, record: ProfileRecord?, no
 // Records are untrusted, so free text is clamped to the lexicon maxLength (or the column size) before it's stored.
 private const val MAX_COMMENT_LENGTH = 10_000
 private const val MAX_DISPLAY_NAME_LENGTH = 640
-private const val MAX_DESCRIPTION_LENGTH = 2560
 private const val MAX_UNITS_LENGTH = 16
 
 /**

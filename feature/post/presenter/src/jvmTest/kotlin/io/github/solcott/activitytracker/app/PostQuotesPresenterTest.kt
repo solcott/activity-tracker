@@ -33,7 +33,7 @@ class PostQuotesPresenterTest : ActivityTestBase() {
             """"createdAt":"2026-11-07T10:00:00Z","indexedAt":"2026-11-07T10:00:00Z"}"""
 
     private fun presenterOf(r: Repos, navigator: FakeNavigator = FakeNavigator(screen)): @Composable () -> PostQuotesState = {
-        PostQuotesPresenter(screen, navigator, r.feed, r.activities, r.profiles, r.names, r.blocks, r.reports, r.quotes)
+        PostQuotesPresenter(screen, navigator, r.feed, r.activities, r.profiles, r.names, r.blocks, r.reports, r.quotes, r.mentions)
     }
 
     @Test
@@ -101,6 +101,7 @@ class PostQuotesPresenterTest : ActivityTestBase() {
                 r.blocks,
                 r.reports,
                 r.quotes,
+                r.mentions,
             )
         }) {
             val listed = awaitUntil { it.quotes.items.size == 2 }

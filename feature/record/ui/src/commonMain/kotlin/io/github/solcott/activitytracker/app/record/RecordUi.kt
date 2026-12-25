@@ -249,6 +249,7 @@ internal fun SaveStep(state: RecordState, modifier: Modifier = Modifier) {
         onPublish = { state.eventSink(RecordEvent.Save) },
         modifier = modifier.testTag(RecordTags.SAVE_STEP),
         descriptions = state.details.descriptions,
+        mentions = state.details.mentions,
     ) {
         // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.
         state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(RecordEvent.SignInAgain) }) }

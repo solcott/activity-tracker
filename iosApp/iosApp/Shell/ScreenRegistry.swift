@@ -151,6 +151,9 @@ extension ScreenRegistry {
         // Trail reports (segments/trail-reports): every report on a segment and their photos full screen, over the segment or Trail page.
         registry.register(TrailReportsScreen.self, TrailReportsState.self) { state in TrailReportsView(state: state) }
         registry.register(TrailPhotosScreen.self, TrailPhotosState.self) { state in TrailPhotosView(state: state) }
+        // A crag's or water spot's, drawn the same (sites/crags).
+        registry.register(SiteReportsScreen.self, TrailReportsState.self) { state in TrailReportsView(state: state) }
+        registry.register(SiteReportPhotosScreen.self, TrailPhotosState.self) { state in TrailPhotosView(state: state) }
 
         // The activity page (ios-native-activity-page), with the native map, charts, comments and menus.
         registry.register(ActivityDetailScreen.self, ActivityDetailState.self) { state in ActivityPage(state: state) }

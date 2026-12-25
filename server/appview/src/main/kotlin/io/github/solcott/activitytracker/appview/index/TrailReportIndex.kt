@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
 import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.ReportTagTable
@@ -14,11 +15,10 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
-import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import kotlin.time.Duration.Companion.days
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
@@ -69,13 +69,14 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
     }
     if (stored == null && !mayReport(segment.value, author.value, now)) return
     val indexedAt = stored?.get(TrailReports.indexedAt) ?: now
+    val note = publishedText(record.note, record.noteFacets, TrailReportRecord.MAX_NOTE_GRAPHEMES)
     TrailReports.upsert {
         it[TrailReports.uri] = uri.value
         it[TrailReports.cid] = cid
         it[authorDid] = author.value
         it[segmentUri] = segment.value.take(MAX_URI_LENGTH)
-        it[note] =
-            record.note?.trim()?.let { note -> ActivityRecord.clampText(note, TrailReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
+        it[TrailReports.note] = note?.text
+        it[facets] = storedFacets(note?.facets)
         it[hasConditions] = tags.isNotEmpty()
         it[TrailReports.indexedAt] = indexedAt
         it[dayUtc] = stored?.get(TrailReports.dayUtc) ?: utcDate(now).toString()
@@ -110,11 +111,12 @@ internal fun JdbcTransaction.replaceReportTags(table: ReportTagTable, report: St
     }
 }
 
-/** Deleted reports of [tables]' kind, with their tags and photos. */
+/** Deleted reports of [tables]' kind, with their tags, their photos and the Inbox rows their notes left. */
 internal fun JdbcTransaction.deleteReports(tables: ReportTables, uris: Collection<String>) {
     if (uris.isEmpty()) return
     tables.tags.deleteWhere { tables.tags.reportUri inList uris }
     tables.blobs.deleteWhere { tables.blobs.recordUri inList uris }
+    InboxItems.deleteWhere { InboxItems.uri inList uris }
     tables.reports.deleteWhere { tables.uri inList uris }
 }
 

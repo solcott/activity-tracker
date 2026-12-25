@@ -2,6 +2,8 @@
 
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.admin.sha256Hex
+import io.github.solcott.activitytracker.appview.api.WrittenText
 import io.github.solcott.activitytracker.appview.db.ClubLabelers
 import io.github.solcott.activitytracker.appview.db.ClubLabels
 import io.github.solcott.activitytracker.appview.db.ClubMembers
@@ -29,6 +31,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
@@ -168,7 +172,26 @@ internal fun JdbcTransaction.upsertClubRecord(space: SpaceUri, collection: Strin
     }
 }
 
+/** What [clubDescription] reads of a club. */
+internal val ClubDescribed: List<Column<*>> = listOf(Clubs.did, Clubs.description, Clubs.descriptionFacets, Clubs.descriptionSha256)
+
+/**
+ * The description of the club [row] ([ClubDescribed]) with the mentions its profile holds, as the club's own text (clubs/club-records);
+ * null when it has none, or they were written for other words: the description is the group's record, which any app may rewrite.
+ */
+internal fun clubDescription(row: ResultRow): WrittenText? {
+    val description = row[Clubs.description]
+    val facets = row[Clubs.descriptionFacets]
+    return if (description == null || facets == null || row[Clubs.descriptionSha256] != sha256Hex(description)) null
+    else WrittenText(row[Clubs.did], description, facets, club = row[Clubs.did])
+}
+
+/** What [column] holds of [club], to tell whether the AppView had a record of its before. */
+private fun <T> JdbcTransaction.heldOf(club: Did, column: Column<T?>): T? =
+    Clubs.select(column).where { Clubs.did eq club.value }.singleOrNull()?.get(column)
+
 private fun JdbcTransaction.upsertAbout(club: Did, about: AboutRecord, now: Long) {
+    val held = heldOf(club, Clubs.displayName) != null
     val avatar = about.avatar?.takeIf { it.mimeType in IMAGE_TYPES }
     Clubs.update({ Clubs.did eq club.value }) {
         it[displayName] = about.displayName.take(MAX_NAME_CHARS)
@@ -179,6 +202,7 @@ private fun JdbcTransaction.upsertAbout(club: Did, about: AboutRecord, now: Long
         it[updatedAt] = now
     }
     refreshSearchName(club)
+    indexClubDescription(club, held, now)
 }
 
 /** The club's membership of [rkey], a DID: its roles, and the first half of a member. */
@@ -353,6 +377,7 @@ internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
     // A club's labels go with it, and every club's labels on an account go with the account.
     ClubLabels.deleteWhere { (clubDid eq did.value) or (subjectUri eq did.value) }
     ClubLabelers.deleteWhere { clubDid eq did.value }
+    dropClubDescription(did)
     Clubs.deleteWhere { Clubs.did eq did.value }
 }
 
@@ -414,6 +439,7 @@ private fun JdbcTransaction.setPolicy(space: SpaceUri, public: Boolean, now: Lon
 
 private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord, now: Long) {
     val wasOrganization = isOrganization(club.value)
+    val held = heldOf(club, Clubs.profileCreatedAt) != null
     val home = profile.homeLocation?.takeIf { validLat(it.lat) && validLng(it.lng) }
     val area = profile.homeArea?.takeIf { validLat(it.minLat) && validLat(it.maxLat) && validLng(it.minLng) && validLng(it.maxLng) }
     val cover = profile.cover?.takeIf { it.mimeType in IMAGE_TYPES }
@@ -432,8 +458,12 @@ private fun JdbcTransaction.upsertProfile(club: Did, profile: ClubProfileRecord,
         it[orgDid] = profile.org?.value?.takeIf { did -> did.length <= orgDid.width && did != club.value }
         it[unlisted] = profile.unlisted == true
         it[membersShown] = profile.membersShown == true
+        it[descriptionFacets] = storedFacets(profile.descriptionFacets?.take(ClubProfileRecord.MAX_DESCRIPTION_FACETS))
+        it[descriptionSha256] = profile.descriptionSha256?.takeIf { hash -> hash.length == descriptionSha256.width }
+        it[profileCreatedAt] = profile.createdAt.toEpochMilliseconds()
         it[updatedAt] = now
     }
+    indexClubDescription(club, held, now)
     // Newly an organization: the vouches the club wrote before were dropped, so read them again (clubs/delegated-verification).
     if (!wasOrganization && isOrganization(club.value)) backfillVouchesOf(club.value, now)
     // A changed kind or link can end the club's being a race organizer, and so what its races' course grants hold (segments/trail-updates).
@@ -461,8 +491,12 @@ private fun JdbcTransaction.clearProfile(club: Did, now: Long) {
         it[orgDid] = null
         it[unlisted] = false
         it[membersShown] = false
+        it[descriptionFacets] = null
+        it[descriptionSha256] = null
+        it[profileCreatedAt] = null
         it[updatedAt] = now
     }
+    dropClubDescription(club)
     refreshCourseHoldsOfClubs(listOf(club.value), now)
     ClubSports.deleteWhere { clubDid eq club.value }
 }

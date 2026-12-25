@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
@@ -92,8 +94,15 @@ internal fun LogbookPanel(
                 AuthorLine(state, logbook)
                 ClubEventLine(state, Modifier.padding(top = 2.dp))
                 DiveSiteLine(state, Modifier.padding(top = 2.dp))
-                state.activity.record.description?.let {
-                    PointerSelectable(Modifier.padding(top = 4.dp)) { Text(it, style = MaterialTheme.typography.bodyMedium, color = ink) }
+                val description =
+                    remember(state.activity) {
+                        state.activity.record.description?.let { MentionText.of(it, state.activity.descriptionFacets) }
+                    }
+                description?.let {
+                    val words = mentionString(it) { target -> state.eventSink(ActivityDetailEvent.OpenMention(target)) }
+                    PointerSelectable(Modifier.padding(top = 4.dp)) {
+                        Text(words, style = MaterialTheme.typography.bodyMedium, color = ink)
+                    }
                 }
             }
             if (logbook.figures.isNotEmpty()) {

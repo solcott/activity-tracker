@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.appview.index.EMBED_ACTIVITY
 import io.github.solcott.activitytracker.appview.index.EMBED_DIVE_SITE
 import io.github.solcott.activitytracker.appview.index.EMBED_SEGMENT
 import io.github.solcott.activitytracker.appview.index.EMBED_SITE
-import io.github.solcott.activitytracker.appview.index.FACETS
 import io.github.solcott.activitytracker.appview.index.IMAGES
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -134,13 +133,26 @@ class ClubDiscussionViews(
                 },
                 viewer,
             )
+        // A thread the club took down keeps its place for members, with nothing of what it said; its author still sees it whole.
+        val blankedUris =
+            rows
+                .filter { it[ClubThreads.authorDid] != viewer.value }
+                .map { it[ClubThreads.uri] }
+                .filterTo(mutableSetOf()) { uri -> labels[uri].orEmpty().any { it.value == LabelValues.TAKEDOWN } }
+        val texts =
+            rows
+                .filter { it[ClubThreads.uri] !in blankedUris }
+                .mapNotNull { row -> row[ClubThreads.text]?.let { row to it } }
+                .associate { (row, text) ->
+                    val shown = if (whole) text else ActivityRecord.clampText(text, LIST_TEXT_GRAPHEMES)
+                    row[ClubThreads.uri] to
+                        WrittenText(row[ClubThreads.authorDid], shown, row[ClubThreads.facets], club = row[ClubThreads.clubDid])
+                }
+        val mentions = servedMentions(texts, viewer)
         return rows.map { row ->
             val uri = row[ClubThreads.uri]
             val author = row[ClubThreads.authorDid]
-            // A thread the club took down keeps its place for members, with nothing of what it said; its author still sees it whole.
-            val blanked = author != viewer.value && labels[uri].orEmpty().any { it.value == LabelValues.TAKEDOWN }
-            val text =
-                row[ClubThreads.text]?.takeUnless { blanked }?.let { if (whole) it else ActivityRecord.clampText(it, LIST_TEXT_GRAPHEMES) }
+            val blanked = uri in blankedUris
             ClubThreadView(
                 uri = AtUri(uri),
                 cid = Cid(row[ClubThreads.cid]),
@@ -150,8 +162,8 @@ class ClubDiscussionViews(
                 createdAt = Instant.fromEpochMilliseconds(row[ClubThreads.createdAt]),
                 indexedAt = Instant.fromEpochMilliseconds(row[ClubThreads.indexedAt]),
                 lastActivity = Instant.fromEpochMilliseconds(last[uri] ?: row[ClubThreads.indexedAt]),
-                text = text,
-                facets = facetsWithin(row[ClubThreads.facets], text),
+                text = texts[uri]?.text,
+                facets = mentions[uri],
                 images = if (blanked) null else imagesOf(row, viewer),
                 embed = if (blanked) null else embeds[uri],
                 replyCount = replies[uri] ?: 0,
@@ -240,15 +252,6 @@ class ClubDiscussionViews(
                 Comments.subjectUri,
                 additionalConstraint = { commentsVisibleTo(viewer, Subject.THREAD) },
             )
-
-        /** The facets of [json] within [text] as served. */
-        fun facetsWithin(json: String?, text: String?): List<io.github.solcott.activitytracker.lexicon.app.RichTextFacet>? {
-            if (json == null || text == null) return null
-            val bytes = text.encodeToByteArray().size
-            return AtJson.decodeFromString(FACETS, json)
-                .filter { it.index.byteStart in 0..<it.index.byteEnd && it.index.byteEnd <= bytes }
-                .ifEmpty { null }
-        }
     }
 }
 
@@ -272,8 +275,14 @@ internal fun JdbcTransaction.requireVisibleThread(uri: String, viewer: Did?): St
  * The threads [where] picks that [viewer] is shown: listed to them ([threadsListedTo]) in a club whose discussions they may read
  * ([readsDiscussion]). Each row holds [columns] and the thread's club. The one rule for "may see this thread", whatever asks it.
  */
-internal fun JdbcTransaction.threadsShownTo(viewer: Did?, vararg columns: Expression<*>, where: () -> Op<Boolean>): Sequence<ResultRow> =
-    ClubThreads.select((listOf<Expression<*>>(ClubThreads.clubDid) + columns).distinct())
-        .where { where() and threadsListedTo(viewer) }
-        .asSequence()
-        .filter { readsDiscussion(it[ClubThreads.clubDid], viewer) }
+internal fun JdbcTransaction.threadsShownTo(viewer: Did?, vararg columns: Expression<*>, where: () -> Op<Boolean>): Sequence<ResultRow> {
+    val rows =
+        ClubThreads.select((listOf<Expression<*>>(ClubThreads.clubDid) + columns).distinct())
+            .where { where() and threadsListedTo(viewer) }
+            .toList()
+    val clubs = rows.mapTo(mutableSetOf()) { it[ClubThreads.clubDid] }
+    val read =
+        if (viewer != null && clubs.size > 1) discussionsReadBy(viewer).toSet()
+        else clubs.filterTo(mutableSetOf()) { readsDiscussion(it, viewer) }
+    return rows.asSequence().filter { it[ClubThreads.clubDid] in read }
+}

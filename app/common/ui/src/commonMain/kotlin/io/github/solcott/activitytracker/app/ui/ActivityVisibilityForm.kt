@@ -39,14 +39,16 @@ fun ActivityVisibilityForm(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         AppSectionHeader(stringResource(Res.string.activity_privacy_heading), Modifier.padding(top = 8.dp), inset = 0.dp)
-        VisibilityPicker(
-            fields.activity,
-            onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
-            approvesFollowers = fields.approvesFollowers,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled && fields.canChoose,
-            label = stringResource(label),
-        )
+        UnseenMentionsUnder(fields, gap = 8.dp) {
+            VisibilityPicker(
+                fields.activity,
+                onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                approvesFollowers = fields.approvesFollowers,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled && fields.canChoose,
+                label = stringResource(label),
+            )
+        }
         DetailVisibilityPicker(fields, Modifier.fillMaxWidth(), enabled = enabled, collapsible = true)
         // Another app's public copy stays whatever is chosen here (feed/formy-adoption).
         KeptPublicNote(fields)

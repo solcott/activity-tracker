@@ -44,17 +44,17 @@ Every page that can be opened with its arguments taken from a URL SHALL have exa
 - **THEN** its path is `/trail/{did}/{rkey}?sport=<group>`
 
 ### Requirement: Pages not reached by link are named
-Pages that are never on a tab's stack SHALL have no path: sign-in, leaving, the choice after leaving elsewhere, and the segment and dive site browse lists shown inside Search, which `/search` covers. Adding a new page that has neither a path nor a place on this list SHALL fail the build.
+Pages no link should open by itself SHALL have no path: sign-in, leaving, the choice after leaving elsewhere, onboarding, an activity's trim editor, a club event's form, the Add route form, and the signed-out views of an activity, post, profile, segment or trail, whose link is the page's own. Adding a new page that has neither a path nor a place on this list SHALL fail the build.
 
 #### Scenario: New screen without a path
 - **WHEN** a new screen is added to a feature's contracts with no link path and no exclusion
 - **THEN** `./gradlew check` fails and names the screen
 
 ### Requirement: A link opens on the tab it belongs to
-The app SHALL open the viewer's own profile on the You tab with nothing above it. Pages under the viewer's profile and Settings (Settings and its pages, follow requests, invites, starred segments, edit profile) SHALL also open on the You tab. `/` SHALL open the Feed tab and `/search` the Search tab. Any other link SHALL open on the tab being shown, or on Feed when the app is starting.
+The app SHALL open the viewer's own profile on the You tab with nothing above it. Pages under the viewer's profile and Settings (Settings and its pages, follow requests, invites, starred segments, edit profile) SHALL also open on the You tab. `/` SHALL open the Feed tab and `/explore` the Explore tab. Any other link, `/search` (Find athletes) included, SHALL open on the tab being shown, or on Feed when the app is starting.
 
 #### Scenario: Own settings page
-- **WHEN** an athlete on the Search tab opens `/settings/training-zones/history`
+- **WHEN** an athlete on the Explore tab opens `/settings/training-zones/history`
 - **THEN** the You tab shows their profile, Settings, Training zones and History, with History on top
 
 #### Scenario: Someone else's activity at start

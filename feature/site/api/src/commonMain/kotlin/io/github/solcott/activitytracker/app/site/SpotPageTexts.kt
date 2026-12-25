@@ -100,7 +100,8 @@ object SpotPageTexts {
             morePhotos = morePhotos(total, photos.size, STRIP),
             seeAll = seeAllPhotos(total, photos.size),
             offersReport = mayReport,
-            opensReports = false,
+            // With no report there is nothing to list.
+            opensReports = conditions != null,
             bandLeads = true,
             offersAddPhotos = false,
             cells = if (current) cells(site.kind, conditions) else persistentListOf(),

@@ -56,7 +56,7 @@ internal fun SourceFile.single(): DraftSource = DraftSource(this, entry = if (fo
  */
 internal fun ActivityDraft.withDetails(form: DetailsForm, isDive: Boolean): ActivityDraft =
     withDetails(
-            description = form.description.text.toString(),
+            description = form.writtenDescription(),
             diveSite = form.diveSite.text.toString().takeIf { isDive },
             photos = form.newPhotos(),
         )

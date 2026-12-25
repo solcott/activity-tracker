@@ -18,7 +18,7 @@ On macOS the window SHALL draw its content under a transparent title bar: the tr
 - **THEN** the window has Windows' own title bar with its snap layouts, and File, Edit, View, Go, Window and Help under it
 
 ### Requirement: The menu bar
-The window SHALL have a menu bar: File (New activity, Import a file, Export your data, Close window), Edit (the system's text commands), View (Feed, Search, Clubs, You, Hide or Show sidebar), Go (Back, Forward), Window and Help. Settings… SHALL be in the app menu on macOS and under File elsewhere. On macOS the menus SHALL be the system menu bar's. A menu item SHALL be disabled while what it does isn't possible, such as Back on a tab's first page or New activity during a full-screen flow.
+The window SHALL have a menu bar: File (New activity, Import a file, Export your data, Close window), Edit (the system's text commands), View (Feed, Explore, Clubs, You, Hide or Show sidebar), Go (Back, Forward), Window and Help. Settings… SHALL be in the app menu on macOS and under File elsewhere. On macOS the menus SHALL be the system menu bar's. A menu item SHALL be disabled while what it does isn't possible, such as Back on a tab's first page or New activity during a full-screen flow.
 
 #### Scenario: Settings on macOS
 - **WHEN** the athlete opens the Activity Tracker menu on a Mac
@@ -29,7 +29,7 @@ The window SHALL have a menu bar: File (New activity, Import a file, Export your
 - **THEN** Go › Back is disabled
 
 ### Requirement: Keyboard shortcuts
-The window SHALL answer these shortcuts, written with ⌘ on macOS and Ctrl elsewhere: ⌘N New activity, ⌘O Import a file, ⌘F focus the toolbar's search field, ⌘1 to ⌘4 Feed, Search, Clubs and You, ⌘[ and ⌘] Back and Forward, ⌘, Settings, ⌘W Close window, and ⌃⌘S (Ctrl+Alt+S elsewhere) hide or show the sidebar. Each menu item SHALL show its shortcut, and each toolbar button's tooltip SHALL name it. A shortcut SHALL NOT fire while a text field holds the keys it uses, other than ⌘ combinations the field doesn't handle.
+The window SHALL answer these shortcuts, written with ⌘ on macOS and Ctrl elsewhere: ⌘N New activity, ⌘O Import a file, ⌘F focus the toolbar's search field, ⌘1 to ⌘4 Feed, Explore, Clubs and You, ⌘[ and ⌘] Back and Forward, ⌘, Settings, ⌘W Close window, and ⌃⌘S (Ctrl+Alt+S elsewhere) hide or show the sidebar. Each menu item SHALL show its shortcut, and each toolbar button's tooltip SHALL name it. A shortcut SHALL NOT fire while a text field holds the keys it uses, other than ⌘ combinations the field doesn't handle.
 
 #### Scenario: Switching tabs
 - **WHEN** the athlete presses ⌘3

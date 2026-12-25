@@ -100,6 +100,8 @@
         /// Club discussions (clubs/club-discussions): the Discussions tab in each loading state and beyond, and a thread's page.
         static var clubDiscussions: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.discussions }
         static var clubDiscussionsVariants: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.variants }
+        /// Mentions in a club's threads and description (feed/mentions).
+        static var clubMentions: ClubPackage.ClubMentionSamples { ClubPackage.ClubMentionSamples.shared }
         static var clubThread: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.all }
         static var clubThreadVariants: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.variants }
         static var clubEvents: [String: ClubState] { ClubPackage.ClubEventSamples.shared.events }
@@ -249,6 +251,8 @@
         static var trailReports: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsAll }
         static var trailReportsVariants: [String: TrailReportsState] { SegmentPackage.TrailReportSamples.shared.reportsVariants }
         static var trailPhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photos }
+        static var siteReports: TrailReportsState { SegmentPackage.TrailReportSamples.shared.reportsSpot }
+        static var sitePhotos: TrailPhotosState { SegmentPackage.TrailReportSamples.shared.photosSite }
         /// Goals (goals/goals-page): the Goals page, a goal's history, the goal form and Pause goals in each state they show, states
         /// beyond content loading apart, and the feed's and profile's glance.
         static var goals: [String: GoalsState] { GoalsPackage.GoalsSamples.shared.all }

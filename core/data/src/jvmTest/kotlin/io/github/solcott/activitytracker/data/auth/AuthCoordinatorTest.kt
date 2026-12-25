@@ -279,6 +279,57 @@ class AuthCoordinatorTest {
     }
 
     @Test
+    fun aClosedBrowserEndsEverySignInThatWaitedOnIt() = runTest {
+        var closed = 0
+        val club =
+            object : SignInRedirect {
+                override suspend fun owns(state: String?) = false
+
+                override suspend fun complete(callback: Map<String, String>) = Unit
+
+                override suspend fun browserClosed() {
+                    closed++
+                }
+            }
+        val coordinator = coordinator(setOf(club)) { respond("", HttpStatusCode.BadRequest) }
+        coordinator.signIn("alice.test")
+
+        coordinator.browserClosed()
+
+        assertEquals(1, closed)
+        assertEquals(AuthStatus.Idle, coordinator.status.value)
+    }
+
+    @Test
+    fun comingBackStopsTheWaitExceptWhenARedirectBroughtTheAppBack() = runTest {
+        var returned = 0
+        val completing = CompletableDeferred<Unit>()
+        val club =
+            object : SignInRedirect {
+                override suspend fun owns(state: String?) = state == "club"
+
+                override suspend fun complete(callback: Map<String, String>) = completing.await()
+
+                override fun returnedToApp() {
+                    returned++
+                }
+            }
+        val coordinator = coordinator(setOf(club)) { respond("", HttpStatusCode.BadRequest) }
+
+        coordinator.returnedToApp()
+        assertEquals(1, returned)
+
+        val redirect = launch(start = CoroutineStart.UNDISPATCHED) { coordinator.handleRedirect(mapOf("state" to "club")) }
+        coordinator.returnedToApp()
+        assertEquals(1, returned, "the redirect is still being completed")
+
+        completing.complete(Unit)
+        redirect.join()
+        coordinator.returnedToApp()
+        assertEquals(2, returned)
+    }
+
+    @Test
     fun parsesRedirectQuery() {
         val params = parseRedirectParams("app.activitytracker:/oauth/callback?code=abc&state=s%2B1&iss=http%3A%2F%2Flocalhost%3A2583")
         assertEquals(

@@ -19,7 +19,7 @@ struct ProfileSnapshotTests {
         "organizationNoUpdates", "organizationWaiting", "organizationLabeled", "verified", "organizationVerified", "verificationPaused",
         "nameReserved",
         "leagueMembers", "organizationVouched", "organizationVouchPaused", "brand", "climbing", "raceOrganizer",
-        "raceOrganizerEmpty",
+        "raceOrganizerEmpty", "mentions",
     ]
 
     @Test(arguments: samples + variants)

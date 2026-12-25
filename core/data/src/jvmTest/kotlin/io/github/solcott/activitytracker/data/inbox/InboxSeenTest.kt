@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpaceType
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.github.solcott.activitytracker.lexicon.app.SeenRecord
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
@@ -218,5 +219,24 @@ class InboxSeenTest {
         pds.appViewFailing = true
         assertIs<Outcome.Error>(inbox.page(null))
         assertTrue(inbox.mayList.value)
+    }
+
+    /** graph/inbox-updates: a text that mentions the athlete is listed with whose it is and where, and no comment. */
+    @Test
+    fun aTextThatMentionsTheAthleteIsListedWithWhereItIs() = runTest {
+        val carol = """{"did":"did:plc:carol","handle":"carol.test"}"""
+        val facet =
+            """{"index":{"byteStart":5,"byteEnd":16},"features":[{"${'$'}type":"app.bsky.richtext.facet#mention","did":"${pds.did.value}"}]}"""
+        pds.appViewAnswers[Nsid.NOTIFICATION_LIST_NOTIFICATIONS] =
+            """{"items":[{"reason":"mention","text":{"author":$carol,"text":"With @alice.test","facets":[$facet]},""" +
+                """"subject":{"${'$'}type":"${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#activitySubject",""" +
+                """"uri":"at://did:plc:carol/${Nsid.FEED_ACTIVITY}/3kride","author":$carol,"sport":"ride"},""" +
+                """"at":"2026-12-23T11:00:00Z","isNew":true}],"seenAt":"2026-12-22T00:00:00Z"}"""
+        val item = assertIs<Outcome.Data<Page<NotificationItem, Instant?>>>(inbox().page(null)).data.items.single()
+        assertNull(item.comment)
+        assertEquals("With @alice.test", item.text?.text)
+        assertEquals("did:plc:carol", item.text?.author?.did?.value)
+        assertEquals(1, item.text?.facets?.size)
+        assertIs<NotificationSubject.Activity>(item.subject)
     }
 }

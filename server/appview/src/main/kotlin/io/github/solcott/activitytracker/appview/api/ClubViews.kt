@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
 import io.github.solcott.activitytracker.appview.index.ClubSearchText
 import io.github.solcott.activitytracker.appview.index.ClubSpaceTypes
+import io.github.solcott.activitytracker.appview.index.clubDescription
 import io.github.solcott.activitytracker.appview.index.clubLabelDefinitions
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -36,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
+import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetClub
 import io.github.solcott.activitytracker.lexicon.app.GetClubViews
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
@@ -43,6 +45,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
 import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.Paging
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.atgrp.InboxSpaceType
@@ -66,6 +69,7 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.notInSubQuery
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.core.wrapAsExpression
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -360,6 +364,7 @@ class ClubViews(
             memberListVisibility = memberListVisibilityOf(row),
             rules = rules,
             description = row[Clubs.description],
+            descriptionFacets = descriptionMentions(row, viewer),
             website = row[Clubs.website],
             cover = imageOf(row, row[Clubs.coverCid]),
             homeArea = areaOf(row),
@@ -370,6 +375,15 @@ class ClubViews(
             // The organizations its counted vouches cover (clubs/delegated-verification), which name its tab.
             vouched = vouchedCounts(listOf(row[Clubs.did]))[row[Clubs.did]],
         )
+    }
+
+    /**
+     * The mentions in [row]'s description that are links for [viewer] (clubs/club-page): those that count, less whoever it may not name to
+     * them ([nameableMentions]).
+     */
+    private fun JdbcTransaction.descriptionMentions(row: ResultRow, viewer: Did?): List<RichTextFacet>? {
+        val club = row[Clubs.did]
+        return clubDescription(row)?.let { servedMentions(mapOf(club to it), viewer)[club] }?.let { nameableMentions(row, viewer, it) }
     }
 
     /**
@@ -491,20 +505,6 @@ class ClubViews(
             ClubMembers.select(ClubMembers.memberDid.count()).where { (ClubMembers.clubDid eq Clubs.did) and confirmedMember() },
         )
 
-    private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
-
-    private fun JdbcTransaction.hasMembership(row: ResultRow, viewer: Did?): Boolean =
-        viewer != null &&
-            !ClubMembers.select(ClubMembers.memberDid)
-                .where {
-                    (ClubMembers.clubDid eq row[Clubs.did]) and
-                        (ClubMembers.memberDid eq viewer.value) and
-                        (ClubMembers.hasMembership eq true) and
-                        (ClubMembers.banned eq false) and
-                        not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
-                }
-                .empty()
-
     private fun JdbcTransaction.memberCounts(clubs: List<String>): Map<String, Int> =
         if (clubs.isEmpty()) emptyMap()
         else peopleRows(clubPeople(ClubMembers.clubDid inList clubs)).groupingBy { it[ClubMembers.clubDid] }.eachCount()
@@ -571,16 +571,15 @@ class ClubViews(
         const val SEARCH_CANDIDATES = 2_000
         const val MAX_SPORT_FILTERS = 10
         val SHOWN_ROLES = setOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
-        val RANKED = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
 
         /**
          * An app reading the club rather than a person in it: `app` with at most `member` beside it. Left out of the member count and list
          * alike (clubs/club-hosting).
          */
-        fun isAppReader(roles: List<String>) = ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER }
+        fun isAppReader(roles: List<String>) = readsAsApp(roles)
 
         /** Owners first, then admins, moderators and members. */
-        fun rank(roles: List<String>): Int = RANKED.indexOfFirst { it in roles }.let { if (it < 0) RANKED.size else it }
+        fun rank(roles: List<String>): Int = RUNNING_ROLES.indexOfFirst { it in roles }.let { if (it < 0) RUNNING_ROLES.size else it }
 
         /** An unknown or missing join policy reads as invite (clubs/club-membership). */
         fun joinPolicyOf(row: ResultRow): String =
@@ -670,6 +669,36 @@ internal fun JdbcTransaction.shownClubRow(identifier: String, viewer: Did?): Res
     clubRow(identifier)?.takeUnless { viewer != null && it[Clubs.did] in clubsInBlockWith(viewer, listOf(it)) }
 
 /**
+ * Whether [viewer] sees what the club [row]'s page holds: its meta is public, or the club wrote them a membership and hasn't banned them.
+ */
+private fun JdbcTransaction.seesClub(row: ResultRow, viewer: Did?) = row[Clubs.metaPublic] || hasMembership(row, viewer)
+
+private fun JdbcTransaction.hasMembership(row: ResultRow, viewer: Did?): Boolean =
+    viewer != null &&
+        !ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq row[Clubs.did]) and writtenIn(viewer) }.empty()
+
+/** Those of [clubs], and [among] them, whose page [viewer] may open with its description: found ([shownClubRow]) and seen ([seesClub]). */
+internal fun JdbcTransaction.openClubRows(clubs: Collection<String>, viewer: Did, among: Op<Boolean>): List<ResultRow> {
+    val rows = Clubs.selectAll().where { (Clubs.did inList clubs) and among and clubNotTakenDown(Clubs.did) }.toList()
+    val blocked = clubsInBlockWith(viewer, rows)
+    val hidden = rows.filterNot { it[Clubs.metaPublic] }.map { it[Clubs.did] }
+    val own =
+        if (hidden.isEmpty()) emptySet()
+        else
+            ClubMembers.select(ClubMembers.clubDid)
+                .where { (ClubMembers.clubDid inList hidden) and writtenIn(viewer) }
+                .mapTo(mutableSetOf()) { it[ClubMembers.clubDid] }
+    return rows.filter { it[Clubs.did] !in blocked && (it[Clubs.metaPublic] || it[Clubs.did] in own) }
+}
+
+/** The [ClubMembers] rows of [viewer] in clubs that wrote them a membership and haven't banned them, confirmed or not. */
+private fun writtenIn(viewer: Did): Op<Boolean> =
+    (ClubMembers.memberDid eq viewer.value) and
+        (ClubMembers.hasMembership eq true) and
+        (ClubMembers.banned eq false) and
+        not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
+
+/**
  * The club [identifier] names, refused to [viewer] unless they may read what it holds: not found exactly as [club] says it ([shownClubRow],
  * so a viewer in a block can't tell it exists), then forbidden with [refusal] when [needFullAccess] and the AppView reads it only in part,
  * or when they're no confirmed member and, where [listedMayRead], aren't shown its listed members either ([showsListed]). Returns the row
@@ -721,6 +750,43 @@ private fun listedOnly(club: String, audience: ClubAudience): Op<Boolean> =
             ClubMembers.memberDid inSubQuery ClubPrefsListed.select(ClubPrefsListed.did).where { ClubPrefsListed.clubDid eq club }
     }
 
+/**
+ * Those of [people] the club [row] may name to [viewer], who isn't a confirmed member, without telling them who is in it: anyone who lets
+ * everyone mention them, and the members it lists to that viewer, as its member list does ([showsListed], [listedOnly]).
+ */
+private fun JdbcTransaction.nameableTo(row: ResultRow, viewer: Did?, people: Set<String>): Set<String> {
+    if (people.isEmpty()) return emptySet()
+    val club = row[Clubs.did]
+    val listed =
+        if (!showsListed(row, viewer)) emptySet()
+        else
+            ClubMembers.select(ClubMembers.memberDid)
+                .where {
+                    (ClubMembers.clubDid eq club) and
+                        (ClubMembers.memberDid inList people) and
+                        confirmedMember() and
+                        clubAccountServed(viewer, ClubMembers.clubDid, ClubMembers.memberDid) and
+                        listedOnly(club, ClubAudience.LISTED)
+                }
+                .mapTo(mutableSetOf()) { it[ClubMembers.memberDid] }
+    return openToAll(people) + listed
+}
+
+/**
+ * Those of [served], the mentions that count in the description of the club [row], that may be links for [viewer] wherever they read it, on
+ * its page or in their Inbox: to anyone but a confirmed member only people whom being named there tells nothing more of ([nameableTo]). One
+ * left out says nothing of why.
+ */
+internal fun JdbcTransaction.nameableMentions(row: ResultRow, viewer: Did?, served: List<RichTextFacet>): List<RichTextFacet>? {
+    if (readsMembers(row, viewer)) return served
+    val people = served.flatMap { it.features }.mapNotNullTo(mutableSetOf()) { (it as? FacetFeature.Mention)?.did?.value }
+    val nameable = nameableTo(row, viewer, people)
+    return served
+        .map { facet -> facet.copy(features = facet.features.filter { it !is FacetFeature.Mention || it.did.value in nameable }) }
+        .filter { it.features.isNotEmpty() }
+        .ifEmpty { null }
+}
+
 /** Whether [member] is a confirmed member of [club] ([membership]). */
 internal fun JdbcTransaction.isConfirmedMember(club: String, member: Did): Boolean =
     !ClubMembers.select(ClubMembers.memberDid).where { membership(stringParam(club), stringParam(member.value)) }.empty()
@@ -734,7 +800,8 @@ private fun JdbcTransaction.clubsInBlockWith(viewer: Did, rows: List<ResultRow>)
     val clubs = rows.map { it[Clubs.did] }
     val owners =
         ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid, ClubMembers.roles)
-            .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) }
+            // The roles are JSON, narrowed to those that may name an owner before each is read: a club can have thousands of members.
+            .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.hasMembership eq true) and mayHold(ClubRole.OWNER) }
             .filter { ClubRole.OWNER in rolesOf(it) }
             .map { it[ClubMembers.clubDid] to it[ClubMembers.memberDid] } + clubs.map { it to it }
     val blocking = blockedAmong(viewer.value, owners.map { it.second })
@@ -756,6 +823,9 @@ internal fun confirmedMember() =
         (ClubMembers.banned eq false) and
         not(bannedByLabel(ClubMembers.clubDid, ClubMembers.memberDid))
 
+/** Whether [roles] are an app's that reads the club, rather than a person's in it: `app` with at most `member` beside it. */
+internal fun readsAsApp(roles: List<String>): Boolean = ClubRole.APP in roles && roles.all { it == ClubRole.APP || it == ClubRole.MEMBER }
+
 /** A [ClubMembers] row's roles. */
 internal fun rolesOf(row: ResultRow): List<String> = decodeStringList(row[ClubMembers.roles]).orEmpty()
 
@@ -769,6 +839,15 @@ internal fun JdbcTransaction.requireDiscussionReader(club: String, viewer: Did?)
 /** Whether [viewer] may read [club]'s discussions: [requireDiscussionReader] without the refusal. */
 internal fun JdbcTransaction.readsDiscussion(club: String, viewer: Did?): Boolean =
     shownClubRow(club, viewer)?.let { clubAudience(it, viewer, needFullAccess = true, listedMayRead = false) != null } ?: false
+
+/** The clubs whose discussions [viewer] may read: every one [readsDiscussion] says so of, in a few statements however many they're in. */
+internal fun JdbcTransaction.discussionsReadBy(viewer: Did): List<String> {
+    val rows =
+        Clubs.selectAll()
+            .where { (Clubs.did inSubQuery confirmedClubsOf(viewer)) and (Clubs.access eq ClubAccess.FULL) and clubNotTakenDown(Clubs.did) }
+            .toList()
+    return rows.map { it[Clubs.did] } - clubsInBlockWith(viewer, rows)
+}
 
 /** Who a club admitted to a read: a confirmed member, or a non-member shown its listed members (clubs/club-membership). */
 internal enum class ClubAudience {
@@ -815,6 +894,45 @@ internal fun JdbcTransaction.requireEventReader(
 
 /** Whether [roles] own or administer a club: the roles that write its profile, stewardship application and goals. */
 internal fun ownsOrAdmins(roles: Collection<String>): Boolean = ClubRole.runs(roles)
+
+/** [club]'s confirmed members, as [ClubMembers.memberDid]. */
+internal fun confirmedMembersOf(club: String): Query =
+    ClubMembers.select(ClubMembers.memberDid).where { (ClubMembers.clubDid eq club) and confirmedMember() }
+
+/** Each confirmed member of [club] among [accounts] with their roles there, less apps that read it ([readsAsApp]). */
+internal fun JdbcTransaction.memberRoles(club: String, accounts: Collection<String>): Map<String, List<String>> =
+    ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
+        .where { (ClubMembers.clubDid eq club) and (ClubMembers.memberDid inList accounts) and confirmedMember() }
+        .associate { it[ClubMembers.memberDid] to rolesOf(it) }
+        .filterValues { !readsAsApp(it) }
+
+/** The accounts that read [club] as an app ([readsAsApp]), which its member list leaves out. */
+internal fun JdbcTransaction.appReadersOf(club: String): List<String> =
+    ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
+        .where { (ClubMembers.clubDid eq club) and mayHold(ClubRole.APP) }
+        .filter { readsAsApp(rolesOf(it)) }
+        .map { it[ClubMembers.memberDid] }
+
+/** Those who run [club] as its page ranks them: its confirmed owners, then admins, then moderators, the longest there first. */
+internal fun JdbcTransaction.runnersOf(club: String): List<String> =
+    ClubMembers.select(ClubMembers.memberDid, ClubMembers.roles)
+        .where {
+            val runs = RUNNING_ROLES.map(::mayHold).reduce { any, role -> any or role }
+            (ClubMembers.clubDid eq club) and confirmedMember() and runs
+        }
+        .orderBy(ClubMembers.joinedAt to SortOrder.ASC, ClubMembers.memberDid to SortOrder.ASC)
+        .map { it[ClubMembers.memberDid] to highestRole(rolesOf(it)) }
+        .sortedBy { (_, role) -> RUNNING_ROLES.indexOf(role) }
+        .map { it.first }
+
+/** That the [ClubMembers] row's roles, which are JSON, name [role]: a filter before they're read ([rolesOf]), which decides. */
+private fun mayHold(role: String): Op<Boolean> = ClubMembers.roles like "%\"$role\"%"
+
+/** The highest of [roles] that this app knows, or [ClubRole.MEMBER] when it knows none. */
+internal fun highestRole(roles: Collection<String>): String = RUNNING_ROLES.firstOrNull { it in roles } ?: ClubRole.MEMBER
+
+/** The roles that run a club, highest first. */
+private val RUNNING_ROLES = listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR)
 
 /** [viewer]'s roles in [club] while they're a confirmed member; empty otherwise. */
 internal fun JdbcTransaction.confirmedRolesOf(club: String, viewer: Did): List<String> =

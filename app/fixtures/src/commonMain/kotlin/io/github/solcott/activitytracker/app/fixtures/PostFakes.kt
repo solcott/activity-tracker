@@ -143,6 +143,7 @@ fun PostView.asQuotedPost(): QuotedPost.Post =
         author = author,
         createdAt = createdAt,
         text = text,
+        facets = facets,
         visibility = visibility,
         embed =
             when (val shared = embed) {

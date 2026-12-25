@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.post.PostPageScreen
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -60,6 +61,8 @@ fun rememberPostEventSink(
                 is PostEvent.OpenComments -> navigator.goTo(CommentsScreen(event.post.uri.value))
 
                 is PostEvent.OpenAuthor -> navigator.goTo(ProfileScreen(event.post.author.did.value))
+
+                is PostEvent.OpenMention -> mentionScreen(event.target)?.let(navigator::goTo)
 
                 is PostEvent.OpenReposter -> navigator.goTo(ProfileScreen(event.reposter.did.value))
 

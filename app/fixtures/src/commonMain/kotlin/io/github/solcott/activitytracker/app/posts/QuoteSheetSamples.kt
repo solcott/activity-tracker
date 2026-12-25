@@ -2,6 +2,9 @@ package io.github.solcott.activitytracker.app.posts
 
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.fakePost
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.persistentListOf
@@ -38,10 +41,27 @@ object QuoteSheetSamples {
     val posting: QuoteFields
         get() = open.copy(posting = true)
 
+    /** A name being typed, with the list open over the sheet's foot (feed/mentions). */
+    val mentionList: QuoteFields
+        get() = writing(MentionText("Yes, and take @wi")) { MentionSamples.picker(it, MentionSamples.found) }
+
+    /** Dana is mentioned, and isn't among the mutuals it's for. */
+    val mentionUnseen: QuoteFields
+        get() =
+            writing(MentionSamples.text("Yes, and @dana.test says Wiggly Woods too.", MentionSamples.dana)) {
+                    MentionSamples.picker(it, unseen = listOf(MentionSamples.dana), audience = Visibility.MUTUALS)
+                }
+                .copy(audience = Visibility.MUTUALS)
+
+    private fun writing(text: MentionText, picker: (MentionText) -> MentionPickerState): QuoteFields =
+        open.copy(text = textFieldStateOf(text.text), mentions = picker(text))
+
     val all: Map<String, QuoteFields>
         get() = mapOf("open" to open, "empty" to empty)
 
-    /** Beyond [all]: too long, public only, failed and posting (ios-native-post-card). */
+    /** Beyond [all]: too long, public only, failed and posting (ios-native-post-card), and mentions. */
     val variants: Map<String, QuoteFields>
-        get() = mapOf("tooLong" to tooLong, "publicOnly" to publicOnly, "failed" to failed, "posting" to posting)
+        get() =
+            mapOf("tooLong" to tooLong, "publicOnly" to publicOnly, "failed" to failed, "posting" to posting) +
+                mapOf("mentionList" to mentionList, "mentionUnseen" to mentionUnseen)
 }

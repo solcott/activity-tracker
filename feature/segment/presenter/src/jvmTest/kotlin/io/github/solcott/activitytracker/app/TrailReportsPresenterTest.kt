@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import co.touchlab.kermit.Logger
 import com.slack.circuit.test.CircuitReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.segment.TrailPhotosScreen
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.TrailReportsEvent
@@ -73,12 +74,14 @@ class TrailReportsPresenterTest {
     private val bobs = report(bob, "b1", 1.days, photos = 1)
     private val carols = report(carol, "c1", 20.days, photos = 2)
     private val older = report(bob, "b0", 30.days)
+    private val oldest = report(carol, "c0", 40.days)
 
     /** The pages the AppView answers, by cursor (null: the first). */
     private val pages =
         mapOf(
             null to GetTrailReports.Output(listOf(alices, bobs, carols), cursor = "p2"),
-            "p2" to GetTrailReports.Output(listOf(older)),
+            "p2" to GetTrailReports.Output(listOf(older), cursor = "p3"),
+            "p3" to GetTrailReports.Output(listOf(oldest)),
         )
 
     /** The paths of the writes sent to the PDS. */
@@ -110,6 +113,7 @@ class TrailReportsPresenterTest {
 
     private suspend fun test(
         navigator: FakeNavigator = FakeNavigator(screen),
+        opened: TrailReportsScreen = screen,
         block: suspend CircuitReceiveTurbine<TrailReportsState>.(TrailReports) -> Unit,
     ) {
         val (db, _, clients) = signedInTestSession(http, did = alice)
@@ -119,7 +123,7 @@ class TrailReportsPresenterTest {
         val reports = TrailReports(clients, writer, outbox, Clock.System, feed.state)
         val blocks = BlockRepository(clients, writer, outbox, feed.state, Clock.System)
         val segments = SegmentRepository(clients)
-        presenterTestOf({ TrailReportsPresenter(screen, navigator, reports, segments, ReportRepository(clients), blocks, Clock.System) }) {
+        presenterTestOf({ TrailReportsPresenter(opened, navigator, reports, segments, ReportRepository(clients), blocks, Clock.System) }) {
             block(reports)
         }
     }
@@ -159,6 +163,40 @@ class TrailReportsPresenterTest {
     }
 
     @Test
+    fun openedAtAReportItReadsUntilItsListedAndOpensIt() = runTest {
+        test(opened = screen.copy(report = oldest.uri.value)) { _ ->
+            val first = awaitUntil { it.reports.items.isNotEmpty() }
+            assertEquals(5, first.reports.items.size, "nothing shows before the third page has it")
+            assertEquals(oldest.uri.value, first.openReport)
+            assertEquals(oldest.uri.value, first.landOn)
+            first.eventSink(TrailReportsEvent.Landed)
+            val landed = awaitUntil { it.landOn == null }
+            assertEquals(oldest.uri.value, landed.openReport, "still open once scrolled to")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openedAtAReportThatIsGoneItOpensAsUsual() = runTest {
+        test(opened = screen.copy(report = "at://did:plc:bob/${Nsid.FEED_TRAIL_REPORT}/gone")) { _ ->
+            val loaded = awaitUntil { it.reports.items.isNotEmpty() }
+            assertEquals(alices.uri.value, loaded.openReport)
+            assertNull(loaded.landOn)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aMentionInANoteOpensItsPage() = runTest {
+        val navigator = FakeNavigator(screen)
+        test(navigator) { _ ->
+            awaitUntil { it.reports.items.isNotEmpty() }.eventSink(TrailReportsEvent.OpenMention(bob.value))
+            assertEquals(ProfileScreen(bob.value), navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun openingAPhotoLeavesItsReportOpen() = runTest {
         val navigator = FakeNavigator(screen)
         test(navigator) { _ ->
@@ -174,8 +212,9 @@ class TrailReportsPresenterTest {
     fun loadMoreAppendsTheNextPageByCursor() = runTest {
         test { _ ->
             awaitUntil { it.reports.items.isNotEmpty() }.eventSink(TrailReportsEvent.LoadMore)
-            val all = awaitUntil { it.reports.items.size == 4 && it.reports.endReached }
-            assertEquals(listOf(alices, bobs, carols, older).map { it.uri.value }, all.reports.items.map { it.uri })
+            awaitUntil { it.reports.items.size == 4 }.eventSink(TrailReportsEvent.LoadMore)
+            val all = awaitUntil { it.reports.endReached }
+            assertEquals(listOf(alices, bobs, carols, older, oldest).map { it.uri.value }, all.reports.items.map { it.uri })
             assertNull(all.heading(3), "the next page's older report continues the Older section")
             assertFalse(all.reports.canLoadMore)
             cancelAndIgnoreRemainingEvents()

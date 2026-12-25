@@ -297,7 +297,7 @@ class ProfileTextsTest {
     fun theActivitiesAreEmptyOnlyOnceLoaded() {
         assertFalse(ProfileState(activities = ContentState(persistentListOf())).activitiesEmpty)
         assertTrue(ProfileState(activities = ContentState(persistentListOf(), Origin.Network, LoadStatus.Idle)).activitiesEmpty)
-        assertEquals("Hi", state(bob.copy(description = "Hi")).bio)
+        assertEquals("Hi", state(bob.copy(description = "Hi")).bio?.text)
         assertNull(ProfileState().bio)
     }
 }

@@ -19,11 +19,15 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlinx.collections.immutable.toImmutableList
 
-/** What a text with mentions is about: its [author], whether that's the viewer ([isOwn]), and an activity's [sport]; null for a post. */
-@Immutable data class MentionSubject(val author: ProfileViewBasic, val sport: String?, val isOwn: Boolean)
+/**
+ * What a text with mentions is about: its [author], null for the viewer, an activity's [sport], null for anything else, and the name of the
+ * [club] whose thread or description it is, null outside a club.
+ */
+@Immutable data class MentionSubject(val author: ProfileViewBasic?, val sport: String?, val club: String? = null)
 
 /** Someone picked, as the text's mention needs them once the list is gone: their names, and who of the author's readers they're among. */
 internal data class PickedPerson(val displayName: String?, val handle: String, val within: String?) {
@@ -39,7 +43,7 @@ fun MentionComposer.state(subject: MentionSubject, audience: String, units: Unit
     return MentionPickerState(
         draft = draft,
         rows = (people + places).toImmutableList(),
-        unseen = MentionTexts.unseen(this.people, subject.author, audience, subject.isOwn),
+        unseen = MentionTexts.unseen(this.people, subject.author, audience),
         eventSink = { event ->
             when (event) {
                 is MentionEvent.Pick -> pick(event.key)
@@ -48,6 +52,13 @@ fun MentionComposer.state(subject: MentionSubject, audience: String, units: Unit
         },
     )
 }
+
+/**
+ * This field's mentions for a text in the club named [club] (clubs/club-discussions): only its members can be picked, and they all read it,
+ * so nobody is said not to. A club's text is nowhere, so no place is said to be near it.
+ */
+fun MentionComposer.stateInClub(club: String, author: ProfileViewBasic? = null): MentionPickerState =
+    state(MentionSubject(author, sport = null, club = club), Visibility.PUBLIC, UnitSystem.Metric)
 
 /** The page a mention of [target] opens: a person's profile by DID, or a trail's, segment's or site's by URI; null for anything else. */
 fun mentionScreen(target: String): Screen? =
@@ -64,15 +75,17 @@ private fun GetMentionSuggestions.Person.row(subject: MentionSubject): MentionRo
     val refusal = refusedBy?.let { MentionTexts.refusal(account, it) }
     val why =
         when (role) {
-            ROLE_AUTHOR -> MentionTexts.author(subject.sport)
-            ROLE_COMMENTER -> MentionTexts.commented
-            else -> null
+            ROLE_AUTHOR -> if (subject.club != null) MentionTexts.startedThread else MentionTexts.author(subject.sport)
+            ROLE_PARTNER -> subject.sport?.let(MentionTexts::partner)
+            ROLE_COMMENTER -> if (subject.club != null) MentionTexts.replied else MentionTexts.commented
+            else -> role?.let(MentionTexts::clubRole)
         }
+    val outside = subject.club?.takeIf { notMember == true }?.let(MentionTexts::notInClub)
     return MentionRow.Person(
         account = account,
         name = LabelText.name(account),
-        line = refusal ?: AppText.dotted(listOfNotNull(LabelText.handleLine(account.handle.value), why)),
-        available = refusal == null,
+        line = refusal ?: outside ?: AppText.dotted(listOfNotNull(LabelText.handleLine(account.handle.value), why)),
+        available = canBeMentioned,
     )
 }
 
@@ -105,6 +118,10 @@ private fun GetMentionSuggestions.Place.markAndLine(): MarkAndLine? =
 
 private data class MarkAndLine(val mark: BrowseMark, val line: List<AppText>)
 
+/** Whether a mention of them would link: their policy admits the viewer, and they're in the club whose thread this is. */
+internal val GetMentionSuggestions.Person.canBeMentioned: Boolean
+    get() = refusedBy == null && notMember != true
+
 /** The place's URI, which a mention of it names. */
 internal val GetMentionSuggestions.Place.uri: String?
     get() = (path?.uri ?: segment?.uri ?: site?.uri)?.value
@@ -114,4 +131,5 @@ internal val GetMentionSuggestions.Place.name: String?
     get() = path?.name ?: segment?.currentName ?: site?.currentName
 
 private const val ROLE_AUTHOR = "author"
+private const val ROLE_PARTNER = "partner"
 private const val ROLE_COMMENTER = "commenter"

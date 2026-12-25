@@ -13,6 +13,8 @@ import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
+import io.github.solcott.activitytracker.app.mentions.MentionComposer
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.segments.ReportPhoto
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -53,6 +55,8 @@ data class ReportPick(val key: String, val photo: ReportPhoto, val choice: Repor
 class ReportDraft
 internal constructor(
     val note: TextFieldState,
+    /** The [note]'s mentions (feed/mentions). */
+    val mentions: MentionComposer,
     private val maxImages: Int,
     private val maxNote: Int,
     open: MutableState<Boolean>,
@@ -106,12 +110,15 @@ internal constructor(
 
 /** A [ReportDraft] kept while the screen is in its stack, taking at most [maxImages] photos and a note of [maxNote] graphemes. */
 @Composable
-fun rememberReportDraft(maxImages: Int, maxNote: Int): ReportDraft {
+fun rememberReportDraft(maxImages: Int, maxNote: Int, mentions: OwnTextMentions): ReportDraft {
     val note = rememberTextFieldState()
+    val composer = mentions.composer(note)
     val open = rememberRetained { mutableStateOf(false) }
     val tags = rememberRetained { mutableStateOf<Set<String>>(emptySet()) }
     val photos = rememberRetained { mutableStateOf<List<ReportPick>>(emptyList()) }
     val adding = rememberRetained { mutableStateOf(false) }
     val nextKey = rememberRetained { mutableIntStateOf(0) }
-    return remember(note, maxImages, maxNote) { ReportDraft(note, maxImages, maxNote, open, tags, photos, adding, nextKey) }
+    return remember(note, composer, maxImages, maxNote) {
+        ReportDraft(note, composer, maxImages, maxNote, open, tags, photos, adding, nextKey)
+    }
 }

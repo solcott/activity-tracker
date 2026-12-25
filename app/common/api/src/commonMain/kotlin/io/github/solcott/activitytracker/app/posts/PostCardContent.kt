@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.posts
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardCount
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.segment.SiteKindTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DayText
@@ -53,9 +54,9 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     /** [authorDetail] under a heading that names its day (the feed's, `FeedDays`), which it doesn't repeat: "· 7:12 AM". */
     fun authorDetailUnderItsDay(): AppText = AppText.named("card_after_author", AppText.Time(post.createdAt.epochSeconds))
 
-    /** The author's own words, if any. */
-    val text: String?
-        get() = post.text
+    /** The author's own words with their mentions, if any. */
+    val text: MentionText?
+        get() = post.text?.let { MentionText.of(it, post.facets) }
 
     /** Who put it in the viewer's timeline, whose profile "Reposted by" opens; null off a timeline or for a post there on its own. */
     val reposter: ProfileViewBasic?
@@ -144,6 +145,10 @@ class PostCardContent(val post: PostView, val isOwn: Boolean, val viewerDid: Str
     /** The quoted post, one level deep, when the viewer may see it; null for a proposal, or when it's unavailable. */
     val quoted: QuotedPost.Post?
         get() = (post.embed as? PostEmbedView.Quote)?.quoted as? QuotedPost.Post
+
+    /** [quoted]'s words with their mentions, which open nothing of their own: its tile opens the quoted post. */
+    val quotedText: MentionText?
+        get() = quoted?.let { q -> q.text?.let { MentionText.of(it, q.facets) } }
 
     /** A quote whose quoted post the viewer can't see, or of a kind this version doesn't know: "Post unavailable", which opens nothing. */
     val quotedUnavailable: Boolean

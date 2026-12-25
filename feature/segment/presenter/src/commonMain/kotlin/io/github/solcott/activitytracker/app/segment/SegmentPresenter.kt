@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.goals.GoalDetailScreen
 import io.github.solcott.activitytracker.app.goals.MarkTexts
 import io.github.solcott.activitytracker.app.goals.NewGoalScreen
 import io.github.solcott.activitytracker.app.links.ShareLinks
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
 import io.github.solcott.activitytracker.app.rememberBoardSummary
@@ -81,6 +82,7 @@ fun SegmentPresenter(
     clock: Clock,
     photoReminder: PhotoReminderSetting,
     shareLinks: ShareLinks,
+    mentions: OwnTextMentions,
 ): SegmentState {
     // The segment shown: the screen's, or another of its segment group chosen on the page (segments/segment-groups), swapped in place so
     // the page
@@ -141,7 +143,7 @@ fun SegmentPresenter(
     val timeGoal = rememberTimeGoal(goals, segment, reload.key)
     val trail = rememberTrailFields(segment, trailContributions)
     val reports =
-        rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock, rememberPhotoReminder(photoReminder)) {
+        rememberReportFields(segment, ownEfforts.data, trailReports, feed, clubs, clock, mentions, rememberPhotoReminder(photoReminder)) {
             navigator.goTo(it)
         }
 

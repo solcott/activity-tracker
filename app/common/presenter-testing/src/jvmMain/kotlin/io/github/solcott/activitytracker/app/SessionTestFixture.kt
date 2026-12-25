@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
@@ -178,6 +179,9 @@ class SessionTestFixture {
 
     /** Alice's `notification.seen` record in her `self` space, as JSON; null for none. Saving one replaces it. */
     var inboxSeenRecord: String? = null
+
+    /** What `getMentionSuggestions` answers, and was asked. */
+    val mentions = FakeMentions()
 
     /** Fail `listNotifications` and `getUnreadCount`, while set. */
     var failInbox = false
@@ -909,6 +913,8 @@ class SessionTestFixture {
                         }
                     }
 
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> respond(mentions.answer(request), headers = json)
+
                     "/xrpc/${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}",
                     "/xrpc/${Nsid.NOTIFICATION_GET_UNREAD_COUNT}" -> {
                         if (failInbox) {
@@ -1238,6 +1244,10 @@ class SessionTestFixture {
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
         val gearChoices: GearChoices
             get() = GearChoices(gear, gearDefaults, gearCollections)
+
+        /** The mentions of the texts Alice writes about her own things, as Metro injects them into those texts' presenters. */
+        val mentions: OwnTextMentions
+            get() = OwnTextMentions(feed, units)
     }
 
     /** The moderator side for another session on the same fake services; with no [labelerDid] the athlete can't moderate. */

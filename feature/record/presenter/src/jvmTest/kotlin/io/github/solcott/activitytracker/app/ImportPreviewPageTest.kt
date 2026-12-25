@@ -117,6 +117,7 @@ class ImportPreviewPageTest {
             drafts,
             repos.auth,
             repos.photoReminder,
+            repos.mentions,
         )
     }
 

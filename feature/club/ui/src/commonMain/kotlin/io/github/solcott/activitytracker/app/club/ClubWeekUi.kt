@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.WeekStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -91,14 +92,17 @@ private fun WeekCard(state: ClubState) {
                     }
                 }
                 val above = week.next != null || week.showsStrip || line != null
-                week.goals.forEachIndexed { index, goal ->
-                    if (above || index > 0) AppStripDivider(Modifier.padding(horizontal = 16.dp))
-                    GoalRow(state, goal, week.today)
-                }
-                if (week.offersSetGoal) {
-                    if (above) AppStripDivider(Modifier.padding(horizontal = 16.dp))
-                    // The card's list of goals ends with its add row (DESIGN.md "Create actions"), as a card the athlete grows does.
-                    AppAddRow(ClubPageTexts.setGoal.string(), onClick = { state.eventSink(ClubEvent.NewGoal) })
+                // The card's side padding, which its rows fill to the card's edges (DESIGN.md "Card rows").
+                Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal)) {
+                    week.goals.forEachIndexed { index, goal ->
+                        if (above || index > 0) AppStripDivider()
+                        GoalRow(state, goal, week.today)
+                    }
+                    if (week.offersSetGoal) {
+                        if (above) AppStripDivider()
+                        // The card's list of goals ends with its add row (DESIGN.md "Create actions"), as a card the athlete grows does.
+                        AppAddRow(ClubPageTexts.setGoal.string(), onClick = { state.eventSink(ClubEvent.NewGoal) })
+                    }
                 }
             }
         }

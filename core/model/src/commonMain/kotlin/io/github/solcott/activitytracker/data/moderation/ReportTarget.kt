@@ -33,14 +33,14 @@ sealed interface ReportTarget {
     /** A post (feed/posts), by the URI and CID its view carries: the post itself, not the proposal it shares. */
     data class Post(val uri: AtUri, val cid: Cid, override val author: Did, override val isPublic: Boolean = true) : ReportTarget
 
-    /** A trail report (segments/trail-reports), by the URI and CID its view carries. */
+    /** A trail report (segments/trail-reports) or a crag's or spot's (sites/crags), by the URI and CID its view carries. */
     data class TrailReport(val uri: AtUri, val cid: Cid, override val author: Did) : ReportTarget {
-        /** Trail reports are public records. */
+        /** Reports are public records. */
         override val isPublic: Boolean
             get() = true
     }
 
-    /** One photo of a trail report: the report names the trail report and the note says which photo. */
+    /** One photo of such a report: the moderation report names the whole of it and the note says which photo. */
     data class TrailPhoto(val report: TrailReport, val position: Int) : ReportTarget {
         override val author: Did
             get() = report.author

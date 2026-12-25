@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.names.rememberPlaceNames
 import io.github.solcott.activitytracker.app.names.sharedPlaceOf
@@ -74,6 +75,7 @@ fun SitePresenter(
     amenities: AmenityRepository,
     clock: Clock,
     photoReminder: PhotoReminderSetting,
+    mentions: OwnTextMentions,
 ): SiteState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
@@ -124,6 +126,8 @@ fun SitePresenter(
             site,
             reports,
             clock,
+            mentions,
+            navigator,
             offersStatus = cragStatus.club != null,
             openStatus = cragStatus.open,
             reminder = reminder,

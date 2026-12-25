@@ -38,7 +38,6 @@ import io.github.solcott.activitytracker.appview.api.PublicThumbnails
 import io.github.solcott.activitytracker.appview.api.ResolvingPdsLookup
 import io.github.solcott.activitytracker.appview.api.RouteViews
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
-import io.github.solcott.activitytracker.appview.api.SegmentViews
 import io.github.solcott.activitytracker.appview.api.SpaceAccess
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.api.StreamSource
@@ -614,24 +613,22 @@ private fun Route.publicRoutes(
         verifier,
         verifier.forAudiences(setOf(config.managingAppService)),
     )
-    val segmentViews =
-        SegmentViews(
-            db,
-            avatars,
-            segmentImporter = config.segmentImporter,
-            names = config.segmentNames,
-            trailDetails = config.trailDetails,
-            activeAthletes = config.segmentActiveAthletes,
-            media = MediaUrls(config.publicUrl),
-            stewards = stewards,
-        )
+    val segmentViews = segmentViewsOf(db, avatars, config, stewards)
     segmentRoutes(segmentViews, verifier)
     linkPreviewRoutes(views, segmentViews, config.publicUrl, config.webOrigins.firstOrNull(), thumbnails)
     segmentCandidateRoutes(SegmentCandidateViews(db, config.segmentImporter, segmentJobs), verifier)
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
-    siteAndMentionRoutes(siteViewsOf(db, avatars, config, stewards), segmentViews, db, avatars, clock, verifier)
+    siteAndMentionRoutes(
+        siteViewsOf(db, avatars, config, stewards),
+        segmentViews,
+        db,
+        avatars,
+        ClubImageUrls(config.publicUrl),
+        clock,
+        verifier,
+    )
     routeRoutes(RouteViews(db, avatars, clock, config.segmentImporter), verifier)
     moderationRoutes(ModeratorSubjects(db, views, avatars, ozone, ModerationAccessLog(db)), verifier)
     spaceSyncRoutes(syncer, registrations, verifier, clubs)

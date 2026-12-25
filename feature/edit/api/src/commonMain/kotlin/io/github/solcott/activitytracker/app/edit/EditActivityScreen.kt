@@ -116,6 +116,13 @@ data class EditActivityState(
     override val canSave: Boolean
         get() = ChangeTexts.canSave(loaded = details != null, changed = changes.isNotEmpty(), valid = textsFit, saving = saving)
 
+    /**
+     * Whether Title and description stays open whichever strip is: a text past its limit is what holds Save back, and the mentions' list is
+     * the description's, which shows with it.
+     */
+    val keepsTitleOpen: Boolean
+        get() = !textsFit || details?.mentions?.open == true
+
     /** Whether the save bar shows: the activity has loaded and its form is seeded. */
     val showsSaveBar: Boolean
         get() = content.hasLoaded && details != null

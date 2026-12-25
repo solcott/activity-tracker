@@ -164,6 +164,12 @@
         "handle": { "type": "string", "format": "handle" },
         "displayName": { "type": "string", "maxLength": 640, "maxGraphemes": 64 },
         "description": { "type": "string", "maxLength": 2560, "maxGraphemes": 256 },
+        "descriptionFacets": {
+          "type": "array",
+          "maxLength": 20,
+          "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
+          "description": "The mentions in description that are links for the viewer (feed/mentions), in order and apart from each other. Absent when there are none."
+        },
         "avatar": { "type": "string", "format": "uri", "description": "URL of the athlete's profile picture." },
         "details": {
           "type": "ref",
@@ -375,7 +381,7 @@
     "mentionPolicy": {
       "type": "string",
       "knownValues": ["public", "followers", "mutuals"],
-      "description": "Whose mentions of the athlete count (graph/mention-policy): anyone's, those of accounts whose follow of the athlete counts, or only those of accounts that also are followed back. A value a reader doesn't know is read as mutuals. No block is ever admitted. Listed widest first."
+      "description": "Whose mentions of the athlete count (graph/mention-policy): anyone's, those of accounts whose follow of the athlete counts, or only those of accounts that also are followed back. A value a reader doesn't know is read as mutuals. No block is ever admitted. In a club's threads and the comments on them its confirmed members may mention each other whatever this says, and a club may mention its members in its description. Listed widest first."
     }
   }
 }

@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.narrower
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
@@ -158,14 +159,15 @@ internal fun JdbcTransaction.commentViews(
                 viewer,
             )
         else emptyMap()
-    // A club thread's comments keep theirs unserved: clubs don't take mentions yet (feed/comments).
     val mentions =
-        if (subject == Subject.THREAD) emptyMap()
-        else
-            servedMentions(
-                rows.associate { it[Comments.uri] to WrittenText(it[Comments.authorDid], it[Comments.text], it[Comments.facets]) },
-                viewer,
-            )
+        servedMentions(
+            rows.associate {
+                // A comment on a thread is served only from its club's discussion space.
+                val club = if (subject == Subject.THREAD) SpaceUri(it[Comments.origin]).authority.value else null
+                it[Comments.uri] to WrittenText(it[Comments.authorDid], it[Comments.text], it[Comments.facets], club)
+            },
+            viewer,
+        )
     return rows.map { c ->
         CommentView(
             uri = AtUri(c[Comments.uri]),

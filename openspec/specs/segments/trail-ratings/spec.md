@@ -89,15 +89,19 @@ The browse map and the Trail page map SHALL show a small legend naming each leve
 - **THEN** no legend shows
 
 ### Requirement: Rated rows show their level
-A browse row and a Trail page row SHALL show a swatch of their line's level before the name, and a screen reader SHALL read the level's name with the row. An unrated row SHALL show no swatch. On web, which has no browse map, the rows SHALL show it too.
+An Explore row and a Trail page row SHALL show a swatch of their line's level before the name, and a screen reader SHALL read the level's name with the row. An unrated row on the Trail page SHALL show no swatch. In Explore, where trails are listed among sites that each lead with a mark (`places/explore`), an unrated row SHALL show the grey line the map draws it in, read as "Unrated".
 
 #### Scenario: Browse on web
 - **WHEN** an athlete browses by name on the web and Ridge Trail is Intermediate
 - **THEN** its row shows a blue swatch read as "Intermediate"
 
 #### Scenario: Unrated row
-- **WHEN** a row's segment group is unrated
+- **WHEN** a row's segment group on the Trail page is unrated
 - **THEN** it shows no swatch
+
+#### Scenario: Unrated trail in Explore
+- **WHEN** Explore lists the unrated trail Ann's above a dive site
+- **THEN** Ann's row leads with a grey line, in line with the dive site's ring
 
 ### Requirement: iOS shows the same levels natively
 On iOS the native browse map and Trail page map SHALL draw each level, the casing, the highlight and the legend as the shared maps do, and the native rows SHALL show the same swatches, from the same rule.

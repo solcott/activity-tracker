@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.edit
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewOption
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.ImmutableList
@@ -27,6 +28,8 @@ data class ActivityDetailsFields(
     val cardPreview: CardPreviewField? = null,
     /** The photos' descriptions, their sheet and the reminder (feed/photo-descriptions). */
     val descriptions: PhotoDescriptions = PhotoDescriptions(),
+    /** The [description]'s mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
 ) {
     val canAddMedia: Boolean
         get() = media.size < maxMedia

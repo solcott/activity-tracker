@@ -11,6 +11,7 @@ import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.isNotFound
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -51,13 +52,14 @@ fun PostQuotesPresenter(
     blocks: BlockRepository,
     reports: ReportRepository,
     quotes: QuotePosts,
+    mentions: OwnTextMentions,
 ): PostQuotesState {
     val uri = AtUri(screen.uri)
     val page = rememberRetainedPaging(screen, idOf = PostView::uri) { cursor -> flow { emit(feed.quotesPage(uri, cursor)) } }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { error = it } }
-    val quoting = rememberQuoting(quotes) { error = it }
+    val quoting = rememberQuoting(quotes, mentions) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
     val nameChanges by names.changes.collectAsState()
     val localPosts by feed.localPosts.changes.collectAsState()

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.filter
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -384,6 +386,20 @@ class ClubUiTest {
             onNodeWithContentDescription("This week:", substring = true).assertDoesNotExist()
             onNodeWithText("17 members", substring = true).assertExists()
         }
+
+    /** Every row of the This week card starts where its totals line does (DESIGN.md "Card rows"). */
+    @Test
+    fun theWeekCardsGoalRowsKeepTheCardsPadding() {
+        show({ ClubUi(ClubSamples.week.getValue("clubGoal")) }) {
+            val totals = onNodeWithText("17 members", substring = true).getBoundsInRoot()
+            assertEquals(totals.left, onNodeWithText("10,000 km in December", useUnmergedTree = true).getBoundsInRoot().left)
+        }
+        show({ ClubUi(ClubSamples.week.getValue("setClubGoal")) }) {
+            val totals = onNodeWithText("17 members", substring = true).getBoundsInRoot()
+            // The label follows the 24dp plus and the 12dp gap after it.
+            assertEquals(totals.left + 36.dp, onNodeWithText("Set a club goal", useUnmergedTree = true).getBoundsInRoot().left)
+        }
+    }
 
     @Test
     fun aWeekWithNothingHasNoCard() =

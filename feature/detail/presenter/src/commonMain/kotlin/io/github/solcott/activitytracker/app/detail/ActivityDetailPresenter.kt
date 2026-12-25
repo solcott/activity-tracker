@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.map.RouteMapScreen
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.media.MediaGalleryScreen
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
@@ -238,6 +239,7 @@ fun ActivityDetailPresenter(
 
             ActivityDetailEvent.OpenAuthor,
             is ActivityDetailEvent.OpenProfile,
+            is ActivityDetailEvent.OpenMention,
             is ActivityDetailEvent.OpenActivity,
             ActivityDetailEvent.OpenTrainingZones,
             is ActivityDetailEvent.OpenGear,
@@ -571,6 +573,7 @@ private fun Navigator.open(event: ActivityDetailEvent, uri: String, current: Act
     when (event) {
         ActivityDetailEvent.OpenAuthor -> current?.let { goTo(ProfileScreen(it.author.did.value)) }
         is ActivityDetailEvent.OpenProfile -> goTo(ProfileScreen(event.did.value))
+        is ActivityDetailEvent.OpenMention -> mentionScreen(event.target)?.let(::goTo)
         is ActivityDetailEvent.OpenActivity -> goTo(ActivityDetailScreen(event.uri.value))
         ActivityDetailEvent.OpenTrainingZones -> goTo(TrainingZonesScreen)
         is ActivityDetailEvent.OpenGear -> goTo(GearScreen(event.uri))

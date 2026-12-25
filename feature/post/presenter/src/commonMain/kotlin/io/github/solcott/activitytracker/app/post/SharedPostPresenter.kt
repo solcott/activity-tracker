@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -66,6 +67,7 @@ fun SharedPostPresenter(
                     is PostEvent.OpenPost -> Unit
                     // The author opens their signed-out profile (profile/signed-out-profile).
                     is PostEvent.OpenAuthor -> links.open(ProfileScreen(tapped.post.author.did.value), SignInReason.MoreFrom(author))
+                    is PostEvent.OpenMention -> mentionScreen(tapped.target)?.let(links::open)
                     else -> ask(signedOutReason(tapped, author), false)
                 }
             is PostPageEvent.OpenComments -> ask(SignInReason.Comment, false)

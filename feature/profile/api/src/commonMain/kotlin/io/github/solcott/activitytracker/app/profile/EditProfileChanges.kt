@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.profile
 
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.profile.DetailGroup
@@ -20,7 +21,8 @@ object EditProfileChanges {
     /** What the form holds now, to compare with the profile it was filled from. */
     data class Entered(
         val displayName: String,
-        val description: String,
+        /** The bio and whom it mentions. */
+        val description: MentionText,
         val photoChanged: Boolean,
         val sports: ImmutableList<String>,
         val details: ProfileDetails,

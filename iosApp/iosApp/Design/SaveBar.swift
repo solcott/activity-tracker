@@ -83,6 +83,8 @@ struct SaveBar: View {
 struct FormWithSaveBar<Content: View, Bar: View>: View {
     var showsBar = true
     var paneWidth: CGFloat = SidePane.width
+    /// The form's mentions, whose list lies over its foot while it's open (`formFoot`).
+    var mentions: MentionPickerState?
     @ViewBuilder let form: () -> Content
     @ViewBuilder let bar: (_ inPane: Bool) -> Bar
 
@@ -91,7 +93,7 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
             SidePaneReader { wide in
                 if wide {
                     HStack(alignment: .top, spacing: 0) {
-                        form()
+                        form().formFoot(mentions)
                         ScrollView {
                             VStack(alignment: .leading, spacing: 12) { bar(true) }.padding(16)
                         }
@@ -99,7 +101,7 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
                         .background(Color(.systemGroupedBackground))
                     }
                 } else {
-                    form().safeAreaInset(edge: .bottom, spacing: 0) { VStack(spacing: 0) { bar(false) } }
+                    form().formFoot(mentions) { VStack(spacing: 0) { bar(false) } }
                 }
             }
         } else {
@@ -127,11 +129,13 @@ extension View {
     }
 
     /// The page's `SaveBar` over Kotlin's `PublishesNew` at the bottom, in a `safeAreaInset`, while `shown`, with the reminder of photos
-    /// with no description directly above it while `descriptions` says to remind (feed/photo-descriptions).
+    /// with no description directly above it while `descriptions` says to remind (feed/photo-descriptions), and the list of the form's
+    /// `mentions` over it while that's open (feed/mentions).
     func saveBar(
-        publishes: any PublishesNew, shown: Bool = true, descriptions: PhotoDescriptions? = nil, save: @escaping () -> Void
+        publishes: any PublishesNew, shown: Bool = true, descriptions: PhotoDescriptions? = nil, mentions: MentionPickerState? = nil,
+        save: @escaping () -> Void
     ) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
+        formFoot(mentions) {
             if shown {
                 VStack(spacing: 0) {
                     if let descriptions, descriptions.remind {

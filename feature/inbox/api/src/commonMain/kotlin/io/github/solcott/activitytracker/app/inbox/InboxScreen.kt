@@ -322,6 +322,9 @@ object InboxFold {
 private val ContentState<*>.isLoadedOrLoading: Boolean
     get() = hasLoaded || errorOrNull == null
 
+/** A discussion's line on its row ([InboxTexts.threadLine]): "In Saturday's route", and "Lone Peak Riders · 1 hour ago". */
+@Immutable data class InboxThreadLine(val thread: AppText, val clubAndTime: AppText)
+
 /** What the Inbox says, chosen here for the shared and the native UI (dev/shared-display-text). */
 @Suppress("TooManyFunctions") // One per thing the page says, so both UIs ask the same.
 object InboxTexts {
@@ -358,7 +361,23 @@ object InboxTexts {
     val noComments: AppText = AppText.named("inbox_comments_none")
 
     /** Who wrote it, as [why] names them, which a row sets in semibold. */
-    fun writer(item: NotificationItem): AppText = LabelText.shownName(item.comment.author)
+    fun writer(item: NotificationItem): AppText = LabelText.shownName(author(item))
+
+    /** Whose words [item] holds: its comment's writer, or its text's. */
+    fun author(item: NotificationItem): ProfileViewBasic = requireNotNull(item.comment?.author ?: item.text?.author)
+
+    /** What [item] is listed by, each once: its comment's address, or that of the record its text is in. */
+    fun id(item: NotificationItem): String =
+        item.comment?.uri?.value
+            ?: when (val on = item.subject) {
+                is NotificationSubject.Activity -> on.uri.value
+                is NotificationSubject.Post -> on.uri.value
+                is NotificationSubject.Discussion -> on.uri.value
+                is NotificationSubject.Report -> on.uri.value
+                is NotificationSubject.Profile -> on.account.did.value
+                is NotificationSubject.Club -> on.club.value
+                is NotificationSubject.Unknown -> "${author(item).did.value} ${item.at}"
+            }
 
     /**
      * Why [item] is listed: "Carol mentioned you", "Carol replied to you" or "Carol commented"; a reason of a newer app reads as the last.
@@ -373,38 +392,73 @@ object InboxTexts {
             writer(item),
         )
 
-    /** [item]'s words with its mentions, coloured and never links: the whole row opens the comment. */
-    fun words(item: NotificationItem): MentionText = MentionText.of(item.comment.text, item.comment.facets)
+    /**
+     * [item]'s words with its mentions, coloured and never links, since the whole row opens where they are: a comment's from its start, any
+     * other text's from shortly before the [viewer]'s own name.
+     */
+    fun words(item: NotificationItem, viewer: Did): MentionText =
+        item.text?.let { MentionText.of(it.text, it.facets).around(viewer.value) }
+            ?: MentionText.of(item.comment?.text.orEmpty(), item.comment?.facets)
 
     /** What [item]'s labels and its writer's call for, said over its words as on the Comments screen. */
     fun notices(item: NotificationItem): ImmutableList<NoticeText> =
-        ModerationTexts.notices(ModerationDecision.of(item.comment.labels, item.comment.author.labels, isOwn = false), isOwn = false)
-            .toImmutableList()
+        ModerationTexts.notices(moderation(item), isOwn = false).toImmutableList()
+
+    /** What the labels on [item]'s record, whichever text it is, and on its writer call for. */
+    fun moderation(item: NotificationItem): ModerationDecision =
+        ModerationDecision.of(item.comment?.labels ?: item.text?.labels, author(item).labels, isOwn = false)
 
     /**
-     * Where [item] was written: "On your Ridge loop", "On Dan's post", "In Saturday's route, Lone Peak Riders"; null for a place of a newer
-     * app.
+     * Where [item] was written: "On your Ridge loop", "On Dan's post", "On Saturday's route" for a comment on a thread, whose club follows
+     * ([club]), or for a text of its writer's own, "In Carol's Tuesday lap", "In a report on Wiggly Woods", "In Saturday's route"; null for
+     * a place of a newer app.
      */
     fun place(item: NotificationItem, viewer: Did): AppText? =
         when (val on = item.subject) {
             is NotificationSubject.Activity -> {
                 val title = on.title?.let(AppText::written) ?: LabelText.activityType(ActivityType(on.sport, on.subSport))
-                if (on.author.did == viewer) AppText.named("inbox_on_yours", title)
+                if (item.text != null) AppText.named("inbox_in_theirs", LabelText.shownName(on.author), title)
+                else if (on.author.did == viewer) AppText.named("inbox_on_yours", title)
                 else AppText.named("inbox_on_theirs", LabelText.shownName(on.author), title)
             }
             is NotificationSubject.Post ->
-                if (on.author.did == viewer) AppText.named("inbox_on_your_post")
+                if (item.text != null) AppText.named("inbox_in_their_post", LabelText.shownName(on.author))
+                else if (on.author.did == viewer) AppText.named("inbox_on_your_post")
                 else AppText.named("inbox_on_their_post", LabelText.shownName(on.author))
             is NotificationSubject.Discussion ->
-                on.title?.let { AppText.named("inbox_in_discussion", AppText.written(it), LabelText.name(on.clubName)) }
-                    ?: AppText.named("inbox_in_club", LabelText.name(on.clubName))
+                on.title?.let { AppText.named(if (item.text != null) "inbox_in_thread" else "inbox_on_thread", AppText.written(it)) }
+                    ?: AppText.named("inbox_in_a_thread")
+            is NotificationSubject.Club -> AppText.named("inbox_in_club_description")
+            is NotificationSubject.Report ->
+                on.placeName?.let { AppText.named("inbox_in_report", AppText.written(it)) } ?: AppText.named("inbox_in_unnamed_report")
+            is NotificationSubject.Profile -> AppText.named("inbox_in_their_bio", LabelText.shownName(on.account))
             is NotificationSubject.Unknown -> null
         }
 
-    /** The muted line under the words: "On your Ridge loop · 5 minutes ago". */
+    /** The club whose discussion [item] was written in; null anywhere else. */
+    fun club(item: NotificationItem): AppText? = (item.subject as? NotificationSubject.Discussion)?.let { LabelText.name(it.clubName) }
+
+    /** Whether [item] is a club's own words, so its picture is the club's square one. */
+    fun isClubs(item: NotificationItem): Boolean = item.subject is NotificationSubject.Club
+
+    /** When [item] was said: when its comment was written, or for any other text, when it took its place here. */
+    private fun posted(item: NotificationItem, now: Instant, zone: TimeZone): AppText =
+        CommentsTexts.posted(item.comment?.createdAt ?: item.at, now, zone)
+
+    /** The muted line under the words: "On your Ridge loop · 5 minutes ago", "In Saturday's route · Lone Peak Riders · 1 hour ago". */
     fun line(item: NotificationItem, viewer: Did, now: Instant, zone: TimeZone): AppText {
-        val posted = CommentsTexts.posted(item.comment.createdAt, now, zone)
-        return place(item, viewer)?.let { AppText.dotted(it, posted) } ?: posted
+        val posted = posted(item, now, zone)
+        return AppText.dotted(listOfNotNull(place(item, viewer), club(item), posted)) ?: posted
+    }
+
+    /**
+     * A discussion's [line] in the two parts that fare differently when it's too long: the thread, which is cut, and the club with the
+     * time, which never are and go under it where they leave it too little room. Null for any other place, whose line wraps as it is.
+     */
+    fun threadLine(item: NotificationItem, viewer: Did, now: Instant, zone: TimeZone): InboxThreadLine? {
+        val club = club(item)
+        val thread = place(item, viewer)
+        return if (club == null || thread == null) null else InboxThreadLine(thread, AppText.dotted(club, posted(item, now, zone)))
     }
 
     /** What the whole row reads as: "New. Carol mentioned you, See you there, On Dan's Ridge loop, 20 minutes ago". */
@@ -413,9 +467,10 @@ object InboxTexts {
         val rest =
             notices(item).map { it.text } +
                 listOfNotNull(
-                    item.comment.text.takeIf { it.isNotBlank() }?.let(AppText::written),
+                    words(item, viewer).text.takeIf { it.isNotBlank() }?.let(AppText::written),
                     place(item, viewer),
-                    CommentsTexts.posted(item.comment.createdAt, now, zone),
+                    club(item),
+                    posted(item, now, zone),
                 )
         return AppText.joined(listOf(why) + rest) ?: why
     }

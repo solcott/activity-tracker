@@ -37,12 +37,7 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         assertTrue(sessions.has(club))
 
         val roles = puts("host.test").filter { it.first == Nsid.ATGRP_ROLE }.map { it.second }
-        // `banned` holds a banned member's membership with no grants (clubs/club-moderation).
-        assertEquals(
-            listOf(ClubRole.OWNER, ClubRole.BANNED, ClubRole.MODERATOR, ClubRole.APP, ClubRole.ADMIN),
-            roles,
-            "admin narrowed last",
-        )
+        assertEquals(listOf(ClubRole.OWNER, ClubRole.MODERATOR, ClubRole.APP, ClubRole.ADMIN), roles, "admin narrowed last")
         val moderator =
             calls
                 .filter { it.second == "com.atproto.space.putRecord" }
@@ -141,6 +136,44 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         assertEquals(club, repository.create("https://host.test", draft))
         assertEquals(1, calls.count { it.second == "org.atgrp.internal.provisionGroup" }, "never a second club")
         assertTrue(Nsid.CLUB_PROFILE to "self" in puts("host.test"))
+    }
+
+    /** The descriptions written to the club's about, in order. */
+    private fun aboutsWritten(): List<String?> =
+        calls
+            .filter { it.second == "com.atproto.space.putRecord" }
+            .map { AtJson.parseToJsonElement(it.third).jsonObject }
+            .filter { it.str("collection") == Nsid.ATGRP_ABOUT }
+            .map { it.getValue("record").jsonObject["description"]?.jsonPrimitive?.content }
+
+    @Test
+    fun aDescriptionLongerThanTheHostTakesIsWrittenWhole() = runTest {
+        val long = "\uD83D\uDEB5".repeat(1_900) + "Ask @bob.test"
+        repository().create("https://host.test", draft.copy(about = draft.about.copy(description = long)))
+        assertEquals(listOf<String?>(long), aboutsWritten())
+    }
+
+    @Test
+    fun aRetryWritesTheDescriptionAsItReadsNow() = runTest {
+        val repository = repository()
+        failing += "com.atproto.space.putRecord" to Nsid.CLUB_PROFILE
+        assertFailsWith<XrpcException> { repository.create("https://host.test", draft) }
+
+        failing.clear()
+        repository.create("https://host.test", draft.copy(about = draft.about.copy(description = "Dusk rides")))
+        assertEquals(listOf<String?>("Dawn rides", "Dusk rides"), aboutsWritten())
+    }
+
+    @Test
+    fun aRetryWritesTheDescriptionThatWasNeverTaken() = runTest {
+        val repository = repository()
+        failing += "com.atproto.space.putRecord" to Nsid.ATGRP_ABOUT
+        assertFailsWith<XrpcException> { repository.create("https://host.test", draft) }
+
+        failing.clear()
+        calls.clear()
+        repository.create("https://host.test", draft)
+        assertEquals(listOf<String?>("Dawn rides"), aboutsWritten())
     }
 
     @Test

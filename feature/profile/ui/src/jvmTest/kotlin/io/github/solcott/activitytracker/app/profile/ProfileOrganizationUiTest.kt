@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -106,5 +107,14 @@ class ProfileOrganizationUiTest {
         onNodeWithText("Posts").assertDoesNotExist()
         onNodeWithText("Activities").assertDoesNotExist()
         onNodeWithText("Updates").assertDoesNotExist()
+    }
+
+    /** feed/mentions: a bio's mentions are links to their pages. */
+    @Test
+    fun aMentionInABioOpensItsPage() = runComposeUiTest {
+        val events = mutableListOf<ProfileEvent>()
+        setContent { AppPreview { ProfileUi(ProfileSamples.variants.getValue("mentions").copy(eventSink = { events += it })) } }
+        onNodeWithText("most weekends", substring = true).performFirstLinkClick()
+        assertEquals("woods", (events.single() as ProfileEvent.OpenMention).target.substringAfterLast('/'))
     }
 }

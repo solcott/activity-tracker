@@ -19,7 +19,7 @@ class MentionTextsTest {
     private fun person(name: String, within: String?) = MentionedPerson(AppText.written(name), within)
 
     private fun unseen(vararg people: MentionedPerson, audience: String, isOwn: Boolean = false) =
-        MentionTexts.unseen(people.toList(), carol, audience, isOwn)
+        MentionTexts.unseen(people.toList(), carol.takeUnless { isOwn }, audience)
 
     private fun sentences(first: AppText, second: AppText) = AppText.sentences(listOf(first, second))
 
@@ -41,6 +41,13 @@ class MentionTextsTest {
         assertEquals(AppText.named("mention_refused_followers", name), MentionTexts.refusal(carol, MentionPolicy.FOLLOWERS))
         assertEquals(AppText.named("mention_refused_mutuals", name), MentionTexts.refusal(carol, MentionPolicy.MUTUALS))
         assertEquals(AppText.named("mention_refused_mutuals", name), MentionTexts.refusal(carol, "somethingNew"))
+    }
+
+    @Test
+    fun aRoleOfANewerAppViewIsNotNamed() {
+        assertEquals(AppText.named("club_role_owner"), MentionTexts.clubRole("owner"))
+        assertEquals(AppText.named("club_member"), MentionTexts.clubRole("member"))
+        assertNull(MentionTexts.clubRole("treasurer"))
     }
 
     @Test

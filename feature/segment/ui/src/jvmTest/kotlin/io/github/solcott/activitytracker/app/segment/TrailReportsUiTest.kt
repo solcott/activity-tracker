@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.CLOSED_MAP_LABEL_TAG
@@ -22,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.onTrail
 import io.github.solcott.activitytracker.lexicon.app.surface
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -210,5 +213,27 @@ class TrailReportsUiTest {
     fun aClosedSegmentsRowSaysSo() = runComposeUiTest {
         setContent { AppPreview { PathUi(PathSamples.conditions) } }
         onNodeWithText("Closed · yesterday").assertExists()
+    }
+
+    /** feed/mentions: an open report's note links its mentions; the Conditions card, one button, only colours them. */
+    @Test
+    fun aMentionInAnOpenReportOpensItsPage() = runComposeUiTest {
+        val events = mutableListOf<TrailReportsEvent>()
+        setContent { AppPreview { TrailReportsUi(TrailReportSamples.reportsMentions.copy(eventSink = { events += it })) } }
+        onNodeWithText("has a saw", substring = true).performFirstLinkClick()
+        assertEquals("woods", (events.single() as TrailReportsEvent.OpenMention).target.substringAfterLast('/'))
+    }
+
+    @Test
+    fun theConditionsCardOnlyColorsThem() = runComposeUiTest {
+        setContent { AppPreview { SegmentUi(TrailReportSamples.conditionsMentions) } }
+        scrollToCard()
+        val note =
+            onNodeWithText("Big tree down", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .single()
+        assertEquals(emptyList(), note.getLinkAnnotations(0, note.length))
+        assertTrue(note.spanStyles.any { note.text.substring(it.start, it.end) == "Wiggly Woods" }, "${note.spanStyles}")
     }
 }

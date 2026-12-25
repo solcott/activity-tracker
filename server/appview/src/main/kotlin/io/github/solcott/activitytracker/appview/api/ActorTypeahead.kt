@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.intLiteral
 import org.jetbrains.exposed.v1.core.like
 import org.jetbrains.exposed.v1.core.lowerCase
@@ -76,6 +77,9 @@ internal class ActorPrefixMatch(q: String) {
     private val name = Actors.displayName.lowerCase()
     private val match = NameMatch(q)
     private val byWord: Op<Boolean> = if (q.length >= WORD_MIN) name like match.wordPrefix else Op.FALSE
+
+    /** Found by the handle's start, which also says where in the handles' order to look: at [q] and after. */
+    val byHandle: Op<Boolean> = hasHandle and (Actors.handle greaterEq q) and (Actors.handle like match.prefix)
 
     val found: Op<Boolean> = (hasHandle and (Actors.handle like match.prefix)) or (name like match.prefix) or byWord
 

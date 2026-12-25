@@ -26,12 +26,14 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameProposalView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
@@ -42,6 +44,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.mapPost
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
@@ -110,7 +113,7 @@ class SegmentNames(
             .mapNotNull { place ->
                 val json = clients.readOwn(Nsid.FEED_POST, rkey, place) ?: return@mapNotNull null
                 val record = AtJson.decodeOrNull(PostRecord.serializer(), json) ?: return@mapNotNull null
-                PostShare(place?.skey ?: Visibility.PUBLIC, record.text, record.createdAt)
+                PostShare(place?.skey ?: Visibility.PUBLIC, record.text, record.createdAt, record.facets)
             }
             .lastOrNull()
     }
@@ -330,7 +333,8 @@ class SegmentNames(
             PostRecord(
                 PostEmbed.Proposal(proposal),
                 createdAt = requireNotNull(share.createdAt),
-                text = share.text?.trim()?.ifEmpty { null },
+                text = share.published?.text,
+                facets = share.published?.facets,
             ),
             space = place,
             holdKey = holdKey,
@@ -392,7 +396,8 @@ class SegmentNames(
                 ),
             createdAt = requireNotNull(share.createdAt),
             indexedAt = requireNotNull(share.createdAt),
-            text = share.text?.trim()?.ifEmpty { null },
+            text = share.published?.text,
+            facets = share.published?.facets,
             visibility = share.visibility.takeIf { it != Visibility.PUBLIC },
         )
 
@@ -406,9 +411,20 @@ class SegmentNames(
 
 /**
  * How a name proposal is shared to the feed (feed/posts): with whom ([Visibility.PUBLIC], [Visibility.FOLLOWERS] or [Visibility.MUTUALS]),
- * the athlete's [text], and when the post was first written (null until it is).
+ * the athlete's [text], when the post was first written (null until it is), and the people and places the text mentions ([facets], by its
+ * UTF-8 bytes, feed/mentions).
  */
-@Immutable data class PostShare(val visibility: String, val text: String? = null, val createdAt: Instant? = null)
+@Immutable
+data class PostShare(
+    val visibility: String,
+    val text: String? = null,
+    val createdAt: Instant? = null,
+    val facets: List<RichTextFacet>? = null,
+) {
+    /** The text as the post holds it, with its mentions; null when blank. */
+    internal val published: FacetedText?
+        get() = publishedText(text, facets, PostRecord.MAX_TEXT_GRAPHEMES)
+}
 
 /** The athlete's changes to one segment's names this session: a proposal they sent, and changes to listed proposals by URI. */
 data class SegmentNameChanges(val sent: SegmentNameProposalView? = null, val proposals: Map<String, ProposalChange> = emptyMap()) {

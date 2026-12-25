@@ -115,7 +115,7 @@ A card's action row SHALL end in a trailing menu with what the card offers beyon
 - **THEN** its action row ends in a menu offering Report, and none of its actions is a filled button
 
 ### Requirement: A post card nests what it carries
-A post card SHALL have no picture head. It SHALL show the author line (the name, then muted when it was written, "Today at 7:12 AM", and the visibility badge when it isn't public, as an activity card's), the post's text and what it embeds as an inset tonal tile (A post card's embeds).
+A post card SHALL have no picture head. It SHALL show the author line (the name, then muted when it was written, "Today at 7:12 AM", and the visibility badge when it isn't public, as an activity card's), the post's text, whole and with its mentions as links (`feed/mentions`), and what it embeds as an inset tonal tile (A post card's embeds).
 
 A post in the timeline through a repost SHALL say "Reposted by" and the reposter in a muted line above its author line.
 
@@ -238,11 +238,11 @@ The Coming up card SHALL list the next events across the athlete's clubs, up to 
 - **THEN** the column shows only Find athletes
 
 ### Requirement: Find athletes
-The Find athletes card SHALL hold a search field reading "Search by name or handle" and the line "Follow athletes to see their activities here." Submitting a non-blank query SHALL open the Search tab showing results for it.
+The Find athletes card SHALL hold a search field reading "Search by name or handle" and the line "Follow athletes to see their activities here." Submitting a non-blank query SHALL open the Find athletes page over the feed showing results for it.
 
 #### Scenario: Searching from the column
 - **WHEN** the athlete types "sam" in Find athletes and presses Return
-- **THEN** the Search tab shows results for "sam"
+- **THEN** Find athletes opens over the feed showing results for "sam"
 
 ### Requirement: A climb's card shows its hardest send
 An activity card for a climb whose ticks the viewer may see, with at least one send, SHALL show the hardest send's grade as its first figure, labelled "Hardest", in place of distance, and the tick count as "Routes" when the sport's figures leave room. A climb with ticks but no send, or whose ticks the viewer may not see, SHALL show the sport's usual figures.
@@ -276,3 +276,10 @@ Each photo in an activity card's mosaic SHALL be read by a screen reader by its 
 #### Scenario: Last tile
 - **WHEN** it reaches the second photo of four, which shows "+2", with no description
 - **THEN** it reads "Photo 2 of 4 of Morning ride" and then that there are 2 more
+
+### Requirement: An activity card's description colours its mentions
+The mentions in the two lines of description an activity card shows SHALL be coloured and SHALL NOT be links (`feed/mentions`, A text cut short colours its mentions), so the card stays one target.
+
+#### Scenario: A description with a mention
+- **WHEN** a card's description reads "Great lap with @carol.test"
+- **THEN** "@carol.test" is in the links' colour, and tapping it opens the activity

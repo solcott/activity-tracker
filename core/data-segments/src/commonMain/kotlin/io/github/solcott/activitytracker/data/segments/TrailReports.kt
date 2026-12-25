@@ -25,7 +25,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetPathConditions
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
@@ -39,8 +39,8 @@ import io.github.solcott.activitytracker.lexicon.app.TrailPhotoView
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
 import io.github.solcott.activitytracker.lexicon.app.TrailReportView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
-import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.surface
 import io.github.solcott.activitytracker.lexicon.atproto.GetRecord
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -87,7 +87,7 @@ class TrailReports(
         get() = clients.did
 
     /**
-     * Posts a report on [segment] (its URI and CID) with the known [tags], [note] (trimmed and cut to
+     * Posts a report on [segment] (its URI and CID) with the known [tags], [note] with its mentions (trimmed and cut to
      * [TrailReportRecord.MAX_NOTE_GRAPHEMES] graphemes) and [photos], at most [TrailReportRecord.MAX_IMAGES], and returns its URI. Needs a
      * tag or a photo. [club] posts it for an organization club (clubs/trail-stewards), which the AppView shows while the athlete holds
      * owner, admin or steward there; until it lists the report, it shows as the athlete's own.
@@ -95,7 +95,7 @@ class TrailReports(
     suspend fun post(
         segment: StrongRef,
         tags: Collection<String>,
-        note: String?,
+        note: FacetedText?,
         photos: List<ReportPhoto>,
         club: io.github.solcott.activitytracker.lexicon.Did? = null,
     ): AtUri {
@@ -106,8 +106,17 @@ class TrailReports(
         val rkey = Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_TRAIL_REPORT, rkey)
         val now = clock.now()
-        val text = note?.trim()?.let { ActivityRecord.clampText(it, TrailReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
-        val record = TrailReportRecord(segment, conditions = known, note = text, images = images, club = club, createdAt = now)
+        val text = publishedText(note?.text, note?.facets, TrailReportRecord.MAX_NOTE_GRAPHEMES)
+        val record =
+            TrailReportRecord(
+                segment,
+                conditions = known,
+                note = text?.text,
+                noteFacets = text?.facets,
+                images = images,
+                club = club,
+                createdAt = now,
+            )
         val view =
             TrailReportView(
                 uri = uri,
@@ -115,7 +124,8 @@ class TrailReports(
                 segment = segment.uri,
                 author = ProfileViewBasic(did = clients.did, handle = clients.handle),
                 conditions = known,
-                note = text,
+                note = text?.text,
+                noteFacets = text?.facets,
                 images =
                     images.map { ActivityMediaView.Image(HeldPhotos.url(it.image.ref.link), alt = it.alt, aspectRatio = it.aspectRatio) },
                 indexedAt = now,

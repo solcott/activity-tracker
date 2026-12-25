@@ -37,6 +37,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import java.util.Base64
+import java.util.Collections
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +51,7 @@ open class ClubRepositoryFixture {
     protected val appView = "did:web:appview.test"
 
     /** Every call, as (host, method, JSON body or query). */
-    protected val calls = mutableListOf<Triple<String, String, String>>()
+    protected val calls: MutableList<Triple<String, String, String>> = Collections.synchronizedList(mutableListOf())
 
     /** Methods the host refuses with a 500 until cleared, as (method, collection or "") pairs. */
     protected val failing = mutableSetOf<Pair<String, String>>()
@@ -188,6 +189,11 @@ open class ClubRepositoryFixture {
             host == "host.test" && method == "com.atproto.repo.uploadBlob" && !grantAt(host).allowsBlob("image/jpeg") ->
                 json("""{"error":"ScopeMissing"}""", HttpStatusCode.Forbidden)
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
+            // As the group host does: everyone in the group holds `member`, and someone is put out by deleting their membership.
+            host == "host.test" &&
+                collection == Nsid.ATGRP_MEMBERSHIP &&
+                method == "com.atproto.space.putRecord" &&
+                "\"member\"" !in body.substringAfter("\"roles\"").substringBefore(']') -> refused("MemberRole")
             host == "appview.test" && (method to request.url.parameters["club"].orEmpty()) in clubAnswers ->
                 clubAnswers[method to request.url.parameters["club"].orEmpty()]?.let { json(it) }
                     ?: json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)

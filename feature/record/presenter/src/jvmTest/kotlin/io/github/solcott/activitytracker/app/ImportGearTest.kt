@@ -91,6 +91,7 @@ class ImportGearTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))

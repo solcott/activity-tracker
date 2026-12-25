@@ -75,7 +75,7 @@ fun TrailPhotosUi(state: TrailPhotosState, modifier: Modifier = Modifier) {
         counter = state.position?.string(),
         error = state.error,
         menuItems =
-            shown?.takeIf { it.fromRider }?.let { photoMenu(it, state, onBlock = { confirmingBlock = true }) } ?: persistentListOf(),
+            shown?.takeIf { it.offersMenu }?.let { photoMenu(it, state, onBlock = { confirmingBlock = true }) } ?: persistentListOf(),
         pageKey = { "${pages[it].report} ${pages[it].position}" },
         caption = { shown?.let { Caption(it, state) } },
     ) { index ->
@@ -143,8 +143,10 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
             AppTextButton(onClick = { state.eventSink(TrailPhotosEvent.OpenReport) }) {
                 Text(stringResource(Res.string.trail_photo_see_report), color = Color.White)
             }
-            AppTextButton(onClick = { state.eventSink(TrailPhotosEvent.OpenSegment) }) {
-                Text(stringResource(Res.string.trail_photo_see_segment), color = Color.White)
+            if (page.offersSegment) {
+                AppTextButton(onClick = { state.eventSink(TrailPhotosEvent.OpenSegment) }) {
+                    Text(stringResource(Res.string.trail_photo_see_segment), color = Color.White)
+                }
             }
         }
     }

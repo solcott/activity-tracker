@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.interactions.rememberRepostsList
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.links.ShareLinks
 import io.github.solcott.activitytracker.app.mapContent
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
@@ -63,6 +64,7 @@ fun PostPagePresenter(
     reports: ReportRepository,
     quotes: QuotePosts,
     shareLinks: ShareLinks,
+    mentions: OwnTextMentions,
 ): PostPageState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
@@ -97,7 +99,7 @@ fun PostPagePresenter(
     val comments = rememberComments(uri, profiles.did, reload.key + rememberCommentChanges(uri, feed.commentMoves), feed)
     val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { error = it } }
     // Deleting the page's own quote leaves the page, which would only say it's gone.
-    val quoting = rememberQuoting(quotes, onDelete = { if (it.uri == uri) navigator.pop() }) { error = it }
+    val quoting = rememberQuoting(quotes, mentions, onDelete = { if (it.uri == uri) navigator.pop() }) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
     val likesList = rememberLikesList(showLikes, uri, viewerGave = post?.viewer?.like != null, feed, profiles)
     val repostsList = rememberRepostsList(showReposts, uri, viewerGave = post?.viewer?.repost != null, feed, profiles)

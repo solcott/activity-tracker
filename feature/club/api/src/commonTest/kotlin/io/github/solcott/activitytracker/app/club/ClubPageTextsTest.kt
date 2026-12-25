@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.club
 
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -19,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -143,5 +145,12 @@ class ClubPageTextsTest {
                 lastActivity = Instant.parse("2026-12-04T15:00:00Z"),
             )
         assertEquals(AppText.named("club_thread_reply_hint", AppText.written("Carol")), ClubPageTexts.replyHint(thread))
+        // Its row says its words on one line, whose mention stays where it is; none for a thread with a title alone.
+        assertNull(ClubPageTexts.threadWords(thread))
+        val written = MentionText("Upper lot\nwith @dana").withMention(15, 20, "@dana", "did:plc:dana")
+        val named = thread.copy(text = written.text, facets = written.facets())
+        val words = assertNotNull(ClubPageTexts.threadWords(named))
+        assertEquals("Upper lot with @dana", words.text)
+        assertEquals(listOf("did:plc:dana"), words.links.map { it.target })
     }
 }

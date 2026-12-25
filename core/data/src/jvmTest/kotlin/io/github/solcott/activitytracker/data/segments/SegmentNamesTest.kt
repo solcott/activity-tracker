@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feedstate.LocalPosts
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -271,14 +272,17 @@ class SegmentNamesTest {
     @Test
     fun anAudienceChangeMovesThePostAndKeepsItsTime() = runTest {
         val names = names()
-        val before = PostShare(Visibility.PUBLIC, "why", Instant.parse("2026-10-01T00:00:00Z"))
-        names.setShare(segment, alices, before, PostShare(Visibility.MUTUALS, "why"), place)
+        val before = PostShare(Visibility.PUBLIC, "why, @bob.test", Instant.parse("2026-10-01T00:00:00Z"), listOf(mention(5, 14)))
+        names.setShare(segment, alices, before, before.copy(visibility = Visibility.MUTUALS), place)
         assertEquals("put ${AthleteSpace.MUTUALS} ${Nsid.FEED_POST}/3kali", pds.writes.first())
         // The followers space doesn't exist, so it holds no copy to delete.
         assertEquals(listOf("delete ${pds.repo} ${Nsid.FEED_POST}/3kali"), pds.writes.drop(1))
         assertTrue(pds.writes.none { Nsid.FEED_SEGMENT_NAME_PROPOSAL in it }, "the proposal isn't rewritten, so it keeps its votes")
         val record = AtJson.decodeFromJsonElement(PostRecord.serializer(), stored(AthleteSpace.MUTUALS, Nsid.FEED_POST).values.single())
         assertEquals(before.createdAt, record.createdAt)
+        assertEquals(before.facets, record.facets, "and whom it mentions")
+        assertEquals(before.copy(visibility = Visibility.MUTUALS), names.share(alices.uri))
+        assertEquals(before.facets, posts.applyTo(emptyList()).single().facets)
     }
 
     @Test

@@ -1,8 +1,11 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import co.touchlab.kermit.Logger
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.activity.NewPhoto
+import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.clubDiscussionSpace
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -14,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubPinKind
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbed
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
@@ -21,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
+import io.ktor.http.parseQueryString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -102,6 +107,49 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         assertEquals(2, discussions.firstPage().size, "listed once once the AppView has it")
     }
 
+    private fun threadPut(): ClubThreadRecord {
+        val put = bodies("pds.test", "com.atproto.space.putRecord").last { it.str("collection") == Nsid.CLUB_THREAD }
+        return AtJson.decodeFromJsonElement(ClubThreadRecord.serializer(), put.getValue("record"))
+    }
+
+    @Test
+    fun aThreadsMentionsKeepToTheirWordsAndShowAtOnce() = runTest {
+        repository()
+        serve()
+        val discussions = discussions()
+        val uri = discussions.postThread(club, "Kit order", " \n@bob.test, sizes? ", emptyList(), null, listOf(mention(2, 11)))
+        assertEquals("@bob.test, sizes?" to listOf(mention(0, 9)), threadPut().let { it.text to it.facets })
+        assertEquals(listOf(mention(0, 9)), discussions.firstPage().single().facets, "listed at once")
+        failingWith[Nsid.CLUB_GET_THREAD to ""] = "NotFound"
+        assertEquals(listOf(mention(0, 9)), discussions.thread(uri).facets, "and on its page")
+    }
+
+    @Test
+    fun aThreadPostedWithNoConnectionGoesWithItsMentionsLater() = runTest {
+        repository()
+        serve()
+        val discussions = discussions()
+        failing += "com.atproto.space.putRecord" to Nsid.CLUB_THREAD
+        discussions.postThread(club, "Kit order", "@bob.test, sizes?", emptyList(), null, listOf(mention(0, 9)))
+        assertEquals(listOf(mention(0, 9)), discussions.firstPage().single().facets)
+        failing.clear()
+        calls.clear()
+        assertEquals(0, OutboxProcessor(test.db, test.clients, Logger).drain())
+        assertEquals("@bob.test, sizes?" to listOf(mention(0, 9)), threadPut().let { it.text to it.facets })
+    }
+
+    @Test
+    fun aNewThreadAsksWhomToMentionInItsClub() = runTest {
+        repository()
+        appViewAnswers[GetMentionSuggestions.NSID] = """{"people":[],"places":[]}"""
+        val discussions = discussions()
+        discussions.mentionSuggestions(club, " da ")
+        discussions.mentionSuggestions(club, "")
+        val asked = calls.filter { it.second == GetMentionSuggestions.NSID }.map { parseQueryString(it.third) }
+        assertEquals(listOf("da", null), asked.map { it["q"] })
+        assertEquals(setOf(listOf(club.value, "thread")), asked.map { listOf(it["club"], it["clubText"]) }.toSet())
+    }
+
     @Test
     fun aPostedThreadListedOnALaterPageIsntShownTwice() = runTest {
         repository()
@@ -123,6 +171,15 @@ class ClubDiscussionRepositoryTest : ClubRepositoryFixture() {
         val refused = assertFailsWith<XrpcException> { discussions.postThread(club, "Title", "Text", listOf(ThreadPhoto(photo)), null) }
         assertEquals(SpaceErrors.SCOPE_MISSING, refused.error)
         assertTrue(calls.none { it.second == "com.atproto.repo.uploadBlob" || it.second == "com.atproto.space.putRecord" })
+        assertEquals(emptyMap(), discussions.changes.value)
+    }
+
+    @Test
+    fun aRefusedThreadWithAMentionIsNeitherWrittenNorListed() = runTest {
+        repository(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
+        val discussions = discussions()
+        assertFailsWith<XrpcException> { discussions.postThread(club, "Title", "@bob.test hi", emptyList(), null, listOf(mention(0, 9))) }
+        assertTrue(calls.none { it.second == "com.atproto.space.putRecord" })
         assertEquals(emptyMap(), discussions.changes.value)
     }
 

@@ -12,15 +12,15 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.WATER_TEMPS
-import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.isWater
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlinx.serialization.json.JsonObject
@@ -75,15 +75,15 @@ internal fun JdbcTransaction.upsertSiteReport(json: JsonObject, author: Did, uri
         return
     }
     if (stored == null && !mayReportSite(site, author.value, now)) return
-    val note = record.note?.trim()?.let { ActivityRecord.clampText(it, SiteReportRecord.MAX_NOTE_GRAPHEMES) }?.ifEmpty { null }
+    val note = publishedText(record.note, record.noteFacets, SiteReportRecord.MAX_NOTE_GRAPHEMES)
     writeSiteReport(KeptSiteReport(uri.value, cid, author.value, site, KeptReportContent(note, tags, waterTemp, photos)), stored, now)
 }
 
 /** What the indexer keeps of an accepted site report: where it is from and what it says. */
 private class KeptSiteReport(val uri: String, val cid: String, val author: String, val site: String, val content: KeptReportContent)
 
-/** What an accepted site report says: its note, condition tags, water temperature and photos. */
-private class KeptReportContent(val note: String?, val tags: List<String>, val waterTemp: Int?, val photos: List<ActivityMedia.Image>)
+/** What an accepted site report says: its note with its mentions, condition tags, water temperature and photos. */
+private class KeptReportContent(val note: FacetedText?, val tags: List<String>, val waterTemp: Int?, val photos: List<ActivityMedia.Image>)
 
 /** Writes [report] with its tags and photos, keeping a rewrite's first indexing time and day from [stored]. */
 private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: ResultRow?, now: Long) {
@@ -92,7 +92,8 @@ private fun JdbcTransaction.writeSiteReport(report: KeptSiteReport, stored: Resu
         it[SiteReports.cid] = report.cid
         it[authorDid] = report.author
         it[siteUri] = report.site
-        it[note] = report.content.note
+        it[note] = report.content.note?.text
+        it[facets] = storedFacets(report.content.note?.facets)
         it[hasConditions] = report.content.tags.isNotEmpty() || report.content.waterTemp != null
         it[SiteReports.waterTemp] = report.content.waterTemp
         it[indexedAt] = stored?.get(SiteReports.indexedAt) ?: now

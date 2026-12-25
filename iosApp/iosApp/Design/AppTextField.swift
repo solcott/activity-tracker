@@ -90,6 +90,17 @@ struct AppTextField: View {
             supportingText: supportingText, warning: warning, isError: isError, onSubmit: onSubmit)
     }
 
+    /// A field whose label its caller has drawn as a `Text`.
+    init(
+        label: Text, model: TextFieldModel, state: KotlinTextFieldState, layout: Layout = .stacked,
+        options: TextFieldOptions = TextFieldOptions(), hint: Text? = nil, supportingText: String? = nil, warning: String? = nil,
+        isError: Bool = false, onSubmit: @escaping () -> Void = {}
+    ) {
+        self.init(
+            labelText: label, model: model, state: state, layout: layout, options: options, hint: hint,
+            supportingText: supportingText, warning: warning, isError: isError, onSubmit: onSubmit)
+    }
+
     private init(
         labelText: Text, model: TextFieldModel, state: KotlinTextFieldState, layout: Layout, options: TextFieldOptions, hint: Text?,
         supportingText: String?, warning: String?, isError: Bool, onSubmit: @escaping () -> Void
@@ -127,7 +138,7 @@ struct AppTextField: View {
                 }
             case .multiline:
                 caption
-                field(axis: .vertical).lineLimit(3...12).multilineTextAlignment(.leading)
+                field(axis: .vertical).lineLimit(Self.manyLines).multilineTextAlignment(.leading)
             case .bare:
                 field(axis: .horizontal)
                     .multilineTextAlignment(.leading)
@@ -158,6 +169,9 @@ struct AppTextField: View {
         .follows(model, state: state)
     }
 
+    /// The lines of a field of several.
+    private static let manyLines = 3...12
+
     private var caption: some View {
         label
             .font(.caption)
@@ -169,7 +183,10 @@ struct AppTextField: View {
 
     @ViewBuilder private func field(axis: Axis) -> some View {
         if options.reportsCursor {
-            CursorTextField(model: model, label: label, hint: hint, options: options, onSubmit: onSubmit)
+            let many = axis == .vertical
+            CursorTextField(
+                model: model, label: label, hint: hint, options: options, lines: many ? Self.manyLines : CursorTextView.oneLine,
+                writesLines: many, onSubmit: onSubmit)
         } else {
             systemField(axis: axis)
         }
@@ -177,6 +194,8 @@ struct AppTextField: View {
 
     private func systemField(axis: Axis) -> some View {
         TextField(text: model.binding, prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
+            // Said outright: with a prompt, even an empty one, the system's field doesn't tell VoiceOver its label.
+            .accessibilityLabel(label)
             .keyboardType(options.keyboard)
             .textInputAutocapitalization(options.capitalization)
             .autocorrectionDisabled(!options.autocorrection)

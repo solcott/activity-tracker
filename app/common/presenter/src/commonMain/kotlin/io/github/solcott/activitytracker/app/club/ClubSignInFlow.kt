@@ -20,7 +20,8 @@ class ClubSignInFlow(val signingIn: Boolean, val start: () -> Unit)
 
 /**
  * Signing in as [club] from a page that needs a session as it (design D6, task 6.9): [ClubSignInFlow.start] opens the host's sign-in, and
- * when the browser comes back signed in, [onSignedIn] runs; a failed or refused sign-in reports [UiError.Kind.SignInAsClub] to [onError].
+ * when the browser comes back signed in, [onSignedIn] runs; a failed or refused sign-in reports [UiError.Kind.SignInAsClub] to [onError],
+ * and one whose browser was closed, or left for the app, only stops waiting. One left may still end either way.
  */
 @Composable
 fun rememberClubSignInFlow(
@@ -31,6 +32,8 @@ fun rememberClubSignInFlow(
     onError: (UiError) -> Unit,
 ): ClubSignInFlow {
     var waiting by rememberRetained { mutableStateOf(false) }
+    // Whether this page started a sign-in that hasn't ended, so a failure from before it opened isn't shown here.
+    var started by rememberRetained { mutableStateOf(false) }
     val signedIn by rememberUpdatedState(onSignedIn)
     val failed by rememberUpdatedState(onError)
     LaunchedEffect(club) {
@@ -39,13 +42,16 @@ fun rememberClubSignInFlow(
             when (result) {
                 is ClubSignInResult.SignedIn -> {
                     waiting = false
+                    started = false
                     signedIn()
                 }
                 is ClubSignInResult.Failed ->
-                    if (waiting) {
+                    if (started) {
                         waiting = false
+                        started = false
                         failed(uiErrorOf(UiError.Kind.SignInAsClub, result.cause))
                     }
+                is ClubSignInResult.Cancelled -> waiting = false
             }
         }
     }
@@ -53,6 +59,7 @@ fun rememberClubSignInFlow(
         val did = club ?: return@ClubSignInFlow
         flights.launchAction(SignInStart, UiError.Kind.SignInAsClub, failed) {
             signIn.start(did)
+            started = true
             waiting = true
         }
     }

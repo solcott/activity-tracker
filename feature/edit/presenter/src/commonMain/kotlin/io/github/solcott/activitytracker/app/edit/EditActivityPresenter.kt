@@ -20,6 +20,8 @@ import io.github.solcott.activitytracker.app.detail.CombinePickerScreen
 import io.github.solcott.activitytracker.app.formContent
 import io.github.solcott.activitytracker.app.invites.AddPeopleScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoice
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
@@ -58,8 +60,10 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.PlaceLocator
@@ -92,6 +96,7 @@ fun EditActivityPresenter(
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
     bluesky: BlueskyPosting,
+    mentions: OwnTextMentions,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -117,7 +122,7 @@ fun EditActivityPresenter(
     // A visibility change saved earlier returns at once; until the outbox sends it, Who sees it says so.
     val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val title = rememberTextFieldState()
-    val form = rememberDetailsForm()
+    val form = rememberDetailsForm(mentions, uri)
     val reminder = rememberPhotoReminder(photoReminder)
     val flights = rememberSingleFlight()
     // Read through state: the visibility holder is remembered once and asks for it as it changes.
@@ -186,15 +191,17 @@ fun EditActivityPresenter(
     fun save(current: ActivityView) {
         flights.launchAction(EditActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
             error = null
+            val description = form.writtenDescription()
             val edit =
                 ActivityEdit(
                     title = title.text.toString(),
-                    description = form.description.text.toString(),
+                    description = description.text,
                     diveSite = form.diveSite.text.toString().takeIf { current.record.sport == Sport.DIVE },
                     media = form.mediaEdits(),
                     cardPreview = form.savedCardPreview(),
                     type = type.selected.takeIf { it != current.record.activityType },
                     clubsHidden = visibility.clubsHiddenChanged,
+                    descriptionFacets = description.facets,
                 )
             // An activity from before categories keeps its core charts with its one streams record; saving moves them to the
             // activity's tier, so a wider one is the athlete's call.
@@ -219,15 +226,17 @@ fun EditActivityPresenter(
     // Read in composition, so typing over or back under a limit publishes a new state.
     val textsFit = ActivityTextLimits.fits(title.text.toString(), form.description.text.toString())
     val load = seed?.load
+    val audience = visibility.fields?.activity ?: Visibility.PUBLIC
+    val picker = mentions.state(form.mentions, audience, uri, type.selected.sport)
     return EditActivityState(
         content = loaded.formContent(seeded = shown != null),
         sport = type.field.takeIf { shown != null },
         title = title,
-        details = shown?.let { form.fields(isDive, reminder) },
+        details = shown?.let { form.fields(isDive, reminder, picker) },
         saving = flights.isRunning(EditActivityEvent.Save),
         error = error,
         confirmDiscard = discard.confirming,
-        visibility = visibility.fields,
+        visibility = visibility.fields?.saying(form.mentions),
         confirmNarrowing = visibility.confirmingNarrowing,
         narrowingPost = visibility.confirmingNarrowing && ownPost.post != null,
         canDeletePost = ownPost.canDelete,
@@ -377,7 +386,7 @@ private fun rememberEditSeed(
             titleFilled = true
         }
         if (!holdersFilled || refill) {
-            holders.form.seed(view.record.description, view.record.dive?.site, existingMedia(view))
+            holders.form.seed(view.record.writtenDescription, view.record.dive?.site, existingMedia(view))
             // The owner sees every tier's previews (feed/feed-cards); the choice is core, on the record itself.
             holders.form.seedPreview(view.effectiveRecord(), view.record.cardPreview)
             holders.visibility.seed(view, load.streams)
@@ -389,6 +398,10 @@ private fun rememberEditSeed(
     }
     return seed?.takeIf { holdersFilled }
 }
+
+/** The description as its author wrote it, with every mention in it, whether or not each counts just now (feed/mentions). */
+private val ActivityRecord.writtenDescription: FacetedText?
+    get() = description?.let { FacetedText(it, descriptionFacets) }
 
 /** Whether this seed showed a rewrite that has since gone while [load] is still the one read before it. */
 private fun EditSeed?.outlivedItsRewrite(load: EditActivityLoad, rewrite: ActivityRecord?): Boolean =

@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
@@ -546,14 +547,16 @@ class ClubRepository(
      * a retry finishes the same club.
      */
     suspend fun create(hostUrl: String, draft: ClubDraft): Did {
-        val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
+        val begun = pendingCreate(draft.handle)
+        val club = begun ?: provision(hostUrl, draft)
         writeRoles(club)
         createClubSpace(club, draft)
         createDiscussionSpace(club)
         createEventsSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
         val avatar = draft.avatar?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
-        if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
+        // A retry's name and description may be edited since, or never have been written past what the host took.
+        if (avatar != null || begun != null) setAbout(club, draft.about.copy(avatar = avatar ?: draft.about.avatar))
         val cover = draft.cover?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
         // A Private club never shows its members to non-members.
         val profile =
@@ -822,6 +825,16 @@ class ClubRepository(
         val profile = heldProfile(club)
         return ClubProfileEdit(about ?: AboutRecord(club.value), profile)
     }
+
+    /**
+     * Whom and what an @ and [q] after it suggest in the description of [club], or of one still being made for null (feed/mentions). [q] is
+     * what the athlete is typing, so nothing keeps or logs it.
+     */
+    suspend fun mentionSuggestions(club: Did?, q: String): GetMentionSuggestions.Output =
+        clients.appView.query(
+            GetMentionSuggestions.method,
+            GetMentionSuggestions.Params(q = askedOf(q), club = club, clubText = "description"),
+        )
 
     /**
      * Saves an edited [about] and [profile] (clubs/club-page "Managing a club"). A new [avatar] or [cover] (JPEG) is uploaded as the club
@@ -1125,8 +1138,7 @@ class ClubRepository(
 
     /**
      * The owner tier over the host's own roles (design D2, spike 1.3): `owner` with the host admin's powers, the creator made owner, then
-     * `banned` (clubs/club-moderation), `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that
-     * exist.
+     * `moderator` and `app`, and only then `admin` narrowed, since `canAssign` may name only roles that exist.
      */
     private suspend fun writeRoles(club: Did) {
         setRole(
@@ -1135,7 +1147,6 @@ class ClubRepository(
             RoleRecord(displayName = "Owner", permissions = OWNER_PERMISSIONS, canAssign = listOf(RoleRecord.ASSIGN_ALL)),
         )
         setMembership(club, clients.did, listOf(ClubRole.OWNER))
-        setRole(club, ClubRole.BANNED, BANNED_ROLE)
         setRole(
             club,
             ClubRole.MODERATOR,
@@ -1144,7 +1155,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Moderator",
                 permissions = listOf(AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MEMBER, ClubRole.BANNED),
+                canAssign = listOf(ClubRole.MEMBER),
             ),
         )
         setRole(club, ClubRole.APP, RoleRecord(displayName = "Activity Tracker"))
@@ -1154,7 +1165,7 @@ class ClubRepository(
             RoleRecord(
                 displayName = "Admin",
                 permissions = listOf(AtgrpScopes.MANAGE_BASIC, AtgrpScopes.MANAGE_MEMBERS, AtgrpScopes.MODERATE),
-                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP, ClubRole.BANNED),
+                canAssign = listOf(ClubRole.MODERATOR, ClubRole.MEMBER, ClubRole.APP),
             ),
         )
     }
@@ -1303,8 +1314,6 @@ class ClubRepository(
         const val PROVISION_DESCRIPTION_CHARS = 3000
 
         /** The host's own `admin` role's powers (group-host 0.8.0), which `owner` keeps once `admin` is narrowed. */
-        /** A banned member's only role (clubs/club-moderation): it grants nothing and assigns nothing. */
-        val BANNED_ROLE = RoleRecord(displayName = "Banned")
 
         /**
          * Members who may post trail updates as the club besides owners and admins (clubs/trail-stewards); its grant to write them is in

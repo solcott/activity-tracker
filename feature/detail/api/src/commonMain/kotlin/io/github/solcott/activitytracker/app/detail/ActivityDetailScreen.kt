@@ -458,6 +458,9 @@ sealed interface ActivityDetailEvent {
 
     data class OpenProfile(val did: Did) : ActivityDetailEvent
 
+    /** Opens the page of [target], a person or place mentioned in the description (feed/mentions). */
+    data class OpenMention(val target: String) : ActivityDetailEvent
+
     /** Opens another recording of this activity, or the activity this one is a recording of. */
     data class OpenActivity(val uri: AtUri) : ActivityDetailEvent
 

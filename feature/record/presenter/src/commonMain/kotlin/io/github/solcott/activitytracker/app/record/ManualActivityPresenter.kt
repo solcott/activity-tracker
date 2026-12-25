@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.app.edit.ActivityTextLimits
 import io.github.solcott.activitytracker.app.edit.rememberDetailsForm
 import io.github.solcott.activitytracker.app.edit.rememberPhotoReminder
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
@@ -50,11 +52,12 @@ fun ManualActivityPresenter(
     clock: Clock,
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
+    mentions: OwnTextMentions,
 ): ManualActivityState {
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
     val title = rememberTextFieldState()
-    val form = rememberDetailsForm()
+    val form = rememberDetailsForm(mentions)
     val reminder = rememberPhotoReminder(photoReminder)
     val description = form.description
     val distance = rememberTextFieldState()
@@ -78,14 +81,14 @@ fun ManualActivityPresenter(
     return ManualActivityState(
         type.field,
         title,
-        form.fields(isDive = false, reminder),
+        form.fields(isDive = false, reminder, mentions.state(form.mentions, visibility.fields.activity)),
         distance,
         duration,
         temperature,
         units,
         saving,
         error,
-        visibility.fields,
+        visibility.fields.saying(form.mentions),
         gear.field,
         durationEntered,
         textsFit,
@@ -109,11 +112,8 @@ fun ManualActivityPresenter(
                         activities.publish(
                             visibility.applyTo(
                                 manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
-                                    .copy(
-                                        gear = gear.selected,
-                                        description = description.text.toString().trim().ifEmpty { null },
-                                        photos = form.newPhotos(),
-                                    ),
+                                    .copy(gear = gear.selected)
+                                    .withDetails(form.writtenDescription(), diveSite = null, photos = form.newPhotos()),
                             ),
                         )
                     // The saved activity opens, asking whether to combine it with another of the athlete's.

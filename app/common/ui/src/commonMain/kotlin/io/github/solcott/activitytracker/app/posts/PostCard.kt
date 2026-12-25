@@ -27,7 +27,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.mentions.MentionedText
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
@@ -89,7 +92,12 @@ fun PostCard(
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content.repostedBy()?.let { RepostedBy(content, it.string(), onEvent) }
                 Header(content, underItsDay, onEvent)
-                content.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                content.text?.let {
+                    Text(
+                        mentionString(it) { target -> onEvent(PostEvent.OpenMention(target)) },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 content.proposal?.let { Proposal(content, it, onEvent) }
                 if (content.quoted != null || content.quotedUnavailable) QuotedPost(content, onEvent)
                 if (content.embedUnknown) {
@@ -256,7 +264,7 @@ private fun QuotedPost(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
                 Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        quoted.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = QUOTED_TEXT_LINES) }
+        content.quotedText?.let { MentionedText(it, maxLines = QUOTED_TEXT_LINES, overflow = TextOverflow.Clip) }
         content.quotedProposes()?.let { Text(it.string(), style = MaterialTheme.typography.titleSmall) }
         content.quotedLink?.let { link ->
             Text(

@@ -767,6 +767,23 @@ also running builds, so read them as upper bounds:
 - **An N+1 this found, fixed.** `searchPathNames` built the views of each segment group in its own round of about a dozen statements, 144
   in all for `se` (124 to 358 ms). It now builds every group's members in one round.
 
+**In a club** (feed/mentions, clubs/club-discussions), measured on 2026-12-24 with 100,000 athletes whose handles all start with `a` and a
+club of 7,603 members, PostgreSQL 17, `jit = off`, medians of 15 calls after 45 to warm up:
+
+| Text after the @ | Statements | A club's thread, p50 ms | No club, p50 ms (average / heavy) | Before this change (average / heavy) |
+|---|---:|---:|---:|---:|
+| none | 10 (28) | 9 | 26 / 38 | 27 / 32 |
+| `a`, which starts all 100,000 handles | 24 (31) | 69 | 189 / 483 | 365 / 429 |
+| `athlete12` | 24 (30) | 60 | 56 / 70 | 49 / 77 |
+| `se` | 33 (54) | 39 | 52 / 40 | 42 / 40 |
+
+- **Ranking every match took 316 ms for one letter.** While enough accounts match by handle, no name can come before them, so one letter now
+  ranks only the first by handle and whoever is near the writer. Longer text narrows by itself and is ranked whole, as before.
+- **A reused plan undid that.** After five runs on a connection PostgreSQL kept one plan for every letter: 446 ms for the statement, against
+  3 ms planned for the letter asked. `customPlanned` (`api/PlanCache.kt`) has it planned each time.
+- **Without a club, one letter is still slow** for someone who follows 2,000 accounts (0.48 s, about what it was), most of it in working
+  out whom they follow and who follows them.
+
 ## Short trail name searches (`feed.searchPathNames`)
 
 Two letters took 0.5 to 1.2 s without a box, where three mostly took 0.1 s or less, on the Search tab and in the @ list, which waits
@@ -933,6 +950,41 @@ everyone and has 28,183 mentions, most on activities it may not see. PostgreSQL 
   every athlete, so `genericPlanned` makes PostgreSQL keep it. The first five runs on each connection still plan.
 - **The number of statements doesn't grow with the page.** The two more are `SET LOCAL` and its reset, twice when 300 rows weren't enough.
 - **The backfill** (V140) of 130,000 comments took 5.1 s.
+
+**With the texts that mention someone** (descriptions, posts, reports and bios beside the comments, `text_kind`), measured again on the
+same reduced seed plus a `texts` Inbox where every other item is one of them. "Comments alone" is the same request from a session that
+doesn't ask for `text-mentions`:
+
+| Read | Statements | p50 ms (refused / unreadable / average / popular / texts) | Comments alone |
+|---|---:|---:|---:|
+| `listNotifications` | 8 to 23 | 70 / 39 / 23 / 37 / 45 | 53 / 35 / 23 / 37 / 44 |
+| `listNotifications`, 100 at a time | 8 to 23 | 68 / 112 / 24 / 38 / 40 | 55 / 123 / 23 / not measured / 46 |
+| `getUnreadCount` since they last looked | 7 to 13 | 64 / 14 / 47 / not measured / 40 | 50 / 16 / 37 / not measured / 33 |
+| `getUnreadCount` of everything | 7 to 13 | 56 / 109 / not measured / not measured / 36 | 48 / 107 / not measured / not measured / 38 |
+
+- **An Inbox of comments alone costs what it did**, and the texts add at most 17 ms, on the Inbox made to be bad.
+- **Warm up long enough.** The plan is kept per connection after five runs, and the pool has ten: with the default warm-up the medians were
+  160 to 430 ms, nearly all of it planning. These used `LOADTEST_WARMUP=90`, which runs into the rate limit near the end; those are the reads
+  marked not measured.
+
+**With clubs' threads and descriptions** (`club-mentions`), measured on 2026-12-24 with 100,000 athletes and a `clubs` Inbox: 50,000
+mentions in the threads of the 20 clubs its athlete is in. "Before" is the AppView from before this change on the same database, its
+Inbox of comments and other texts alone. Medians after 25 calls to warm up (40 for the earlier AppView):
+
+| Read | p50 ms (clubs / average / popular / texts) | Before (average / popular / texts) |
+|---|---:|---:|
+| `listNotifications` | 59 / 18 / 27 / 37 | 22 / 32 / 44 |
+| `getUnreadCount` since they last looked | 37 / 32 / 23 / 34 | 39 / 21 / 39 |
+| `getUnreadCount` of everything | 35 / not noted / not noted / not noted | 32 / 29 / 43 |
+
+- **A club was checked per item.** Whether the athlete reads each item's club was asked once an item: 157 statements and 144 ms for a page,
+  145 and 126 ms for the count. Their clubs are now read once for the request (`discussionsReadBy`): 26 and 14 statements.
+- **The two Inboxes made to be bad stay slow to count**: 102 ms (`refused`) and 135 ms (`unreadable`), 166 and 173 ms for everything. The
+  earlier AppView took 72 and 138 ms, and 114 and 171 for everything, so only `refused` got slower. It warmed up for longer, which may be
+  part of that.
+- **A page of a thread with mentions**: `getComments` takes 49 ms for 50 comments and `getThreads` 56 ms, 20 statements each.
+- **Rolling back is safe.** The earlier AppView, run against this database (V143, 50,000 thread and 20 description rows), answers the list
+  and the count and shows none of them.
 
 ## Tools
 

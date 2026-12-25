@@ -133,6 +133,7 @@ class ImportSensorGearTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 
@@ -616,6 +617,7 @@ class ImportSensorGearTest {
                     TrimDrafts(),
                     repos.auth,
                     repos.photoReminder,
+                    repos.mentions,
                 )
             }
     }

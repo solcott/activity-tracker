@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -27,13 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.mentions.MentionHighlight
 import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.UnseenLine
 import io.github.solcott.activitytracker.app.mentions.mentionKeys
 import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.mentions.rememberMentionColoring
@@ -55,7 +54,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
@@ -357,7 +355,7 @@ internal fun CommentComposer(
                 )
             }
         }
-        state.mentions?.unseen?.let { UnseenLine(it.string()) }
+        state.mentions?.unseen?.let { UnseenLine(it.string(), Modifier.padding(bottom = 6.dp)) }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             AppTextField(
                 state = state.draft,
@@ -372,22 +370,6 @@ internal fun CommentComposer(
             )
         }
         state.error?.let { ErrorText(it) }
-    }
-}
-
-/** Who mentioned in the comment won't see it, in ink: it's worth knowing, and nothing is wrong (feed/mentions). */
-@Composable
-private fun UnseenLine(text: String) {
-    Row(
-        Modifier.padding(bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        val style = MaterialTheme.typography.labelMedium
-        // Beside the first line, however many there are.
-        Box(Modifier.height(with(LocalDensity.current) { style.lineHeight.toDp() }), contentAlignment = Alignment.Center) {
-            PlatformIcon(AppIcon.Hide, null, size = 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text(text, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

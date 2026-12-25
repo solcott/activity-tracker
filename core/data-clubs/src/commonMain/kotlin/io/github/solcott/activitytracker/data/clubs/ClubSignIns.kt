@@ -39,6 +39,12 @@ sealed interface ClubSignInResult {
 
     /** The host refused, the browser came back with an error, or the grant was for another account. */
     data class Failed(override val account: Did, override val club: Did, val cause: Throwable) : ClubSignInResult
+
+    /**
+     * The athlete closed the browser, or came back to the app, before the host answered: nothing went wrong, and they may start again. One
+     * who only came back may still finish in the browser, which then ends as [SignedIn] or [Failed].
+     */
+    data class Cancelled(override val account: Did, override val club: Did) : ClubSignInResult
 }
 
 /**
@@ -66,6 +72,9 @@ class ClubSignIns(
     val last: StateFlow<ClubSignInResult?>
         field = MutableStateFlow<ClubSignInResult?>(null)
 
+    /** The sign-in the browser was last opened for in this process, until it ends. */
+    private var open: Pending? = null
+
     /** Starts signing [account] in as [club]: the authorization URL to open in the browser. */
     suspend fun begin(account: Did, club: Did): String {
         last.value = null
@@ -73,6 +82,7 @@ class ClubSignIns(
         val pending = Pending(account, club, request.pending, clock.now().toEpochMilliseconds())
         db.keyValue()
             .put(KeyValueEntity(keyOf(request.pending.state), cipher.encrypt(AtJson.encodeToString(Pending.serializer(), pending))))
+        open = pending
         return request.authorizeUrl
     }
 
@@ -86,6 +96,7 @@ class ClubSignIns(
     override suspend fun complete(callback: Map<String, String>) {
         val pending = callback["state"]?.let { load(it) } ?: return
         db.keyValue().delete(keyOf(pending.authorization.state))
+        open = null
         if (clock.now().toEpochMilliseconds() - pending.startedAt > PENDING_SIGN_IN_FOR.inWholeMilliseconds) {
             last.value = ClubSignInResult.Failed(pending.account, pending.club, OAuthException("The club sign-in took too long"))
             return
@@ -100,6 +111,19 @@ class ClubSignIns(
                 log.w(it) { "Signing in as the club failed" }
                 last.value = ClubSignInResult.Failed(pending.account, pending.club, it)
             }
+    }
+
+    /** Forgets the club sign-in the closed browser was open for, ending it in [last] as cancelled. */
+    override suspend fun browserClosed() {
+        val pending = open ?: return
+        open = null
+        last.value = ClubSignInResult.Cancelled(pending.account, pending.club)
+        db.keyValue().delete(keyOf(pending.authorization.state))
+    }
+
+    /** Ends the open club sign-in in [last] as cancelled, still kept for its redirect. */
+    override fun returnedToApp() {
+        open?.let { last.value = ClubSignInResult.Cancelled(it.account, it.club) }
     }
 
     private suspend fun load(state: String): Pending? {

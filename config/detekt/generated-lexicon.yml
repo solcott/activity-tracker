@@ -306,6 +306,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MayorPeriod
       - io.github.solcott.activitytracker.lexicon.app.MemberView
       - io.github.solcott.activitytracker.lexicon.app.MentionPolicy
+      - io.github.solcott.activitytracker.lexicon.app.MentioningText
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
       - io.github.solcott.activitytracker.lexicon.app.NotificationItem

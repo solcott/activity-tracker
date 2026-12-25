@@ -90,4 +90,22 @@ class ClubHostSignIn(private val account: Did, club: Did, grants: String) {
         opened.await()
         signIns.complete(mapOf("code" to "c1", "state" to asked.await(), "iss" to "https://host.test"))
     }
+
+    /** The athlete comes back to the app with the browser still open, as Android and desktop see it. */
+    suspend fun comeBack() {
+        opened.await()
+        signIns.returnedToApp()
+    }
+
+    /** The host refuses the sign-in, once the browser was opened. */
+    suspend fun refuse() {
+        opened.await()
+        signIns.complete(mapOf("error" to "access_denied", "state" to asked.await(), "iss" to "https://host.test"))
+    }
+
+    /** The athlete closes the browser before signing in, once it was opened, as iOS reports. */
+    suspend fun close() {
+        opened.await()
+        signIns.browserClosed()
+    }
 }

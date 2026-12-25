@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.club.ClubInvitePeopleScreen
 import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.RaceBoardScreen
@@ -124,6 +125,7 @@ class LinkPlanTest {
         for ((path, chain) in
             mapOf(
                 "" to listOf(club),
+                "/about" to listOf(ClubScreen(CLUB_DID, ClubTab.About)),
                 "/invite" to listOf(club, ClubInvitePeopleScreen(CLUB_DID)),
                 "/settings" to listOf(club, settings),
                 "/settings/profile" to listOf(club, settings, EditClubProfileScreen(CLUB_DID)),

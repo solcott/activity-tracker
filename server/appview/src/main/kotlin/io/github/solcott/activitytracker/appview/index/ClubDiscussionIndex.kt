@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.ClubSpaceWriters
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.Comments
+import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.utcDate
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -72,22 +74,24 @@ internal fun JdbcTransaction.upsertClubThread(space: SpaceUri, author: Did, rkey
     val indexedAt = stored?.get(ClubThreads.indexedAt) ?: now
     val photos = boundedPhotos(thread.images?.take(ClubThreadRecord.MAX_IMAGES))
     val embed = thread.embed
-    ClubThreads.upsert {
-        it[ClubThreads.uri] = uri
-        it[ClubThreads.cid] = cid.take(ClubThreads.cid.width)
-        it[clubDid] = club
-        it[authorDid] = author.value
-        it[ClubThreads.rkey] = rkey
-        it[title] = thread.title
-        it[text] = thread.text?.ifEmpty { null }
-        it[facets] = thread.facets?.take(MAX_FACETS)?.ifEmpty { null }?.let { f -> AtJson.encodeToString(FACETS, f) }
-        it[images] = photos?.let { p -> AtJson.encodeToString(IMAGES, p) }
-        it[embedKind] = embed?.let(::embedKindOf)
-        it[embedUri] = embedUriOf(embed)?.take(MAX_URI_LENGTH)
-        it[createdAt] = minOf(thread.createdAt.toEpochMilliseconds(), indexedAt)
-        it[ClubThreads.indexedAt] = indexedAt
-        it[dayUtc] = stored?.get(ClubThreads.dayUtc) ?: utcDate(now).toString()
-        it[origin] = space.value
+    indexingTextMentions(AtUri(uri), record, now, held = stored != null) {
+        ClubThreads.upsert {
+            it[ClubThreads.uri] = uri
+            it[ClubThreads.cid] = cid.take(ClubThreads.cid.width)
+            it[clubDid] = club
+            it[authorDid] = author.value
+            it[ClubThreads.rkey] = rkey
+            it[title] = thread.title
+            it[text] = thread.text?.ifEmpty { null }
+            it[facets] = storedFacets(thread.facets?.take(ClubThreadRecord.MAX_FACETS))
+            it[images] = photos?.let { p -> AtJson.encodeToString(IMAGES, p) }
+            it[embedKind] = embed?.let(::embedKindOf)
+            it[embedUri] = embedUriOf(embed)?.take(MAX_URI_LENGTH)
+            it[createdAt] = minOf(thread.createdAt.toEpochMilliseconds(), indexedAt)
+            it[ClubThreads.indexedAt] = indexedAt
+            it[dayUtc] = stored?.get(ClubThreads.dayUtc) ?: utcDate(now).toString()
+            it[origin] = space.value
+        }
     }
 }
 
@@ -127,7 +131,10 @@ private fun JdbcTransaction.threadsOn(club: String, author: String, day: String)
         .where { (ClubThreads.authorDid eq author) and (ClubThreads.clubDid eq club) and (ClubThreads.dayUtc eq day) }
         .count()
 
-/** Deleted threads, with the comments on them and the likes on them and on those comments, from the threads' own discussion spaces. */
+/**
+ * Deleted threads, with the Inbox rows their texts left, the comments on them and the likes on them and on those comments, from the
+ * threads' own discussion spaces.
+ */
 internal fun JdbcTransaction.deleteClubThreads(uris: Collection<String>) {
     if (uris.isEmpty()) return
     val threads = ClubThreads.select(ClubThreads.uri, ClubThreads.origin).where { ClubThreads.uri inList uris }.toList()
@@ -139,6 +146,7 @@ internal fun JdbcTransaction.deleteClubThreads(uris: Collection<String>) {
         Likes.deleteWhere { ((subjectUri eq uri) or (subjectUri inList comments)) and (Likes.origin eq origin) }
         deleteComments((Comments.subjectUri eq uri) and (Comments.origin eq origin))
     }
+    InboxItems.deleteWhere { InboxItems.uri inList uris }
     ClubThreads.deleteWhere { ClubThreads.uri inList uris }
 }
 
@@ -200,6 +208,7 @@ internal fun JdbcTransaction.dropClubDiscussion(space: SpaceUri) {
     val club = space.authority.value
     Likes.deleteWhere { origin eq space.value }
     deleteComments(Comments.origin eq space.value)
+    InboxItems.deleteWhere { InboxItems.uri inSubQuery ClubThreads.select(ClubThreads.uri).where { ClubThreads.clubDid eq club } }
     ClubThreads.deleteWhere { clubDid eq club }
     ClubPins.deleteWhere { clubDid eq club }
     ClubDiscussionWriters.deleteWhere { clubDid eq club }
@@ -226,6 +235,8 @@ internal const val EMBED_SITE = "site"
 internal const val EMBED_UNKNOWN = "unknown"
 
 internal val FACETS = ListSerializer(RichTextFacet.serializer())
-internal val IMAGES = ListSerializer(ActivityMedia.Image.serializer())
 
-private const val MAX_FACETS = 100
+/** [facets] as a column of them holds them; null for none. */
+internal fun storedFacets(facets: List<RichTextFacet>?): String? = facets?.ifEmpty { null }?.let { AtJson.encodeToString(FACETS, it) }
+
+internal val IMAGES = ListSerializer(ActivityMedia.Image.serializer())

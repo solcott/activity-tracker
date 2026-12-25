@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.mention
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -13,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentRecord
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -82,20 +84,34 @@ class TrailReportsTest {
             trail.post(
                 segment,
                 listOf(TrailCondition.MUDDY, "foggy"),
-                " Soup ",
+                FacetedText(" Soup with @bob.test ", listOf(mention(11, 20))),
                 listOf(ReportPhoto.New(photo, "Mud"), ReportPhoto.New(NewPhoto(byteArrayOf(5), "image/webp", 1, 1, alt = " Rut "))),
             )
         assertEquals(listOf("put ${pds.repo} ${Nsid.FEED_TRAIL_REPORT}/${uri.rkey}"), pds.writes.filter { "trailReport" in it })
         val record = stored().values.single()
         assertEquals(listOf(TrailCondition.MUDDY), record.conditions)
-        assertEquals("Soup", record.note)
+        assertEquals("Soup with @bob.test", record.note)
+        assertEquals(listOf(mention(10, 19)), record.noteFacets)
         // A description given on the photo itself is posted trimmed too (feed/photo-descriptions).
         assertEquals(listOf("Mud", "Rut"), record.images.map { it.alt })
         val shown = trail.applyTo(view).conditions!!
         assertEquals(TrailCondition.MUDDY, shown.lead)
         assertEquals(1, shown.riders)
         assertEquals(2, shown.photoCount)
-        assertEquals("Soup", shown.latestNote?.note)
+        assertEquals("Soup with @bob.test", shown.latestNote?.note)
+        assertEquals(record.noteFacets, shown.latestNote?.noteFacets)
+    }
+
+    @Test
+    fun removingAPhotoLeavesTheNoteItsMentions() = runTest {
+        val trail = reports()
+        val note = FacetedText("Soup with @bob.test", listOf(mention(10, 19)))
+        trail.post(segment, listOf(TrailCondition.MUDDY), note, listOf(ReportPhoto.New(photo, "Mud")))
+        val report = trail.applyTo(segment.uri, emptyList()).single()
+        trail.removePhoto(report, trail.recordOf(report), 1)
+        val record = stored().values.single()
+        assertEquals(emptyList(), record.images)
+        assertEquals(note, FacetedText(record.note!!, record.noteFacets))
     }
 
     @Test
@@ -186,7 +202,7 @@ class TrailReportsTest {
 
     @Test
     fun nothingToReportIsRefused() = runTest {
-        assertFailsWith<IllegalArgumentException> { reports().post(segment, listOf("foggy"), "Hi", emptyList()) }
+        assertFailsWith<IllegalArgumentException> { reports().post(segment, listOf("foggy"), FacetedText("Hi"), emptyList()) }
     }
 
     @Test

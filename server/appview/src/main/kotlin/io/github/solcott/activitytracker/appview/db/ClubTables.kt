@@ -16,6 +16,12 @@ object Clubs : Table("clubs") {
     /** [displayName] and [handle] folded (lower case, no accents) for search ([ClubSearchText]). */
     val searchName = text("search_name").nullable()
     val description = text("description").nullable()
+    /** `club.profile` descriptionFacets as a JSON array, as written; null for none. They count only as [descriptionSha256] says. */
+    val descriptionFacets = text("description_facets").nullable()
+    /** `club.profile` descriptionSha256: the hash of the [description] [descriptionFacets] belong to (`clubDescription`). */
+    val descriptionSha256 = varchar("description_sha256", 64).nullable()
+    /** `club.profile` createdAt; null while the AppView holds no profile of the club's. */
+    val profileCreatedAt = long("profile_created_at").nullable()
     val avatarCid = varchar("avatar_cid", 255).nullable()
     val avatarMime = varchar("avatar_mime", 64).nullable()
     val website = text("website").nullable()

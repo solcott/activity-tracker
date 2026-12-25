@@ -3,12 +3,23 @@ package io.github.solcott.activitytracker.app.names
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import co.touchlab.kermit.Logger
 import com.slack.circuit.subcircuit.test.test
+import io.github.solcott.activitytracker.app.mentions.MentionEvent
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
+import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.di.signedInTestSession
+import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.profile.ProfileRepository
+import io.github.solcott.activitytracker.data.profile.ProfileSaves
+import io.github.solcott.activitytracker.data.profile.ProfileTrainingVisibility
 import io.github.solcott.activitytracker.data.segments.SegmentNames
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -18,6 +29,7 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlinx.coroutines.CompletableDeferred
@@ -31,6 +43,7 @@ class ProposePlaceNamePresenterTest {
     /** The bodies of the records the outbox put. */
     private val puts = mutableListOf<String>()
     private var gate = CompletableDeferred(Unit)
+    private val suggestionsAsked = mutableListOf<String>()
 
     private val http =
         HttpClient(
@@ -41,6 +54,12 @@ class ProposePlaceNamePresenterTest {
                         gate.await()
                         puts += (request.body as TextContent).text
                         respond("""{"uri":"at://$alice/x/y","cid":"bafyputx"}""", headers = json)
+                    }
+                    "/xrpc/com.atproto.server.getServiceAuth" -> respond("""{"token":"service-jwt"}""", headers = json)
+                    "/xrpc/${Nsid.FEED_GET_MENTION_SUGGESTIONS}" -> {
+                        suggestionsAsked += request.url.encodedQuery
+                        val dana = """{"account":{"did":"did:plc:dana","handle":"dana.test"},"within":"followers"}"""
+                        respond("""{"people":[$dana],"places":[]}""", headers = json)
                     }
                     // Nothing is shared yet: the post is found neither in the repo nor in a space.
                     "/xrpc/com.atproto.repo.getRecord",
@@ -63,8 +82,12 @@ class ProposePlaceNamePresenterTest {
 
     private suspend fun presenter(screen: ProposePlaceNameScreen): ProposePlaceNamePresenter {
         val (db, _, clients) = signedInTestSession(http, did = alice)
-        val names = SegmentNames(clients, OutboxWriter(db, clients, Clock.System), OutboxProcessor(db, clients, Logger), Clock.System)
-        return ProposePlaceNamePresenter(screen, names)
+        val writer = OutboxWriter(db, clients, Clock.System)
+        val names = SegmentNames(clients, writer, OutboxProcessor(db, clients, Logger), Clock.System)
+        val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
+        val profiles = ProfileRepository(clients, Clock.System, Logger, ProfileSaves(db, clients, Clock.System, zones, Logger))
+        val feed = FeedRepository(db, clients, LocalLikes(), Logger)
+        return ProposePlaceNamePresenter(screen, names, OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)))
     }
 
     @Test
@@ -174,6 +197,29 @@ class ProposePlaceNamePresenterTest {
             sharing.eventSink(ProposePlaceNameEvent.Cancel)
             assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
             assertEquals(emptyList(), puts)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/mentions: the post beside a proposal mentions like any other text, and says who its audience leaves out. */
+    @Test
+    fun aPostBesideTheProposalKeepsWhomItMentions() = runTest {
+        presenter(ProposePlaceNameScreen(segment, "Trail 214")).test {
+            val state = awaitItem()
+            state.name.setTextAndPlaceCursorAtEnd("Wiggly Woods")
+            state.eventSink(ProposePlaceNameEvent.SharingChanged(true))
+            state.shareText.setTextAndPlaceCursorAtEnd(" So says @da")
+            nextWhere { it.mentions.open }.mentions.eventSink(MentionEvent.Pick("did:plc:dana"))
+            val written = nextWhere { it.mentions.draft.links.isNotEmpty() }
+            assertNull(written.mentions.unseen, "everyone sees it")
+            written.eventSink(ProposePlaceNameEvent.AudienceChanged(Visibility.MUTUALS))
+            nextWhere { it.mentions.unseen != null }.eventSink(ProposePlaceNameEvent.AudienceChanged(Visibility.FOLLOWERS))
+            nextWhere { it.mentions.unseen == null }.eventSink(ProposePlaceNameEvent.AudienceChanged(Visibility.PUBLIC))
+            nextWhere { it.audience == Visibility.PUBLIC }.eventSink(ProposePlaceNameEvent.Send)
+            assertEquals(ProposePlaceNameOuterEvent.Closed, outerEvents.awaitEvent())
+            assertTrue(puts[1].contains(""""text":"So says @dana.test""""), puts[1])
+            assertTrue(puts[1].contains(""""byteStart":8,"byteEnd":18"""), puts[1])
+            assertEquals(listOf("q=da"), suggestionsAsked)
             cancelAndIgnoreRemainingEvents()
         }
     }

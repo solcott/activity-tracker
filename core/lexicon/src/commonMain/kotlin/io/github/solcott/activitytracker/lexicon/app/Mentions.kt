@@ -32,3 +32,24 @@ fun FacetFeature.placeOrNull(): AtUri? =
         ?.takeIf { (it[$$"$type"] as? JsonPrimitive)?.contentOrNull == PLACE_TYPE }
         ?.let { runCatching { AtJson.decodeFromJsonElement<PlaceMention>(it).uri }.getOrNull() }
         ?.takeIf { it.collection in MENTIONED_PLACES }
+
+/** A text and the facets beside it, whose ranges are true of this text alone: the two are kept, moved and dropped together. */
+data class FacetedText(val text: String, val facets: List<RichTextFacet>? = null)
+
+/**
+ * [text] as it is written and as the AppView stores it: trimmed, and cut to [maxGraphemes] ([clampText]), null when blank. Each of its
+ * [facets] moves with its words, and one that reaches into what was taken off is left out (feed/mentions). At most
+ * [ActivityRecord.MAX_DESCRIPTION_FACETS] are kept, as every lexicon that holds them allows.
+ */
+fun publishedText(text: String?, facets: List<RichTextFacet>?, maxGraphemes: Int): FacetedText? {
+    val kept = ActivityRecord.clampText(text.orEmpty().trim(), maxGraphemes).trimEnd()
+    if (text == null || kept.isEmpty()) return null
+    val before = text.takeWhile { it.isWhitespace() }.encodeToByteArray().size
+    val size = kept.encodeToByteArray().size
+    val moved =
+        facets
+            ?.map { it.copy(index = it.index.copy(byteStart = it.index.byteStart - before, byteEnd = it.index.byteEnd - before)) }
+            ?.filter { (index) -> index.byteStart in 0..<index.byteEnd && index.byteEnd <= size }
+            ?.take(ActivityRecord.MAX_DESCRIPTION_FACETS)
+    return FacetedText(kept, moved?.ifEmpty { null })
+}

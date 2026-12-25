@@ -161,7 +161,6 @@ import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.rank
 import org.jetbrains.exposed.v1.core.stringLiteral
-import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -426,7 +425,7 @@ class SegmentViews(
                 .limit(limit)
                 .toList()
         GetTrailReports.Output(
-            trailReportViews(rows, clock.now().toEpochMilliseconds(), avatars, media, stewards),
+            trailReportViews(rows, viewer, clock.now().toEpochMilliseconds(), avatars, media, stewards),
             cursor = nextCursor(rows, limit) { cursorOf(it[TrailReports.indexedAt], it[TrailReports.uri]) },
         )
     }
@@ -1331,20 +1330,6 @@ class SegmentViews(
         val mine = rows.firstOrNull()?.takeIf { it.athlete == me }
         val page = rows.filter { it.athlete != me || isAfter(it, cursor) }.sortedWith(compareBy({ it.best }, { it.athlete })).take(limit)
         return page to mine
-    }
-
-    /**
-     * [read], planned for its own parameters on PostgreSQL. Once a prepared statement has run 5 times Postgres may switch it to one generic
-     * plan for every parameter, and the generic plan for [placesOn]' windowed board took 1.4 s where a custom one takes 0.2 s
-     * (docs/perf/appview-read-path.md, problem 3); the board list's ([boardsOf]) took 3 times its custom plan's time, and [topRanks]'
-     * windowed boards have the same shape. Forcing custom plans on every statement would replan each of a page's statements, so only these
-     * are: `SET LOCAL` lasts to the end of the transaction, and the setting goes back to its default right after. A failed read aborts the
-     * transaction, which ends the setting with it, so only a read that succeeds resets it.
-     */
-    private fun <T> JdbcTransaction.customPlanned(read: () -> T): T {
-        if (db.dialect !is PostgreSQLDialect) return read()
-        exec("SET LOCAL plan_cache_mode = force_custom_plan")
-        return read().also { exec("SET LOCAL plan_cache_mode TO DEFAULT") }
     }
 
     /** Whether [place] comes after [cursor] in (best, athlete) order: on the page it starts. */

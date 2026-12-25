@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.posts
 
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.fixtures.asQuotedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakePost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeQuoteOfQuote
 import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeUnavailableQuote
 import io.github.solcott.activitytracker.app.fixtures.fakeVotedPost
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
 import io.github.solcott.activitytracker.data.feed.PENDING_POST_CID
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -49,6 +51,19 @@ object PostCardSamples {
     val ownQuote: PostView
         get() = fakeQuote(author = Fixed.ALICE, rkey = "3kownquote", quoteCount = 1)
 
+    /** Carol's quote, which mentions a person and a trail (feed/mentions), of a post of Bob's that does too. */
+    val mentions: PostView
+        get() {
+            val bobs = MentionSamples.text("Everyone I ride with calls it Wiggly Woods, ask @winnie.test.", MentionSamples.winnie)
+            val carols = MentionSamples.text("@alice.test named it first! Wiggly Woods it is.", MentionSamples.alice)
+            return fakeQuote(
+                    fakePost().copy(text = bobs.text, facets = bobs.facets()).asQuotedPost(),
+                    rkey = "3kmentions",
+                    text = carols.text,
+                )
+                .copy(facets = carols.facets())
+        }
+
     /** An embed this version can't show. */
     val unknown: PostView
         get() = fakePost(rkey = "3kunknown").copy(embed = PostEmbedView.Unknown(JsonObject(emptyMap())))
@@ -67,6 +82,7 @@ object PostCardSamples {
                 "quoteOfQuote" to fakeQuoteOfQuote(),
                 "unavailableQuote" to fakeUnavailableQuote(),
                 "ownQuote" to ownQuote,
+                "mentions" to mentions,
                 "unknown" to unknown,
             )
 

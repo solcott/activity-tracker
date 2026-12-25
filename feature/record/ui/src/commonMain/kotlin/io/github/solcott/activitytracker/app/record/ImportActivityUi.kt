@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
+import io.github.solcott.activitytracker.app.mentions.MentionHost
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PublishBar
@@ -82,30 +83,32 @@ fun ImportActivityUi(state: ImportActivityState, modifier: Modifier = Modifier) 
         // it, hidden, so closing Compare comes back to the same scroll, open strips and fields.
         val compare = state.compare?.takeUnless { wide && state.panel == ImportPanel.Batch }
         val covered = if (compare != null) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier
-        AppScaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).then(covered),
-            topBar = {
-                AppTopBar(
-                    title = ImportActivityTexts.title(state.addsRecording).string(),
-                    onBack = { state.eventSink(ImportActivityEvent.Back) },
-                    scrollBehavior = scrollBehavior,
-                )
-            },
-            bottomBar = {
-                when {
-                    pinnedSave -> PublishBar(state, onPublish = save, descriptions = state.details?.descriptions)
-                    state.panel == ImportPanel.Batch -> state.batch?.let { BatchSaveBar(state, it) }
+        MentionHost(state.details?.mentions) {
+            AppScaffold(
+                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).then(covered),
+                topBar = {
+                    AppTopBar(
+                        title = ImportActivityTexts.title(state.addsRecording).string(),
+                        onBack = { state.eventSink(ImportActivityEvent.Back) },
+                        scrollBehavior = scrollBehavior,
+                    )
+                },
+                bottomBar = {
+                    when {
+                        pinnedSave -> PublishBar(state, onPublish = save, descriptions = state.details?.descriptions)
+                        state.panel == ImportPanel.Batch -> state.batch?.let { BatchSaveBar(state, it) }
+                    }
+                },
+            ) { padding ->
+                when (state.panel) {
+                    ImportPanel.AfterImport -> AfterImportPanel(checkNotNull(state.afterImport), state.eventSink, padding)
+                    ImportPanel.Saved -> SavedSuggestions(state.batchSaved, state.savedSuggestions, state.eventSink, padding)
+                    ImportPanel.Batch -> BatchContent(state, checkNotNull(state.batch), padding, pick::launch, wide)
+                    ImportPanel.Preview ->
+                        if (wide) WidePreview(state, checkNotNull(preview), padding, save, pick::launch, layout)
+                        else NarrowContent(state, padding, width, pick::launch, layout)
+                    ImportPanel.Pick -> NarrowContent(state, padding, width, pick::launch, layout)
                 }
-            },
-        ) { padding ->
-            when (state.panel) {
-                ImportPanel.AfterImport -> AfterImportPanel(checkNotNull(state.afterImport), state.eventSink, padding)
-                ImportPanel.Saved -> SavedSuggestions(state.batchSaved, state.savedSuggestions, state.eventSink, padding)
-                ImportPanel.Batch -> BatchContent(state, checkNotNull(state.batch), padding, pick::launch, wide)
-                ImportPanel.Preview ->
-                    if (wide) WidePreview(state, checkNotNull(preview), padding, save, pick::launch, layout)
-                    else NarrowContent(state, padding, width, pick::launch, layout)
-                ImportPanel.Pick -> NarrowContent(state, padding, width, pick::launch, layout)
             }
         }
         compare?.let { DuplicateComparePage(it, state.eventSink) }

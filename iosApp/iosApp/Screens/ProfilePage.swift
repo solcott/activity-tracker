@@ -330,7 +330,7 @@ struct ProfileHeader: View {
             }
             notices
             if let bio = state.bio {
-                Text(verbatim: bio)
+                MentionedText(text: bio) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
             }
             sports
         }

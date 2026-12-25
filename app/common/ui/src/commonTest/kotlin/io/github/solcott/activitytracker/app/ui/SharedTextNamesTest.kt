@@ -119,6 +119,7 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityHut
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.AmenityWater
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -973,16 +974,20 @@ class SharedTextNamesTest {
         val inside = MentionedPerson(AppText.written("Dana"), Visibility.PUBLIC)
         val texts =
             (Sport.all + "kitesurf").flatMap { sport ->
-                listOf(MentionTexts.author(sport), MentionTexts.onActivity(sport)) +
+                listOf(MentionTexts.author(sport), MentionTexts.partner(sport), MentionTexts.onActivity(sport)) +
                     UnitSystem.entries.map { MentionTexts.away(1_900, sport, it) }
             } +
+                listOf(MentionTexts.startedThread, MentionTexts.replied, MentionTexts.anyoneReadsNames, MentionTexts.notInClub("Riders")) +
+                listOf(ClubRole.OWNER, ClubRole.ADMIN, ClubRole.MODERATOR, ClubRole.MEMBER).mapNotNull(MentionTexts::clubRole) +
                 listOf(MentionTexts.author(null), MentionTexts.commented, MentionTexts.segment, MentionTexts.count(2)) +
                 listOf(MentionPolicy.FOLLOWERS, MentionPolicy.MUTUALS).map { MentionTexts.refusal(dan, it) } +
                 MentionRow.Person(dan, name = AppText.written("Dan"), line = MentionTexts.commented).spoken +
                 listOf(Visibility.FOLLOWERS, Visibility.MUTUALS, "other").flatMap { audience ->
                     listOf(true, false).flatMap { own ->
-                        listOf(listOf(inside), listOf(inside, inside)).mapNotNull { MentionTexts.unseen(it, dan, audience, own) }
-                    }
+                        listOf(listOf(inside), listOf(inside, inside)).mapNotNull {
+                            MentionTexts.unseen(it, dan.takeUnless { own }, audience)
+                        }
+                    } + listOf(listOf(inside), listOf(inside, inside)).mapNotNull { MentionTexts.unseenBelowChoices(it, audience) }
                 }
         assertAllExist(texts)
     }

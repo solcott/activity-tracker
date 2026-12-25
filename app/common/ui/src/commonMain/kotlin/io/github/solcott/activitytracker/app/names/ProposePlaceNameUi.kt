@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,12 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
+import io.github.solcott.activitytracker.app.mentions.FormSheetColumn
+import io.github.solcott.activitytracker.app.mentions.MentionHost
+import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.sheetGround
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -34,32 +37,34 @@ import org.jetbrains.compose.resources.stringResource
 @SubCircuitInject(ProposePlaceNameScreen::class, SessionScope::class)
 @Composable
 fun ProposePlaceNameUi(state: ProposePlaceNameState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth()) {
-        AppSheetHeader(
-            title = ProposePlaceNameTexts.title(state).string(),
-            cancelLabel = stringResource(Res.string.action_cancel),
-            onCancel = { state.eventSink(ProposePlaceNameEvent.Cancel) },
-            confirmLabel = ProposePlaceNameTexts.confirm(state).string(),
-            onConfirm = { if (state.canSend) state.eventSink(ProposePlaceNameEvent.Send) },
-        )
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(ProposePlaceNameTexts.lead(state).string(), style = MaterialTheme.typography.bodyMedium)
-            AppTextField(
-                state = state.name,
-                modifier = Modifier.fillMaxWidth(),
-                label = ProposePlaceNameTexts.field.string(),
-                enabled = !state.sending,
-                lineLimits = TextFieldLineLimits.SingleLine,
+    MentionHost(state.mentions, modifier, ground = sheetGround) {
+        Column(Modifier.fillMaxWidth()) {
+            AppSheetHeader(
+                title = ProposePlaceNameTexts.title(state).string(),
+                cancelLabel = stringResource(Res.string.action_cancel),
+                onCancel = { state.eventSink(ProposePlaceNameEvent.Cancel) },
+                confirmLabel = ProposePlaceNameTexts.confirm(state).string(),
+                onConfirm = { if (state.canSend) state.eventSink(ProposePlaceNameEvent.Send) },
             )
-            if (state.showsInvalid) {
-                Text(
-                    ProposePlaceNameTexts.invalid.string(),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
+            FormSheetColumn {
+                Text(ProposePlaceNameTexts.lead(state).string(), style = MaterialTheme.typography.bodyMedium)
+                AppTextField(
+                    state = state.name,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = ProposePlaceNameTexts.field.string(),
+                    enabled = !state.sending,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
+                if (state.showsInvalid) {
+                    Text(
+                        ProposePlaceNameTexts.invalid.string(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                ShareToFeed(state)
+                state.error?.let { ErrorText(it, style = MaterialTheme.typography.bodySmall) }
             }
-            ShareToFeed(state)
-            state.error?.let { ErrorText(it, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -96,13 +101,7 @@ private fun ShareToFeed(state: ProposePlaceNameState) {
         ProposePlaceNameTexts.shareLimit(state)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AppTextField(
-            state = state.shareText,
-            modifier = Modifier.fillMaxWidth(),
-            label = ProposePlaceNameTexts.shareText.string(),
-            enabled = enabled,
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
-        )
+        MentionTextField(state.shareText, state.mentions, label = ProposePlaceNameTexts.shareText.string(), enabled = enabled)
         if (!state.shareTextValid) {
             Text(
                 ProposePlaceNameTexts.shareTextTooLong.string(),

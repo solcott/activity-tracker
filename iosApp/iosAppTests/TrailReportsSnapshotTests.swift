@@ -18,7 +18,7 @@ struct TrailReportsSnapshotTests {
         assertAppSnapshot(of: page, named: sample)
     }
 
-    @Test(arguments: ["anotherOpen", "olderOpen", "fromClub"])
+    @Test(arguments: ["anotherOpen", "olderOpen", "fromClub", "mentions"])
     func trailReportsOpen(sample: String) throws {
         let state = try #require(Samples.trailReportsVariants[sample])
         let page = NavigationStack { TrailReportsView(state: state) }.environment(\.clock, Samples.clock)
@@ -27,6 +27,17 @@ struct TrailReportsSnapshotTests {
 
     @Test func trailPhotos() {
         assertAppSnapshot(of: NavigationStack { TrailPhotosView(state: Samples.trailPhotos) }, named: "photo")
+    }
+
+    /// A water spot's reports (sites/water-spots): its own tags with the water's temperature, and a place mentioned.
+    @Test func siteReports() {
+        let page = NavigationStack { TrailReportsView(state: Samples.siteReports) }.environment(\.clock, Samples.clock)
+        assertAppSnapshot(of: page, named: "spot")
+    }
+
+    /// The viewer's own on a crag's report (sites/crags): no menu and no See segment.
+    @Test func sitePhotos() {
+        assertAppSnapshot(of: NavigationStack { TrailPhotosView(state: Samples.sitePhotos) }, named: "photo")
     }
 
 }

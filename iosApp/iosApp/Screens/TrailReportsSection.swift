@@ -30,7 +30,7 @@ struct TrailConditionsSection: View {
                     .listRowSeparator(.hidden)
                     .leadUnless(!lead)
             }
-            // A crag's card has no reports list, so its summary opens nothing (sites/crags).
+            // With no report on a crag or spot there is nothing to list, so its summary opens nothing (sites/crags).
             if card.opensReports {
                 AppListRow(opens: { send(TrailReportEvent.OpenReports.shared) }) {
                     summary
@@ -131,7 +131,7 @@ struct TrailConditionsSection: View {
                         Text(LabelText.shared.name(name: note.author)).font(.subheadline.weight(.semibold))
                         Text(note.age).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(verbatim: note.text).font(.subheadline)
+                    MentionedText(text: note.text, font: .subheadline)
                 }
                 .padding(.top, 2)
             }
@@ -357,8 +357,8 @@ struct TrailReportSheetView: View {
                     tagSection(sheet.onTrailTitle, tags: sheet.shownOnTrail)
                 }
                 Section {
-                    AppTextField(
-                        label: .trailReportNote, model: note, state: sheet.note, layout: .multiline,
+                    MentionField(
+                        label: Text(.trailReportNote), model: note, state: sheet.note, mentions: sheet.mentions,
                         supportingText: AppStrings.string(sheet.noteCount),
                         isError: !sheet.noteFits)
                 }
@@ -366,6 +366,7 @@ struct TrailReportSheetView: View {
                 FormErrorSection(fields.error)
             }
             .disabled(sheet.posting)
+            .formFoot(sheet.mentions)
             .navigationTitle(Text(sheet.title))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {

@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.goals.ClubGoalTexts
 import io.github.solcott.activitytracker.app.goals.GoalTexts
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -221,8 +222,17 @@ object ClubPageTexts {
     /** A thread row's muted line under its title (design D5): the author and the start of the text, "Carol · Meet at the lot…". */
     fun threadLine(thread: ClubThreadView): AppText {
         val author = LabelText.shownName(thread.author)
-        return thread.text?.takeIf { it.isNotBlank() }?.let { AppText.dotted(author, AppText.written(it.replace('\n', ' '))) } ?: author
+        return threadWords(thread)?.let { AppText.dotted(author, AppText.written(it.text)) } ?: author
     }
+
+    /**
+     * What a thread row's line says of its text, on one line, with its mentions: coloured where the line holds them ([MentionText.within])
+     * and never links, since the row opens the thread. Null for a thread with no text.
+     */
+    fun threadWords(thread: ClubThreadView): MentionText? =
+        thread.text
+            ?.takeIf { it.isNotBlank() }
+            ?.let { text -> MentionText.of(text, thread.facets).let { it.copy(text = it.text.replace('\n', ' ')) } }
 
     /** The thread's reply count in its action row: "6", read "6 comments"; none at zero. */
     fun replies(comments: CommentsState): CardCount? = CommentsTexts.cardCount(comments.count)

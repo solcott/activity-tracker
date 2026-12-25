@@ -104,6 +104,7 @@ class ImportSaveFlowTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

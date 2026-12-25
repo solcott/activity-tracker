@@ -44,12 +44,38 @@ struct InviteListsTextTests {
         #expect(state.listedComments.map { $0.isNew == true } == [true, true, false, false])
         let first = try #require(state.listedComments.first)
         #expect(InboxTexts.shared.opens(item: first))
-        let words = MentionedText.attributed(InboxTexts.shared.words(item: first), links: false)
+        let words = MentionedText.attributed(InboxTexts.shared.words(item: first, viewer: state.viewer), links: false)
         #expect(words.runs.contains { $0.foregroundColor == .accentColor })
         let onlyNew = try #require(Samples.inboxVariants["onlyNew"])
         #expect(read(onlyNew.lead.spoken) == "100+ new")
         let older = try #require(Samples.inboxVariants["olderSession"])
         #expect(!older.listsComments && older.notice != nil)
+    }
+
+    /// Where each text naming the viewer is, under its words (graph/inbox-updates).
+    @Test func aMentionInATextSaysWhereItIs() throws {
+        let state = try #require(Samples.inboxVariants["texts"])
+        let lines = state.listedComments.map {
+            read(InboxTexts.shared.line(item: $0, viewer: state.viewer, now: Samples.clock.now, zone: Samples.clock.kotlinZone))
+        }
+        for place in ["In Carol's Tuesday lap", "In Dave's post", "In a report on Wiggly Woods"] {
+            #expect(lines.contains { $0?.hasPrefix(place) == true }, "\(place) in \(lines)")
+        }
+        #expect(state.listedComments.allSatisfy { InboxTexts.shared.opens(item: $0) })
+    }
+
+    /// A club's thread and its club apart, so the title alone is cut, and a description's mention as the club's (graph/inbox-updates).
+    @Test func aClubsWordsSayWhichClub() throws {
+        let state = try #require(Samples.inboxVariants["clubs"])
+        let texts = InboxTexts.shared
+        let items = state.listedComments
+        let zone = Samples.clock.kotlinZone
+        let thread = try #require(texts.threadLine(item: items[0], viewer: state.viewer, now: Samples.clock.now, zone: zone))
+        #expect(read(thread.thread) == "In Who has the code for the upper gate this Saturday morning?")
+        #expect(read(thread.clubAndTime)?.hasPrefix("Lone Peak Riders · ") == true)
+        let description = try #require(items.last)
+        #expect(read(texts.why(item: description)) == "Lone Peak Riders mentioned you" && texts.isClubs(item: description))
+        #expect(texts.threadLine(item: description, viewer: state.viewer, now: Samples.clock.now, zone: zone) == nil)
     }
 
     @Test func aLongSectionFoldsToThree() {

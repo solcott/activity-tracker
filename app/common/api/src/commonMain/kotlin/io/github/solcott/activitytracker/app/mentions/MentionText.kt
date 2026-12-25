@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
 import io.github.solcott.activitytracker.lexicon.app.placeMention
 import io.github.solcott.activitytracker.lexicon.app.placeOrNull
@@ -29,6 +30,12 @@ data class MentionText(val text: String, val links: ImmutableList<MentionLink> =
                 .toImmutableList(),
         )
     }
+
+    /**
+     * What is saved over [saved], the text its field was filled from: exactly that when nothing in it changed, else this text with its
+     * mentions.
+     */
+    fun savedOver(saved: FacetedText?): FacetedText = if (saved != null && this == of(saved)) saved else FacetedText(text, facets())
 
     /** The mentions as a record keeps them beside its text; null for none, which it leaves out. */
     fun facets(): List<RichTextFacet>? {
@@ -67,9 +74,45 @@ data class MentionText(val text: String, val links: ImmutableList<MentionLink> =
         )
     }
 
+    /**
+     * This text on one line from shortly before the first mention of [target], for a row with room for two: from the start of a word, after
+     * an ellipsis when that isn't the text's own start, which it is when all that is left out is a word or two. No mention is cut into.
+     */
+    fun around(target: String): MentionText {
+        val oneLine = copy(text = text.replace('\n', ' ').replace('\r', ' '))
+        val at = links.firstOrNull { it.target == target }?.start ?: 0
+        val from = if (at <= LEAD) 0 else (at - LEAD..at).firstOrNull { oneLine.startsWord(it) } ?: at
+        if (from <= SHORT) return oneLine
+        val moved = links.filter { it.start >= from }.map { it.copy(start = it.start - from + 1, end = it.end - from + 1) }
+        return MentionText(ELLIPSIS + oneLine.text.substring(from), moved.toImmutableList())
+    }
+
+    /** This text's mentions where [line], which has it after other words, holds it. */
+    fun within(line: String): MentionText {
+        val at = line.lastIndexOf(text)
+        return MentionText(line, if (at < 0) persistentListOf() else links.movedBy(0, 0, at))
+    }
+
+    /** This text with the mention that a cut after [end] characters runs through left as plain words; a whole one keeps its place. */
+    fun withoutCutMention(end: Int): MentionText = copy(links = links.filterNot { it.start < end && end < it.end }.toImmutableList())
+
+    /** Whether a word starts [at], outside every mention but its own. */
+    private fun startsWord(at: Int): Boolean =
+        text[at - 1].isWhitespace() && !text[at].isWhitespace() && links.none { at > it.start && at < it.end }
+
     companion object {
+        /** The most characters [around] leaves before the mention. */
+        private const val LEAD = 40
+
+        /** The most characters it isn't worth leaving out for an ellipsis. */
+        private const val SHORT = 12
+        private const val ELLIPSIS = "…"
+
         /** The most mentions one text holds. */
         const val MAX_LINKS: Int = 20
+
+        /** [saved] with its mentions, or an empty text for null. */
+        fun of(saved: FacetedText?): MentionText = of(saved?.text.orEmpty(), saved?.facets)
 
         /**
          * [text] with those of its [facets] that mention a person or a place. One whose range is empty, runs past the text, splits a

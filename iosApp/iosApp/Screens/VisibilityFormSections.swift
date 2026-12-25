@@ -83,14 +83,18 @@ struct VisibilityRows {
 
     var categories: [CategoryVisibility] { fields.categories.elements(as: CategoryVisibility.self) }
 
-    /// The activity's picker, called `label` (`name` for VoiceOver).
+    /// The activity's picker, called `label` (`name` for VoiceOver), and under it whom the description mentions that the choice leaves out.
     func activityPicker(_ label: Text, name: String) -> some View {
-        picker(
-            label,
-            name: name,
-            selection: Binding(get: { fields.activity }, set: { fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }),
-            options: fields.activityOptions.elements(as: String.self)
-        )
+        VStack(alignment: .leading, spacing: 6) {
+            picker(
+                label,
+                name: name,
+                selection: Binding(get: { fields.activity }, set: { fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }),
+                options: fields.activityOptions.elements(as: String.self)
+            )
+            if let line = fields.unseenMentions { Text(line).font(.footnote).foregroundStyle(.secondary) }
+        }
+        .announcesUnseenMentions(fields)
     }
 
     /// A picker per category, each offering the activity's visibility or narrower.

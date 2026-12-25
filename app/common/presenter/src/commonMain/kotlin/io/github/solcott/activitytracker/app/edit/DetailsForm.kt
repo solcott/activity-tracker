@@ -8,14 +8,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.media.MediaItem
+import io.github.solcott.activitytracker.app.mentions.MentionComposer
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.data.activity.MediaEdit
 import io.github.solcott.activitytracker.data.activity.NewPhoto
 import io.github.solcott.activitytracker.data.activity.cid
 import io.github.solcott.activitytracker.data.activity.photoCid
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityMediaView
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.FacetedText
+import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlinx.collections.immutable.PersistentList
@@ -25,8 +32,12 @@ import kotlinx.collections.immutable.toPersistentList
 
 /** The [ActivityDetailsFields] a presenter owns: [seed] it with what the activity has, then read back what the athlete changed. */
 @Stable
-class DetailsForm internal constructor() {
-    val description = textFieldStateOf()
+class DetailsForm
+internal constructor(
+    val description: TextFieldState = textFieldStateOf(),
+    /** The [description]'s mentions (feed/mentions). */
+    val mentions: MentionComposer = MentionComposer(description),
+) {
     val diveSite = textFieldStateOf()
     var media: PersistentList<EditMedia> by mutableStateOf(persistentListOf())
         private set
@@ -38,15 +49,15 @@ class DetailsForm internal constructor() {
     /** What the activity has for its feed card's previews; null until [seedPreview], when no choice shows. */
     private var previewSource: ActivityRecord? by mutableStateOf(null)
 
-    private var seeded by mutableStateOf(Seed("", "", persistentListOf(), null))
+    private var seeded by mutableStateOf(Seed(null, "", persistentListOf(), null))
 
-    fun seed(description: String?, diveSite: String?, media: List<EditMedia> = emptyList()) {
-        this.description.setTextAndPlaceCursorAtEnd(description.orEmpty())
+    fun seed(description: FacetedText?, diveSite: String?, media: List<EditMedia> = emptyList()) {
+        mentions.fill(description)
         this.diveSite.setTextAndPlaceCursorAtEnd(diveSite.orEmpty())
         this.media = media.toPersistentList()
         // A new activity's choice starts over; what it's offered for is [seedPreview]'s or [previewFrom]'s.
         cardPreview = null
-        seeded = Seed(description.orEmpty(), diveSite.orEmpty(), this.media, cardPreview)
+        seeded = Seed(description, diveSite.orEmpty(), this.media, cardPreview)
     }
 
     /**
@@ -70,8 +81,15 @@ class DetailsForm internal constructor() {
     /** The photos' description sheet (feed/photo-descriptions); a new description is a change like any other. */
     val describer = PhotoDescriber({ media.map(EditMedia::alt) }, ::describe)
 
-    /** The form's state; [isDive] shows the dive site, and [reminder] says whether photos with no description are pointed out. */
-    fun fields(isDive: Boolean, reminder: PhotoReminder = PhotoReminder.Off): ActivityDetailsFields =
+    /**
+     * The form's state; [isDive] shows the dive site, [reminder] says whether photos with no description are pointed out, and [picker] is
+     * what the description shows of its [mentions].
+     */
+    fun fields(
+        isDive: Boolean,
+        reminder: PhotoReminder = PhotoReminder.Off,
+        picker: MentionPickerState = MentionPickerState(),
+    ): ActivityDetailsFields =
         ActivityDetailsFields(
             description,
             diveSite.takeIf { isDive },
@@ -80,6 +98,7 @@ class DetailsForm internal constructor() {
             ::onEvent,
             cardPreviewField(),
             describer.state(reminder),
+            picker,
         )
 
     /** Describes the photo at [index] (feed/photo-descriptions); [alt] is stored as given. */
@@ -100,11 +119,14 @@ class DetailsForm internal constructor() {
 
     /** The athlete changed something since [seed]. */
     val isChanged: Boolean
-        get() = Seed(description.text.toString(), diveSite.text.toString(), media, cardPreview) != seeded
+        get() = descriptionChanged || diveSiteChanged || photosChanged
 
-    /** The description changed since [seed]. */
+    /** The description or whom it mentions changed since [seed]. */
     val descriptionChanged: Boolean
-        get() = description.text.toString() != seeded.description
+        get() = description.text.toString() != seeded.description?.text.orEmpty() || mentions.draft != MentionText.of(seeded.description)
+
+    /** The description to save, with its mentions: as it was when nothing in it changed. */
+    fun writtenDescription(): FacetedText = mentions.savedOver(seeded.description)
 
     /** The dive site changed since [seed]. */
     val diveSiteChanged: Boolean
@@ -136,10 +158,16 @@ class DetailsForm internal constructor() {
         }
     }
 
-    private data class Seed(val description: String, val diveSite: String, val media: List<EditMedia>, val cardPreview: String?)
+    private data class Seed(val description: FacetedText?, val diveSite: String, val media: List<EditMedia>, val cardPreview: String?)
 }
 
-@Composable fun rememberDetailsForm(): DetailsForm = remember { DetailsForm() }
+/** A [DetailsForm] whose description takes [mentions] (feed/mentions), of the saved [activity] it is about; null for one not saved yet. */
+@Composable
+fun rememberDetailsForm(mentions: OwnTextMentions, activity: AtUri? = null): DetailsForm {
+    val description = remember { textFieldStateOf() }
+    val composer = mentions.composer(description, activity)
+    return remember(composer) { DetailsForm(description, composer) }
+}
 
 /** A photo the athlete picked, as the bytes a repository uploads. */
 fun PickedPhoto.toNewPhoto(): NewPhoto = NewPhoto(bytes.toByteArray(), mimeType, width, height, alt)

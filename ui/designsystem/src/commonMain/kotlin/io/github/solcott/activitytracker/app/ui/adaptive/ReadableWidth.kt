@@ -29,6 +29,7 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -186,7 +187,8 @@ fun ScrollbarBox(
 
 /**
  * A screen's scrolling column of text and cards: [content] in a [readableWidth] column with a 16dp margin, padded by [contentPadding] (a
- * `Scaffold`'s) inside the scroll so it scrolls under the bars, and a [ScrollbarBox] scrollbar.
+ * `Scaffold`'s) inside the scroll so it scrolls under the bars, and a [ScrollbarBox] scrollbar. Under a [FootCover] its last rows can
+ * scroll above it too. A field being written in stays clear of the bars, the keyboard under them included.
  */
 @Composable
 fun ReadableScrollColumn(
@@ -196,10 +198,19 @@ fun ReadableScrollColumn(
     state: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ScrollbarBox(state, modifier, contentPadding) {
+    val cover = LocalFootCover.current
+    val hidden = with(LocalDensity.current) { (cover?.room ?: 0).toDp() } - contentPadding.calculateBottomPadding()
+    ScrollbarBox(state, modifier.coveredByFoot(contentPadding), contentPadding) {
         // The web shell's site footer, across the window under the column or at its foot (ui/web-shell).
         FooterAtFoot(contentPadding = contentPadding, state = state) {
-            Column(Modifier.readableWidth(inset = 16.dp).padding(16.dp), verticalArrangement = verticalArrangement, content = content)
+            Column(
+                Modifier.staysClearOfBars(contentPadding)
+                    .readableWidth(inset = 16.dp)
+                    .padding(16.dp)
+                    .padding(bottom = hidden.coerceAtLeast(0.dp)),
+                verticalArrangement = verticalArrangement,
+                content = content,
+            )
         }
     }
 }

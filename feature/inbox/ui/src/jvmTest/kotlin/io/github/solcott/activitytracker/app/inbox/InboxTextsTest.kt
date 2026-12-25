@@ -1,12 +1,15 @@
 package io.github.solcott.activitytracker.app.inbox
 
 import io.github.solcott.activitytracker.app.fixtures.Fixed
+import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
@@ -24,6 +27,8 @@ class InboxTextsTest {
     private val mention = InboxSamples.comments[0]
     private val onMine = InboxSamples.comments[2]
     private val inDiscussion = InboxSamples.comments[3]
+    private val inReport = InboxSamples.texts[2]
+    private val inBio = InboxSamples.texts[3]
 
     private fun NotificationItem.on(subject: NotificationSubject) = copy(subject = subject)
 
@@ -31,7 +36,7 @@ class InboxTextsTest {
 
     @Test
     fun whyItsListedNamesItsWriter() {
-        val carol = LabelText.shownName(mention.comment.author)
+        val carol = LabelText.shownName(InboxTexts.author(mention))
         assertEquals(AppText.named("inbox_mentioned", carol), InboxTexts.why(mention))
         assertEquals(AppText.named("inbox_replied", carol), InboxTexts.why(mention.copy(reason = NotificationReason.REPLY)))
         assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = NotificationReason.COMMENT)))
@@ -51,18 +56,72 @@ class InboxTextsTest {
         val post = onMine.on(NotificationSubject.Post(ride.uri, author = ride.author))
         assertEquals(AppText.named("inbox_on_your_post"), InboxTexts.place(post, Fixed.ALICE))
         assertEquals(AppText.named("inbox_on_their_post", LabelText.shownName(ride.author)), InboxTexts.place(post, Fixed.BOB))
+    }
+
+    @Test
+    fun aDiscussionNamesItsThreadAndThenItsClub() {
+        fun line(item: NotificationItem) = InboxTexts.line(item, Fixed.ALICE, Fixed.NOW, TimeZone.UTC)
         val club = AppText.written("Lone Peak Riders")
-        assertEquals(
-            AppText.named("inbox_in_discussion", AppText.written("Saturday's route"), club),
-            InboxTexts.place(inDiscussion, Fixed.ALICE),
-        )
+        val title = AppText.written("Saturday's route")
+        val posted = CommentsTexts.posted(inDiscussion.at, Fixed.NOW, TimeZone.UTC)
+        assertEquals(AppText.dotted(listOf(AppText.named("inbox_on_thread", title), club, posted)), line(inDiscussion))
+        val thread = inBio.on(inDiscussion.subject)
+        assertEquals(AppText.named("inbox_in_thread", title), InboxTexts.place(thread, Fixed.ALICE), "named in the thread itself")
+        val parts = InboxTexts.threadLine(inDiscussion, Fixed.ALICE, Fixed.NOW, TimeZone.UTC)
+        assertEquals(InboxThreadLine(AppText.named("inbox_on_thread", title), AppText.dotted(club, posted)), parts)
+        assertNull(InboxTexts.threadLine(onMine, Fixed.ALICE, Fixed.NOW, TimeZone.UTC))
         val untitled = (inDiscussion.subject as NotificationSubject.Discussion).copy(title = null)
-        assertEquals(AppText.named("inbox_in_club", club), InboxTexts.place(inDiscussion.on(untitled), Fixed.ALICE))
+        assertEquals(AppText.named("inbox_in_a_thread"), InboxTexts.place(inDiscussion.on(untitled), Fixed.ALICE))
         assertEquals(
-            AppText.named("inbox_in_club", LabelText.unknownAccount),
-            InboxTexts.place(inDiscussion.on(untitled.copy(clubName = "handle.invalid")), Fixed.ALICE),
+            LabelText.unknownAccount,
+            InboxTexts.club(inDiscussion.on(untitled.copy(clubName = "handle.invalid"))),
             "a club with no name whose handle doesn't check out",
         )
+    }
+
+    @Test
+    fun aClubsDescriptionIsTheClubsOwn() {
+        val item = inBio.on(NotificationSubject.Club(Did("did:plc:lonepeak"), clubName = "Lone Peak Riders"))
+        assertTrue(InboxTexts.isClubs(item))
+        assertFalse(InboxTexts.isClubs(inDiscussion))
+        assertEquals(AppText.named("inbox_in_club_description"), InboxTexts.place(item, Fixed.ALICE))
+        assertTrue(InboxTexts.opens(item))
+    }
+
+    @Test
+    fun aTextSaysWhereItIsAndWhenItWasPlaced() {
+        fun place(subject: NotificationSubject) = InboxTexts.place(inBio.on(subject), Fixed.ALICE)
+        val writer = LabelText.shownName(InboxTexts.author(inBio))
+        val lap = ride.copy(author = InboxTexts.author(inBio), title = "Tuesday lap")
+        assertEquals(AppText.named("inbox_in_theirs", writer, AppText.written("Tuesday lap")), place(lap))
+        assertEquals(AppText.named("inbox_in_their_post", writer), place(NotificationSubject.Post(ride.uri, author = lap.author)))
+        assertEquals(AppText.named("inbox_in_their_bio", writer), place(inBio.subject))
+        assertEquals(AppText.named("inbox_in_report", AppText.written("Wiggly Woods")), place(inReport.subject))
+        assertEquals(
+            AppText.named("inbox_in_unnamed_report"),
+            place((inReport.subject as NotificationSubject.Report).copy(placeName = null)),
+        )
+        assertEquals(
+            AppText.dotted(AppText.named("inbox_in_their_bio", writer), CommentsTexts.posted(inBio.at, Fixed.NOW, TimeZone.UTC)),
+            InboxTexts.line(inBio, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+        )
+    }
+
+    @Test
+    fun aTextIsShownFromShortlyBeforeTheAthletesOwnName() {
+        val words = InboxTexts.words(inReport, Fixed.ALICE)
+        assertTrue(words.text.startsWith("…"), words.text)
+        val own = words.links.single { it.target == Fixed.ALICE.value }
+        assertEquals("@Alice", words.text.substring(own.start, own.end))
+        assertTrue(own.start <= 41, "at ${own.start}")
+    }
+
+    @Test
+    fun aLabelOnTheTextsOwnRecordIsNoticedAsOnAComment() {
+        val labels = listOf(LabelView(Fixed.ALICE, value = "spam"))
+        val onComment = InboxTexts.notices(mention.copy(comment = mention.comment?.copy(labels = labels)))
+        assertTrue(onComment.isNotEmpty())
+        assertEquals(onComment, InboxTexts.notices(inBio.copy(text = inBio.text?.copy(labels = labels))))
     }
 
     @Test
@@ -112,9 +171,21 @@ class InboxTextsTest {
                 }
             }
         }
+        val placed =
+            (InboxSamples.texts +
+                    inReport.on((inReport.subject as NotificationSubject.Report).copy(placeName = null)) +
+                    inBio.on(inDiscussion.subject) +
+                    inBio.on(NotificationSubject.Club(Did("did:plc:lonepeak"), clubName = "Lone Peak Riders")))
+                .flatMap {
+                    listOf(
+                        InboxTexts.spoken(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                        InboxTexts.line(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                    )
+                }
         val leads = listOf(0 to 0, 3 to 2).map { (waiting, new) -> InboxTexts.lead(waiting, new, moreNew = false) }
         val texts =
             rows +
+                placed +
                 leads.flatMap { lead -> lead.figures.map { it.label } + lead.spoken } +
                 listOf(InboxTexts.title, InboxTexts.comments, InboxTexts.noComments, InboxTexts.showAll(8), InboxTexts.number(100, true))
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

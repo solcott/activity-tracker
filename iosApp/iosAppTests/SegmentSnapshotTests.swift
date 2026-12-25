@@ -74,6 +74,23 @@ struct SegmentSnapshotTests {
             of: TrailReportSheetView(sheet: sheet, fields: state.reports), size: CGSize(width: 393, height: 1_500), named: "reportSheet")
     }
 
+    /// The report sheet with the list an @ in its note opens over its foot (feed/mentions), and the Conditions card's note, whose mentions
+    /// are only coloured.
+    @Test func reportSheetMentions() throws {
+        let state = try #require(Samples.segment["reportSheetMentions"])
+        let sheet = try #require(state.reports.sheet)
+        assertAppSnapshot(of: TrailReportSheetView(sheet: sheet, fields: state.reports), named: "reportSheetMentions")
+    }
+
+    @Test func conditionsMentions() throws {
+        let state = try #require(Samples.segment["conditionsMentions"])
+        let card = try #require(state.reports.card)
+        assertAppSnapshot(
+            of: List { TrailConditionsSection(fields: state.reports, card: card) }.listStyle(.insetGrouped)
+                .environment(\.clock, Samples.clock),
+            size: CGSize(width: 393, height: 500), named: "conditionsMentions")
+    }
+
     @Test func reportAddPhotos() throws {
         let state = try #require(Samples.segment["reportAddPhotos"])
         let adding = try #require(state.reports.addPhotos)

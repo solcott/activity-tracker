@@ -31,6 +31,7 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
         onPublish = { state.eventSink(ManualActivityEvent.Save) },
         modifier = modifier,
         descriptions = state.details.descriptions,
+        mentions = state.details.mentions,
     ) {
         // A failed save at the top, as every form says one (DESIGN.md "Save bar").
         // A save refused for a permission the session lacks offers Sign in again; any other failure is the error's text.

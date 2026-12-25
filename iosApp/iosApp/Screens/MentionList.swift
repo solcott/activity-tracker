@@ -16,7 +16,12 @@ extension View {
                     .accessibilitySortPriority(-1)
             }
         }
-        .onChange(of: mentions?.announced.map(AppStrings.string)) { _, count in
+        .announcesMentions(mentions)
+    }
+
+    /// Says how many suggestions there are whenever that changes.
+    func announcesMentions(_ mentions: MentionPickerState?) -> some View {
+        onChange(of: mentions?.announced.map(AppStrings.string)) { _, count in
             if let count { AccessibilityNotification.Announcement(count).post() }
         }
     }
@@ -26,12 +31,19 @@ extension View {
 /// first, as tall as they are up to about five of them or the room there is, then scrolling. A tap picks one.
 struct MentionList: View {
     let state: MentionPickerState
+    /// Over a form's foot: as wide as the form's cards however wide they are, and with less room than it takes at most it ends after a
+    /// whole row, one at least.
+    var overForm = false
+    /// Inside the card, beside its rows: a form's own cards have more of it at some widths.
+    var inset: CGFloat = 16
+    /// How tall each row is, the line over it included: one whose words wrap is taller.
+    @State private var heights: [Int: CGFloat] = [:]
     /// Five rows and the start of another, so a longer list shows that it scrolls; taller with the athlete's text size.
     @ScaledMetric(relativeTo: .body) private var most: CGFloat = 318
 
     var body: some View {
         let rows = state.rows.elements(as: (any MentionRow).self)
-        AtMost(height: most) {
+        AtMost(height: most, rows: overForm ? rows.indices.map { heights[$0] ?? 0 } : []) {
             ViewThatFits(in: .vertical) {
                 list(rows)
                 ScrollView { list(rows) }
@@ -40,35 +52,38 @@ struct MentionList: View {
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(Self.shape)
         .overlay { Self.shape.strokeBorder(Color(.separator), lineWidth: 0.5) }
-        .frame(maxWidth: 700)
+        .frame(maxWidth: overForm ? .infinity : 700)
         // From the top again whenever the rows change, where the best matches are.
         .id(rows.map(\.key))
     }
 
     /// The corner of the system's grouped card, which the list lies over at the same width.
-    private static var shape: RoundedRectangle {
-        if #available(iOS 26, *) {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-        } else {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-        }
-    }
+    static var corner: CGFloat { if #available(iOS 26, *) { 26 } else { 10 } }
+    private static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: corner, style: .continuous) }
+
+    /// A form's own separators stop short of the card's edge since iOS 26.
+    private var dividerEnd: CGFloat { if #available(iOS 26, *), overForm { inset } else { 0 } }
 
     private func list(_ rows: [any MentionRow]) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.element.key) { index, row in
-                if index > 0 {
-                    Divider().padding(.leading, 16 + MentionRowView.picture + 12)
+                VStack(spacing: 0) {
+                    if index > 0 {
+                        Divider().padding(.leading, inset + MentionRowView.picture + 12).padding(.trailing, dividerEnd)
+                    }
+                    MentionRowView(row: row, inset: inset) { state.eventSink(MentionEvent.Pick(key: row.key)) }
                 }
-                MentionRowView(row: row) { state.eventSink(MentionEvent.Pick(key: row.key)) }
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { heights[index] = $0 })
             }
         }
     }
 }
 
 /// Its one view in the room there is, up to `height`, and no taller than the view wants: a `frame(maxHeight:)` would stretch a short one.
+/// Given how tall its `rows` are, less room than `height` is as many whole ones as fit, one at least.
 private struct AtMost: Layout {
     let height: CGFloat
+    let rows: [CGFloat]
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.first?.sizeThatFits(room(proposal)) ?? .zero
@@ -79,7 +94,15 @@ private struct AtMost: Layout {
     }
 
     private func room(_ proposal: ProposedViewSize) -> ProposedViewSize {
-        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? height, height))
+        let room = proposal.height ?? height
+        guard room < height, var whole = rows.first, whole > 0 else {
+            return ProposedViewSize(width: proposal.width, height: min(room, height))
+        }
+        for row in rows.dropFirst() {
+            guard whole + row <= room else { break }
+            whole += row
+        }
+        return ProposedViewSize(width: proposal.width, height: whole)
     }
 }
 
@@ -89,6 +112,7 @@ struct MentionRowView: View {
     static let picture: CGFloat = 36
 
     let row: any MentionRow
+    var inset: CGFloat = 16
     let pick: () -> Void
 
     var body: some View {
@@ -109,7 +133,7 @@ struct MentionRowView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, inset)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
@@ -139,49 +163,6 @@ private struct MentionRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.background(configuration.isPressed ? Color(.systemGray4) : .clear)
     }
-}
-
-/// A text and its mentions (feed/mentions, Kotlin's `MentionText`), each in semibold violet. Given `open`, each is a link that calls it
-/// with whom or what it mentions; without, they are only coloured, for text in something that opens as a whole.
-struct MentionedText: View {
-    let text: MentionText
-    /// The font around it, which a mention takes in semibold.
-    var font = Font.body
-    var open: ((String) -> Void)?
-
-    var body: some View {
-        let targets = text.links.elements(as: MentionLink.self).map(\.target)
-        Text(Self.attributed(text, links: open != nil, font: font))
-            .font(font)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    guard let open, let index = Self.index(of: url), targets.indices.contains(index) else { return .systemAction }
-                    open(targets[index])
-                    return .handled
-                })
-    }
-
-    /// The text as SwiftUI draws it. A mention's link names it by its place in the text's mentions (`mention:1`), which `index(of:)`
-    /// reads back.
-    static func attributed(_ text: MentionText, links: Bool, font: Font = .body) -> AttributedString {
-        var drawn = AttributedString(text.text)
-        for (index, link) in text.links.elements(as: MentionLink.self).enumerated() {
-            let units = NSRange(location: Int(link.start), length: Int(link.end - link.start))
-            guard let range = Range(units, in: text.text), let words = Range(range, in: drawn) else { continue }
-            drawn[words].font = font.weight(.semibold)
-            drawn[words].foregroundColor = .accentColor
-            if links { drawn[words].link = URL(string: "\(scheme):\(index)") }
-        }
-        return drawn
-    }
-
-    static func index(of url: URL) -> Int? {
-        guard url.scheme == scheme else { return nil }
-        return Int(url.absoluteString.dropFirst(scheme.count + 1))
-    }
-
-    private static let scheme = "mention"
 }
 
 #if DEBUG

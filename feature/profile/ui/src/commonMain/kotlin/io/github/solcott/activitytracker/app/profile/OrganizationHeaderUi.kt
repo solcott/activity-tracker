@@ -18,6 +18,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
@@ -73,7 +74,7 @@ internal fun OrganizationHeader(state: ProfileState, org: ProfileOrganization, r
             }
         }
         ClubThrough(org, onOpen = { state.eventSink(ProfileEvent.OpenClub(it)) })
-        (org.about ?: state.bio)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        (org.about?.let { MentionText(it) } ?: state.bio)?.let { Bio(it, state.eventSink) }
         org.contact?.let { Contact(it, org.contactLink) }
         Counts(state.counts.toImmutableList(), state.eventSink)
         ProfileActionsRow(state)

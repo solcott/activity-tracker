@@ -46,6 +46,8 @@ struct RecordView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.liveCamera) private var liveCamera
+    @Environment(\.hostRecord) private var record
+    @Environment(\.topPageKey) private var topPage
 
     init(state: RecordState, sheet: RecordSheetHeight? = nil) {
         self.state = state
@@ -86,6 +88,9 @@ struct RecordView: View {
 
     private var compact: Bool { verticalSizeClass == .compact }
 
+    /// Whether Record is the page on screen, so its sheet isn't left over a page a link opened above it.
+    private var onTop: Bool { topPage.map { $0 == record?.key } ?? true }
+
     private func announce(_ text: (any AppText)?) {
         guard let text else { return }
         AccessibilityNotification.Announcement(AppStrings.string(text)).post()
@@ -107,7 +112,7 @@ struct RecordView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: .constant(sheetInPlace == nil)) {
+            .sheet(isPresented: .constant(sheetInPlace == nil && onTop)) {
                 RecordSheet(state: state, height: shownHeight, perform: perform)
                     .presentationDetents(Set(RecordSheetHeight.allCases.map { $0.detent(compact: compact) }), selection: $height)
                     .presentationBackgroundInteraction(.enabled(upThrough: RecordSheetHeight.middle.detent(compact: compact)))
@@ -753,7 +758,9 @@ private struct RecordSaveStep: View {
             // A strap no gear is linked to yet, offered as gear as an import's devices are (gear/gear-sensors).
             NewDevicesSections(fields: state.newDevices, enabled: !state.saving)
         }
-        .saveBar(publishes: state, descriptions: state.details.descriptions) { state.eventSink(RecordEvent.Save.shared) }
+        .saveBar(publishes: state, descriptions: state.details.descriptions, mentions: state.details.mentions) {
+            state.eventSink(RecordEvent.Save.shared)
+        }
         .pageTitle(Text(texts.saveStepTitle), back: { state.eventSink(RecordEvent.Back.shared) })
     }
 }

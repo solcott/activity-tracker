@@ -103,7 +103,7 @@ internal fun JdbcTransaction.conditionsOf(
             }
     val notes = summaries.values.mapNotNull { it.latestNote }.toSet()
     val noteViews =
-        trailReportViews(rows.filter { it[TrailReports.uri] in notes }, now, avatars, media, stewards).associateBy { it.uri.value }
+        trailReportViews(rows.filter { it[TrailReports.uri] in notes }, viewer, now, avatars, media, stewards).associateBy { it.uri.value }
     val photoCounts = photoCountsOf(summaries.keys, viewer)
     return summaries.mapValues { (segment, summary) ->
         TrailConditions(
@@ -249,9 +249,11 @@ private fun photoAfter(cursor: String?): Op<Boolean> {
         ((TrailReports.indexedAt eq sort) and (TrailReports.uri eq report) and (TrailReportBlobs.sortIndex greater position))
 }
 
-/** The views of report [rows] at [now], in their order: author, tags, note, photos, labels and whether they're current. */
+/** The views of report [rows] for [viewer] at [now], in their order: author, tags, note, photos, labels and whether they're current. */
+@Suppress("LongParameterList") // The rows, who reads them and when, and what their links and clubs come from.
 internal fun JdbcTransaction.trailReportViews(
     rows: List<ResultRow>,
+    viewer: Did?,
     now: Long,
     avatars: AvatarUrls,
     media: MediaUrls,
@@ -269,6 +271,13 @@ internal fun JdbcTransaction.trailReportViews(
             .groupBy({ it[TrailReportBlobs.reportUri] }, { imageOf(it, media) })
     val labels = labelViews(rows.associate { it[TrailReports.uri] to it[TrailReports.cid] })
     val profiles = basicProfiles(rows.map { it[TrailReports.authorDid] }, avatars)
+    val mentions =
+        servedMentions(
+            rows.associate {
+                it[TrailReports.uri] to WrittenText(it[TrailReports.authorDid], it[TrailReports.note].orEmpty(), it[TrailReports.facets])
+            },
+            viewer,
+        )
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     return rows.map {
         val uri = it[TrailReports.uri]
@@ -280,6 +289,7 @@ internal fun JdbcTransaction.trailReportViews(
             author = profiles[author] ?: unknownProfile(author),
             conditions = tags[uri].orEmpty(),
             note = it[TrailReports.note],
+            noteFacets = mentions[uri],
             images = images[uri].orEmpty(),
             indexedAt = Instant.fromEpochMilliseconds(it[TrailReports.indexedAt]),
             current = it[TrailReports.indexedAt] >= since,

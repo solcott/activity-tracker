@@ -58,6 +58,7 @@
       "properties": {
         "basic": { "type": "ref", "ref": "#clubViewBasic" },
         "description": { "type": "string", "maxLength": 20000, "maxGraphemes": 2000 },
+        "descriptionFacets": { "type": "array", "maxLength": 20, "items": { "type": "ref", "ref": "app.bsky.richtext.facet" }, "description": "The mentions in description that are links for the viewer (feed/mentions, clubs/club-page). To someone who isn't a confirmed member, a person is among them only when they let everyone mention them or the club lists them to that viewer. Absent when there are none, and while the description isn't the one they were written for." },
         "website": { "type": "string", "format": "uri" },
         "cover": { "type": "string", "format": "uri" },
         "homeArea": { "type": "ref", "ref": "#area" },
@@ -172,7 +173,7 @@
         "facets": {
           "type": "array",
           "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
-          "description": "The record's facets that fall within text as served."
+          "description": "The mentions in text that are links for the viewer (feed/mentions), in order and none overlapping: a person's while they and the author are both confirmed members of the club, or they admit the author's mention, and they may be shown to the viewer; a place's while its page opens for them. Any other is left out, and nothing says so. Absent when there are none."
         },
         "images": {
           "type": "array",

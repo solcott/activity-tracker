@@ -86,6 +86,7 @@ class ImportLocalTimeTest {
                 TrimDrafts(),
                 repos.auth,
                 repos.photoReminder,
+                repos.mentions,
             )
         }
 

@@ -176,7 +176,6 @@
     <string name="error_answer_club_report">Couldn't send your answer</string>
     <string name="error_load_moderation_notice">Couldn't load what the club decided</string>
     <string name="error_send_appeal">Couldn't send your appeal</string>
-    <string name="error_club_ban_role_missing">This club has no banned role yet. Ask its owner to ban first.</string>
     <string name="error_load_club_threads">Couldn't load the discussions</string>
     <string name="error_load_club_thread">Couldn't load the thread</string>
     <string name="error_post_club_thread">Couldn't post the thread</string>
@@ -588,6 +587,7 @@
     <string name="settings_search_bluesky_search_keywords">sign in, log in, handle, account, suggestions, typeahead, Bluesky, search</string>
     <string name="settings_mentions">Who can mention you</string>
     <string name="settings_mentions_line">A mention links to your profile. From anyone else, your name stays plain text.</string>
+    <string name="settings_mentions_clubs_line">People in your clubs can always mention you there.</string>
     <string name="settings_mentions_public_line">Anyone on Activity Tracker</string>
     <string name="settings_mentions_followers_open_line">People who follow you, which is anyone until you turn on Approve followers in your profile</string>
     <string name="settings_search_mentions_keywords">mention, tag, at, @, name, comment, comments, link, privacy, public, followers, mutuals</string>
@@ -1499,8 +1499,15 @@
     <string name="inbox_on_theirs">On %1$s's %2$s</string>
     <string name="inbox_on_your_post">On your post</string>
     <string name="inbox_on_their_post">On %1$s's post</string>
-    <string name="inbox_in_discussion">In %1$s, %2$s</string>
-    <string name="inbox_in_club">In a discussion of %1$s</string>
+    <string name="inbox_in_thread">In %1$s</string>
+    <string name="inbox_on_thread">On %1$s</string>
+    <string name="inbox_in_a_thread">In a discussion</string>
+    <string name="inbox_in_club_description">In the club's description</string>
+    <string name="inbox_in_theirs">In %1$s's %2$s</string>
+    <string name="inbox_in_their_post">In %1$s's post</string>
+    <string name="inbox_in_their_bio">In %1$s's bio</string>
+    <string name="inbox_in_report">In a report on %1$s</string>
+    <string name="inbox_in_unnamed_report">In a trail or site report</string>
     <string name="inbox_new_row">New. %1$s</string>
     <string name="inbox_nothing_waiting">Nothing waiting</string>
     <string name="inbox_follow_requests">Follow requests</string>
@@ -2571,7 +2578,22 @@
     <string name="mention_author_paddle">Paddled this</string>
     <string name="mention_author_dive">Dived this</string>
     <string name="mention_author_activity">Did this</string>
+    <string name="mention_partner_ride">Rode with you</string>
+    <string name="mention_partner_run">Ran with you</string>
+    <string name="mention_partner_swim">Swam with you</string>
+    <string name="mention_partner_walk">Walked with you</string>
+    <string name="mention_partner_hike">Hiked with you</string>
+    <string name="mention_partner_climb">Climbed with you</string>
+    <string name="mention_partner_ski">Skied with you</string>
+    <string name="mention_partner_row">Rowed with you</string>
+    <string name="mention_partner_paddle">Paddled with you</string>
+    <string name="mention_partner_dive">Dived with you</string>
+    <string name="mention_partner_activity">With you</string>
     <string name="mention_commented">Commented</string>
+    <string name="mention_started_thread">Started this</string>
+    <string name="mention_replied">Replied</string>
+    <string name="mention_not_in_club">Not in %1$s</string>
+    <string name="mention_club_names_public">Anyone can read this, including the names of people you mention.</string>
     <string name="mention_on_ride">On this ride</string>
     <string name="mention_on_run">On this run</string>
     <string name="mention_on_swim">On this swim</string>
@@ -2601,6 +2623,12 @@
     <plurals name="mention_unseen_people">
         <item quantity="one">%1$d person you mentioned won't see this.</item>
         <item quantity="other">%1$d people you mentioned won't see this.</item>
+    </plurals>
+    <!-- The same from under the choices of who sees an activity (feed/activity-visibility). -->
+    <string name="mention_choice_unseen_one">You mention %1$s, who won't see it.</string>
+    <plurals name="mention_choice_unseen_people">
+        <item quantity="one">You mention %1$d person who won't see it.</item>
+        <item quantity="other">You mention %1$d people who won't see it.</item>
     </plurals>
     <string name="mention_seen_followers">Only %1$s's followers can.</string>
     <string name="mention_seen_mutuals">Only %1$s's mutuals can.</string>
@@ -4083,6 +4111,7 @@
         <item quantity="other">From %1$d swimmers · latest %2$s</item>
     </plurals>
     <string name="spot_conditions_none">No reports in the last few hours</string>
+    <string name="spot_report_water">Water %1$s</string>
     <string name="spot_report_water_optional">optional</string>
     <string name="spot_report_water_less">Colder</string>
     <string name="spot_report_water_more">Warmer</string>
@@ -5236,6 +5265,7 @@
     <!-- Sentences of one paragraph, each next one joined on: "Segments are public. It links the activity." -->
     <string name="text_sentence_pair">%1$s %2$s</string>
     <!-- Paragraphs, each next one joined on after a blank line. -->
+    <string name="text_line_pair">%1$s\n%2$s</string>
     <string name="text_paragraph_pair">%1$s\n\n%2$s</string>
     <!-- The mark before each line of a bulleted list. -->
     <string name="text_bullet">•</string>

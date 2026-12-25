@@ -39,8 +39,10 @@ struct OrganizationHeader: View {
             ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
                 NoticeChip(notice: notice)
             }
-            if let about = organization.about ?? state.bio {
+            if let about = organization.about {
                 Text(verbatim: about)
+            } else if let bio = state.bio {
+                MentionedText(text: bio) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
             }
             if let contact = organization.contact {
                 if let link = organization.contactLink, let url = URL(string: link) {

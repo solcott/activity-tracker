@@ -35,7 +35,7 @@ The browser's Back SHALL do what the app's back does: close the top page, or ret
 Choosing another tab SHALL add a history entry naming that tab's top page. Back SHALL return to the tab shown before, with its stack as it was.
 
 #### Scenario: Back after a tab switch
-- **WHEN** an athlete on an activity in Feed switches to Search and presses the browser's Back
+- **WHEN** an athlete on an activity in Feed switches to Explore and presses the browser's Back
 - **THEN** the Feed tab shows the activity again
 
 ### Requirement: A loaded URL rebuilds its stack

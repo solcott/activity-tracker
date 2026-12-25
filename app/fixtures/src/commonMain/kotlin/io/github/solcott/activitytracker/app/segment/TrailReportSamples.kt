@@ -6,8 +6,13 @@ import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.fixtures.pagedSamples
+import io.github.solcott.activitytracker.app.mentions.MentionSamples
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.shownName
+import io.github.solcott.activitytracker.app.site.SiteReportTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
@@ -20,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.OfficialStatus
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
+import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.StewardStatus
 import io.github.solcott.activitytracker.lexicon.app.TrailClubView
 import io.github.solcott.activitytracker.lexicon.app.TrailCondition
@@ -246,6 +252,37 @@ object TrailReportSamples {
             )
         }
 
+    /** [sheet] with a name being typed in the note and the list open over the sheet's foot (feed/mentions). */
+    val sheetMentions: SegmentState
+        get() {
+            val typing = "Big tree down just past the second bridge, says @wi"
+            val picker = MentionSamples.picker(MentionText(typing), MentionSamples.found)
+            return sheet.let {
+                it.copy(reports = it.reports.copy(sheet = it.reports.sheet?.copy(note = textFieldStateOf(typing), mentions = picker)))
+            }
+        }
+
+    /** Maya's report, whose note mentions a person and a trail (feed/mentions). */
+    private val mentioning: TrailReportView
+        get() =
+            MentionSamples.text(
+                    "Big tree down where Wiggly Woods meets the fire road, @winnie.test has a saw. Lower half is soup.",
+                    MentionSamples.winnie,
+                )
+                .let { mayas.copy(note = it.text, noteFacets = it.facets()) }
+
+    /** [reports] with that report open, its mentions links, landed on from the Inbox. */
+    val reportsMentions: TrailReportsState
+        get() = reports.copy(reports = PagedStates.end(listOf(row(mentioning)) + rows.drop(1), Unit))
+
+    /** [conditions] with the note of that report on the card, its mentions coloured. */
+    val conditionsMentions: SegmentState
+        get() = conditions.let {
+            it.copy(reports = it.reports.copy(card = it.reports.card?.copy(note = it.reports.card?.note?.copy(text = noted(mentioning)))))
+        }
+
+    private fun noted(report: TrailReportView) = MentionText.of(report.note.orEmpty(), report.noteFacets)
+
     /** [sheet] with the add-photos screen over it: two rides, one Followers only, two photos ticked. */
     val addPhotos: SegmentState
         get() {
@@ -424,6 +461,8 @@ object TrailReportSamples {
                 OFFICIAL_OPEN to officialOpen,
                 ASK to ask,
                 SHEET to sheet,
+                SHEET_MENTIONS to sheetMentions,
+                CONDITIONS_MENTIONS to conditionsMentions,
                 ADD_PHOTOS to addPhotos,
                 CONFIRM_SHARE to confirmShare,
             )
@@ -438,6 +477,8 @@ object TrailReportSamples {
     const val OFFICIAL_OPEN = "conditionsOfficialOpen"
     const val ASK = "conditionsAsk"
     const val SHEET = "reportSheet"
+    const val SHEET_MENTIONS = "reportSheetMentions"
+    const val CONDITIONS_MENTIONS = "conditionsMentions"
     const val ADD_PHOTOS = "reportAddPhotos"
     const val CONFIRM_SHARE = "reportConfirmShare"
 
@@ -450,7 +491,7 @@ object TrailReportSamples {
             avatar = null,
             age = TrailReportTexts.age(report.indexedAt, Fixed.NOW, zone),
             tags = report.conditions.map(TrailReportTexts::tag).toImmutableList(),
-            note = report.note,
+            note = report.note?.let { MentionText.of(it, report.noteFacets) },
             photos = report.images.map { PhotoThumb(it.fullsize, it.alt) }.toImmutableList(),
             current = report.current,
             own = own,
@@ -481,7 +522,13 @@ object TrailReportSamples {
 
     /** Kept apart from [reportsAll], whose keys are the content-loading set. */
     val reportsVariants: Map<String, TrailReportsState>
-        get() = mapOf("anotherOpen" to reportsAnotherOpen, "olderOpen" to reportsOlderOpen, "fromClub" to reportsFromClub)
+        get() =
+            mapOf(
+                "anotherOpen" to reportsAnotherOpen,
+                "olderOpen" to reportsOlderOpen,
+                "fromClub" to reportsFromClub,
+                "mentions" to reportsMentions,
+            )
 
     /** An organization without a stewardship posting through the report sheet (segments/trail-reports): Maya's report as the alliance's. */
     val reportsFromClub: TrailReportsState
@@ -489,6 +536,49 @@ object TrailReportSamples {
             reports.copy(
                 reports = PagedStates.end(listOf(row(mayas.copy(club = alliance))) + rows.drop(1), Unit),
             )
+
+    /** A water spot's reports (sites/water-spots): its own tags with the water's temperature, and a place mentioned. */
+    val reportsSpot: TrailReportsState
+        get() {
+            val canoes = "Canoes"
+            val note = "Better than Canoes today."
+            val first =
+                row(mayas)
+                    .copy(
+                        tags =
+                            persistentListOf(
+                                SiteReportTexts.tag(SiteCondition.WAIST_CHEST),
+                                SiteReportTexts.tag(SiteCondition.CLEAN),
+                                AppText.named("spot_report_water", StatText.wholeTemperature(WATER, UnitSystem.Metric)),
+                            ),
+                        note =
+                            MentionText(note)
+                                .withMention(
+                                    note.indexOf(canoes),
+                                    note.indexOf(canoes) + canoes.length,
+                                    canoes,
+                                    Fixed.uri(Did("did:plc:importer"), Nsid.FEED_SITE, "canoes").value,
+                                ),
+                        photos = persistentListOf(),
+                    )
+            val older =
+                row(mayas)
+                    .copy(
+                        uri = Fixed.uri(sam.did, Nsid.FEED_SITE_REPORT, "3kspot").value,
+                        author = "Sam Ortiz",
+                        authorDid = sam.did.value,
+                        age = TrailReportTexts.age(Fixed.NOW - 20.days, Fixed.NOW, zone),
+                        tags = persistentListOf(SiteReportTexts.tag(SiteCondition.CHOPPY)),
+                        note = null,
+                        photos = persistentListOf(),
+                        current = false,
+                    )
+            return TrailReportsState(
+                name = "Ala Moana Bowls",
+                reports = PagedStates.end(listOf(first, older), Unit),
+                openReport = first.uri,
+            )
+        }
 
     /** Maya's first photo full screen, one of 16. */
     val photos: TrailPhotosState
@@ -514,6 +604,21 @@ object TrailReportSamples {
                             .toImmutableList(),
                     ),
                 total = 16,
+            )
+
+    /** The viewer's own photo on a crag's report (sites/crags): no menu, and See report alone. */
+    val photosSite: TrailPhotosState
+        get() =
+            photos.copy(
+                content =
+                    ContentStates.loaded(
+                        photos.pages
+                            .map {
+                                it.copy(tags = SiteReportTexts.tag(SiteCondition.SEEPING), segment = "", own = true, ofSite = true)
+                            }
+                            .toImmutableList(),
+                    ),
+                total = 2,
             )
 
     /** Kingdom Loop's roll-up: Ridge Run closed, Wiggly Woods muddy, Lower Loop dry, and the trail's photos. */
@@ -586,6 +691,9 @@ object TrailReportSamples {
 
     /** Only so callers can build an instant near the samples' clock. */
     fun hoursAgo(hours: Int): Instant = Fixed.NOW - hours.hours
+
+    /** A spot's water, in tenths of a degree Celsius. */
+    private const val WATER = 160L
 }
 
 /** One photo of a sample ride, by [key], and whether it is [ticked]. */
