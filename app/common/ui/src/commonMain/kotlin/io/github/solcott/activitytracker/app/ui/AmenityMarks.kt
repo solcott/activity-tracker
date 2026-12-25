@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -65,25 +64,17 @@ import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.vectorResource
 import org.maplibre.compose.expression.Expression
-import org.maplibre.compose.expression.dsl.asBoolean
-import org.maplibre.compose.expression.dsl.asNumber
 import org.maplibre.compose.expression.dsl.branch
-import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.expression.dsl.match
 import org.maplibre.compose.expression.dsl.not
 import org.maplibre.compose.expression.value.ImageValue
-import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.FeatureClickHandler
-import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.source.GeoJsonData
-import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Point
@@ -236,30 +227,17 @@ internal fun AmenityMarkLayers(marks: ImmutableList<AmenityMark>, onMark: (Strin
             faces.mapValues { (_, face) -> AmenityDiscPainter(face, surface, ink, ring = violet, ringWidth = SELECTED_RING) }
         }
     val data = remember(marks) { marksGeoJson(marks) }
-    val currentOnMark by rememberUpdatedState(onMark)
-    val onClick = FeatureClickHandler { event ->
-        event.hits.firstNotNullOfOrNull { it.feature.properties?.get(ID)?.jsonPrimitive?.content }?.let(currentOnMark)
-        ClickResult.Consume
-    }
-    val selected = feature[SELECTED].asBoolean()
-    val source = rememberGeoJsonSource(data)
-    SymbolLayer(id = "amenities", source = source) {
-        minZoom = AmenityMark.MIN_ZOOM.toFloat()
-        filter = !selected
-        // Lowest first: a harder rapid is placed before an easier one or another kind, which give way where they'd collide.
-        sortKey = feature[SORT].asNumber()
-        iconImage = byGlyph(plain)
-        iconAllowOverlap = const(false)
-        interactions { onClick(handler = onClick) }
-    }
-    // Above the others, so MapLibre places it first and drops any that would collide with it.
-    SymbolLayer(id = "amenities-selected", source = source) {
-        filter = selected
-        iconImage = byGlyph(chosen)
-        iconAllowOverlap = const(true)
-        interactions { onClick(handler = onClick) }
-    }
+    ChosenSymbolLayers(
+        data,
+        AMENITY_SYMBOLS,
+        image = { byGlyph(if (it) chosen else plain) },
+        minZoom = AmenityMark.MIN_ZOOM.toFloat(),
+        onSelect = onMark,
+    )
 }
+
+/** Placed by [SORT], lowest first: a harder rapid before an easier one or another kind, which give way where they'd collide. */
+private val AMENITY_SYMBOLS = ChosenSymbols("amenities", "amenities-selected", id = ID, chosen = SELECTED, sortKey = SORT)
 
 /** Each feature's disc by its `glyph` (a glyph's name, or a rapid's numeral key), from [painters] (one per face). */
 private fun byGlyph(painters: Map<String, Painter>): Expression<ImageValue> =

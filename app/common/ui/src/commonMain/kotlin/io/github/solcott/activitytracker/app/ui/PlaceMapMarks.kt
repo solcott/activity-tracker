@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -42,23 +41,16 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.vectorResource
 import org.maplibre.compose.expression.Expression
-import org.maplibre.compose.expression.dsl.asBoolean
 import org.maplibre.compose.expression.dsl.branch
-import org.maplibre.compose.expression.dsl.const
 import org.maplibre.compose.expression.dsl.feature
 import org.maplibre.compose.expression.dsl.image
 import org.maplibre.compose.expression.dsl.match
 import org.maplibre.compose.expression.dsl.not
 import org.maplibre.compose.expression.value.ImageValue
-import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.interaction.FeatureClickHandler
-import org.maplibre.compose.layer.SymbolLayer
 import org.maplibre.compose.source.GeoJsonData
-import org.maplibre.compose.source.rememberGeoJsonSource
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Point
@@ -76,27 +68,10 @@ internal fun PlaceMarkLayers(places: ImmutableList<MapPlaceMark>, highlighted: I
     val plain = kinds.associate { it.toString() to placeMarkPainter(it, chosen = false) }
     val chosen = kinds.associate { it.toString() to placeMarkPainter(it, chosen = true) }
     val data = remember(places, highlighted) { placesGeoJson(places, highlighted) }
-    val currentOnSelect by rememberUpdatedState(onSelect)
-    val onClick = FeatureClickHandler { event ->
-        event.hits.firstNotNullOfOrNull { it.feature.properties?.get(URI)?.jsonPrimitive?.content }?.let(currentOnSelect)
-        ClickResult.Consume
-    }
-    val source = rememberGeoJsonSource(data)
-    val isChosen = feature[CHOSEN].asBoolean()
-    SymbolLayer(id = PLACES_LAYER, source = source) {
-        filter = !isChosen
-        iconImage = byMark(plain)
-        iconAllowOverlap = const(false)
-        interactions { onClick(handler = onClick) }
-    }
-    // Above the others, so MapLibre places it first and drops any that would collide with it.
-    SymbolLayer(id = PLACES_CHOSEN_LAYER, source = source) {
-        filter = isChosen
-        iconImage = byMark(chosen)
-        iconAllowOverlap = const(true)
-        interactions { onClick(handler = onClick) }
-    }
+    ChosenSymbolLayers(data, PLACE_SYMBOLS, image = { byMark(if (it) chosen else plain) }, onSelect = onSelect)
 }
+
+private val PLACE_SYMBOLS = ChosenSymbols(PLACES_LAYER, PLACES_CHOSEN_LAYER, id = URI, chosen = CHOSEN)
 
 private fun byMark(painters: Map<String, Painter>): Expression<ImageValue> =
     match(
