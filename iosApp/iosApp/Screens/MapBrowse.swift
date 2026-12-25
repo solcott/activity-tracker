@@ -29,12 +29,6 @@ struct MapBrowseHeading<Chips: View>: View {
     }
 }
 
-extension MapBrowseHeading where Chips == EmptyView {
-    init(heading: (any AppText)?) {
-        self.init(heading: heading) { EmptyView() }
-    }
-}
-
 /// Whether a name search covers This area or Everywhere, offered while a name is searched over the map's area (places/explore).
 struct NameScopePicker: View {
     let browse: MapBrowseState

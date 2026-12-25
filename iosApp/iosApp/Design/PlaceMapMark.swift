@@ -30,29 +30,18 @@ struct PlaceMapMark: View {
 enum PlaceMapMarks {
     /// A mark's plate, the row's 22-point swatch with a margin, and how near another mark's centre may be.
     static let plate: CGFloat = 27
-    /// How far from a mark's centre a tap still takes it, in points: a finger's reach.
-    static let tapReach: CGFloat = 22
 
-    /// A mark a map draws and where.
-    struct Placed {
-        let mark: MapPlaceMark
-        let at: CGPoint
-    }
+    typealias Placed = MapMarks.Placed<MapPlaceMark>
 
     /// Those of `marks` drawn, placed by `place`: the `chosen` one, then each in Kotlin's order (nearest first) that overlaps none
     /// already drawn, the chosen one last so it lies on top.
     static func uncrowded(_ marks: [MapPlaceMark], chosen: String?, place: (GeoPoint) -> CGPoint?) -> [Placed] {
-        var kept: [Placed] = []
-        for mark in marks.filter({ $0.uri == chosen }) + marks.filter({ $0.uri != chosen }) {
-            guard let at = place(mark.point), !kept.contains(where: { hypot($0.at.x - at.x, $0.at.y - at.y) < plate }) else { continue }
-            kept.append(Placed(mark: mark, at: at))
-        }
-        return kept.reversed()
+        MapMarks.uncrowded(marks.filter { $0.uri == chosen } + marks.filter { $0.uri != chosen }, spacing: plate) { place($0.point) }
     }
 
     /// The drawn mark within reach of `point`, the nearest one.
     static func hit(_ drawn: [Placed], at point: CGPoint) -> MapPlaceMark? {
-        drawn.map { ($0.mark, hypot($0.at.x - point.x, $0.at.y - point.y)) }.filter { $0.1 <= tapReach }.min { $0.1 < $1.1 }?.0
+        MapMarks.hit(drawn, at: point)
     }
 }
 

@@ -8,7 +8,6 @@ import SwiftUI
 struct SegmentMapView: View {
     let state: SegmentMapState
     @Environment(\.stats) private var stats
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         ContentStateView(state.content, as: SegmentMapContent.self, errorKind: .LoadSegment, retry: retry) { content in
@@ -30,9 +29,7 @@ struct SegmentMapView: View {
             if let amenity = state.pinnedAmenity {
                 EnlargedMapCard {
                     AmenityRowLabel(row: amenity)
-                    AmenityRowDetails(row: amenity, wide: true) {
-                        if let url = URL(string: amenity.directionsUrl) { openURL(url) }
-                    }
+                    AmenityRowDetails(row: amenity, wide: true)
                 }
             } else if !figures.isEmpty || content.credit != nil {
                 EnlargedMapCard {

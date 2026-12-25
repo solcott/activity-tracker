@@ -174,12 +174,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                     .frame(maxWidth: .infinity)
                     // The content clipped to the rounded top, the background left whole to run on under the tab bar.
                     .clipShape(MapSheetStyle.shape)
-                    .background {
-                        MapSheetStyle.shape
-                            .fill(head == nil && !grouped ? MapSheetStyle.background : MapSheetStyle.groupedBackground)
-                            .shadow(color: MapSheetStyle.shadow, radius: MapSheetStyle.shadowRadius)
-                            .ignoresSafeArea(edges: .bottom)
-                    }
+                    .mapSheetBackground(head == nil && !grouped ? MapSheetStyle.background : MapSheetStyle.groupedBackground)
                     .offset(y: away ? shown + bottom : 0)
                     .stripMotion(away)
                     .accessibilityHidden(away)
@@ -299,5 +294,17 @@ extension View {
     /// `mapSheetLead()` unless [other], when another card leads.
     @ViewBuilder func leadUnless(_ other: Bool) -> some View {
         if other { self } else { mapSheetLead() }
+    }
+}
+
+extension View {
+    /// The ground of a sheet over a map: `color` in the sheet's shape with its shadow, running on under the tab bar.
+    func mapSheetBackground(_ color: Color) -> some View {
+        background {
+            MapSheetStyle.shape
+                .fill(color)
+                .shadow(color: MapSheetStyle.shadow, radius: MapSheetStyle.shadowRadius)
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 }

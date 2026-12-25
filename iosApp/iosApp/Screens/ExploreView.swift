@@ -21,7 +21,6 @@ struct ExploreView: View {
     @State private var cardHeight: CGFloat = 0
     @FocusState private var typing: Bool
     @Environment(\.stats) private var stats
-    @Environment(\.openURL) private var openURL
 
     init(state: ExploreState) {
         self.state = state
@@ -239,14 +238,9 @@ struct ExploreView: View {
                     .padding(.bottom, 12)
                     .frame(maxWidth: .infinity)
                     .overlay(alignment: .top) { SheetGrabber().padding(.top, MapSheetStyle.headGrabberTop).accessibilityHidden(true) }
-                    .background {
-                        MapSheetStyle.shape
-                            .fill(MapSheetStyle.background)
-                            .shadow(color: MapSheetStyle.shadow, radius: MapSheetStyle.shadowRadius)
-                            .ignoresSafeArea(edges: .bottom)
-                    }
+                    .mapSheetBackground(MapSheetStyle.background)
                     .measuresCard($cardHeight)
-                    .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close(selection) } })
+                    .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height > 60 { close() } })
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -271,20 +265,16 @@ struct ExploreView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 
-    /// The card, whose action opens the place or, for an amenity, which has no page, the way there (places/amenities).
+    /// The card, whose action opens the place; an amenity has no page, only the way there, which the card opens (places/amenities).
     private func card(_ selection: BrowseSelection) -> some View {
-        BrowseSelectionCard(selection: selection, clear: { close(selection) }) {
-            if let amenity = selection.amenity {
-                if let url = URL(string: amenity.directionsUrl) { openURL(url) }
-            } else if let open = state.openSelectedEvent {
-                send(open)
-            }
+        BrowseSelectionCard(selection: selection, clear: close) {
+            if let open = state.openSelectedEvent { send(open) }
         }
     }
 
-    private func close(_ selection: BrowseSelection) {
-        let browse = state.browse
-        browse.eventSink(selection.amenity != nil ? browse.selectAmenityEvent(id: nil) : browse.clearSelectionEvent)
+    /// Closes the card, a place's or an amenity's.
+    private func close() {
+        state.browse.eventSink(state.browse.clearSelectionEvent)
     }
 
     private func retry() {
@@ -326,15 +316,7 @@ private struct ExploreSearchField: View {
                 .submitLabel(.search)
                 .focused(typing)
             if browse.searchingNames {
-                Button {
-                    query.edit("")
-                } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 44, height: 44).contentShape(
-                        Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(.searchClear))
-                .padding(.trailing, -12)
+                ClearButton(label: Text(.searchClear)) { query.edit("") }.padding(.trailing, -12)
             }
         }
         .padding(.horizontal, 14)

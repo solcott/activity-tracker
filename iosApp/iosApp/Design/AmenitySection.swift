@@ -14,8 +14,6 @@ struct AmenitySection: View {
     /// so there the heading is a row that scrolls with the list, as `TrailDetailsSection(headingsAsRows:)` does.
     var plain = false
 
-    @Environment(\.openURL) private var openURL
-
     var body: some View {
         if plain {
             Text(list.heading)
@@ -39,7 +37,7 @@ struct AmenitySection: View {
         ForEach(list.shownRows, id: \.id) { row in
             let selected = list.isSelected(row: row)
             DisclosureGroup(isExpanded: .strip(isOpen: { list.isSelected(row: row) }, toggle: { send(list.selectEvent(row: row)) })) {
-                AmenityRowDetails(row: row) { if let url = URL(string: row.directionsUrl) { openURL(url) } }
+                AmenityRowDetails(row: row)
                     .amenityRowBackground(selected: true, plain: plain)
             } label: {
                 AmenityRowLabel(row: row)
@@ -117,7 +115,7 @@ struct AmenityRowDetails: View {
     let row: AmenityRow
     /// Whether Directions fills the width (a pinned card's), rather than a row's small button.
     var wide = false
-    let directions: () -> Void
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -129,7 +127,9 @@ struct AmenityRowDetails: View {
             }
             Text(row.source).font(.footnote).foregroundStyle(.secondary)
             if row.offersDirections {
-                AppSecondaryButton(row.directions, small: !wide, wide: wide, action: directions)
+                AppSecondaryButton(row.directions, small: !wide, wide: wide) {
+                    if let url = URL(string: row.directionsUrl) { openURL(url) }
+                }
             }
         }
         .padding(.vertical, 4)
@@ -279,8 +279,6 @@ struct MapAmenities {
 enum AmenityMarks {
     static let size: CGFloat = 24
     static let selectedSize: CGFloat = 30
-    /// How far from a disc's centre a tap still takes it, in points: half the disc and a little more for a finger.
-    static let tapReach: CGFloat = 22
 
     /// The marks drawn on a map showing `span` degrees of latitude about `centre`.
     static func drawn(_ marks: [AmenityMark], span: Double, centre: CLLocationCoordinate2D?) -> [AmenityMark] {
@@ -295,27 +293,16 @@ enum AmenityMarks {
 
     /// The drawn mark whose disc is within reach of `point`, nearest first, by `place`, which says where a coordinate is on the screen.
     static func hit(_ marks: [AmenityMark], at point: CGPoint, place: (CLLocationCoordinate2D) -> CGPoint?) -> AmenityMark? {
-        marks.compactMap { mark in place(mark.point.coordinate).map { (mark, hypot($0.x - point.x, $0.y - point.y)) } }
-            .filter { $0.1 <= tapReach }
-            .min { $0.1 < $1.1 }?.0
+        MapMarks.hit(marks.compactMap { mark in place(mark.point.coordinate).map { Placed(mark: mark, at: $0) } }, at: point)
     }
 
-    /// A mark a stand-in draws and where.
-    struct Placed {
-        let mark: AmenityMark
-        let at: CGPoint
-    }
+    typealias Placed = MapMarks.Placed<AmenityMark>
 
     /// Where a stand-in (a map's sketch, which has no zoom) draws `marks`, placed by `place`: every one it has room for, as the shared
     /// preview does. By Kotlin's `AmenityMark.priority` (the selected one, then the harder rapid), a disc whose centre falls within a disc's
     /// width of one already kept drops out rather than overlap it; the kept ones come lowest first, so the selected one lies on top.
     static func uncrowded(_ marks: [AmenityMark], place: (AmenityMark) -> CGPoint?) -> [Placed] {
-        var kept: [Placed] = []
-        for mark in AmenityMark.Companion.shared.byPriority(marks: marks) {
-            guard let at = place(mark), !kept.contains(where: { hypot($0.at.x - at.x, $0.at.y - at.y) < size }) else { continue }
-            kept.append(Placed(mark: mark, at: at))
-        }
-        return kept.reversed()
+        MapMarks.uncrowded(AmenityMark.Companion.shared.byPriority(marks: marks), spacing: size, place: place)
     }
 
     private static func distance(_ mark: AmenityMark, _ centre: CLLocationCoordinate2D?) -> Double {
