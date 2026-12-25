@@ -290,10 +290,16 @@ private fun boundedSensors(sensors: List<ActivitySensor>?): List<ActivitySensor>
 /** An origin's copy of a record that holds the indexed row. [record] is null only for a streams row indexed before V15. */
 internal class HeldCopy(val origin: String, val visibility: String, val cid: String, val record: String?)
 
-/** Where a copy of an activity, its streams or its zones comes from ([origin]), and the tier it's served at. */
-data class Placement(val origin: String, val visibility: String) {
+/**
+ * Where a copy of an activity, its streams or its zones comes from ([origin]), and the tier it's served at. [snapshot] says the repo was
+ * read as a whole (admin/repo-reindex), so nothing tells which of its records came first.
+ */
+data class Placement(val origin: String, val visibility: String, val snapshot: Boolean = false) {
     companion object {
         val REPO = Placement(Origins.REPO, Visibility.PUBLIC)
+
+        /** [REPO], from a reading of the whole repo. */
+        val SNAPSHOT = REPO.copy(snapshot = true)
 
         fun of(space: SpaceUri) = Placement(space.value, Visibility.known(space.skey))
 

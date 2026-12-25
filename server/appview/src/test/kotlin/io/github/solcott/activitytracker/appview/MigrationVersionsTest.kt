@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.InboxItemsBackfill
+import io.github.solcott.activitytracker.appview.db.InboxReactionsBackfill
 import io.github.solcott.activitytracker.appview.db.RouteNameKeyRekey
 import java.io.File
 import kotlin.test.Test
@@ -21,7 +22,7 @@ class MigrationVersionsTest {
         val versions = files.map { it.name.substringAfter('V').substringBefore("__").toInt() to it.relativeTo(root).path }
         val duplicates = versions.groupBy({ it.first }, { it.second }).filterValues { it.size > 1 }
         assertEquals(emptyMap(), duplicates)
-        for (migration in listOf(ActivitySummaryBackfill, RouteNameKeyRekey, InboxItemsBackfill)) {
+        for (migration in listOf(ActivitySummaryBackfill, RouteNameKeyRekey, InboxItemsBackfill, InboxReactionsBackfill)) {
             val kotlin = migration.version.version.toInt()
             assertTrue(versions.none { it.first == kotlin }, "V$kotlin is ${migration::class.simpleName}'s")
         }

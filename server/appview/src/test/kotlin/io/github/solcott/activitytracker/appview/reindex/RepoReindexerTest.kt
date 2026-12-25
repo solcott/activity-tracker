@@ -6,9 +6,12 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
+import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
+import io.github.solcott.activitytracker.appview.db.InboxDeed
 import io.github.solcott.activitytracker.appview.db.InboxItems
+import io.github.solcott.activitytracker.appview.db.InboxSource
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.RepoReindexes
 import io.github.solcott.activitytracker.appview.db.tx
@@ -231,6 +234,33 @@ class RepoReindexerTest {
         assertNull(run.errorCode)
     }
 
+    /** Read whole, a repo can't tell an approval that answered a request from those written as approval was turned on. */
+    @Test
+    fun `a missed approval tells no one, and a missed follow does`() {
+        val approves = """{"${'$'}type":"${Nsid.ACTOR_PROFILE}","displayName":"Alice","followPolicy":"approve"}"""
+        live(Nsid.ACTOR_PROFILE, "self", approves, "3a1")
+        val approval = """{"${'$'}type":"${Nsid.GRAPH_FOLLOW_APPROVAL}","subject":"did:plc:bob","createdAt":"2026-11-01T09:00:00Z"}"""
+        car =
+            repo.repo(
+                mapOf(
+                    "${Nsid.ACTOR_PROFILE}/self" to record(approves),
+                    "${Nsid.GRAPH_FOLLOW}/3kf1" to record(follow("did:plc:carol")),
+                    "${Nsid.GRAPH_FOLLOW_APPROVAL}/did:plc:bob" to record(approval),
+                ),
+                rev = "3b0",
+            )
+        assertEquals(ReindexState.SUCCEEDED, reindex().state)
+        runBlocking {
+            db.tx {
+                assertEquals(1, FollowApprovals.selectAll().count())
+                assertEquals(
+                    listOf("did:plc:carol" to InboxDeed.FOLLOW.token),
+                    InboxItems.selectAll().map { it[InboxItems.did] to it[InboxItems.textKind] },
+                )
+            }
+        }
+    }
+
     @Test
     fun `mentions and the mention policy come back with a reindex`() {
         seed()
@@ -264,7 +294,11 @@ class RepoReindexerTest {
             return "${Nsid.FEED_ACTIVITY}/$rkey" to json
         }
         fun places() = runBlocking {
-            db.tx { InboxItems.selectAll().associate { it[InboxItems.uri].substringAfterLast('/') to it[InboxItems.sortAt] } }
+            db.tx {
+                InboxItems.selectAll()
+                    .where { InboxItems.textKind eq InboxSource.ACTIVITY.token }
+                    .associate { it[InboxItems.uri].substringAfterLast('/') to it[InboxItems.sortAt] }
+            }
         }
         val listed = ride("3kd1", day = 2)
         live(Nsid.FEED_ACTIVITY, "3kd1", listed.second, "3a5")

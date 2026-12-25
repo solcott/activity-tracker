@@ -73,7 +73,7 @@ internal fun JdbcTransaction.upsertInvite(record: ActivityInviteRecord, author: 
 internal fun JdbcTransaction.deleteInvite(uri: AtUri) {
     val rkey = uri.rkey ?: return
     ActivityInvites.deleteWhere { (inviterDid eq uri.authority) and (ActivityInvites.rkey eq rkey) }
-    ActivityInvitePairs.deleteWhere { (inviterDid eq uri.authority) and (inviteRkey eq rkey) }
+    deleteInvitePairs((ActivityInvitePairs.inviterDid eq uri.authority) and (ActivityInvitePairs.inviteRkey eq rkey))
 }
 
 /**
@@ -82,20 +82,18 @@ internal fun JdbcTransaction.deleteInvite(uri: AtUri) {
  */
 internal fun JdbcTransaction.dropInvitesOf(author: Did) {
     ActivityInvites.deleteWhere { inviterDid eq author.value }
-    ActivityInvitePairs.deleteWhere { inviterDid eq author.value }
+    deleteInvitePairs(ActivityInvitePairs.inviterDid eq author.value)
 }
 
 /** Everything about invites [author] is in, either side, as deleting their account calls for. */
 internal fun JdbcTransaction.dropInvitesOfAccount(author: Did) {
     ActivityInvites.deleteWhere { (inviterDid eq author.value) or (inviteeDid eq author.value) }
-    ActivityInvitePairs.deleteWhere { (inviterDid eq author.value) or (inviteeDid eq author.value) }
+    deleteInvitePairs((ActivityInvitePairs.inviterDid eq author.value) or (ActivityInvitePairs.inviteeDid eq author.value))
 }
 
 /** Every invite pair between an activity of [a] and one of [b]'s, as a block between them calls for. */
 internal fun JdbcTransaction.dropInvitePairsBetween(a: Did, b: Did) {
-    ActivityInvitePairs.deleteWhere {
-        eitherWay(inviterDid, inviteeDid, a.value, b.value)
-    }
+    deleteInvitePairs(eitherWay(ActivityInvitePairs.inviterDid, ActivityInvitePairs.inviteeDid, a.value, b.value))
 }
 
 /**
@@ -129,7 +127,7 @@ internal fun JdbcTransaction.inviteLive(invite: ResultRow): Boolean {
  */
 @Suppress("ReturnCount") // Each reason the copy pairs with nothing new.
 internal fun JdbcTransaction.copyIndexed(copy: AtUri, author: Did, copyOf: String?, now: Long) {
-    ActivityInvitePairs.deleteWhere { (copyUri eq copy.value) and (originalUri neq copyOf.orEmpty()) }
+    deleteInvitePairs((ActivityInvitePairs.copyUri eq copy.value) and (ActivityInvitePairs.originalUri neq copyOf.orEmpty()))
     val original = copyOf?.let(::AtUri) ?: return
     val originalRkey = original.rkey ?: return
     val copyRow = Activities.selectAll().where { Activities.uri eq copy.value }.firstOrNull() ?: return
@@ -178,7 +176,7 @@ private fun JdbcTransaction.pair(invite: ResultRow, original: ResultRow, copy: R
             .empty()
     if (taken) return
     // Ignored when a copy indexed at the same time, under another URI's lock, took the invite first.
-    ActivityInvitePairs.insertIgnore {
+    val inserted = ActivityInvitePairs.insertIgnore {
         it[originalUri] = original[Activities.uri]
         it[copyUri] = copy[Activities.uri]
         it[inviterDid] = inviter
@@ -187,6 +185,10 @@ private fun JdbcTransaction.pair(invite: ResultRow, original: ResultRow, copy: R
         it[originalVisibility] = pairVisibility(activityTiers(original))
         it[copyVisibility] = pairVisibility(activityTiers(copy))
         it[pairedAt] = now
+    }
+    if (inserted.insertedCount > 0) {
+        val uri = AtUri.of(Did(inviter), Nsid.FEED_ACTIVITY_INVITE, rkey)
+        indexJoinForInbox(uri, invite[ActivityInvites.inviteeDid], original[Activities.uri], copy[Activities.postedAt], now)
     }
 }
 
@@ -205,7 +207,7 @@ internal fun JdbcTransaction.retierInvitePairs(activity: ActivityTiers) {
 
 /** Every invite pair [activity] is in, once it's gone. */
 internal fun JdbcTransaction.dropInvitePairsOf(activity: String) {
-    ActivityInvitePairs.deleteWhere { (originalUri eq activity) or (copyUri eq activity) }
+    deleteInvitePairs((ActivityInvitePairs.originalUri eq activity) or (ActivityInvitePairs.copyUri eq activity))
 }
 
 private const val MAX_DID_LENGTH = 255
