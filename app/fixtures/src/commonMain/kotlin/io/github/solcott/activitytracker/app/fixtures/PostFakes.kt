@@ -9,12 +9,12 @@ import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import io.github.solcott.activitytracker.lexicon.app.QuotedPost
-import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.ReasonRepost
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameViewerVote
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.asQuoted
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -100,7 +100,7 @@ fun fakeRepostedPost(reposted: Boolean = false): RepostedPostView {
  */
 @Suppress("LongParameterList") // What each sample varies.
 fun fakeQuote(
-    quoted: QuotedPost = fakePost().asQuotedPost(),
+    quoted: QuotedPost = fakePost().asQuoted(),
     author: Did = Fixed.CAROL,
     rkey: String = "3kquote",
     text: String = "Yes, and the lower half should be its own segment.",
@@ -125,7 +125,7 @@ fun fakeQuote(
 /** Dave's quote of Carol's quote of Bob's post, which shows Carol's quote with a link in place of Bob's post. */
 fun fakeQuoteOfQuote(): PostView =
     fakeQuote(
-        quoted = fakeQuote().asQuotedPost(),
+        quoted = fakeQuote().asQuoted(),
         author = Did("did:plc:dave"),
         rkey = "3kquote2",
         text = "Agreed, the lower half is a different trail.",
@@ -134,21 +134,3 @@ fun fakeQuoteOfQuote(): PostView =
 /** Carol's quote of a post Bob deleted: "Post unavailable" in its place. */
 fun fakeUnavailableQuote(): PostView =
     fakeQuote(quoted = QuotedPost.Unavailable(AtUri.of(Fixed.BOB, Nsid.FEED_POST, "3kgone")), rkey = "3kquote3", text = "This was right.")
-
-/** This post as a quote of it shows it, one level deep. */
-fun PostView.asQuotedPost(): QuotedPost.Post =
-    QuotedPost.Post(
-        uri = uri,
-        cid = cid,
-        author = author,
-        createdAt = createdAt,
-        text = text,
-        facets = facets,
-        visibility = visibility,
-        embed =
-            when (val shared = embed) {
-                is PostEmbedView.Proposal -> shared
-                is PostEmbedView.Quote -> (shared.quoted as? QuotedPost.Post)?.uri?.let(QuotedPostEmbed::Link)
-                is PostEmbedView.Unknown -> null
-            },
-    )

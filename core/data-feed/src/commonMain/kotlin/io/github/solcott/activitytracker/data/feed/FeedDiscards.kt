@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.LikeRecord
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.RepostRecord
+import io.github.solcott.activitytracker.lexicon.app.uriOrNull
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 
 /**

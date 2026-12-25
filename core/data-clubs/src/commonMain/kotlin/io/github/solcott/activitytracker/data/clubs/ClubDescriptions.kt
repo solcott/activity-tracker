@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.data.clubs
 
 import io.github.solcott.activitytracker.atproto.crypto.sha256Hex
 import io.github.solcott.activitytracker.lexicon.app.FacetedText
-import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.publishedText
 
 /**
@@ -28,6 +27,3 @@ suspend fun ClubProfileEdit.description(): FacetedText? {
     val facets = profile?.descriptionFacets?.takeIf { profile.descriptionSha256 == sha256Hex(text.encodeToByteArray()) }
     return FacetedText(text, facets)
 }
-
-/** What's typed after an @, as `getMentionSuggestions` takes it; null for nothing. */
-internal fun askedOf(q: String): String? = q.trim().take(GetMentionSuggestions.MAX_Q_LENGTH).ifEmpty { null }

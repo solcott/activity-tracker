@@ -44,6 +44,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetThread
 import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.askedOf
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -226,7 +227,10 @@ class ClubDiscussionRepository(
      * nothing keeps or logs it.
      */
     suspend fun mentionSuggestions(club: Did, q: String): GetMentionSuggestions.Output =
-        clients.appView.query(GetMentionSuggestions.method, GetMentionSuggestions.Params(q = askedOf(q), club = club, clubText = "thread"))
+        clients.appView.query(
+            GetMentionSuggestions.method,
+            GetMentionSuggestions.Params(q = GetMentionSuggestions.askedOf(q), club = club, clubText = "thread"),
+        )
 
     /**
      * Deletes the athlete's own [thread] from their copy of its club's discussion space, through the outbox; it leaves [threadsPage] at

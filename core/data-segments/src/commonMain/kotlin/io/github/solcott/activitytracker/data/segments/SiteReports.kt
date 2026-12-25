@@ -6,13 +6,11 @@ import io.github.solcott.activitytracker.data.PENDING_CID
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
-import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeOf
-import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -38,11 +36,7 @@ import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The athlete's crag and spot reports (sites/crags, sites/water-spots): what the rock or the water is like now, as a public
@@ -55,16 +49,16 @@ import kotlinx.coroutines.sync.withLock
 class SiteReports(
     private val clients: SessionClients,
     private val writer: OutboxWriter,
-    private val outbox: OutboxProcessor,
+    outbox: OutboxProcessor,
     private val clock: Clock,
     feed: FeedState,
 ) {
     private val held: HeldPhotos = feed.heldPhotos
-    private val mutex = Mutex()
+    private val writes = ReportWrites(SiteReportChanges(), outbox)
 
     /** What the athlete changed this session, by site URI. */
     val changes: StateFlow<Map<String, SiteReportChanges>>
-        field = MutableStateFlow(emptyMap())
+        get() = writes.changes
 
     /** The signed-in athlete, whose own reports they delete rather than report. */
     val self: Did
@@ -116,7 +110,7 @@ class SiteReports(
                 noteFacets = text?.facets,
                 waterTemp = temp,
             )
-        write(site.uri, { it.copy(posted = it.posted + view) }) {
+        writes.write(site.uri, { it.copy(posted = it.posted + view) }) {
             writer.put(Nsid.FEED_SITE_REPORT, rkey, SiteReportRecord.serializer(), record)
         }
         return uri
@@ -125,7 +119,7 @@ class SiteReports(
     /** Deletes the athlete's own [report] on [site]. */
     suspend fun delete(report: AtUri, site: AtUri) {
         val rkey = requireNotNull(report.rkey)
-        write(
+        writes.write(
             site,
             { it.copy(deleted = it.deleted + report.value, posted = it.posted.filterNot { p -> p.uri == report }) },
         ) {
@@ -160,22 +154,9 @@ class SiteReports(
 
     /** Forgets what this session did to the athlete's report at [report], since its refused write was discarded. */
     suspend fun discarded(report: AtUri) {
-        mutex.withLock {
-            changes.update { all ->
-                all.mapValues { (_, change) ->
-                    change.copy(posted = change.posted.filterNot { it.uri == report }, deleted = change.deleted - report.value)
-                }
-            }
+        writes.forget {
+            { change -> change.copy(posted = change.posted.filterNot { it.uri == report }, deleted = change.deleted - report.value) }
         }
-    }
-
-    private suspend fun write(site: AtUri, change: (SiteReportChanges) -> SiteReportChanges, queue: suspend () -> Unit) {
-        mutex.withLock {
-            val previous = changes.value
-            changes.updateAt(site.value, SiteReportChanges(), change)
-            undoingOnFailure({ changes.value = previous }) { queue() }
-        }
-        outbox.drain()
     }
 }
 

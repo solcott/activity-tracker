@@ -13,11 +13,10 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OrganizationRecord
-import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.dataresult.Outcome
@@ -101,8 +100,8 @@ class OrganizationRepository(
             OrganizationRecord(
                 kind = kind.takeIf { it in OrganizationKind.all } ?: OrganizationKind.TRAIL_ORGANIZATION,
                 createdAt = before?.createdAt ?: clock.now(),
-                about = about?.trim()?.let { ActivityRecord.clampText(it, OrganizationRecord.MAX_ABOUT_GRAPHEMES) }?.ifEmpty { null },
-                contact = contact?.trim()?.let { ActivityRecord.clampText(it, OrganizationRecord.MAX_CONTACT_GRAPHEMES) }?.ifEmpty { null },
+                about = publishedText(about, OrganizationRecord.MAX_ABOUT_GRAPHEMES),
+                contact = publishedText(contact, OrganizationRecord.MAX_CONTACT_GRAPHEMES),
                 // A brand never links a club (clubs/organization-accounts).
                 club = club?.takeIf { it != clients.did && kind != OrganizationKind.BRAND },
             )

@@ -19,11 +19,11 @@ import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import io.github.solcott.activitytracker.lexicon.app.QuotedPost
-import io.github.solcott.activitytracker.lexicon.app.QuotedPostEmbed
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.asQuoted
 import io.github.solcott.activitytracker.lexicon.app.atMost
 import io.github.solcott.activitytracker.lexicon.app.publishedText
+import io.github.solcott.activitytracker.lexicon.app.uriOrNull
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import kotlin.time.Clock
@@ -135,29 +135,3 @@ class QuotePosts(
         val QUOTE_VISIBILITIES = setOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.MUTUALS)
     }
 }
-
-/** This post as a quote of it shows it, one level deep: a quote of a quote links to the post that one quotes. */
-fun PostView.asQuoted(): QuotedPost.Post =
-    QuotedPost.Post(
-        uri = uri,
-        cid = cid,
-        author = author,
-        createdAt = createdAt,
-        text = text,
-        facets = facets,
-        visibility = visibility,
-        embed =
-            when (val shared = embed) {
-                is PostEmbedView.Proposal -> shared
-                is PostEmbedView.Quote -> shared.quoted.uriOrNull()?.let(QuotedPostEmbed::Link)
-                is PostEmbedView.Unknown -> null
-            },
-    )
-
-/** The quoted post's URI, unless it's a kind this client doesn't know. */
-fun QuotedPost.uriOrNull(): AtUri? =
-    when (this) {
-        is QuotedPost.Post -> uri
-        is QuotedPost.Unavailable -> uri
-        is QuotedPost.Unknown -> null
-    }

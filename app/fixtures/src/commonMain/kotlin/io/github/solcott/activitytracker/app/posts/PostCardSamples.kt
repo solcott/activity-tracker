@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.posts
 
 import io.github.solcott.activitytracker.app.fixtures.Fixed
-import io.github.solcott.activitytracker.app.fixtures.asQuotedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeAdoptedPost
 import io.github.solcott.activitytracker.app.fixtures.fakePost
 import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
@@ -20,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.PostViewerState
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SegmentNameVoteDirection
+import io.github.solcott.activitytracker.lexicon.app.asQuoted
 import kotlinx.serialization.json.JsonObject
 
 /** One post card (feed/posts) in each case it draws differently, as [viewer] (Alice) sees it. */
@@ -57,7 +57,7 @@ object PostCardSamples {
             val bobs = MentionSamples.text("Everyone I ride with calls it Wiggly Woods, ask @winnie.test.", MentionSamples.winnie)
             val carols = MentionSamples.text("@alice.test named it first! Wiggly Woods it is.", MentionSamples.alice)
             return fakeQuote(
-                    fakePost().copy(text = bobs.text, facets = bobs.facets()).asQuotedPost(),
+                    fakePost().copy(text = bobs.text, facets = bobs.facets()).asQuoted(),
                     rkey = "3kmentions",
                     text = carols.text,
                 )

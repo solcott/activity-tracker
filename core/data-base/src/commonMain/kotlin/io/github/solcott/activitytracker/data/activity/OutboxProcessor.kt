@@ -10,9 +10,9 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.di.saysTheyLeft
 import io.github.solcott.activitytracker.data.isInvalidSwap
 import io.github.solcott.activitytracker.data.mayPassIfTried
-import io.github.solcott.activitytracker.data.profile.AthleteSpaces
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.BlobRef
@@ -157,13 +157,8 @@ class OutboxProcessor(
     private suspend fun failed(item: OutboxEntity, e: Throwable, pending: Int): Failure {
         val error = e.message ?: e::class.simpleName.orEmpty()
         return when {
-            e is AthleteSpaces.AccountLeftException -> {
-                log.i { "Outbox stopped: the athlete left Activity Tracker on another device; $pending pending" }
-                clients.markLeft()
-                Failure.Stop
-            }
-            e is XrpcException && e.error == SpaceErrors.SPACE_NOT_FOUND && clients.checkStillHere(again = true) -> {
-                log.i { "Outbox stopped: a space is gone because the athlete left Activity Tracker; $pending pending" }
+            clients.saysTheyLeft(e) -> {
+                log.i { "Outbox stopped: the athlete left Activity Tracker; $pending pending" }
                 Failure.Stop
             }
             item.collection == Nsid.FEED_ACTIVITY_SOURCE && e.isBlobTooLarge() -> {

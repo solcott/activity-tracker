@@ -69,7 +69,9 @@ import io.github.solcott.activitytracker.lexicon.app.ThreadView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activities
+import io.github.solcott.activitytracker.lexicon.app.askedOf
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.app.uriOrNull
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.formy.isSharedActivity
@@ -345,19 +347,18 @@ class FeedRepository(
     suspend fun mentionSuggestions(subject: AtUri, q: String): GetMentionSuggestions.Output =
         // Another app's shared activity has no comments here.
         if (subject.isSharedActivity) GetMentionSuggestions.Output(people = emptyList(), places = emptyList())
-        else {
-            val asked = q.trim().take(GetMentionSuggestions.MAX_Q_LENGTH).ifEmpty { null }
-            clients.appView.query(GetMentionSuggestions.method, GetMentionSuggestions.Params(subject, q = asked))
-        }
+        else
+            clients.appView.query(
+                GetMentionSuggestions.method,
+                GetMentionSuggestions.Params(subject, q = GetMentionSuggestions.askedOf(q)),
+            )
 
     /**
      * Whom and what an @ and [q] after it suggest in a text of the athlete's own (feed/mentions): a description of their [activity], or one
      * of an activity not saved yet, a post, a bio or a report (null), for which only what's typed finds anyone.
      */
-    suspend fun ownMentionSuggestions(activity: AtUri?, q: String): GetMentionSuggestions.Output {
-        val asked = q.trim().take(GetMentionSuggestions.MAX_Q_LENGTH).ifEmpty { null }
-        return aboutOwn(activity) { GetMentionSuggestions.Params(it, q = asked) }
-    }
+    suspend fun ownMentionSuggestions(activity: AtUri?, q: String): GetMentionSuggestions.Output =
+        aboutOwn(activity) { GetMentionSuggestions.Params(it, q = GetMentionSuggestions.askedOf(q)) }
 
     /**
      * Those of [people], whom a text of the athlete's own about [activity] (or about none) already mentions, they are shown, each with the

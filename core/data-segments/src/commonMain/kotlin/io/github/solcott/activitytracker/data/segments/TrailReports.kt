@@ -10,14 +10,12 @@ import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.ownBlob
 import io.github.solcott.activitytracker.data.activity.placeOf
 import io.github.solcott.activitytracker.data.activity.storedAlt
-import io.github.solcott.activitytracker.data.activity.undoingOnFailure
 import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
 import io.github.solcott.activitytracker.data.isPendingCid
 import io.github.solcott.activitytracker.data.outcomeOf
-import io.github.solcott.activitytracker.data.updateAt
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -49,11 +47,7 @@ import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The athlete's trail reports (segments/trail-reports): what a segment is like now, as a public `feed.trailReport` in their repo with
@@ -68,19 +62,19 @@ import kotlinx.coroutines.sync.withLock
 class TrailReports(
     private val clients: SessionClients,
     private val writer: OutboxWriter,
-    private val outbox: OutboxProcessor,
+    outbox: OutboxProcessor,
     private val clock: Clock,
     feed: FeedState,
 ) {
     private val held: HeldPhotos = feed.heldPhotos
-    private val mutex = Mutex()
+    private val writes = ReportWrites(TrailReportChanges(), outbox)
 
-    /** The photo URLs removed this session, by report, held under [mutex]: what [discarded] puts back. */
+    /** The photo URLs removed this session, by report, held under [writes]' lock: what [discarded] puts back. */
     private val photosRemoved = mutableMapOf<AtUri, Set<String>>()
 
     /** What the athlete changed this session, by segment URI. */
     val changes: StateFlow<Map<String, TrailReportChanges>>
-        field = MutableStateFlow(emptyMap())
+        get() = writes.changes
 
     /** The signed-in athlete, whose own reports they delete rather than report. */
     val self: io.github.solcott.activitytracker.lexicon.Did
@@ -131,7 +125,7 @@ class TrailReports(
                 indexedAt = now,
                 current = true,
             )
-        write(segment.uri, { it.copy(posted = it.posted + view) }) {
+        writes.write(segment.uri, { it.copy(posted = it.posted + view) }) {
             writer.put(Nsid.FEED_TRAIL_REPORT, rkey, TrailReportRecord.serializer(), record)
         }
         return uri
@@ -143,7 +137,7 @@ class TrailReports(
     /** Deletes the athlete's own report [report] on [segment]. */
     suspend fun delete(report: AtUri, segment: AtUri) {
         val rkey = requireNotNull(report.rkey)
-        write(segment, { it.copy(deleted = it.deleted + report.value, posted = it.posted.filterNot { p -> p.uri == report }) }) {
+        writes.write(segment, { it.copy(deleted = it.deleted + report.value, posted = it.posted.filterNot { p -> p.uri == report }) }) {
             writer.delete(Nsid.FEED_TRAIL_REPORT, rkey)
         }
     }
@@ -256,35 +250,24 @@ class TrailReports(
 
     /** Forgets what this session did to the athlete's report at [report], since its refused write was discarded. */
     suspend fun discarded(report: AtUri) {
-        mutex.withLock {
+        writes.forget {
             val photos = photosRemoved.remove(report).orEmpty()
-            changes.update { all ->
-                all.mapValues { (_, change) ->
-                    change.copy(
-                        posted = change.posted.filterNot { it.uri == report },
-                        deleted = change.deleted - report.value,
-                        removedPhotos = change.removedPhotos - photos,
-                    )
-                }
+            return@forget { change ->
+                change.copy(
+                    posted = change.posted.filterNot { it.uri == report },
+                    deleted = change.deleted - report.value,
+                    removedPhotos = change.removedPhotos - photos,
+                )
             }
         }
     }
 
     /** Lays the photo at [url] of [report] on [segment] over as removed, and [queue]s the rewrite. */
     private suspend fun writeWithoutPhoto(segment: AtUri, report: AtUri, url: String?, queue: suspend () -> Unit) {
-        write(segment, { it.copy(removedPhotos = it.removedPhotos + listOfNotNull(url)) }) {
+        writes.write(segment, { it.copy(removedPhotos = it.removedPhotos + listOfNotNull(url)) }) {
             queue()
             if (url != null) photosRemoved[report] = photosRemoved[report].orEmpty() + url
         }
-    }
-
-    private suspend fun write(segment: AtUri, change: (TrailReportChanges) -> TrailReportChanges, queue: suspend () -> Unit) {
-        mutex.withLock {
-            val previous = changes.value
-            changes.updateAt(segment.value, TrailReportChanges(), change)
-            undoingOnFailure({ changes.value = previous }) { queue() }
-        }
-        outbox.drain()
     }
 }
 

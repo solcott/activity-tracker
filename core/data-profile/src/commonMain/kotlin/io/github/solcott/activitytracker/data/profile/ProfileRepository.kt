@@ -280,7 +280,7 @@ class ProfileRepository(
      * it's sent.
      */
     suspend fun saveUnits(units: String?) {
-        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("units"), units?.let(::JsonPrimitive)))))
+        saveField("units", units?.let(::JsonPrimitive))
     }
 
     /**
@@ -289,8 +289,7 @@ class ProfileRepository(
      * when it's sent.
      */
     suspend fun saveSignedOutShown(shown: Boolean) {
-        val hide = JsonPrimitive(true).takeUnless { shown }
-        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("hideWhenSignedOut"), hide))))
+        saveField("hideWhenSignedOut", JsonPrimitive(true).takeUnless { shown })
     }
 
     /**
@@ -298,7 +297,12 @@ class ProfileRepository(
      * it is the default, leaving every other field as the PDS holds it when it's sent.
      */
     suspend fun saveMentionPolicy(policy: String) {
-        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf("mentionPolicy"), JsonPrimitive(policy)))))
+        saveField("mentionPolicy", JsonPrimitive(policy))
+    }
+
+    /** Queues setting the profile record's [name] to [value] (null removes it), on the record as it is when sent. */
+    private suspend fun saveField(name: String, value: JsonPrimitive?) {
+        saves.queue(ProfileSavePayload(changes = listOf(FieldChange(listOf(name), value))))
     }
 
     /**

@@ -53,3 +53,9 @@ fun publishedText(text: String?, facets: List<RichTextFacet>?, maxGraphemes: Int
             ?.take(ActivityRecord.MAX_DESCRIPTION_FACETS)
     return FacetedText(kept, moved?.ifEmpty { null })
 }
+
+/** [text] as it is written when it has no facets: trimmed, and cut to [maxGraphemes], null when blank. */
+fun publishedText(text: String?, maxGraphemes: Int): String? = publishedText(text, null, maxGraphemes)?.text
+
+/** What's typed after an @, as `getMentionSuggestions` takes it; null for nothing. */
+fun GetMentionSuggestions.askedOf(q: String): String? = q.trim().take(MAX_Q_LENGTH).ifEmpty { null }

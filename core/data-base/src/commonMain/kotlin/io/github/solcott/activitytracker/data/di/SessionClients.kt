@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atproto.Space
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -292,6 +293,19 @@ class SessionClients(
         resolvedManagingApp ?: ManagingApp.resolve(http, config.appViewUrl, MANAGING_APP_FRAGMENT).also { resolvedManagingApp = it }
     }
 }
+
+/**
+ * Whether [e], a write's failure, means the athlete left Activity Tracker, here or on another device: nothing more may be sent for them,
+ * which [SessionClients.accountLeft] then says.
+ */
+suspend fun SessionClients.saysTheyLeft(e: Throwable): Boolean =
+    when {
+        e is AthleteSpaces.AccountLeftException -> {
+            markLeft()
+            true
+        }
+        else -> e is XrpcException && e.error == SpaceErrors.SPACE_NOT_FOUND && checkStillHere(again = true)
+    }
 
 /** Whether the athlete's PDS serves atproto Spaces ([SessionClients.spacesSupport]). */
 enum class SpacesSupport {

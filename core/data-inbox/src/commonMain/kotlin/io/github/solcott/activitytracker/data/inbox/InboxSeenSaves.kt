@@ -5,7 +5,6 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.StringKey
-import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.OutboxOperation
 import io.github.solcott.activitytracker.data.activity.RejectedChange
@@ -17,13 +16,12 @@ import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.QuietOperations
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.di.saysTheyLeft
 import io.github.solcott.activitytracker.data.mayPassIfTried
-import io.github.solcott.activitytracker.data.profile.AthleteSpaces
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SeenRecord
-import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.encodeToJsonObject
 import kotlin.time.Clock
@@ -76,15 +74,10 @@ class InboxSeenSaves(private val db: AppDatabase, private val clients: SessionCl
             .onFailure { e ->
                 // What may pass is the outbox's to try again, and an athlete who left stops it. The rest is given up: a refused time would
                 // only hold the next one back.
-                if (e.mayPassIfTried() || e.saysTheyLeft()) throw e
+                if (e.mayPassIfTried() || clients.saysTheyLeft(e)) throw e
                 log.w(e) { "Couldn't save how far the Inbox was read" }
             }
     }
-
-    /** Whether the athlete left the app, here or on another device, as the outbox tells it: nothing more may be sent for them. */
-    private suspend fun Throwable.saysTheyLeft(): Boolean =
-        this is AthleteSpaces.AccountLeftException ||
-            this is XrpcException && error == SpaceErrors.SPACE_NOT_FOUND && clients.checkStillHere(again = true)
 
     /**
      * Writes the time unless the record is as late already. A space has no compare-and-swap, so the record is read back: a device that

@@ -14,14 +14,13 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailUpdateRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
 import io.github.solcott.activitytracker.lexicon.app.GetClubTrails
 import io.github.solcott.activitytracker.lexicon.app.MAX_LIFETIME
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
-import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Clock
@@ -120,8 +119,7 @@ class ClubTrailRepository(private val clients: SessionClients, private val sessi
                 reopensAt = draft.reopensAt?.takeIf { closed == true && draft.endsAt == null },
                 startsAt = draft.startsAt,
                 endsAt = draft.endsAt,
-                notice =
-                    ActivityRecord.clampText(draft.notice.trim(), ClubTrailUpdateRecord.MAX_NOTICE_GRAPHEMES).takeIf { it.isNotEmpty() },
+                notice = publishedText(draft.notice, ClubTrailUpdateRecord.MAX_NOTICE_GRAPHEMES),
                 images = images,
                 conditions = draft.conditions.distinct().take(ClubTrailUpdateRecord.MAX_CONDITIONS),
             )
