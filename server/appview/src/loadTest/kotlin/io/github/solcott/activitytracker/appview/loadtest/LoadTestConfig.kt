@@ -26,6 +26,8 @@ data class LoadTestConfig(
     val outDir: String,
     /** Only the reads whose name starts with this (`LOADTEST_ONLY`, such as `getTimeline`); every read when null. */
     val only: String? = null,
+    /** Only these viewers' reads (`LOADTEST_VIEWERS`, such as `liked,average`); every viewer's when null. */
+    val viewers: Set<String>? = null,
 ) {
     companion object {
         fun fromEnv(env: Map<String, String> = System.getenv()): LoadTestConfig {
@@ -52,6 +54,7 @@ data class LoadTestConfig(
                 warmup = int("WARMUP", DEFAULT_WARMUP),
                 outDir = env["LOADTEST_OUT"] ?: "server/appview/build/loadtest",
                 only = env["LOADTEST_ONLY"],
+                viewers = env["LOADTEST_VIEWERS"]?.split(',')?.toSet(),
             )
         }
 
