@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "How far the athlete has read the comments, replies and mentions in their Inbox (graph/inbox-updates), so that what one device showed isn't new on another. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means nothing has been seen on any device. It only moves later: a client keeps the later seenAt of the stored record and its own. The AppView indexes it from self, never serves the record, and uses it only to answer that athlete's own app.activitytracker.notification queries. Reuse: keep ours; Bluesky's app.bsky.notification.updateSeen tells a server the time and app.bsky.notification.declaration holds who may subscribe, and no community lexicon holds what an athlete has seen as their own record.",
+      "description": "How far the athlete has read what their Inbox lists (graph/inbox-updates, graph/inbox-reactions), so that what one device showed isn't new on another. Lives only in the athlete's self space (app.activitytracker.space.athlete, key self), never in the public repo. No record means nothing has been seen on any device. It only moves later: a client keeps the later seenAt of the stored record and its own. The AppView indexes it from self, never serves the record, and uses it only to answer that athlete's own app.activitytracker.notification queries. Reuse: keep ours; Bluesky's app.bsky.notification.updateSeen tells a server the time and app.bsky.notification.declaration holds who may subscribe, and no community lexicon holds what an athlete has seen as their own record.",
       "key": "literal:self",
       "record": {
         "type": "object",

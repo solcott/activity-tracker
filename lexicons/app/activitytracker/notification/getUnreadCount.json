@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "How many of the items app.activitytracker.notification.listNotifications lists for the requesting athlete are new, by the same rules (graph/inbox-updates), among the newest 2,000 comments that could be listed. Only ever about the requesting athlete. Requires auth.",
+      "description": "How many of the items app.activitytracker.notification.listNotifications lists for the requesting athlete are new, by the same rules (graph/inbox-updates), among the newest 2,000 that could be. Likes and reposts are left out of count, since they don't call for attention (graph/inbox-reactions). As there, a kind of item is counted only for a client that sends its feature. Only ever about the requesting athlete. Requires auth.",
       "parameters": {
         "type": "params",
         "properties": {
@@ -21,9 +21,9 @@
           "type": "object",
           "required": ["count"],
           "properties": {
-            "count": { "type": "integer", "minimum": 0, "maximum": 100, "description": "New items, at most 100." },
+            "count": { "type": "integer", "minimum": 0, "maximum": 100, "description": "New items other than likes and reposts, at most 100." },
             "more": { "type": "boolean", "description": "True when more than count are new." },
-            "any": { "type": "boolean", "description": "True when anything is listed at all, seen or not." }
+            "any": { "type": "boolean", "description": "True when anything is listed at all, seen or not, likes and reposts included." }
           }
         }
       }

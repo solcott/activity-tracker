@@ -310,6 +310,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
       - io.github.solcott.activitytracker.lexicon.app.NotificationItem
+      - io.github.solcott.activitytracker.lexicon.app.NotificationPeople
       - io.github.solcott.activitytracker.lexicon.app.NotificationReason
       - io.github.solcott.activitytracker.lexicon.app.NotificationSubject
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub

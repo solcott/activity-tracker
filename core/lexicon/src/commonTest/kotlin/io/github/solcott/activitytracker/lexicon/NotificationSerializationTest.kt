@@ -54,6 +54,28 @@ class NotificationSerializationTest {
     }
 
     @Test
+    fun readsWhoDidSomething() {
+        val post = """{"${'$'}type":"${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#postSubject","uri":"at://did:plc:a/p/1","author":$ERIN}"""
+        val json =
+            """{"items":[{"reason":"repost","at":"2026-12-23T09:20:00Z","subject":$post,"people":{"accounts":[$ERIN],"count":2}}],""" +
+                """"seenAt":"2026-12-22T00:00:00Z"}"""
+        val output = AtJson.decodeFromString(ListNotifications.Output.serializer(), json)
+        val item = output.items.single()
+        assertEquals(NotificationReason.REPOST, item.reason)
+        assertNull(item.comment)
+        assertNull(item.text)
+        assertEquals(2, item.people?.count)
+        assertEquals("did:plc:erin", item.people?.accounts?.single()?.did?.value)
+        assertEquals(
+            output,
+            AtJson.decodeFromJsonElement(
+                ListNotifications.Output.serializer(),
+                AtJson.encodeToJsonElement(ListNotifications.Output.serializer(), output),
+            ),
+        )
+    }
+
+    @Test
     fun readsATextThatMentions() {
         val defs = Nsid.NOTIFICATION_LIST_NOTIFICATIONS
         val erin = """{"did":"did:plc:erin","handle":"erin.test"}"""
@@ -94,5 +116,9 @@ class NotificationSerializationTest {
         val later = item("reaction", """{"${'$'}type":"app.activitytracker.notification.later#reportSubject","uri":"at://x/y/z"}""")
         assertEquals("reaction", later.reason)
         assertIs<NotificationSubject.Unknown>(later.subject)
+    }
+
+    private companion object {
+        const val ERIN = """{"did":"did:plc:erin","handle":"erin.test"}"""
     }
 }

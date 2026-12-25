@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio, a report's note, a club's thread or a club's description. Only what they may read now is listed, each comment and each text once. The other texts are listed only for a client that sends the feature text-mentions, a club's thread and description only for one that also sends club-mentions. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
+      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio, a report's note, a club's thread or a club's description; and what others did (graph/inbox-reactions): the likes of each activity, post, comment and club thread of theirs as one item, the reposts of each post as another, each quote of a post, each new follower, each approval of a follow of theirs, and each athlete who joined an activity from their invite. Only what they may know now is listed, each comment, text, liked or reposted thing and account once. The other texts are listed only for a client that sends the feature text-mentions, a club's thread and description only for one that also sends club-mentions, and what others did only for one that sends inbox-reactions, which serves a quote that also mentions the athlete to any other as the mention. An item of likes or reposts takes the place of the latest, so one may come again on a later page: a client keeps the first it was given for each reason and thing liked or reposted (the comment, for a liked comment, else the subject). Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
       "parameters": {
         "type": "params",
         "properties": {
@@ -36,27 +36,48 @@
     },
     "item": {
       "type": "object",
-      "description": "A comment, or another text that mentions the athlete, listed for them: exactly one of comment and text.",
+      "description": "Something listed for the athlete: a comment, another text that mentions them or quotes them, or what people did. At least one of comment, text and people is set.",
       "required": ["reason", "subject", "at"],
       "properties": {
         "reason": {
           "type": "string",
-          "knownValues": ["mention", "reply", "comment"],
-          "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions or is in the club it is in; it answers a comment of theirs; it is on an activity or a post of theirs. A client shows one it doesn't know as a comment."
+          "knownValues": ["mention", "reply", "comment", "like", "repost", "quote", "follow", "approval", "join"],
+          "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions or is in the club it is in; it answers a comment of theirs; it is on an activity or a post of theirs; people liked something of theirs, or reposted a post of theirs; it quotes a post of theirs; someone follows them now; someone approved their follow; someone joined their activity from their invite. A client shows one it doesn't know as a comment when it has one, and otherwise leaves it out."
         },
-        "comment": { "type": "ref", "ref": "app.activitytracker.feed.defs#commentView" },
-        "text": { "type": "ref", "ref": "#mentioningText" },
+        "comment": {
+          "type": "ref",
+          "ref": "app.activitytracker.feed.defs#commentView",
+          "description": "The comment it is about: another's, or for a like the athlete's own that was liked."
+        },
+        "text": { "type": "ref", "ref": "#mentioningText", "description": "The text that mentions the athlete, or the quote's words." },
+        "people": { "type": "ref", "ref": "#people", "description": "Who did it, for a like, repost, follow, approval or join." },
         "subject": {
           "type": "union",
           "refs": ["#activitySubject", "#postSubject", "#discussionSubject", "#reportSubject", "#profileSubject", "#clubSubject"],
-          "description": "What the comment is on, or where the text is. Open: a client shows a kind it doesn't know without naming it."
+          "description": "What the comment is on, where the text is, what was liked or reposted, the athlete's activity that was joined, or the profile of whoever followed or approved. Open: a client shows a kind it doesn't know without naming it."
         },
         "at": {
           "type": "string",
           "format": "datetime",
-          "description": "Its place in the list: when the AppView first held the comment, or the mention in the text, or when that was written if it is more than 7 days earlier. It doesn't change when the rest does."
+          "description": "Its place in the list: when the AppView first held the comment, or the mention in the text, or when that was written if it is more than 7 days earlier. It doesn't change when the rest does. For likes and reposts, that of the latest the athlete is shown."
         },
         "isNew": { "type": "boolean", "description": "True when the athlete hasn't seen it: it is later than what they've seen, or, having seen nothing yet, from the last 30 days." }
+      }
+    },
+    "people": {
+      "type": "object",
+      "description": "Who did what an item says: only accounts the athlete is shown and doesn't mute.",
+      "required": ["accounts", "count"],
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 3,
+          "items": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
+          "description": "The latest of them, newest first."
+        },
+        "count": { "type": "integer", "minimum": 1, "description": "How many there are, those in accounts among them; at least that many with more." },
+        "more": { "type": "boolean", "description": "True when so many did it that only the latest few hundred were counted, so there may be more than count." }
       }
     },
     "mentioningText": {
@@ -112,7 +133,7 @@
     },
     "profileSubject": {
       "type": "object",
-      "description": "A profile, whose bio the text is.",
+      "description": "A profile: the one whose bio the text is, or that of whoever followed or approved.",
       "required": ["account"],
       "properties": {
         "account": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" }
