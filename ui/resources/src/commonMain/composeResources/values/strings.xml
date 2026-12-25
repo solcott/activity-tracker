@@ -176,7 +176,6 @@
     <string name="error_answer_club_report">Couldn't send your answer</string>
     <string name="error_load_moderation_notice">Couldn't load what the club decided</string>
     <string name="error_send_appeal">Couldn't send your appeal</string>
-    <string name="error_club_ban_role_missing">This club has no banned role yet. Ask its owner to ban first.</string>
     <string name="error_load_club_threads">Couldn't load the discussions</string>
     <string name="error_load_club_thread">Couldn't load the thread</string>
     <string name="error_post_club_thread">Couldn't post the thread</string>

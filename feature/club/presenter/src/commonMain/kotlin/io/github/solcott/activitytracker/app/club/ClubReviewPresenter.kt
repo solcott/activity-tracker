@@ -14,7 +14,6 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
-import io.github.solcott.activitytracker.data.clubs.ClubBanRoleMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.ClubModerationScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubRepository
@@ -137,7 +136,6 @@ fun ClubReviewPresenter(
                     when (e) {
                         // The session as the club predates moderation: sign in as it again, then send the same answer.
                         is ClubModerationScopeMissingException -> Unit
-                        is ClubBanRoleMissingException -> error = uiErrorOf(UiError.Kind.ClubBanRoleMissing, e)
                         else -> error = uiErrorOf(UiError.Kind.AnswerClubReport, e)
                     }
                 }

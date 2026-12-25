@@ -107,21 +107,27 @@ The author of a taken-down or hidden subject SHALL see a notice on it naming the
 - **THEN** members see bob's thread again, and for a week bob's thread says it's back and that the club took its decision back
 
 ### Requirement: Removal and bans
-Removing a member SHALL delete their membership. Banning SHALL keep their membership with the `banned` role alone, which grants nothing, and SHALL write the club's account label `banned` on their DID in its members space. While the membership is kept, the club's host returns it to their requests to join and to invites, so they can't rejoin. The app SHALL NOT offer Leave to a banned member.
+Removing a member SHALL delete their membership. Banning SHALL delete it too, so the club's host lets them read and write nothing in the club, and SHALL then write the club's account label `banned` on their DID in its members space. When the host refuses the removal, as for a moderator putting out an admin, nobody SHALL be labeled and the report SHALL stay open; when only the label fails, answering the report again SHALL finish the ban. The app SHALL offer a banned person neither Join nor Leave.
+
+A ban keeps no membership: a group host refuses one that doesn't hold `member`, and `member` would keep the club open to them.
 
 #### Scenario: A banned member tries again
 - **WHEN** bob, banned from Lone Peak Riders, opens the club
 - **THEN** he's offered neither Join nor Leave, and the club's discussions and events aren't served to him
 
+#### Scenario: Someone the moderator may not put out
+- **WHEN** a moderator answers a report on an admin with Ban member
+- **THEN** the admin stays in the club, no `banned` label is written, and the review says the answer failed
+
 ### Requirement: A ban outlasts the membership
-The AppView SHALL treat a DID the club has labeled `banned`, or whose membership holds `banned`, as a non-member everywhere, even after their membership is gone, and Manage club SHALL mark their join requests as banned. A banned member who leaves from another client and rejoins under an open policy is admitted by the host. That gap is accepted: the AppView still treats them as a non-member.
+The AppView SHALL treat a DID the club has labeled `banned`, or whose membership holds `banned`, as a non-member everywhere, with or without a membership, and Manage club SHALL mark their join requests as banned. A group host keeps no list of banned accounts, so someone banned from a club anyone may join can join again from another client: the host then admits them and lets that client read the club's spaces, while the AppView, and so this app, still treats them as a non-member. That gap is accepted; a club that approves or invites its members doesn't have it.
 
 #### Scenario: A banned member rejoins from elsewhere
-- **WHEN** bob leaves Lone Peak Riders from another client and the open club admits him again
+- **WHEN** bob, banned, asks to join from another client and the open club admits him again
 - **THEN** the AppView still treats him as a non-member of Lone Peak Riders
 
 #### Scenario: A banned member's request
-- **WHEN** bob leaves from another client and requests to join an approval club that banned him
+- **WHEN** bob asks from another client to join an approval club that banned him
 - **THEN** Manage club shows his request marked as banned
 
 ### Requirement: The review is native on iOS

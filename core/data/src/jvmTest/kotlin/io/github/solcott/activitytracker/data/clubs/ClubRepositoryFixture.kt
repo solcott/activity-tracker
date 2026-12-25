@@ -189,6 +189,11 @@ open class ClubRepositoryFixture {
             host == "host.test" && method == "com.atproto.repo.uploadBlob" && !grantAt(host).allowsBlob("image/jpeg") ->
                 json("""{"error":"ScopeMissing"}""", HttpStatusCode.Forbidden)
             refusal(method, collection) != null -> refused(refusal(method, collection).orEmpty())
+            // As the group host does: everyone in the group holds `member`, and someone is put out by deleting their membership.
+            host == "host.test" &&
+                collection == Nsid.ATGRP_MEMBERSHIP &&
+                method == "com.atproto.space.putRecord" &&
+                "\"member\"" !in body.substringAfter("\"roles\"").substringBefore(']') -> refused("MemberRole")
             host == "appview.test" && (method to request.url.parameters["club"].orEmpty()) in clubAnswers ->
                 clubAnswers[method to request.url.parameters["club"].orEmpty()]?.let { json(it) }
                     ?: json("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError)

@@ -16,12 +16,10 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
-import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.withClubReason
 import io.github.solcott.activitytracker.lexicon.atgrp.ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.LabelerRecord
-import io.github.solcott.activitytracker.lexicon.atgrp.MembershipRecord
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEvent
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
@@ -47,13 +45,6 @@ import kotlinx.coroutines.flow.update
 
 /** A club session that predates club moderation: it can't write the club's labels, so its holder signs in as the club again. */
 class ClubModerationScopeMissingException(val club: Did) : Exception("Sign in as $club again to moderate it")
-
-/** A ban in a club that has no `banned` role its moderator may assign: an owner bans first, which writes the role. */
-class ClubBanRoleMissingException(val club: Did, cause: Throwable) : Exception("$club has no banned role yet", cause)
-
-/** Whether the host refused the request as made (a 4xx other than an expired session, a timeout or a rate limit). */
-private val io.github.solcott.activitytracker.atproto.xrpc.XrpcException.refusesRequest: Boolean
-    get() = status in 400..499 && status != 401 && status != 408 && status != 429
 
 /**
  * A club's own moderation (clubs/club-moderation), never through the AppView:
@@ -148,21 +139,13 @@ class ClubModerationRepository(
     }
 
     /**
-     * Bans [member] from [club]: their membership kept as `banned` alone, so the host returns it to their requests and invites, and an
-     * account label `banned` in the members space, which outlives the membership. The `banned` role is written first where the session may
-     * (an owner's), for clubs made before it existed.
+     * Bans [member] from [club]: deletes their membership, so the host lets them read and write nothing in it, then writes the club's
+     * account label `banned` on them in the members space, which has the AppView treat them as a non-member even if they join again. The
+     * membership goes first, since only the host knows whom this session may put out (a moderator never an admin): refused, nobody is
+     * labeled. One already gone counts as deleted, so an attempt that failed at the label is finished by answering again.
      */
     suspend fun ban(club: Did, member: Did) {
-        runSuspendCatching { clubs.setRole(club, ClubRole.BANNED, BANNED_ROLE) }
-        val membership =
-            AtJson.encodeToJsonElement(MembershipRecord.serializer(), MembershipRecord(listOf(ClubRole.BANNED), createdAt = clock.now()))
-        try {
-            sessions.asClub(club) { it.putRecord(membersOf(club), Nsid.ATGRP_MEMBERSHIP, member.value, membership) }
-        } catch (e: io.github.solcott.activitytracker.atproto.xrpc.XrpcException) {
-            // Only the host refusing the membership itself says the role is missing: an expired session, a rate limit or a server
-            // failure is no such answer, and passes through as it came.
-            if (e.refusesRequest) throw ClubBanRoleMissingException(club, e) else throw e
-        }
+        clubs.removeMember(club, member)
         label(club, member.value, BANNED)
     }
 
@@ -243,8 +226,6 @@ class ClubModerationRepository(
 
         /** The account label a club writes on a banned member. */
         const val BANNED = "banned"
-
-        private val BANNED_ROLE = io.github.solcott.activitytracker.lexicon.atgrp.RoleRecord(displayName = "Banned")
 
         private fun membersOf(club: Did) = SpaceUri.of(club, Nsid.ATGRP_MEMBERS, SELF)
 

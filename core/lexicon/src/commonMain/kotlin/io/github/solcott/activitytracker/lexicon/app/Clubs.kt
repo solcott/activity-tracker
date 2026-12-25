@@ -41,8 +41,8 @@ object ClubRole {
     /** The AppView's reader role: never shown as a member. */
     const val APP = "app"
     /**
-     * A banned member's only role (clubs/club-moderation): it grants nothing, and the kept membership keeps them from joining again. The
-     * AppView treats its holder as a non-member.
+     * How the AppView lists a banned person (clubs/club-moderation). A ban is the club's `banned` label on their account; no app writes
+     * this role any more, since a group host refuses a membership without `member`, but the AppView still treats a holder as banned.
      */
     const val BANNED = "banned"
     /**

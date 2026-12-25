@@ -217,8 +217,6 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         AnswerClubReport,
         LoadModerationNotice,
         SendAppeal,
-        /** A club made before bans has no banned role a moderator may give: its owner bans first. */
-        ClubBanRoleMissing,
         ResetCalendarFeed,
         LoadActivityInvite,
         AnswerActivityInvite,

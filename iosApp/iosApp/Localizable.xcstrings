@@ -17491,17 +17491,6 @@
         }
       }
     },
-    "error_club_ban_role_missing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This club has no banned role yet. Ask its owner to ban first."
-          }
-        }
-      }
-    },
     "error_club_host_closed" : {
       "extractionState" : "manual",
       "localizations" : {
