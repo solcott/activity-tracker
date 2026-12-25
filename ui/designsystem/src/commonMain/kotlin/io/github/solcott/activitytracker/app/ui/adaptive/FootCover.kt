@@ -109,60 +109,58 @@ fun Modifier.coveredByFoot(page: PaddingValues = PaddingValues()): Modifier {
 @Composable
 fun Modifier.staysAboveFoot(): Modifier {
     val cover = LocalFootCover.current ?: return this
-    val line = remember(cover) { WrittenLine() }
+    val line = remember(cover) { LastSeen() }
+    val withRoom = remember(cover) { { asked: Rect -> asked.copy(bottom = asked.bottom + cover.room) } }
     val room = cover.room
-    LaunchedEffect(line, room) { if (room > 0) line.show() }
-    return this then StaysAboveFootElement(cover, line)
+    LaunchedEffect(line, room) { if (room > 0) line.showAgain() }
+    return this then SeenWithRoom(line, "staysAboveFoot", withRoom)
 }
 
-/** The line being written in a field, as it last asked to be seen. */
-private class WrittenLine {
-    var node: StaysAboveFootNode? = null
+/** What last asked to be seen in a [SeenWithRoom], which can ask again. */
+private class LastSeen {
+    var node: SeenWithRoomNode? = null
 
-    suspend fun show() {
+    suspend fun showAgain() {
         node?.showAgain()
     }
 }
 
-private data class StaysAboveFootElement(val cover: FootCover, val line: WrittenLine) : ModifierNodeElement<StaysAboveFootNode>() {
-    override fun create() = StaysAboveFootNode(cover, line)
+/** Asks for whatever is asked into view with [room] around it, so what scrolls brings it clear of what hides that much. */
+private data class SeenWithRoom(val last: LastSeen, val name: String, val room: (Rect) -> Rect) : ModifierNodeElement<SeenWithRoomNode>() {
+    override fun create() = SeenWithRoomNode(last, room)
 
-    override fun update(node: StaysAboveFootNode) {
-        node.cover = cover
-        node.line = line
-        line.node = node
+    override fun update(node: SeenWithRoomNode) {
+        node.last = last
+        node.room = room
+        last.node = node
     }
 
     override fun InspectorInfo.inspectableProperties() {
-        name = "staysAboveFoot"
+        name = this@SeenWithRoom.name
     }
 }
 
-/** Asks for the line to be seen with as much under it as the cover hides, so what scrolls brings it above the cover. */
-private class StaysAboveFootNode(var cover: FootCover, var line: WrittenLine) : Modifier.Node(), BringIntoViewModifierNode {
-    private var last: (() -> Rect?)? = null
+private class SeenWithRoomNode(var last: LastSeen, var room: (Rect) -> Rect) : Modifier.Node(), BringIntoViewModifierNode {
+    private var asked: (() -> Rect?)? = null
 
     override fun onAttach() {
-        line.node = this
+        last.node = this
     }
 
     override fun onDetach() {
-        if (line.node === this) line.node = null
-        last = null
+        if (last.node === this) last.node = null
+        asked = null
     }
 
     override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
-        val asked = { boundsHere(childCoordinates, boundsProvider) }
-        last = asked
-        bringIntoView { asked()?.withRoom() }
+        asked = { boundsHere(childCoordinates, boundsProvider) }
+        showAgain()
     }
 
     suspend fun showAgain() {
-        val asked = last ?: return
-        bringIntoView { asked()?.withRoom() }
+        val bounds = asked ?: return
+        bringIntoView { bounds()?.let(room) }
     }
-
-    private fun Rect.withRoom(): Rect = copy(bottom = bottom + cover.room)
 }
 
 /**
@@ -189,10 +187,10 @@ internal fun Modifier.staysClearOfBars(page: PaddingValues): Modifier {
     bars.top = top
     bars.foot = { if ((cover?.room ?: 0) > 0) 0f else bottom }
     LaunchedEffect(bars, bottom) {
-        if (bottom > bars.shown) bars.node?.showAgain()
+        if (bottom > bars.shown) bars.last.showAgain()
         bars.shown = bottom
     }
-    return this then StaysClearOfBarsElement(bars)
+    return this then SeenWithRoom(bars.last, "staysClearOfBars", bars.clear)
 }
 
 /** Room left between the line being written and the foot's bar, for the edge of its field. */
@@ -203,45 +201,6 @@ private class Bars {
     var top = 0f
     var foot: () -> Float = { 0f }
     var shown = 0f
-    var node: StaysClearOfBarsNode? = null
-}
-
-private data class StaysClearOfBarsElement(val bars: Bars) : ModifierNodeElement<StaysClearOfBarsNode>() {
-    override fun create() = StaysClearOfBarsNode(bars)
-
-    override fun update(node: StaysClearOfBarsNode) {
-        node.bars = bars
-        bars.node = node
-    }
-
-    override fun InspectorInfo.inspectableProperties() {
-        name = "staysClearOfBars"
-    }
-}
-
-/** Asks for whatever is asked into view with as much around it as the bars hide. */
-private class StaysClearOfBarsNode(var bars: Bars) : Modifier.Node(), BringIntoViewModifierNode {
-    private var last: (() -> Rect?)? = null
-
-    override fun onAttach() {
-        bars.node = this
-    }
-
-    override fun onDetach() {
-        if (bars.node === this) bars.node = null
-        last = null
-    }
-
-    override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
-        val asked = { boundsHere(childCoordinates, boundsProvider) }
-        last = asked
-        bringIntoView { asked()?.clear() }
-    }
-
-    suspend fun showAgain() {
-        val asked = last ?: return
-        bringIntoView { asked()?.clear() }
-    }
-
-    private fun Rect.clear(): Rect = copy(top = top - bars.top, bottom = bottom + bars.foot())
+    val last = LastSeen()
+    val clear: (Rect) -> Rect = { it.copy(top = it.top - top, bottom = it.bottom + foot()) }
 }

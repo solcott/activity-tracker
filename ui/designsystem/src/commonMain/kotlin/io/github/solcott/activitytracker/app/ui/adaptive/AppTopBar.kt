@@ -156,13 +156,7 @@ private fun BackOnEscape(back: (() -> Unit)?) {
  */
 @Composable
 fun StepBack(enabled: Boolean, onBack: () -> Unit) {
-    if (LocalUiPlatform.current != UiPlatform.Android || LocalNavigationEventDispatcherOwner.current == null) return
-    val latest by rememberUpdatedState(onBack)
-    NavigationBackHandler(
-        rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = enabled,
-        onBackCompleted = { latest() },
-    )
+    if (LocalUiPlatform.current == UiPlatform.Android) BarlessBack(enabled, onBack)
 }
 
 /**

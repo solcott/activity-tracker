@@ -2,11 +2,9 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +20,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppMapSurface
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -47,11 +46,8 @@ fun SearchField(
     if (autoFocus && LocalAutoFocus.current) SideEffect(Unit) { if (query.text.isEmpty()) focus.requestFocus() }
     if (floating) {
         var focused by remember { mutableStateOf(false) }
-        Surface(
+        AppMapSurface(
             modifier.onFocusChanged { focused = it.hasFocus },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = FLOATING_SHADOW,
             border = if (focused) BorderStroke(FOCUS_BORDER, MaterialTheme.colorScheme.primary) else null,
         ) {
             SearchBox(query, placeholder, Modifier.fillMaxWidth().focusRequester(focus), borderless = true)
@@ -86,5 +82,4 @@ private fun SearchBox(query: TextFieldState, placeholder: String, modifier: Modi
     )
 }
 
-private val FLOATING_SHADOW = 2.dp
 private val FOCUS_BORDER = 2.dp
