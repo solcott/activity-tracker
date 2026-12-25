@@ -194,6 +194,8 @@ struct AppTextField: View {
 
     private func systemField(axis: Axis) -> some View {
         TextField(text: model.binding, prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
+            // Said outright: with a prompt, even an empty one, the system's field doesn't tell VoiceOver its label.
+            .accessibilityLabel(label)
             .keyboardType(options.keyboard)
             .textInputAutocapitalization(options.capitalization)
             .autocorrectionDisabled(!options.autocorrection)

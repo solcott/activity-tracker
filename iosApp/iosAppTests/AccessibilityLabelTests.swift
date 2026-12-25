@@ -30,6 +30,15 @@ struct AccessibilityLabelTests {
         #expect(read.contains("Actions for 1. \(rule.title)"), "\(read)")
     }
 
+    /// The caption above or beside a field is hidden from VoiceOver, so the field itself has to say its name, empty or not.
+    @Test(arguments: [AppTextField.Layout.stacked, .row, .multiline, .bare, .listRow], [false, true])
+    func aFieldSaysItsName(layout: AppTextField.Layout, written: Bool) async throws {
+        let state = TextFieldPackage.textFieldStateOf(initialText: written ? "Sunday ride" : "")
+        let model = TextFieldModel(state)
+        let read = try await labels(of: Form { AppTextField(label: .clubThreadTitle, model: model, state: state, layout: layout) })
+        #expect(read.contains(String(localized: .clubThreadTitle)), "\(read)")
+    }
+
     private func photos(_ keys: [String]) -> some View {
         Form {
             ReportPhotosSection(

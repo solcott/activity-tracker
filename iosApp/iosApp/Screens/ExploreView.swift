@@ -320,6 +320,7 @@ private struct ExploreSearchField: View {
             Image(.search).foregroundStyle(.secondary).accessibilityHidden(true)
             // A name is searched as typed: no capitals or corrections put in.
             TextField(text: query.binding, prompt: label.foregroundStyle(Color(.secondaryLabel))) { label }
+                .accessibilityLabel(label)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
