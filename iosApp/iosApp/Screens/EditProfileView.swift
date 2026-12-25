@@ -45,14 +45,11 @@ struct EditProfileView: View {
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadProfile, retry: { send(EditProfileEvent.Retry.shared) }) {
-            form
-                .formFoot(state.mentions) {
-                    // Read here so typing, which changes no Kotlin state SwiftUI sees, redraws the bar's lines and whether Save can be
-                    // used. A view builder takes no `_ = typed`.
-                    // swiftlint:disable:next redundant_discardable_let
-                    let _ = typed
-                    SaveBar(changes: state) { send(EditProfileEvent.Save.shared) }
-                }
+            // Read here so typing, which changes no Kotlin state SwiftUI sees, redraws the bar's lines and whether Save can be used. A view
+            // builder takes no `_ = typed`.
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = typed
+            form.saveBar(changes: state, mentions: state.mentions) { send(EditProfileEvent.Save.shared) }
         }
         .unsavedEditor(title: Text(.editProfileTitle), form: state)
         .sheet(isPresented: $choosingCountry) {

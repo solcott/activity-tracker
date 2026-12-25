@@ -112,28 +112,25 @@ struct FormWithSaveBar<Content: View, Bar: View>: View {
 
 extension View {
     /// The page's `SaveBar` over Kotlin's `SavesChanges` at the bottom, in a `safeAreaInset`, while `shown` (a form with nothing to save
-    /// yet shows none).
+    /// yet shows none), with the reminder of photos with no description directly above it while `descriptions` says to remind
+    /// (feed/photo-descriptions), and the list of the form's `mentions` over it while that's open (feed/mentions).
     func saveBar(
-        changes: any SavesChanges, shown: Bool = true, descriptions: PhotoDescriptions? = nil, save: @escaping () -> Void
+        changes: any SavesChanges, shown: Bool = true, descriptions: PhotoDescriptions? = nil, mentions: MentionPickerState? = nil,
+        save: @escaping () -> Void
     ) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            if shown {
-                VStack(spacing: 0) {
-                    if let descriptions, descriptions.remind {
-                        PhotoReminderNote(descriptions: descriptions).padding([.horizontal, .bottom], 16)
-                    }
-                    SaveBar(changes: changes, save: save)
-                }
-            }
-        }
+        saveBar(SaveBar(changes: changes, save: save), shown: shown, descriptions: descriptions, mentions: mentions)
     }
 
-    /// The page's `SaveBar` over Kotlin's `PublishesNew` at the bottom, in a `safeAreaInset`, while `shown`, with the reminder of photos
-    /// with no description directly above it while `descriptions` says to remind (feed/photo-descriptions), and the list of the form's
-    /// `mentions` over it while that's open (feed/mentions).
+    /// The same over Kotlin's `PublishesNew`.
     func saveBar(
         publishes: any PublishesNew, shown: Bool = true, descriptions: PhotoDescriptions? = nil, mentions: MentionPickerState? = nil,
         save: @escaping () -> Void
+    ) -> some View {
+        saveBar(SaveBar(publishes: publishes, save: save), shown: shown, descriptions: descriptions, mentions: mentions)
+    }
+
+    private func saveBar(
+        _ bar: @autoclosure () -> SaveBar, shown: Bool, descriptions: PhotoDescriptions?, mentions: MentionPickerState?
     ) -> some View {
         formFoot(mentions) {
             if shown {
@@ -141,7 +138,7 @@ extension View {
                     if let descriptions, descriptions.remind {
                         PhotoReminderNote(descriptions: descriptions).padding([.horizontal, .bottom], 16)
                     }
-                    SaveBar(publishes: publishes, save: save)
+                    bar()
                 }
             }
         }

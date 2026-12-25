@@ -35,10 +35,7 @@ struct OrganizationHeader: View {
                     Text(grant).font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
                 }
             }
-            let notices = state.notices()
-            ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
-                NoticeChip(notice: notice)
-            }
+            NoticeChips(notices: state.notices())
             if let about = organization.about {
                 Text(verbatim: about)
             } else if let bio = state.bio {

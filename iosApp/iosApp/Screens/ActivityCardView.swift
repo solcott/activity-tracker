@@ -149,9 +149,7 @@ struct ActivityCardView: View {
         if !notices.isEmpty {
             // One under another, each wrapping: a takedown's notice is a sentence, longer than a phone is wide.
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
-                    NoticeChip(notice: notice)
-                }
+                NoticeChips(notices: notices)
             }
         }
     }

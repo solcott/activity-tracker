@@ -271,11 +271,8 @@ struct CommentRowView: View {
         .font(.footnote)
     }
 
-    @ViewBuilder private var notices: some View {
-        let notices = row.notices.elements(as: NoticeText.self)
-        ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
-            NoticeChip(notice: notice)
-        }
+    private var notices: some View {
+        NoticeChips(notices: row.notices.elements())
     }
 
     @ViewBuilder private func menu(_ author: any AppText) -> some View {

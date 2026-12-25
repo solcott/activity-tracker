@@ -360,9 +360,7 @@ struct ProfileHeader: View {
         let notices = state.notices()
         if !notices.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
-                    NoticeChip(notice: notice)
-                }
+                NoticeChips(notices: notices)
             }
         }
     }

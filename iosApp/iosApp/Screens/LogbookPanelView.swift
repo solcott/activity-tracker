@@ -34,9 +34,7 @@ struct LogbookPanelView: View {
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(card.notices().enumerated()), id: \.offset) { _, notice in
-                NoticeChip(notice: notice)
-            }
+            NoticeChips(notices: card.notices())
             LogbookKicker(logbook: logbook, type: card.type)
             title
             LogbookAuthorLine(page: page, logbook: logbook)

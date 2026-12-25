@@ -320,15 +320,7 @@
         static var cragRows: some View {
             List {
                 Section {
-                    ForEach(["crag", "boulderField"], id: \.self) { key in
-                        if let site = Samples.diveSiteVariants[key]?.site {
-                            PlaceRow(
-                                mark: PlaceMark(SiteBrowseTexts.shared.mark(site: site)),
-                                name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
-                                line: Text(SiteBrowseTexts.shared.line(site: site)),
-                                value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
-                        }
-                    }
+                    siteRows(["crag", "boulderField"])
                 }
             }
         }
@@ -339,15 +331,20 @@
         static var venueRows: some View {
             List {
                 Section {
-                    ForEach(["venueGym", "venueRecCentre", "summit", "crag", "renamed"], id: \.self) { key in
-                        if let site = Samples.diveSiteVariants[key]?.site {
-                            PlaceRow(
-                                mark: PlaceMark(SiteBrowseTexts.shared.mark(site: site)),
-                                name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
-                                line: Text(SiteBrowseTexts.shared.line(site: site)),
-                                value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
-                        }
-                    }
+                    siteRows(["venueGym", "venueRecCentre", "summit", "crag", "renamed"])
+                }
+            }
+        }
+
+        /// The sample sites `keys` as Explore's rows.
+        private static func siteRows(_ keys: [String]) -> some View {
+            ForEach(keys, id: \.self) { key in
+                if let site = Samples.diveSiteVariants[key]?.site {
+                    PlaceRow(
+                        mark: PlaceMark(SiteBrowseTexts.shared.mark(site: site)),
+                        name: Text(verbatim: PlaceNameTexts.shared.currentName(site: site)),
+                        line: Text(SiteBrowseTexts.shared.line(site: site)),
+                        value: SiteBrowseTexts.shared.cragValue(site: site), opens: {})
                 }
             }
         }

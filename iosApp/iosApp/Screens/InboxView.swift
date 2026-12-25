@@ -361,9 +361,7 @@ private struct InboxCommentRow: View {
                         if item.isNew == true { UnreadDot() }
                         Text(why)
                     }
-                    ForEach(Array(texts.notices(item: item).elements(as: NoticeText.self).enumerated()), id: \.offset) { _, notice in
-                        NoticeChip(notice: notice)
-                    }
+                    NoticeChips(notices: texts.notices(item: item).elements())
                     let words = texts.words(item: item, viewer: viewer)
                     if !words.text.isEmpty {
                         CutMentionedText(text: words, lines: 2)

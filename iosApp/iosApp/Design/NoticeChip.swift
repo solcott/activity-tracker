@@ -18,3 +18,14 @@ struct NoticeChip: View {
                 in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
+
+/// Every notice a labeled subject shows, a chip each, in whatever stack they are put in.
+struct NoticeChips: View {
+    let notices: [NoticeText]
+
+    var body: some View {
+        ForEach(Array(notices.enumerated()), id: \.offset) { _, notice in
+            NoticeChip(notice: notice)
+        }
+    }
+}
