@@ -55,7 +55,13 @@ fun SiteReportPhotosPresenter(
             flow { emit(reports.reportsPaged(site, cursor)) }
         }
     val state = page.state
-    val photos = remember(state) { state.items.flatMap { report -> report.images.indices.map { SitePhoto(report, it) } } }
+    // The viewer's deletes show at once, as in the list See report opens.
+    val changes by reports.changes.collectAsState()
+    val photos =
+        remember(state, changes) {
+            val deleted = changes[site.value]?.deleted.orEmpty()
+            state.items.filterNot { it.uri.value in deleted }.flatMap { report -> report.images.indices.map { SitePhoto(report, it) } }
+        }
     val viewer = rememberReportPhotos(page, photos.size, screen.start, moderation, blocks)
 
     /** The photo shown, when it's someone else's. */

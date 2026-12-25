@@ -131,11 +131,13 @@ class SiteReportsPresenterTest {
     private suspend fun testPhotos(
         start: Int,
         navigator: FakeNavigator = FakeNavigator(screen),
-        block: suspend CircuitReceiveTurbine<TrailPhotosState>.() -> Unit,
+        block: suspend CircuitReceiveTurbine<TrailPhotosState>.(SiteReports) -> Unit,
     ) =
         with(repositories()) {
             val opened = SiteReportPhotosScreen(site.value, start)
-            presenterTestOf({ SiteReportPhotosPresenter(opened, navigator, reports, units, moderation, blocks, Clock.System) }) { block() }
+            presenterTestOf({ SiteReportPhotosPresenter(opened, navigator, reports, units, moderation, blocks, Clock.System) }) {
+                block(reports)
+            }
         }
 
     private class Repositories(
@@ -250,7 +252,7 @@ class SiteReportsPresenterTest {
     @Test
     fun theViewerReadsOnToThePhotoOpenedPastReportsWithoutAny() = runTest {
         val navigator = FakeNavigator(screen)
-        testPhotos(start = 3, navigator) {
+        testPhotos(start = 3, navigator) { _ ->
             val shown = awaitUntil { it.pages.isNotEmpty() }
             assertEquals(4, shown.pages.size, "nothing shows before the third page has it")
             assertEquals(3, shown.index)
@@ -263,8 +265,19 @@ class SiteReportsPresenterTest {
     }
 
     @Test
+    fun aReportDeletedMeanwhileTakesItsPhotosOutOfTheViewer() = runTest {
+        testPhotos(start = 0) { reports ->
+            assertEquals(alices.uri.value, awaitUntil { it.pages.isNotEmpty() }.pages[0].report)
+            reports.delete(alices.uri, site)
+            val after = awaitUntil { state -> state.pages.none { it.report == alices.uri.value } }
+            assertEquals(carols.uri.value, after.pages[after.index].report)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun aSitesPhotoOffersNoSegmentAndTheViewersOwnNoMenu() = runTest {
-        testPhotos(start = 0) {
+        testPhotos(start = 0) { _ ->
             val shown = awaitUntil { it.pages.isNotEmpty() }
             assertEquals(0, shown.index)
             assertTrue(shown.pages.none { it.offersSegment })
