@@ -87,6 +87,7 @@ dependencies {
     // receiver is exported without a permission, and it brings tracing-wire, Wire and okio.
     debugImplementation(libs.compose.runtime.tracing)
 
+    testImplementation(projects.appCommonUi)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.junit)
