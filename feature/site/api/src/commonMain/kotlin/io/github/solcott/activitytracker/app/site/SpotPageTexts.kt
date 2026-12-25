@@ -8,8 +8,6 @@ import io.github.solcott.activitytracker.app.segment.SpotTexts
 import io.github.solcott.activitytracker.app.segment.TagGroup
 import io.github.solcott.activitytracker.app.segment.TagToggle
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
-import io.github.solcott.activitytracker.app.segment.morePhotos
-import io.github.solcott.activitytracker.app.segment.seeAllPhotos
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -87,25 +85,22 @@ object SpotPageTexts {
         val official = site.officialStatus?.let { OfficialStatusTexts.band(it, now, zone) }
         if (conditions == null && !mayReport && official == null) return null
         val current = conditions != null && conditions.reporters > 0
-        val photos = conditions?.photos.orEmpty().take(STRIP)
-        val total = conditions?.photoCount ?: 0
-        return ConditionsCard(
-            official = official,
-            leadLine = conditions?.takeIf { current }?.let { leadLine(site.kind, it, now, zone) },
-            tags = hazards(conditions),
-            note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
-            empty = AppText.named("spot_conditions_none").takeUnless { current },
-            emptyDetail = conditions?.takeUnless { current }?.let { lastReport(it, now, zone) },
-            photos = photos.map(SiteReportTexts::thumb).toImmutableList(),
-            morePhotos = morePhotos(total, photos.size, STRIP),
-            seeAll = seeAllPhotos(total, photos.size),
-            offersReport = mayReport,
-            // With no report there is nothing to list.
-            opensReports = conditions != null,
-            bandLeads = true,
-            offersAddPhotos = false,
-            cells = if (current) cells(site.kind, conditions) else persistentListOf(),
-        )
+        return SiteReportTexts.card(
+                official,
+                note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
+                photos = conditions?.photos.orEmpty(),
+                total = conditions?.photoCount ?: 0,
+                current = current,
+                none = AppText.named("spot_conditions_none"),
+                last = conditions?.let { lastReport(it, now, zone) },
+                reported = conditions != null,
+                mayReport = mayReport,
+            )
+            .copy(
+                leadLine = conditions?.takeIf { current }?.let { leadLine(site.kind, it, now, zone) },
+                tags = hazards(conditions),
+                cells = if (current) cells(site.kind, conditions) else persistentListOf(),
+            )
     }
 
     /** The cells of a spot of [kind], in its order, from [conditions]. */
@@ -144,6 +139,5 @@ object SpotPageTexts {
     private fun lastReport(conditions: SpotConditions, now: Instant, zone: TimeZone): AppText? =
         SiteReportTexts.lastReport(conditions.lastReportAt, conditions.lastReportTags, ::tag, now, zone)
 
-    private const val STRIP = TrailReportTexts.STRIP
     private const val DEFAULT_WATER = 160
 }

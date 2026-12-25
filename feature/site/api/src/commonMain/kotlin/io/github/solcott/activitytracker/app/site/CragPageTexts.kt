@@ -7,8 +7,6 @@ import io.github.solcott.activitytracker.app.segment.SignFigure
 import io.github.solcott.activitytracker.app.segment.TagToggle
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
 import io.github.solcott.activitytracker.app.segment.TrailStewardTexts
-import io.github.solcott.activitytracker.app.segment.morePhotos
-import io.github.solcott.activitytracker.app.segment.seeAllPhotos
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.app.CragConditions
 import io.github.solcott.activitytracker.lexicon.app.OfficialTrailState
@@ -79,27 +77,24 @@ object CragPageTexts {
         val shows = conditions != null || mayReport || offersStatus || official != null || steward != null
         if (!shows) return null
         val current = conditions != null && conditions.climbers > 0
-        val photos = conditions?.photos.orEmpty().take(STRIP)
-        val total = conditions?.photoCount ?: 0
-        return ConditionsCard(
-            official = official,
-            steward = steward,
-            lead = conditions?.lead?.let(::tag),
-            leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },
-            tags = tagCounts(conditions),
-            note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
-            empty = AppText.named("crag_conditions_none").takeUnless { current },
-            emptyDetail = conditions?.takeUnless { current }?.let { lastReport(it, now, zone) },
-            photos = photos.map(SiteReportTexts::thumb).toImmutableList(),
-            morePhotos = morePhotos(total, photos.size, STRIP),
-            seeAll = seeAllPhotos(total, photos.size),
-            offersReport = mayReport,
-            // With no report there is nothing to list.
-            opensReports = conditions != null,
-            bandLeads = true,
-            offersAddPhotos = false,
-            offersStatus = offersStatus,
-        )
+        return SiteReportTexts.card(
+                official,
+                note = conditions?.latestNote?.let { SiteReportTexts.note(it, now, zone) },
+                photos = conditions?.photos.orEmpty(),
+                total = conditions?.photoCount ?: 0,
+                current = current,
+                none = AppText.named("crag_conditions_none"),
+                last = conditions?.let { lastReport(it, now, zone) },
+                reported = conditions != null,
+                mayReport = mayReport,
+            )
+            .copy(
+                steward = steward,
+                lead = conditions?.lead?.let(::tag),
+                leadLine = conditions?.takeIf { current }?.let { leadLine(it, now, zone) },
+                tags = tagCounts(conditions),
+                offersStatus = offersStatus,
+            )
     }
 
     /** "3 climbers · latest 2 days ago". */
@@ -123,6 +118,4 @@ object CragPageTexts {
 
     /** The report sheet's subtitle: the crag's name. */
     fun subtitle(site: SiteView): AppText = AppText.written(site.currentName)
-
-    private const val STRIP = TrailReportTexts.STRIP
 }

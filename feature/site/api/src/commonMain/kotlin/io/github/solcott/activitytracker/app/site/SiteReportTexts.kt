@@ -2,9 +2,13 @@ package io.github.solcott.activitytracker.app.site
 
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.ModerationTexts
+import io.github.solcott.activitytracker.app.segment.ConditionsCard
+import io.github.solcott.activitytracker.app.segment.OfficialStatusBand
 import io.github.solcott.activitytracker.app.segment.PhotoThumb
 import io.github.solcott.activitytracker.app.segment.ReportNote
 import io.github.solcott.activitytracker.app.segment.TrailReportTexts
+import io.github.solcott.activitytracker.app.segment.morePhotos
+import io.github.solcott.activitytracker.app.segment.seeAllPhotos
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -15,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteReportView
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 /**
@@ -34,6 +39,40 @@ object SiteReportTexts {
     /** Why [report]'s photos are shown behind a cover, by its labels and its author's; null for none. */
     fun blurOf(report: SiteReportView): AppText? =
         ModerationDecision.mediaOf(report.labels, report.author.labels)?.let(ModerationTexts::blur)
+
+    /**
+     * The Conditions card of a crag or a spot, as far as the two are alike: the agency's band ([official]) first, the newest [note], the
+     * [photos] of [total] on its strip, and [none] with the [last] report when nothing is [current]. [reported] says whether there's any
+     * report to list, [mayReport] whether the viewer may add one.
+     */
+    @Suppress("LongParameterList") // What a crag's and a spot's conditions each keep their own way.
+    internal fun card(
+        official: OfficialStatusBand?,
+        note: ReportNote?,
+        photos: List<ActivityMediaView.Image>,
+        total: Int,
+        current: Boolean,
+        none: AppText,
+        last: AppText?,
+        reported: Boolean,
+        mayReport: Boolean,
+    ): ConditionsCard {
+        val strip = photos.take(TrailReportTexts.STRIP)
+        return ConditionsCard(
+            official = official,
+            note = note,
+            empty = none.takeUnless { current },
+            emptyDetail = last.takeUnless { current },
+            photos = strip.map(::thumb).toImmutableList(),
+            morePhotos = morePhotos(total, strip.size, TrailReportTexts.STRIP),
+            seeAll = seeAllPhotos(total, strip.size),
+            offersReport = mayReport,
+            // With no report there is nothing to list.
+            opensReports = reported,
+            bandLeads = true,
+            offersAddPhotos = false,
+        )
+    }
 
     /** The newest report's note with its author and age; null when it has none. */
     internal fun note(report: SiteReportView, now: Instant, zone: TimeZone): ReportNote? =
