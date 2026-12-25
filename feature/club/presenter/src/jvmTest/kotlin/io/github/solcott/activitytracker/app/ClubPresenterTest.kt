@@ -1,8 +1,16 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withCompositionLocals
 import app.cash.turbine.Event
 import co.touchlab.kermit.Logger
+import com.slack.circuit.retained.LocalRetainedStateRegistry
+import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.subcircuit.test.test
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
@@ -63,6 +71,7 @@ import io.github.solcott.activitytracker.app.club.CourseGrantTexts
 import io.github.solcott.activitytracker.app.club.CreateClubEvent
 import io.github.solcott.activitytracker.app.club.CreateClubPresenter
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
+import io.github.solcott.activitytracker.app.club.CreateClubState
 import io.github.solcott.activitytracker.app.club.CreateClubTexts
 import io.github.solcott.activitytracker.app.club.EditClubProfilePresenter
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
@@ -88,6 +97,10 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
+import io.github.solcott.activitytracker.app.mentions.MentionEvent
+import io.github.solcott.activitytracker.app.mentions.MentionText
+import io.github.solcott.activitytracker.app.mentions.MentionTexts
+import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.VerifiedOrganizationsScreen
@@ -189,6 +202,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.CourseCrossing
 import io.github.solcott.activitytracker.lexicon.app.CourseCrossingSegment
+import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
@@ -231,6 +245,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRelation
 import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.VouchedCount
@@ -351,6 +366,9 @@ class ClubPresenterTest {
     /** Whether the host's `provisionGroup` refuses an athlete it hasn't admitted (group-host 0.10's founders). */
     private var provisionClosed = false
 
+    /** Whether the AppView fails `getClub`. */
+    private var failingClub = false
+
     /** Whether the AppView fails `getClubStats`. */
     private var failingStats = false
 
@@ -450,6 +468,7 @@ class ClubPresenterTest {
                             ?.let {
                                 respond(AtJson.encodeToString(GetThread.Output.serializer(), GetThread.Output(it)), HttpStatusCode.OK, json)
                             } ?: respond("""{"error":"NotFound"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(Nsid.FEED_GET_MENTION_SUGGESTIONS) -> respond(mentions.answer(request), HttpStatusCode.OK, json)
                     path.endsWith(GetThreads.method.nsid) ->
                         respond(AtJson.encodeToString(GetThreads.Output.serializer(), GetThreads.Output(threads)), HttpStatusCode.OK, json)
                     // Where the athlete goes, for Near me: where their latest mapped activity started.
@@ -549,6 +568,7 @@ class ClubPresenterTest {
                         )
                     path.endsWith(GetClub.method.nsid) && request.url.parameters["club"] == UNKNOWN_CLUB ->
                         respond("""{"error":"${GetClub.CLUB_NOT_FOUND}"}""", HttpStatusCode.BadRequest, json)
+                    path.endsWith(GetClub.method.nsid) && failingClub -> respond("", HttpStatusCode.BadGateway)
                     path.endsWith(GetClub.method.nsid) ->
                         respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
                     path.endsWith(GetCourseCrossings.method.nsid) -> {
@@ -984,6 +1004,9 @@ class ClubPresenterTest {
 
     /** Whether the club has a discussion space; without, its authority answers `SpaceNotFound`. */
     private var discussionSpace = true
+
+    /** What `feed.getMentionSuggestions` serves. */
+    private val mentions = FakeMentions()
 
     /** What `club.getThreads` serves. */
     private var threads = emptyList<ClubThreadView>()
@@ -2540,9 +2563,9 @@ class ClubPresenterTest {
         )
 
     @Composable
-    private fun clubPage(repository: ClubRepository) =
+    private fun clubPage(repository: ClubRepository, tab: ClubTab? = null) =
         ClubPresenter(
-            ClubScreen("did:plc:lonepeak"),
+            ClubScreen("did:plc:lonepeak", tab),
             FakeNavigator(ClubScreen("x")),
             repository,
             auth,
@@ -3756,14 +3779,179 @@ class ClubPresenterTest {
 
     private val commentGone = AtUri.of(Did("did:plc:carol"), Nsid.FEED_COMMENT, "3kgone")
 
+    /** The words each facet of the thread [put] marks, and whom it names. */
+    private fun mentionsIn(put: String): List<Pair<String, String?>> {
+        val record = threadRecord(put)
+        val bytes = record.text.orEmpty().encodeToByteArray()
+        return record.facets.orEmpty().map { facet ->
+            bytes.decodeToString(facet.index.byteStart, facet.index.byteEnd) to
+                (facet.features.single() as? FacetFeature.Mention)?.did?.value
+        }
+    }
+
     @Test
-    fun aThreadsFieldTakesNoMentions() = runTest {
+    fun aNewThreadMentionsAMemberAndNeverSomeoneOutsideTheClub() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        mentions.people =
+            listOf(
+                FakeMentions.person("dana", Visibility.PUBLIC).copy(within = null, role = "member"),
+                FakeMentions.person("dan", Visibility.PUBLIC).copy(within = null, notMember = true),
+            )
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.canPost }.eventSink(ClubEvent.NewThread)
+            val sheet = awaitUntil { it.compose != null }.compose!!
+            sheet.title.setTextAndPlaceCursorAtEnd("Saturday")
+            sheet.text.edit { append("Out with @da") }
+            val list = awaitUntil { it.compose?.mentions?.open == true }.compose!!.mentions
+            assertEquals(listOf(true, false), list.rows.map { it.available })
+            list.eventSink(MentionEvent.Pick("did:plc:dan"))
+            list.eventSink(MentionEvent.Pick("did:plc:dana"))
+            val ready = awaitUntil { it.compose?.mentions?.draft?.links?.size == 1 && it.compose?.canPost == true }.compose!!
+            assertEquals("Out with @dana.test ", ready.text.text.toString())
+            ready.eventSink(ClubThreadDraftEvent.Post)
+            val posted = awaitUntil { it.compose == null && it.threads.items.isNotEmpty() }.threads.items.first()
+            assertEquals("did:plc:dana", ClubPageTexts.threadWords(posted)?.links?.single()?.target, "shown before the AppView has it")
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(listOf<Pair<String, String?>>("@dana.test" to "did:plc:dana"), mentionsIn(threadPuts.single()))
+        val asked = mentions.asked.first()
+        assertEquals(listOf("did:plc:lonepeak"), asked["club"])
+        assertEquals(listOf("thread"), asked["clubText"])
+        assertEquals(null, asked["subject"])
+    }
+
+    @Test
+    fun aRefusedThreadKeepsItsMentions() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        val repository = clubs(scope = AppScopes.DEFAULT_SCOPE.replace("${AppScopes.CLUB_DISCUSSION_SCOPE} ", ""))
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.canPost }.eventSink(ClubEvent.NewThread)
+            val sheet = awaitUntil { it.compose != null }.compose!!
+            sheet.title.setTextAndPlaceCursorAtEnd("Saturday")
+            val ready = typeMention(sheet.text, "With @bo", "did:plc:bob") { it.compose?.mentions }.compose!!
+            ready.eventSink(ClubThreadDraftEvent.Post)
+            testScheduler.runCurrent()
+            val kept = awaitUntil { it.compose?.posting == false && it.compose?.error != null }.compose!!
+            assertEquals("With @bob.test ", kept.text.text.toString())
+            assertEquals(listOf("did:plc:bob"), kept.mentions.draft.links.map { it.target })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aCommentOnAThreadIsSuggestedItsClubsPeople() = runTest {
         club = fakeClubView(roles = listOf("member"))
         threads = listOf(thread("3ka"))
+        mentions.people = listOf(FakeMentions.person("bob", Visibility.PUBLIC).copy(within = null, role = "author"))
         val repository = clubs()
         presenterTestOf({ threadPage(repository, threads[0].uri.value) }) {
             val comments = awaitUntil { it.page != null }.page!!.comments
-            assertEquals(null, comments.mentions, "clubs don't take mentions yet, so no @ opens a list (feed/comments)")
+            comments.draft.edit { append("Yes @bo") }
+            val row = awaitUntil { it.page?.comments?.mentions?.open == true }.page!!.comments.mentions!!.rows.single()
+            assertEquals("mention_started_thread", ((row.line as AppText.Named).args.last() as AppText.Named).name)
+            assertEquals(listOf(threads[0].uri.value), mentions.asked.first()["subject"])
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aThreadsAndAClubsMentionsOpenTheirPages() = runTest {
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"))
+        val repository = clubs()
+        val navigator = FakeNavigator(ClubScreen("x"))
+        presenterTestOf({ threadPage(repository, threads[0].uri.value, navigator) }) {
+            val loaded = awaitUntil { it.page != null }
+            loaded.eventSink(ClubThreadEvent.OpenMention("did:plc:dana"))
+            assertEquals(ProfileScreen("did:plc:dana"), navigator.awaitNextScreen())
+            loaded.eventSink(ClubThreadEvent.OpenMention(FakeMentions.WIGGLY_WOODS))
+            assertEquals("PathScreen", navigator.awaitNextScreen()::class.simpleName)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aClubsPageCanOpenOnAboutWithItsDescriptionsMentions() = runTest {
+        val text = "Led by @dana.test"
+        val named = MentionText(text).withMention(7, text.length, "@dana.test", "did:plc:dana")
+        club = fakeClubView(roles = listOf("member")).copy(description = text, descriptionFacets = named.facets())
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository, tab = ClubTab.About) }) {
+            val shown = awaitUntil { it.about != null }
+            assertEquals(ClubTab.About, shown.tab)
+            assertEquals(named, shown.about)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun namingSomeoneInADescriptionAnyoneCanReadSaysSoFromHereAlone() = runTest {
+        val repository = clubs()
+        presenterTestOf({ CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) }) {
+            val blank = awaitUntil { it.domain != null }
+            assertNull(blank.namesNote)
+            val woods = typeMention(blank.about, "Rides at @wig", FakeMentions.WIGGLY_WOODS) { it.mentions }
+            assertNull(woods.namesNote, "a trail is nobody")
+            val named = typeMention(blank.about, "with @bo", "did:plc:bob") { it.mentions }
+            assertEquals(MentionTexts.anyoneReadsNames, named.namesNote)
+            val asked = mentions.asked.size
+            named.eventSink(CreateClubEvent.VisibilityChanged(ClubVisibility.PRIVATE))
+            assertNull(awaitUntil { it.visibility == ClubVisibility.PRIVATE }.namesNote)
+            named.eventSink(CreateClubEvent.VisibilityChanged(ClubVisibility.UNLISTED))
+            assertEquals(MentionTexts.anyoneReadsNames, awaitUntil { it.visibility == ClubVisibility.UNLISTED }.namesNote)
+            assertEquals(asked, mentions.asked.size, "the note asks the server nothing")
+            assertEquals(listOf("description"), mentions.asked.first()["clubText"])
+            assertNull(mentions.asked.first()["club"], "there is no club yet")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editingAClubWhoseReadersArentKnownDoesntSayAnyoneCanReadIt() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = EditClubProfileScreen("did:plc:lonepeak")
+        actAsClub(AppScopes.CLUB_SCOPE)
+        for ((failing, note) in listOf(true to null, false to MentionTexts.anyoneReadsNames)) {
+            failingClub = failing
+            presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+                val read = awaitUntil { it.visibilityKnown != failing && (it.loaded || it.error != null) }
+                val named = typeMention(read.about, "with @bo", "did:plc:bob") { it.mentions }
+                assertEquals(note, named.namesNote)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun aRecreatedCreateClubKeepsWhomItsDescriptionNames() = runTest {
+        val repository = clubs()
+        val retained = RetainedStateRegistry()
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        var meanwhile: CreateClubState? = null
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides retained, LocalSaveableStateRegistry provides saveable) {
+                if (shown) CreateClubPresenter(FakeNavigator(CreateClubScreen), repository) else assertNotNull(meanwhile)
+            }
+        }) {
+            val blank = awaitUntil { it.domain != null }
+            typeMention(blank.about, "Ask @bo", "did:plc:bob") { it.mentions }
+
+            // What an Android configuration change does: saved state is restored into a new registry, retained state is kept.
+            val saved = saveable.performSave()
+            retained.saveAll()
+            meanwhile = blank
+            shown = false
+            awaitUntil { it === meanwhile }
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+
+            val back = awaitUntil { it !== meanwhile }
+            assertEquals("Ask @bob.test ", back.about.text.toString())
+            assertEquals(listOf("did:plc:bob"), back.mentions.draft.links.map { it.target })
+            assertEquals(MentionTexts.anyoneReadsNames, back.namesNote)
             cancelAndIgnoreRemainingEvents()
         }
     }

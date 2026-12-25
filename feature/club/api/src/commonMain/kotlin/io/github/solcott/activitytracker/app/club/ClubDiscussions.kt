@@ -10,6 +10,8 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
@@ -292,6 +294,8 @@ data class ClubThreadDraft(
      */
     val embedChoices: ImmutableList<ClubThreadEmbedChoice> = persistentListOf(),
     val embed: ClubThreadEmbedChoice? = null,
+    /** The [text]'s mentions (feed/mentions); its title takes none. */
+    val mentions: MentionPickerState = MentionPickerState(),
     val posting: Boolean = false,
     /** Why the last post failed; what was typed stays. */
     val error: UiError? = null,
@@ -477,6 +481,10 @@ data class ClubThreadPage(
     val liked: Boolean
         get() = thread.viewer?.like != null
 
+    /** What the thread says, with its mentions; null for none. */
+    val text: MentionText?
+        get() = thread.text?.let { MentionText.of(it, thread.facets) }
+
     /** The thread's photos, each with its shape and description, a copy Swift can read. */
     val photos: List<ClubThreadPhoto>
         get() = thread.images.orEmpty().map(::ClubThreadPhoto)
@@ -516,6 +524,9 @@ sealed interface ClubThreadEvent {
     data object SignInAsClub : ClubThreadEvent
 
     data class OpenProfile(val did: String) : ClubThreadEvent
+
+    /** Opens what the thread's text mentions: a person's DID or a place's URI. */
+    data class OpenMention(val target: String) : ClubThreadEvent
 
     /** Opens what the thread shares. */
     data object OpenEmbed : ClubThreadEvent

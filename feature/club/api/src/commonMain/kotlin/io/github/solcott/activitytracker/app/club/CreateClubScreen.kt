@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.app.MapCameraRequest
 import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.SegmentsMap
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.MentionPickerState
+import io.github.solcott.activitytracker.app.mentions.MentionTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.VerificationTexts
@@ -73,8 +75,10 @@ data class CreateClubState(
     val pinName: TextFieldState,
     /** A [ClubKind] value: a club, or a trail organization (clubs/trail-stewards), which may apply to look after trails. */
     val kind: String = ClubKind.CLUB,
-    /** A [ClubVisibility] value; Public by default. */
+    /** A [ClubVisibility] value: the new club's, Public by default, or the saved one's, which Edit profile doesn't change. */
     val visibility: String = ClubVisibility.PUBLIC,
+    /** Whether [visibility] is the club's: in Edit profile, only once the club has been read. */
+    val visibilityKnown: Boolean = true,
     /** A [JoinPolicy] value; Approve requests by default. */
     val joinPolicy: String = JoinPolicy.APPROVAL,
     /** "Show members to anyone", off by default; created only while [offersMembersShown]. */
@@ -101,6 +105,8 @@ data class CreateClubState(
     val needsClubSignIn: Boolean = false,
     /** Signing in as the club, in the browser. */
     val signingIn: Boolean = false,
+    /** The description's mentions (feed/mentions). */
+    val mentions: MentionPickerState = MentionPickerState(),
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
     /** The bar's first line: what pressing it does ([CreateClubTexts.barTitle]). */
@@ -126,6 +132,16 @@ data class CreateClubState(
     /** The name field's warning while [reservedName] is someone else's: the club will show as its handle. Null for none. */
     val nameWarning: AppText?
         get() = reservedName?.let { VerificationTexts.fieldWarning(it, club = true) }
+
+    /**
+     * Under the description, that anyone can read the names in it: while it mentions a person and the club is known not to be Private. It
+     * goes by the text and the visibility alone, so it's the same whoever is mentioned and tells nothing of them.
+     */
+    val namesNote: AppText?
+        get() =
+            MentionTexts.anyoneReadsNames.takeIf {
+                visibilityKnown && visibility != ClubVisibility.PRIVATE && mentions.draft.links.any { link -> !link.isPlace }
+            }
 
     /** Every sport group a club may ride, in the app's order. */
     val sportOptions: ImmutableList<String>

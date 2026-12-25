@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriber
 import io.github.solcott.activitytracker.app.edit.PhotoReminder
 import io.github.solcott.activitytracker.app.edit.PickedPhoto
 import io.github.solcott.activitytracker.app.edit.toNewPhoto
+import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
+import io.github.solcott.activitytracker.app.mentions.stateInClub
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -27,6 +29,7 @@ import io.github.solcott.activitytracker.data.clubs.ThreadPhoto
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.graphemeCount
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -63,13 +66,15 @@ internal class ClubDiscussions(
  * The club page's Discussions (clubs/club-discussions): whether the club has them, its threads (pinned first, then by last activity, loaded
  * whenever the viewer may read them, so the control counts what's new on any tab), the unread count and new marks of this device, Turn on
  * discussions for owners and admins (signing in as the club again first when their session predates discussions), and the New thread sheet.
- * [club] is null until the club loads or while the viewer may not read its discussions; [shown] while Discussions is the tab.
+ * [club] is null until the club loads or while the viewer may not read its discussions, [clubName] what it's called; [shown] while
+ * Discussions is the tab.
  */
 @Composable
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // The repositories it reads and writes through; one event each.
 internal fun rememberClubDiscussions(
     pagingKey: Any,
     club: Did?,
+    clubName: String,
     shown: Boolean,
     reloadKey: Int,
     navigator: Navigator,
@@ -140,6 +145,10 @@ internal fun rememberClubDiscussions(
     var composing by rememberRetained { mutableStateOf(false) }
     val title = rememberTextFieldState()
     val text = rememberTextFieldState()
+    val mentions =
+        rememberMentionComposer(text) { q ->
+            club?.let { discussions.mentionSuggestions(it, q) } ?: GetMentionSuggestions.Output(emptyList(), places = emptyList())
+        }
     var photos by rememberRetained { mutableStateOf<ImmutableList<PickedPhoto>>(persistentListOf()) }
     val describer = remember {
         PhotoDescriber({ photos.map { it.alt } }) { index, alt ->
@@ -176,14 +185,16 @@ internal fun rememberClubDiscussions(
     fun post() {
         val did = club ?: return
         draftError = null
+        val written = mentions.written().draft
         flights.launch(Post) {
             runSuspendCatching {
                 discussions.postThread(
                     did,
                     title.text.toString(),
-                    text.text.toString(),
+                    written.text,
                     photos.map { ThreadPhoto(it.toNewPhoto()) },
                     embed?.toEmbed(),
+                    written.facets(),
                 )
             }
                 .onSuccess { closeDraft() }
@@ -206,6 +217,7 @@ internal fun rememberClubDiscussions(
                 descriptions = describer.state(reminder),
                 embedChoices = embedChoices,
                 embed = embed,
+                mentions = mentions.stateInClub(clubName),
                 posting = flights.isRunning(Post),
                 error = draftError,
             ) { event ->

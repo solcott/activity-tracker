@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
+import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
@@ -192,8 +193,8 @@ sealed interface ClubsHomeEvent {
     data object SignInAgain : ClubsHomeEvent
 }
 
-/** A club's page. [club] is its DID or handle. */
-@CircuitSerializable(SessionScope::class) data class ClubScreen(val club: String) : Screen
+/** A club's page. [club] is its DID or handle; [tab] the one to open on, or null for a member's Feed and anyone else's About. */
+@CircuitSerializable(SessionScope::class) data class ClubScreen(val club: String, val tab: ClubTab? = null) : Screen
 
 /** The club page's one main action, set by the viewer's membership (clubs/club-page, design D9). */
 enum class ClubAction {
@@ -433,9 +434,10 @@ data class ClubState(
     val identityMarks: IdentityMarks
         get() = content.data?.basic?.let { IdentityMarks.of(it.verifiedBy, it.verificationPaused, it.nameReserved) } ?: IdentityMarks()
 
-    /** What the club says about itself; a getter, since Swift export drops a member named `description`. */
-    val about: String?
-        get() = content.data?.description?.takeIf { it.isNotBlank() }
+    /** What the club says about itself, with its mentions; a getter, since Swift export drops a member named `description`. */
+    val about: MentionText?
+        get() =
+            content.data?.let { club -> club.description?.takeIf { it.isNotBlank() }?.let { MentionText.of(it, club.descriptionFacets) } }
 
     /** Its rules, typed for Swift; empty when the viewer may not read them. */
     val rules: ImmutableList<ClubRuleView>
@@ -803,6 +805,9 @@ sealed interface ClubEvent {
 
     /** Feed or About picked on the segmented control. */
     data class SelectTab(val tab: ClubTab) : ClubEvent
+
+    /** Opens what the club's description mentions: a person's DID or a place's URI. */
+    data class OpenMention(val target: String) : ClubEvent
 
     /** Loads the feed's next page; ignored while a page loads, after a failed page, or at the end. */
     data object LoadMoreFeed : ClubEvent

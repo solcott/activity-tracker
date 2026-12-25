@@ -196,8 +196,8 @@ private struct ClubThreadBody: View {
                 }
             }
             Text(verbatim: thread.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            if let text = thread.text {
-                Text(verbatim: text)
+            if let text = page.text {
+                MentionedText(text: text) { send(ClubThreadEvent.OpenMention(target: $0)) }
             }
             ForEach(Array(page.photos.enumerated()), id: \.offset) { _, photo in
                 Color(.secondarySystemFill)

@@ -587,6 +587,7 @@
     <string name="settings_search_bluesky_search_keywords">sign in, log in, handle, account, suggestions, typeahead, Bluesky, search</string>
     <string name="settings_mentions">Who can mention you</string>
     <string name="settings_mentions_line">A mention links to your profile. From anyone else, your name stays plain text.</string>
+    <string name="settings_mentions_clubs_line">People in your clubs can always mention you there.</string>
     <string name="settings_mentions_public_line">Anyone on Activity Tracker</string>
     <string name="settings_mentions_followers_open_line">People who follow you, which is anyone until you turn on Approve followers in your profile</string>
     <string name="settings_search_mentions_keywords">mention, tag, at, @, name, comment, comments, link, privacy, public, followers, mutuals</string>
@@ -2589,6 +2590,10 @@
     <string name="mention_commented">Commented</string>
     <string name="mention_on_ride">On this ride</string>
     <string name="mention_on_run">On this run</string>
+    <string name="mention_started_thread">Started this</string>
+    <string name="mention_replied">Replied</string>
+    <string name="mention_not_in_club">Not in %1$s</string>
+    <string name="mention_club_names_public">Anyone can read this, including the names of people you mention.</string>
     <string name="mention_on_swim">On this swim</string>
     <string name="mention_on_walk">On this walk</string>
     <string name="mention_on_hike">On this hike</string>
@@ -5260,6 +5265,7 @@
     <!-- Paragraphs, each next one joined on after a blank line. -->
     <string name="text_paragraph_pair">%1$s\n\n%2$s</string>
     <!-- The mark before each line of a bulleted list. -->
+    <string name="text_line_pair">%1$s\n%2$s</string>
     <string name="text_bullet">•</string>
     <string name="text_arrow_pair">%1$s → %2$s</string>
     <string name="text_dot_pair">%1$s · %2$s</string>

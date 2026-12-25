@@ -87,6 +87,12 @@ data class MentionText(val text: String, val links: ImmutableList<MentionLink> =
         return MentionText(ELLIPSIS + oneLine.text.substring(from), moved.toImmutableList())
     }
 
+    /** This text's mentions where [line], which has it after other words, holds it. */
+    fun within(line: String): MentionText {
+        val at = line.lastIndexOf(text)
+        return MentionText(line, if (at < 0) persistentListOf() else links.movedBy(0, 0, at))
+    }
+
     /** This text with the mention that a cut after [end] characters runs through left as plain words; a whole one keeps its place. */
     fun withoutCutMention(end: Int): MentionText = copy(links = links.filterNot { it.start < end && end < it.end }.toImmutableList())
 

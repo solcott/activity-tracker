@@ -182,4 +182,12 @@ class MentionTextTest {
         assertEquals(text, text.withoutCutMention(18), "a cut right after it leaves it whole")
         assertEquals(text, text.withoutCutMention(9), "one past the cut isn't drawn at all")
     }
+
+    @Test
+    fun aTextInALongerLineKeepsItsMentionsThere() {
+        val text = mentioning("Out with @bob.test today")
+        assertEquals(listOf("@bob.test" to bob), text.within("Carol · Out with @bob.test today").words())
+        assertEquals(listOf("@bob.test" to bob), text.within(text.text).words())
+        assertEquals(emptyList(), text.within("Another line").words())
+    }
 }

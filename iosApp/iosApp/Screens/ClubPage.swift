@@ -391,7 +391,9 @@ struct ClubPage: View {
         return VStack(alignment: .leading, spacing: 12) {
             if let about = state.about {
                 SectionHeader(.clubAbout)
-                AppCard { Text(about).frame(maxWidth: .infinity, alignment: .leading) }
+                AppCard {
+                    MentionedText(text: about) { send(ClubEvent.OpenMention(target: $0)) }.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             if !rules.isEmpty {
                 // A card of numbered rule rows split by hairlines (design D5).

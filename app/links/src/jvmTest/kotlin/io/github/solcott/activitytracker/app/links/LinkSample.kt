@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
@@ -115,6 +116,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(ClubSearchScreen, "/clubs/search"),
             LinkSample(CreateClubScreen, "/clubs/new"),
             LinkSample(ClubScreen("did:plc:club"), "/club/did:plc:club"),
+            LinkSample(ClubScreen("did:plc:club", ClubTab.About), "/club/did:plc:club/about"),
             LinkSample(ClubInvitePeopleScreen("did:plc:club"), "/club/did:plc:club/invite"),
             LinkSample(ClubSettingsScreen("did:plc:club"), "/club/did:plc:club/settings"),
             LinkSample(ClubReviewScreen("did:plc:club"), "/club/did:plc:club/settings/review"),

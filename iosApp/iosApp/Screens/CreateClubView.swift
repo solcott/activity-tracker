@@ -33,7 +33,7 @@ struct CreateClubView: View {
     }
 
     var body: some View {
-        FormWithSaveBar {
+        FormWithSaveBar(mentions: state.mentions) {
             Form {
                 if state.hostUnavailable {
                     FormErrorSection(.createClubHostUnavailable)
@@ -48,7 +48,9 @@ struct CreateClubView: View {
                 kind
                 home
                 Section {
-                    AppTextField(label: .createClubAbout, model: about, state: state.about, layout: .multiline)
+                    MentionField(
+                        label: Text(.createClubAbout), model: about, state: state.about, mentions: state.mentions,
+                        supportingText: state.namesNote.map { AppStrings.string($0) })
                 }
                 if !state.editing {
                     access

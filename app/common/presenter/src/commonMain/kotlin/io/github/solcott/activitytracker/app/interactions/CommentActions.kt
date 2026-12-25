@@ -40,7 +40,7 @@ class CommentActions(
     private val replyingTo: MutableState<CommentView?>,
     private val onError: (UiError?) -> Unit,
     private val navigator: Navigator,
-    /** The draft's mentions; null where a comment takes none, on a club thread. */
+    /** The draft's mentions; null where a comment takes none. */
     private val mentions: MentionComposer? = null,
     private val onCountMoved: (Int) -> Unit,
 ) {

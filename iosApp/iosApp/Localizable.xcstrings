@@ -33463,6 +33463,17 @@
         }
       }
     },
+    "mention_club_names_public" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone can read this, including the names of people you mention."
+          }
+        }
+      }
+    },
     "mention_from_climb" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33591,6 +33602,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On this climb"
+          }
+        }
+      }
+    },
+    "mention_not_in_club" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in %1$@"
           }
         }
       }
@@ -33859,6 +33881,17 @@
         }
       }
     },
+    "mention_replied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replied"
+          }
+        }
+      }
+    },
     "mention_seen_followers" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33947,6 +33980,17 @@
                   },
                   "other" : {
                     "stringUnit" : {
+    "mention_started_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started this"
+          }
+        }
+      }
+    },
                       "state" : "translated",
                       "value" : "%2$@ suggestions"
                     }
@@ -45145,6 +45189,17 @@
         }
       }
     },
+    "settings_mentions_clubs_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People in your clubs can always mention you there."
+          }
+        }
+      }
+    },
     "settings_mentions_public_line" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -51818,6 +51873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@\n\n%2$@"
+          }
+        }
+      }
+    },
+    "text_line_pair" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n%2$@"
           }
         }
       }

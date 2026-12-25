@@ -30,7 +30,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @property landOn the comment or reply the page was opened at, listed now: the list scrolls to it, highlights it for a moment and moves a
  *   screen reader's focus to it, then sends [CommentEvent.Landed], which clears it, so it happens once.
  * @property notThere the comment the page was opened at isn't there for the viewer: a line over the comments says so, never why.
- * @property mentions the field's mentions and the list an @ opens (feed/mentions); null where it takes none, a club thread's.
+ * @property mentions the field's mentions and the list an @ opens (feed/mentions); null where it takes none.
  */
 @Immutable
 data class CommentsState(

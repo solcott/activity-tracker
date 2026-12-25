@@ -44,6 +44,13 @@ class MentionTextsTest {
     }
 
     @Test
+    fun aRoleOfANewerAppViewIsNotNamed() {
+        assertEquals(AppText.named("club_role_owner"), MentionTexts.clubRole("owner"))
+        assertEquals(AppText.named("club_member"), MentionTexts.clubRole("member"))
+        assertNull(MentionTexts.clubRole("treasurer"))
+    }
+
+    @Test
     fun someoneOutsideTheAudienceIsNamedWithWhoCanSeeIt() {
         val dana = person("Dana", Visibility.PUBLIC)
         val only = AppText.named("mention_unseen_one", AppText.written("Dana"))

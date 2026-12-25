@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.interactions.commentNotThere
 import io.github.solcott.activitytracker.app.interactions.comments
 import io.github.solcott.activitytracker.app.interactions.landOnComment
 import io.github.solcott.activitytracker.app.media.PhotoLabels
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.CardAction
@@ -190,7 +191,12 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                         ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
                     }
                     Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                    thread.text?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                    page.text?.let {
+                        Text(
+                            mentionString(it) { target -> send(ClubThreadEvent.OpenMention(target)) },
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                     Photos(page)
                     thread.embed?.let { Embed(it, send) }
                     Actions(page, send)

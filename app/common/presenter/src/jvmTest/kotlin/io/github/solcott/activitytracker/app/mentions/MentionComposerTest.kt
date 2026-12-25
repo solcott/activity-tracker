@@ -363,6 +363,35 @@ class MentionComposerTest {
     }
 
     @Test
+    fun aClubsRowSaysWhoTheyAreThereAndWhoIsNot() = mentions {
+        answer = {
+            GetMentionSuggestions.Output(
+                people =
+                    listOf(
+                        person("ada", "Ada").copy(within = null, role = "author"),
+                        person("cy", "Cy").copy(within = null, role = "commenter"),
+                        person("mo", "Mo").copy(within = null, role = "moderator"),
+                        person("em", "Em").copy(within = null, role = "member"),
+                        person("dan", "Dan").copy(within = null, notMember = true),
+                    ),
+                places = listOf(place("ridge", "Ridge Trail")),
+            )
+        }
+        write("@")
+        val state = composer.stateInClub("Lone Peak Riders", author = person("ada", "Ada").account)
+        fun reason(row: MentionRow) = ((row.line as AppText.Named).args.last() as? AppText.Named)?.name
+        assertEquals(
+            listOf("mention_started_thread", "mention_replied", "club_role_moderator", "club_member"),
+            state.rows.take(4).map(::reason),
+        )
+        assertEquals(AppText.named("mention_not_in_club", AppText.written("Lone Peak Riders")), state.rows[4].line)
+        assertEquals(listOf(true, true, true, true, false, true), state.rows.map { it.available })
+        composer.pick("did:plc:dan")
+        assertEquals(emptyList(), mentioned(), "choosing someone outside the club does nothing")
+        assertNull(state.unseen, "everyone who can be picked reads it")
+    }
+
+    @Test
     fun eachKindOfMentionOpensItsPage() {
         fun pageOf(target: String) = mentionScreen(target)?.let { it::class.simpleName }
         assertEquals("ProfileScreen", pageOf("did:plc:bob"))

@@ -147,9 +147,12 @@ object SettingsTexts {
             else -> null
         }
 
-    /** What a mention does, and what one that isn't admitted is (graph/mention-policy). */
+    /** What a mention does and what one that isn't admitted is, then, on a line of its own, that clubs don't ask (graph/mention-policy). */
     val mentionsExplanation: ExplanationText
-        get() = ExplanationText(AppText.named("settings_mentions_line"))
+        get() =
+            ExplanationText(
+                AppText.named("text_line_pair", AppText.named("settings_mentions_line"), AppText.named("settings_mentions_clubs_line")),
+            )
 
     /**
      * Who can mention the athlete, each with who that is; keys are `MentionPolicy` values. While they don't approve followers

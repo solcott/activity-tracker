@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.club.ClubSearchScreen
 import io.github.solcott.activitytracker.app.club.ClubSettingsScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.club.CreateClubScreen
@@ -298,7 +299,8 @@ object AppLinkRoutes {
             ClubsHomeScreen -> AppLink.of(CLUBS)
             ClubSearchScreen -> AppLink.of(CLUBS, CLUB_SEARCH)
             CreateClubScreen -> AppLink.of(CLUBS, CLUB_NEW)
-            is ClubScreen -> AppLink.of(CLUB, screen.club)
+            // Only About has a link of its own; any other tab is where the viewer was, not what the link is of.
+            is ClubScreen -> if (screen.tab == ClubTab.About) AppLink.of(CLUB, screen.club, CLUB_ABOUT) else AppLink.of(CLUB, screen.club)
             is ClubInvitePeopleScreen -> AppLink.of(CLUB, screen.club, CLUB_INVITE)
             is ClubSettingsScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS)
             is EditClubProfileScreen -> AppLink.of(CLUB, screen.club, CLUB_SETTINGS, CLUB_PROFILE)

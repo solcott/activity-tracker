@@ -21,6 +21,13 @@ class SettingsTextsTest {
     }
 
     @Test
+    fun mentionsSayThatPeopleInAClubTogetherAlwaysCan() =
+        assertEquals(
+            AppText.named("text_line_pair", AppText.named("settings_mentions_line"), AppText.named("settings_mentions_clubs_line")),
+            SettingsTexts.mentionsExplanation.line,
+        )
+
+    @Test
     fun theDefaultVisibilityIsItsLabel() =
         assertEquals(AppText.named("visibility_followers"), SettingsTexts.defaultVisibility(Visibility.FOLLOWERS))
 

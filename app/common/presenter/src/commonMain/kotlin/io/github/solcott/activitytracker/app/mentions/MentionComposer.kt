@@ -92,7 +92,7 @@ class MentionComposer internal constructor(private val field: TextFieldState, wr
         val end = field.cursor
         val person = offered.people.firstOrNull { it.account.did.value == key }
         val words =
-            if (person != null) "@${person.account.handle.value}".takeIf { person.refusedBy == null }
+            if (person != null) "@${person.account.handle.value}".takeIf { person.canBeMentioned }
             else offered.places.firstOrNull { it.uri == key }?.name
         if (asked == null || end == null || words == null) return
         // A space already there is the one after it.

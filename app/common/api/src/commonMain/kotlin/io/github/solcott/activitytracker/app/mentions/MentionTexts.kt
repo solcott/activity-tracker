@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -11,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 
 /** What the list of suggestions and the line above the field say, as text both UIs show (feed/mentions, dev/shared-display-text). */
+@Suppress("TooManyFunctions") // One per piece of the list and the lines beside it, which both UIs ask by name.
 object MentionTexts {
     /** Why an activity's athlete is offered, in its [sport]'s words: "Rode this"; for a post's, with no sport, "Wrote this". */
     fun author(sport: String?): AppText = AppText.named(if (sport == null) "mention_author_post" else "mention_author_${wordOf(sport)}")
@@ -20,6 +22,27 @@ object MentionTexts {
 
     /** Why someone who commented is offered. */
     val commented: AppText = AppText.named("mention_commented")
+
+    /** Why a club thread's author is offered in its comments, and why someone who commented there is. */
+    val startedThread: AppText = AppText.named("mention_started_thread")
+
+    val replied: AppText = AppText.named("mention_replied")
+
+    /** What someone is in the club whose text it is: "Owner", "Admin", "Moderator" or "Member"; null for a [role] of a newer AppView. */
+    fun clubRole(role: String): AppText? =
+        when (role) {
+            ClubRole.OWNER,
+            ClubRole.ADMIN,
+            ClubRole.MODERATOR -> AppText.named("club_role_$role")
+            CLUB_MEMBER -> AppText.named("club_member")
+            else -> null
+        }
+
+    /** Why someone outside [club] can't be mentioned in its thread: "Not in Lone Peak Riders". */
+    fun notInClub(club: String): AppText = AppText.named("mention_not_in_club", AppText.written(club))
+
+    /** Under the description of a club anyone can open, while it mentions someone (feed/mentions). */
+    val anyoneReadsNames: AppText = AppText.named("mention_club_names_public")
 
     /** Why a place the activity covered is offered: "On this ride". */
     fun onActivity(sport: String): AppText = AppText.named("mention_on_${wordOf(sport)}")
@@ -109,6 +132,9 @@ object MentionTexts {
         }
 
     private const val AWAY_DECIMALS = 1
+
+    /** The role of a member who has no other, in `getMentionSuggestions`. */
+    private const val CLUB_MEMBER = "member"
 }
 
 /**

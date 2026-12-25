@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ClubBadges
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
@@ -152,7 +153,7 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                                     contentPadding = padding + PAGE_PADDING,
                                 ) {
                                     tabs(state)
-                                    tabContent(state, club)
+                                    tabContent(state)
                                 }
                             }
                         }
@@ -227,7 +228,7 @@ private fun NarrowClubPage(
         visitorGoals(state)
         week(state, wide = false)
         tabs(state)
-        tabContent(state, club)
+        tabContent(state)
         if (footer) webFooterItem(list, 16.dp, listPadding)
     }
 }
@@ -257,14 +258,17 @@ internal fun LazyListScope.identityItems(
 }
 
 /** About, Rules and the first members. */
-internal fun LazyListScope.details(state: ClubState, club: ClubView) {
-    club.description
-        ?.takeIf { it.isNotBlank() }
-        ?.let { about ->
-            item(key = "about") {
-                Section(stringResource(Res.string.club_about)) { Text(about, style = MaterialTheme.typography.bodyMedium) }
+internal fun LazyListScope.details(state: ClubState) {
+    state.about?.let { about ->
+        item(key = "about") {
+            Section(stringResource(Res.string.club_about)) {
+                Text(
+                    mentionString(about) { state.eventSink(ClubEvent.OpenMention(it)) },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
+    }
     if (state.rules.isNotEmpty()) {
         item(key = "rules") {
             ClubSection(stringResource(Res.string.club_rules)) {

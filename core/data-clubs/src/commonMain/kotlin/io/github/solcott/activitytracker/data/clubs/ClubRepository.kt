@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetClubs
 import io.github.solcott.activitytracker.lexicon.app.GetCourseCrossings
 import io.github.solcott.activitytracker.lexicon.app.GetInboxes
 import io.github.solcott.activitytracker.lexicon.app.GetMembers
+import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
 import io.github.solcott.activitytracker.lexicon.app.NotifyClub
@@ -824,6 +825,16 @@ class ClubRepository(
         val profile = heldProfile(club)
         return ClubProfileEdit(about ?: AboutRecord(club.value), profile)
     }
+
+    /**
+     * Whom and what an @ and [q] after it suggest in the description of [club], or of one still being made for null (feed/mentions). [q] is
+     * what the athlete is typing, so nothing keeps or logs it.
+     */
+    suspend fun mentionSuggestions(club: Did?, q: String): GetMentionSuggestions.Output =
+        clients.appView.query(
+            GetMentionSuggestions.method,
+            GetMentionSuggestions.Params(q = askedOf(q), club = club, clubText = "description"),
+        )
 
     /**
      * Saves an edited [about] and [profile] (clubs/club-page "Managing a club"). A new [avatar] or [cover] (JPEG) is uploaded as the club

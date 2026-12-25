@@ -100,6 +100,8 @@
         /// Club discussions (clubs/club-discussions): the Discussions tab in each loading state and beyond, and a thread's page.
         static var clubDiscussions: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.discussions }
         static var clubDiscussionsVariants: [String: ClubState] { ClubPackage.ClubDiscussionSamples.shared.variants }
+        /// Mentions in a club's threads and description (feed/mentions).
+        static var clubMentions: ClubPackage.ClubMentionSamples { ClubPackage.ClubMentionSamples.shared }
         static var clubThread: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.all }
         static var clubThreadVariants: [String: ClubThreadState] { ClubPackage.ClubThreadSamples.shared.variants }
         static var clubEvents: [String: ClubState] { ClubPackage.ClubEventSamples.shared.events }
