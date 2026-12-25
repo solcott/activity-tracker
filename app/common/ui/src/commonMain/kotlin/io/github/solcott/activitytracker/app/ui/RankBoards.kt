@@ -138,7 +138,7 @@ fun RankRow(
                 textAlign = TextAlign.Center,
             )
         }
-        Avatar(athlete.avatar, name, 36.dp)
+        Avatar(athlete, 36.dp)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (own) FontWeight.SemiBold else null)
             // A mark after the date, such as a race effort's (segments/segment-leaderboards).
@@ -326,7 +326,7 @@ fun LeaderCard(
             } else {
                 val name = LabelText.name(leader).string()
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(leader.avatar, name, 36.dp)
+                    Avatar(leader, 36.dp)
                     if (stacked) {
                         Column(Modifier.weight(1f)) {
                             Text(leaderValue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

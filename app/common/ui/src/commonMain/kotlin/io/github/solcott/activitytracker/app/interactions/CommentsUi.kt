@@ -247,13 +247,7 @@ private fun CommentRow(
     likes: CommentLikes = CommentLikes.None,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(AVATAR_GAP), verticalAlignment = Alignment.Top) {
-        Avatar(
-            profile.avatar,
-            author,
-            avatarSize,
-            Modifier.alpha(if (hidden) HIDDEN_ALPHA else 1f),
-            blur = ModerationDecision.mediaOf(null, profile.labels),
-        )
+        Avatar(profile, avatarSize, Modifier.alpha(if (hidden) HIDDEN_ALPHA else 1f), author)
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CommentAuthorLine(author, createdAt, authorLineModifier)
             ModerationNotice(decision, isOwn = false)

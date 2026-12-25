@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.moderation.BlurReason
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
@@ -164,12 +165,17 @@ data class TrailPhotoPage(
     val credit: CreditLine? = null,
     /** The author's avatar, for the caption's person row; null without one. */
     val avatar: String? = null,
+    /** A media label on the author, which blurs [avatar] (moderation/labels). */
+    val avatarBlur: BlurReason? = null,
     /** On a crag's or spot's report (sites/crags): it has no segment, and leaves only with its report. */
     val ofSite: Boolean = false,
 ) {
     /** "2 days ago · with a report: Muddy, Downed tree", or just the age. */
     val caption: AppText
         get() = tags?.let { AppText.named("trail_photo_with_report", age, it) } ?: age
+
+    val avatarBlurred: Boolean
+        get() = avatarBlur != null
 
     /** Whether the viewer offers its report and segment, and Report or Block: a rider's photo, not the land manager's. */
     val fromRider: Boolean

@@ -60,7 +60,7 @@ fun PersonRow(
         modifier = modifier,
         onClick = onClick,
         placement = placement,
-        leading = { Avatar(account.avatar, name, PersonAvatar) },
+        leading = { Avatar(account, PersonAvatar) },
         trailing = trailing,
         title = { ItemRowTitle(name, badge?.string(), status = status) },
     ) {

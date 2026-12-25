@@ -36,7 +36,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 
 /**
@@ -70,7 +69,7 @@ internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
         if (InboxTexts.isClubs(item)) {
             ClubAvatar(author.did.value, name, author.avatar, size = 40.dp)
         } else {
-            Avatar(author.avatar, name, size = 40.dp, blur = ModerationDecision.mediaOf(null, author.labels), onReveal = open)
+            Avatar(author, 40.dp, name = name)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {

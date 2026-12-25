@@ -110,7 +110,7 @@ private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
             val club = row.club
             val clubDid = row.clubDid
             if (club != null && clubDid != null) ClubAvatar(clubDid, club, row.avatar, AVATAR_SIZE)
-            else Avatar(row.avatar, LabelText.name(row.author).string(), AVATAR_SIZE)
+            else Avatar(row.avatar, LabelText.name(row.author).string(), AVATAR_SIZE, blur = row.avatarBlur)
         },
         muted = !row.current,
     ) {

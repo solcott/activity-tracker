@@ -48,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 fun BlurredMedia(
     reason: BlurReason?,
     revealed: Boolean,
-    onReveal: () -> Unit,
+    onReveal: (() -> Unit)?,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
@@ -58,13 +58,14 @@ fun BlurredMedia(
 
 /**
  * [content] blurred under [label] (a label's reason, chosen in Kotlin) until [revealed], drawn as [cover] says, with the reason and Show on
- * top, or nothing on top when [compact]; tapping reveals it. Without a [label] it's [content] as is.
+ * top, or nothing on top when [compact]; tapping reveals it, unless there is no [onReveal], when the tap is what it lies in's. Without a
+ * [label] it's [content] as is.
  */
 @Composable
 fun BlurredMedia(
     label: AppText?,
     revealed: Boolean,
-    onReveal: () -> Unit,
+    onReveal: (() -> Unit)?,
     modifier: Modifier = Modifier,
     cover: BlurCover = BlurCover.Default,
     compact: Boolean = false,
@@ -84,7 +85,9 @@ fun BlurredMedia(
                 }
             val thumbnail = cover == BlurCover.Thumbnail
             Column(
-                Modifier.fillMaxSize().then(scrim).clickable(role = Role.Button, onClick = onReveal),
+                Modifier.fillMaxSize()
+                    .then(scrim)
+                    .then(if (onReveal != null) Modifier.clickable(role = Role.Button, onClick = onReveal) else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(if (thumbnail) 2.dp else 4.dp, Alignment.CenterVertically),
             ) {

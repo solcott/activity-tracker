@@ -24,7 +24,6 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 
 /**
@@ -61,7 +60,7 @@ fun AuthorHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(author.avatar, name, avatarSize, blur = ModerationDecision.mediaOf(null, author.labels))
+        Avatar(author, avatarSize)
         Column(Modifier.weight(1f, fill = false)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (detail == null) {

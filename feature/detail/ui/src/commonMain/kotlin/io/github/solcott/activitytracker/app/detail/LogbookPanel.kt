@@ -158,7 +158,7 @@ private fun AuthorLine(state: ActivityDetailPage, logbook: ActivityLogbook) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Avatar(author.avatar, name, AVATAR)
+            Avatar(author, AVATAR, name = name)
             Text(
                 name,
                 style = MaterialTheme.typography.labelLarge,

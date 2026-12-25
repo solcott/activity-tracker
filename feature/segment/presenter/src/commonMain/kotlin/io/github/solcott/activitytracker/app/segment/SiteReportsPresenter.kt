@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.rememberShownName
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.site.SiteReportTexts
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.segments.SiteReports
@@ -96,4 +97,5 @@ private fun rowOf(report: SiteReportView, now: Instant, zone: TimeZone, self: St
         photos = report.images.map { PhotoThumb(it.fullsize, it.alt, SiteReportTexts.blurOf(report)) }.toImmutableList(),
         current = TrailReportTexts.isCurrent(report.current, report.indexedAt, now),
         own = report.author.did.value == self,
+        avatarBlur = ModerationDecision.mediaOf(null, report.author.labels),
     )

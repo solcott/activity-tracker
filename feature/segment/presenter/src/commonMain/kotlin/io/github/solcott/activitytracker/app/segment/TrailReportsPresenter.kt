@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.rememberShownName
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
@@ -103,4 +104,5 @@ private fun rowOf(report: TrailReportView, now: Instant, zone: TimeZone, self: S
         own = report.author.did.value == self,
         club = report.club?.displayName,
         clubDid = report.club?.did?.value,
+        avatarBlur = ModerationDecision.mediaOf(null, report.author.labels).takeIf { report.club == null },
     )

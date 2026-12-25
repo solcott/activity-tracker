@@ -129,7 +129,7 @@ private fun Caption(page: TrailPhotoPage, state: TrailPhotosState) {
         }
         val author = LabelText.name(page.author).string()
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(page.avatar, author, AVATAR_SIZE)
+            Avatar(page.avatar, author, AVATAR_SIZE, blur = page.avatarBlur)
             Column {
                 Text(author, color = Color.White, style = MaterialTheme.typography.titleSmall)
                 Text(page.age.string(), color = muted, style = MaterialTheme.typography.bodySmall)

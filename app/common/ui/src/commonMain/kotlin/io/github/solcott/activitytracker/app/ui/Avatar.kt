@@ -15,7 +15,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.avatarInitial
+import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.moderation.BlurReason
+import io.github.solcott.activitytracker.data.moderation.ModerationDecision
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+
+/**
+ * [account]'s [Avatar], blurred while a media label is on them, wherever it shows (moderation/labels). In a row that opens as a whole, a
+ * tap on it is the row's.
+ */
+@Composable
+fun Avatar(account: ProfileViewBasic, size: Dp, modifier: Modifier = Modifier, name: String = LabelText.name(account).string()) {
+    Avatar(account.avatar, name, size, modifier, blur = ModerationDecision.mediaOf(null, account.labels))
+}
 
 /**
  * A round profile picture loaded from [url]. Under it, and in its place while it loads, fails or is missing, is the first letter of [name].
@@ -27,10 +39,10 @@ fun Avatar(
     name: String,
     size: Dp,
     modifier: Modifier = Modifier,
-    /** A media label on the athlete or their profile: the picture stays blurred until [revealed] ([onReveal] on tap). */
+    /** A media label on the athlete or their profile: the picture stays blurred until [revealed] ([onReveal] on tap, when given). */
     blur: BlurReason? = null,
     revealed: Boolean = false,
-    onReveal: () -> Unit = {},
+    onReveal: (() -> Unit)? = null,
 ) {
     AvatarFrame(name, size, modifier) {
         if (url != null) {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.moderation.BlockTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.moderation.BlurReason
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -30,12 +31,17 @@ data class TrailReportRow(
     val club: String? = null,
     /** [club]'s DID, which gives its avatar's tone; its picture is then [avatar], drawn as a club's rounded square. */
     val clubDid: String? = null,
+    /** A media label on the author, which blurs their [avatar] (moderation/labels); none for a club's picture. */
+    val avatarBlur: BlurReason? = null,
 ) {
     val shownTags: List<AppText>
         get() = tags.toList()
 
     val shownPhotos: List<PhotoThumb>
         get() = photos.toList()
+
+    val avatarBlurred: Boolean
+        get() = avatarBlur != null
 
     /** The strip's title: who posted it and when ("Maya Chen · 2 days ago"). */
     val title: AppText

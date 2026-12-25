@@ -12,13 +12,13 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 
 /** How labels read (`moderation/labels`, dev/shared-display-text): their names, and the notices a labeled subject shows. */
 object ModerationTexts {
-    /** A media label's name, as a blurred photo or avatar shows it. */
     /**
      * Whether [account]'s avatar shows blurred: a media label on the account itself, wherever the avatar shows (a record's own labels never
      * blur it).
      */
     fun avatarBlurred(account: ProfileViewBasic): Boolean = ModerationDecision.mediaOf(null, account.labels) != null
 
+    /** A media label's name, as a blurred photo or avatar shows it. */
     fun blur(reason: BlurReason): AppText =
         AppText.named(
             when (reason) {

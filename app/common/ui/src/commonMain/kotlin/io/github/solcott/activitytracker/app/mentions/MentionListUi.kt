@@ -75,7 +75,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
-import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import kotlin.math.roundToInt
 
 /**
@@ -276,8 +275,7 @@ private fun MentionListRow(row: MentionRow, highlighted: Boolean, onPick: () -> 
         leading = {
             Box(Modifier.width(PICTURE).alpha(shown), contentAlignment = Alignment.Center) {
                 when (row) {
-                    is MentionRow.Person ->
-                        Avatar(row.account.avatar, spoken, PICTURE, blur = ModerationDecision.mediaOf(null, row.account.labels))
+                    is MentionRow.Person -> Avatar(row.account, PICTURE, name = spoken)
                     is MentionRow.Place -> PlaceMark(row.mark, showUnrated = true)
                 }
             }
