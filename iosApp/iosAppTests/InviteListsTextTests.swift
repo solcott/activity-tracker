@@ -64,6 +64,30 @@ struct InviteListsTextTests {
         #expect(state.listedComments.allSatisfy { InboxTexts.shared.opens(item: $0) })
     }
 
+    /// What others did reads as one sentence, and opens what it is about (graph/inbox-reactions).
+    @Test func whatOthersDidReadsAsOneSentence() throws {
+        let state = try #require(Samples.inboxVariants["people"])
+        let texts = InboxTexts.shared
+        let spoken = state.listedComments.map {
+            read(texts.spoken(item: $0, viewer: state.viewer, now: Samples.clock.now, zone: Samples.clock.kotlinZone))
+        }
+        // A day and a time follow those of days before.
+        let starts = [
+            "New. Bob and 6 others liked your activity, Ridge loop, 5 minutes ago",
+            "New. Fay followed you, 40 minutes ago",
+            "Fay liked your comment, That last climb is a proper wall., On Dave's Dusk loop, 4 hours ago",
+            "Erin and 1 other reposted your post, 6 hours ago",
+            "Dave quoted your post, This is the line to ride., 9 hours ago",
+            "Carol liked your thread, Spare pumps, Lone Peak Riders, ",
+            "Gus approved your request to follow, ",
+            "Carol joined your activity, Ridge loop, ",
+        ]
+        #expect(spoken.count == starts.count)
+        for (said, start) in zip(spoken, starts) { #expect(said?.hasPrefix(start) == true, "\(start) in \(said ?? "")") }
+        #expect(state.listedComments.allSatisfy { texts.opens(item: $0) })
+        #expect(read(state.lead.spoken) == "1 new")
+    }
+
     /// A club's thread and its club apart, so the title alone is cut, and a description's mention as the club's (graph/inbox-updates).
     @Test func aClubsWordsSayWhichClub() throws {
         let state = try #require(Samples.inboxVariants["clubs"])

@@ -6,8 +6,8 @@ import SwiftUI
 /// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
 /// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
 /// then Club reports (clubs/club-moderation), one card per club the athlete moderates with Review as its one action,
-/// a long section folded to its first few cards, Declined folded in a disclosure group with its count, and last Comments and mentions
-/// (graph/inbox-updates), the comments that reached the athlete, a page at a time. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
+/// a long section folded to its first few cards, Declined folded in a disclosure group with its count, and last Latest
+/// (graph/inbox-updates, graph/inbox-reactions), what reached the athlete, a page at a time. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
 struct InboxView: View {
     let state: InboxState
@@ -317,7 +317,7 @@ struct InboxView: View {
         }
     }
 
-    /// What was said to the athlete, newest first: a page at a time as rows of one section, or that nothing has been yet.
+    /// What was said to the athlete and what others did, newest first: a page at a time as rows of one section, or that nothing has been yet.
     @ViewBuilder private var comments: some View {
         let retry = { send(InboxEvent.RetryComments.shared) }
         if let error = state.commentsRefreshError {
@@ -341,9 +341,9 @@ struct InboxView: View {
     }
 }
 
-/// A comment, reply or mention that reached the athlete (graph/inbox-updates; DESIGN.md "Inbox"), as the shared `InboxCommentRow`: who
-/// wrote it and why it's here, a dot before that while it's new, up to two lines of its words, then where it was written and when. The
-/// whole row opens the comment there, and reads as one element (Kotlin's `InboxTexts.spoken`).
+/// Something that reached the athlete (graph/inbox-updates, graph/inbox-reactions; DESIGN.md "Inbox"), as the shared `InboxCommentRow`:
+/// who wrote it, or did it last, and why it's here, a dot before that while it's new, up to two lines of its words if it has any, then
+/// where it was written, or what was liked or joined, and when. The whole row opens that, and reads as one element (Kotlin's `InboxTexts.spoken`).
 private struct InboxCommentRow: View {
     let item: NotificationItem
     let viewer: Did
@@ -390,7 +390,7 @@ private struct InboxCommentRow: View {
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
-    /// Its writer's picture, a club's square one for the club's own words.
+    /// The picture of whoever wrote it or did it last, a club's square one for the club's own words.
     @ViewBuilder private var picture: some View {
         let author = InboxTexts.shared.author(item: item)
         let name = AppStrings.string(InboxTexts.shared.writer(item: item))
