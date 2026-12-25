@@ -14,25 +14,20 @@ import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.interactionErrorOf
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
-import io.github.solcott.activitytracker.app.interactions.CommentActions
 import io.github.solcott.activitytracker.app.interactions.CommentEvent
-import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
-import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.interactions.rememberCommentsHost
 import io.github.solcott.activitytracker.app.interactions.until
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.mentionScreen
-import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
 import io.github.solcott.activitytracker.app.mentions.stateInClub
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.ClubReportPlace
 import io.github.solcott.activitytracker.app.report.ReportingEvent
-import io.github.solcott.activitytracker.app.report.blockReported
-import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.app.site.SiteScreen
@@ -60,7 +55,6 @@ import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadEmbedView
 import io.github.solcott.activitytracker.lexicon.app.ClubThreadView
 import io.github.solcott.activitytracker.lexicon.app.ClubView
-import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.clearText
@@ -101,9 +95,6 @@ fun ClubThreadPresenter(
     // The pin chosen while the session as the club predated discussions, made once the viewer signs in as it again.
     var pendingPin by rememberRetained { mutableStateOf<ClubThreadMenuItem?>(null) }
     val flights = rememberSingleFlight()
-    val draft = rememberTextFieldState()
-    val mentions = rememberMentionComposer(draft) { q -> feed.mentionSuggestions(uri, q) }
-    val replyingTo = remember { mutableStateOf<CommentView?>(null) }
 
     val clubContent = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
     val club = clubContent.data
@@ -142,16 +133,21 @@ fun ClubThreadPresenter(
             .onSuccess { member -> authorRole = member?.let { ClubTexts.role(it.roles) } }
     }
 
-    val comments = rememberComments(uri, profiles.did, reload.key, feed, openAt = screen.comment?.let(AtUri::parseOrNull))
-    val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replyingTo, { error = it }, navigator, mentions) { by ->
-            feed.commentMoves.move(uri, by)
-        }
-    val reporting =
-        rememberReporting(
+    val host =
+        rememberCommentsHost(
+            uri,
+            thread?.asSubject(),
+            profiles.did,
+            reload.key,
+            screen.comment,
+            feed,
+            activities,
+            blocks,
             reports,
+            flights,
+            navigator,
             clubOf = { target ->
-                val did = clubDid ?: return@rememberReporting null
+                val did = clubDid ?: return@rememberCommentsHost null
                 val name = club.basic.displayName
                 when (target) {
                     is ReportTarget.ClubThread ->
@@ -161,13 +157,8 @@ fun ClubThreadPresenter(
                     else -> null
                 }
             },
-        ) { author, target ->
-            val current = thread
-            if (target is ReportTarget.Comment && current != null) {
-                actions.on(CommentEvent.BlockAuthor(target.uri), current.asSubject())
-            } else {
-                flights.blockReported(author, blocks) { error = it }
-            }
+        ) {
+            error = it
         }
 
     // What the club did about the viewer's own thread, and where their appeal stands (clubs/club-moderation).
@@ -246,7 +237,7 @@ fun ClubThreadPresenter(
                         thread
                             ?.takeIf { canInteract && it.author.did != profiles.did }
                             ?.let { current ->
-                                reporting.eventSink(
+                                host.reporting.eventSink(
                                     ReportingEvent.Open(
                                         ReportTarget.ClubThread(current.uri, current.cid, current.author.did),
                                         current.author.shownName,
@@ -305,12 +296,8 @@ fun ClubThreadPresenter(
         ClubThreadPage(
             thread = current,
             comments =
-                CommentsState(
-                    paging = comments.paging,
-                    sent = comments.sent,
-                    draft = draft,
-                    replyingTo = replyingTo.value,
-                    viewerDid = profiles.did,
+                host.state(
+                    current.asSubject(),
                     author = current.author,
                     // Hiding comments is for an activity's owner; a thread's comments are the club's to moderate.
                     isOwn = false,
@@ -318,10 +305,8 @@ fun ClubThreadPresenter(
                     error = error,
                     // A non-member reads only: no field, Reply or like (clubs/club-discussions).
                     readOnly = !canInteract,
-                    landOn = comments.opening.landOn,
-                    notThere = comments.opening.notThere,
-                    mentions = mentions.stateInClub(club?.basic?.displayName.orEmpty(), author = current.author),
-                    eventSink = { e -> if (canInteract || e.isReading()) actions.on(e, current.asSubject()) },
+                    mentions = host.mentions.stateInClub(club?.basic?.displayName.orEmpty(), author = current.author),
+                    allows = { canInteract || it.isReading() },
                 ),
             viewerDid = profiles.did,
             clubName = club?.basic?.displayName.orEmpty(),
@@ -346,10 +331,10 @@ fun ClubThreadPresenter(
     }
     return ClubThreadState(
         club = screen.club,
-        content = content.mapContent { page }.until(comments.opening),
+        content = content.mapContent { page }.until(host.comments.opening),
         notFound = content.isNotFound,
         threads = threads.state,
-        reporting = reporting,
+        reporting = host.reporting,
         appealNote = appealNote,
         eventSink = sink,
     )

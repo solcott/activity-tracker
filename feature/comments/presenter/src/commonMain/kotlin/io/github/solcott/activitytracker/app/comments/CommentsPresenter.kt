@@ -10,20 +10,15 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.interactions.CommentActions
-import io.github.solcott.activitytracker.app.interactions.CommentEvent
 import io.github.solcott.activitytracker.app.interactions.CommentOpening
-import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.rememberCommentCountMoved
-import io.github.solcott.activitytracker.app.interactions.rememberComments
+import io.github.solcott.activitytracker.app.interactions.rememberCommentsHost
 import io.github.solcott.activitytracker.app.interactions.until
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.MentionSubject
-import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
 import io.github.solcott.activitytracker.app.mentions.state
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
-import io.github.solcott.activitytracker.app.report.blockReported
-import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.commentAudience
@@ -32,17 +27,14 @@ import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
 import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
-import io.github.solcott.activitytracker.data.moderation.ReportTarget
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
-import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.PostView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
-import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.coroutines.flow.map
@@ -70,9 +62,6 @@ fun CommentsPresenter(
     val uri = AtUri(screen.subject)
     val reload = rememberReload()
     var error by remember { mutableStateOf<UiError?>(null) }
-    val draft = rememberTextFieldState()
-    val replying = remember { mutableStateOf<CommentView?>(null) }
-    val mentions = rememberMentionComposer(draft) { q -> feed.mentionSuggestions(uri, q) }
     val unitSystem by units.units.collectAsState()
     val flights = rememberSingleFlight()
 
@@ -84,19 +73,21 @@ fun CommentsPresenter(
         }
     val subject = content.data
     val moved = rememberCommentCountMoved(uri, subject, feed.commentMoves)
-    val comments = rememberComments(uri, profiles.did, reload.key, feed, openAt = screen.comment?.let(AtUri::parseOrNull))
-    val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replying, { error = it }, navigator, mentions) { by ->
-            feed.commentMoves.move(uri, by)
-        }
-    val reporting =
-        rememberReporting(reports) { author, target ->
-            val current = subject
-            if (target is ReportTarget.Comment && current != null) {
-                actions.on(CommentEvent.BlockAuthor(target.uri), current.interaction)
-            } else {
-                flights.blockReported(author, blocks) { error = it }
-            }
+    val host =
+        rememberCommentsHost(
+            uri,
+            subject?.interaction,
+            profiles.did,
+            reload.key,
+            screen.comment,
+            feed,
+            activities,
+            blocks,
+            reports,
+            flights,
+            navigator,
+        ) {
+            error = it
         }
 
     val sink: (CommentsScreenEvent) -> Unit = { event ->
@@ -108,32 +99,25 @@ fun CommentsPresenter(
     val page = subject?.let {
         CommentsPage(
             comments =
-                CommentsState(
-                    paging = comments.paging,
-                    sent = comments.sent,
-                    draft = draft,
-                    replyingTo = replying.value,
-                    viewerDid = profiles.did,
+                host.state(
+                    it.interaction,
                     author = it.author,
                     isOwn = it.author.did == profiles.did,
                     count = (it.count + moved).coerceAtLeast(0),
                     error = error,
                     mentions =
-                        mentions.state(
+                        host.mentions.state(
                             MentionSubject(it.author.takeUnless { author -> author.did == profiles.did }, it.sport),
-                            audience = commentAudience(it.interaction.visibility, replying.value),
+                            audience = commentAudience(it.interaction.visibility, host.replyingTo),
                             units = unitSystem,
                         ),
-                    landOn = comments.opening.landOn,
-                    notThere = comments.opening.notThere,
-                    eventSink = { e -> actions.on(e, it.interaction) },
                 ),
             subtitle = it.title?.let(AppText::written),
         )
     }
     return CommentsScreenState(
-        content = content.mapContent { page }.until(comments.opening),
-        reporting = reporting,
+        content = content.mapContent { page }.until(host.comments.opening),
+        reporting = host.reporting,
         focus = screen.focus,
         onPost = onPost,
         eventSink = sink,
