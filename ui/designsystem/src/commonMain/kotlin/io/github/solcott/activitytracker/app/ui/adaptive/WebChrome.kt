@@ -111,13 +111,17 @@ internal fun SkyTopBar(
     skyWeek: SkyWeek? = null,
 ) {
     val page = remember(chrome) { ShellPage() }
+    // A page whose own headline names it never has its title in the heading, only in the shell's bar, as on desktop. Added once the
+    // headline had gone, it made the heading taller, which moved the headline and took the title away again, every frame.
+    var ownHeadline by remember { mutableStateOf(false) }
+    if (!titleShown) ownHeadline = true
     page.title = title
     page.titleMenu = titleMenu
     page.barState = barState
     RegisterShellPage(chrome, page)
     val colors = webChromeColors()
     ScrollAwayHeading(barState, modifier) {
-        SkyContent(colors, title.takeIf { titleShown }, back, subtitle, titleMenu, titleIcon, actions, skyWeek)
+        SkyContent(colors, title.takeUnless { ownHeadline }, back, subtitle, titleMenu, titleIcon, actions, skyWeek)
     }
 }
 
