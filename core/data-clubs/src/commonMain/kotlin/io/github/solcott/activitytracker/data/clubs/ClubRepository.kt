@@ -30,7 +30,6 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.NoParams
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
-import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
 import io.github.solcott.activitytracker.lexicon.app.ClubArea
 import io.github.solcott.activitytracker.lexicon.app.ClubMemberView
@@ -55,8 +54,9 @@ import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SearchClubs
 import io.github.solcott.activitytracker.lexicon.app.SearchPlaces
-import io.github.solcott.activitytracker.lexicon.app.clampText
+import io.github.solcott.activitytracker.lexicon.app.askedOf
 import io.github.solcott.activitytracker.lexicon.app.jurisdictionFits
+import io.github.solcott.activitytracker.lexicon.app.publishedText
 import io.github.solcott.activitytracker.lexicon.app.textsFit
 import io.github.solcott.activitytracker.lexicon.atgrp.ASSIGN_ALL
 import io.github.solcott.activitytracker.lexicon.atgrp.AboutRecord
@@ -91,6 +91,7 @@ import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.dataresult.Outcome
+import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.Page
 import io.github.solcott.uistate.pageOf
 import io.ktor.client.HttpClient
@@ -98,7 +99,9 @@ import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -258,8 +261,10 @@ class ClubRepository(
         get() = !clients.hasClubScopes
 
     /** The club invites, by URI, the athlete accepted or declined in this session, on any screen: none of them waits any more. */
-    val answeredInvites: StateFlow<Set<String>>
-        field = MutableStateFlow(emptySet())
+    val answeredInvites: Flow<Set<String>>
+        get() = inviteAnswers.map { it.accepted + it.declined }.distinctUntilChanged()
+
+    private val inviteAnswers = MutableStateFlow(InviteAnswers())
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
@@ -398,8 +403,12 @@ class ClubRepository(
     /** The athlete's pending invites, newest first ([invites]). */
     fun invitesOutcome(): Flow<Outcome<List<ClubInvite>>> = outcomeFlow { invites() }
 
-    /** The athlete's pending and declined invites, newest first, as the Inbox lists them ([inbox]). */
-    fun inboxOutcome(): Flow<Outcome<ClubInvites>> = outcomeFlow { inbox() }
+    /**
+     * The athlete's pending and declined invites, newest first, as the Inbox lists them ([inbox]), updated as they answer invites on any
+     * screen.
+     */
+    fun inboxOutcome(): Flow<Outcome<ClubInvites>> =
+        combine(outcomeFlow { inbox() }, inviteAnswers) { outcome, answers -> outcome.mapData { answers.applyTo(it) } }
 
     /** The athlete's pending invites, newest first: those in [inbox] they haven't declined. */
     suspend fun invites(): List<ClubInvite> = inbox().pending
@@ -492,7 +501,7 @@ class ClubRepository(
         val status = requestJoin(invite.club.did, invite = invite.uri).status
         if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) {
             marks.acceptInvite(invite.uri)
-            answeredInvites.update { it + invite.uri }
+            inviteAnswers.update { it.copy(accepted = it.accepted + invite.uri, declined = it.declined - invite.uri) }
         }
         return status
     }
@@ -504,7 +513,7 @@ class ClubRepository(
      */
     suspend fun declineInvite(invite: ClubInvite) {
         marks.declineInvite(invite.uri)
-        answeredInvites.update { it + invite.uri }
+        inviteAnswers.update { it.copy(declined = it.declined + invite.uri) }
     }
 
     /** The signed-in athlete's own `org.atgrp.inbox`, writable by anyone and readable by them, made once (clubs/club-invites). */
@@ -709,7 +718,7 @@ class ClubRepository(
     suspend fun invite(club: Did, invitee: Did, message: String? = null): String {
         val rkey = Tid.next(clock)
         val inbox = spaceOf(invitee, Nsid.ATGRP_INBOX)
-        val text = message?.trim()?.let { ActivityRecord.clampText(it, InviteRecord.MAX_MESSAGE_GRAPHEMES) }?.ifEmpty { null }
+        val text = publishedText(message, InviteRecord.MAX_MESSAGE_GRAPHEMES)
         val record = InviteRecord(clock.now(), message = text)
         try {
             putAsClub(club, inbox, Nsid.ATGRP_INVITE, rkey, InviteRecord.serializer(), record)
@@ -833,7 +842,7 @@ class ClubRepository(
     suspend fun mentionSuggestions(club: Did?, q: String): GetMentionSuggestions.Output =
         clients.appView.query(
             GetMentionSuggestions.method,
-            GetMentionSuggestions.Params(q = askedOf(q), club = club, clubText = "description"),
+            GetMentionSuggestions.Params(q = GetMentionSuggestions.askedOf(q), club = club, clubText = "description"),
         )
 
     /**
@@ -1332,5 +1341,14 @@ class ClubRepository(
             )
 
         fun spaceOf(authority: Did, type: String) = SpaceUri.of(authority, type, SELF)
+    }
+}
+
+/** Club invites the athlete [accepted] or [declined] this session, by URI, laid over an inbox read before they answered. */
+private data class InviteAnswers(val accepted: Set<String> = emptySet(), val declined: Set<String> = emptySet()) {
+    fun applyTo(read: ClubInvites): ClubInvites {
+        val declinedNow = declined + read.declined.map { it.uri }
+        val (nowDeclined, pending) = (read.pending + read.declined).filterNot { it.uri in accepted }.partition { it.uri in declinedNow }
+        return ClubInvites(pending = pending, declined = nowDeclined)
     }
 }

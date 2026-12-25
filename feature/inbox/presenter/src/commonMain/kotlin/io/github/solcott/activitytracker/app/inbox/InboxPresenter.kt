@@ -85,12 +85,9 @@ fun InboxPresenter(
     val comments = rememberInboxComments(count, inbox)
     val approves = rememberApprovesFollowers(profiles)
     // Answers given here, laid over every load for as long as the screen lives: the AppView lists a request as pending until it catches
-    // up. The invites repository lays its own answers over each load.
+    // up. The invites and clubs repositories lay their own answers over each load.
     var approved by rememberRetained { mutableStateOf(emptySet<Did>()) }
     var declinedHere by rememberRetained { mutableStateOf(emptyList<ProfileViewBasic>()) }
-    // Club invites answered here: accepted ones leave, declined ones move to Declined until the next load says so too.
-    var clubAccepted by rememberRetained { mutableStateOf(emptySet<String>()) }
-    var clubDeclined by rememberRetained { mutableStateOf(emptySet<String>()) }
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
 
@@ -100,15 +97,15 @@ fun InboxPresenter(
     val everyone = requests + declinedRequests
     val pendingInvites = loadedInvites.data?.pending.orEmpty().toImmutableList()
     val declinedInvites = loadedInvites.data?.declined.orEmpty().toImmutableList()
-    val everyClubInvite = loadedClubInvites.data.let { it?.pending.orEmpty() + it?.declined.orEmpty() }.filterNot { it.uri in clubAccepted }
-    val wasDeclined = loadedClubInvites.data?.declined.orEmpty().map { it.uri }.toSet() + clubDeclined
-    val (declinedClubInvites, pendingClubInvites) = everyClubInvite.partition { it.uri in wasDeclined }
+    val everyClubInvite = loadedClubInvites.data.let { it?.pending.orEmpty() + it?.declined.orEmpty() }
 
     return InboxState(
         requests = loadedRequests.mapContent { InboxRequests(requests, declinedRequests, truncated = it?.truncated == true) },
         invites = loadedInvites.mapContent { InboxInvites(pendingInvites, declinedInvites) },
         clubInvites =
-            loadedClubInvites.mapContent { InboxClubInvites(pendingClubInvites.toImmutableList(), declinedClubInvites.toImmutableList()) },
+            loadedClubInvites.mapContent {
+                InboxClubInvites(it?.pending.orEmpty().toImmutableList(), it?.declined.orEmpty().toImmutableList())
+            },
         clubReports = clubReports,
         comments = comments.listed,
         listsComments = comments.mayList,
@@ -174,7 +171,6 @@ fun InboxPresenter(
                         val status = clubs.acceptInvite(invite)
                         error = null
                         if (status == RequestJoin.Status.ADMITTED || status == RequestJoin.Status.PENDING) {
-                            clubAccepted = clubAccepted + event.uri
                             navigator.goTo(ClubScreen(invite.club.did.value))
                         }
                     }
@@ -186,7 +182,6 @@ fun InboxPresenter(
                 if (invite != null) {
                     flights.launchAction(ClubInviteKey(event.uri), UiError.Kind.AnswerClubInvite, { error = it }) {
                         clubs.declineInvite(invite)
-                        clubDeclined = clubDeclined + event.uri
                         error = null
                     }
                 }

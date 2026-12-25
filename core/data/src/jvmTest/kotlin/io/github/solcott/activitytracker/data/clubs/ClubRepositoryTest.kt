@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.clubs
 
+import app.cash.turbine.test
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
@@ -12,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.atgrp.AtgrpScopes
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.activitytracker.lexicon.atgrp.RequestJoin
+import io.github.solcott.dataresult.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -19,6 +21,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -428,6 +432,29 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
         repository.declineInvite(repository.invites().first())
         assertEquals(listOf("open"), repository.invites().map { it.rkey })
         assertTrue(calls.none { it.second == "org.atgrp.requestJoin" || it.second == "com.atproto.space.deleteRecord" })
+    }
+
+    @Test
+    fun answersMoveInvitesInAnInboxReadBeforeThem() = runTest {
+        inboxWriters = clubWrote
+        val repository = repository()
+        repository
+            .inboxOutcome()
+            .filterIsInstance<Outcome.Data<ClubInvites>>()
+            .map { it.data }
+            .test {
+                val read = awaitItem()
+                assertEquals(listOf("live", "open"), read.pending.map { it.rkey })
+                repository.declineInvite(read.pending.first())
+                val declined = awaitItem()
+                assertEquals(listOf("open"), declined.pending.map { it.rkey })
+                assertEquals(listOf("live"), declined.declined.map { it.rkey })
+                repository.acceptInvite(declined.declined.first())
+                val accepted = awaitItem()
+                assertEquals(listOf("open"), accepted.pending.map { it.rkey })
+                assertEquals(emptyList(), accepted.declined)
+                cancelAndIgnoreRemainingEvents()
+            }
     }
 
     @Test
