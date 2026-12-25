@@ -33,8 +33,11 @@ internal fun admittedReposts() = Reposts.join(Posts, JoinType.INNER, Reposts.sub
  * current tier (which also leaves out a reposter in a block with its author), and the reposter is neither in a block with the viewer nor
  * hidden from them. Every repost count and list uses it, so a count never includes a reposter the list leaves out. Mutes don't apply.
  */
-internal fun repostsShownTo(viewer: Did?): Op<Boolean> =
-    postRows(viewer) and Subject.POST.visibleTo(Reposts.authorDid) and accountShownTo(viewer, Reposts.authorDid)
+internal fun repostsShownTo(viewer: Did?): Op<Boolean> = postRows(viewer) and repostersShownTo(viewer)
+
+/** [repostsShownTo] for reposts of posts [viewer] is already shown. */
+internal fun repostersShownTo(viewer: Did?): Op<Boolean> =
+    Subject.POST.visibleTo(Reposts.authorDid) and accountShownTo(viewer, Reposts.authorDid)
 
 /**
  * A repost by [reposter] (a column of `reposts` or an alias of it) of the post in the outer query's `posts` row that [viewer]'s timeline

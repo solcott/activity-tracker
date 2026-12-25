@@ -177,7 +177,8 @@ class TextInboxTest : TextMentionTestBase() {
         val crag = reportsCrag(dave, "3kc", hello, toAlice())
         val bio = bio(dave, hello, toAlice())
         val each = listOf(post, trail, crag, bio)
-        assertEquals(List(4) { setOf("alice") }, each.map { rows(it).keys })
+        val alice = setOf("alice")
+        assertEquals(listOf(setOf("alice", "carol"), alice, alice, alice), each.map { rows(it).keys }, "the post quotes carol's")
         for (uri in each.map(::AtUri)) commit(dave, uri.collection!!, uri.rkey!!, null)
         assertEquals(List(4) { emptyMap<String, Long>() }, each.map(::rows))
     }
@@ -207,7 +208,8 @@ class TextInboxTest : TextMentionTestBase() {
                 bio(dave, text, facets),
             )
         account(bob, active = false, status = "deleted")
-        assertEquals(List(5) { setOf("alice") }, each.map { rows(it).keys })
+        val alice = setOf("alice")
+        assertEquals(listOf(alice, setOf("alice", "carol"), alice, alice, alice), each.map { rows(it).keys }, "the post quotes carol's")
         account(dave, active = false, status = "deleted")
         assertEquals(List(5) { emptySet<String>() }, each.map { rows(it).keys })
     }

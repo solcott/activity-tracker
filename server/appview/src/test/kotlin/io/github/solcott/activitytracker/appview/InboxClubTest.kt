@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -33,6 +34,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -109,6 +111,29 @@ class InboxClubTest : ClubMentionFixture() {
         IdentityOperations(db).reserve("Lone Peak Riders", emptyList(), emptyList(), notes = null, by = Did(alice))
         val on = assertIs<NotificationSubject.Discussion>(client.inbox(bob).single().subject)
         assertEquals(transaction(db) { Clubs.select(Clubs.handle).where { Clubs.did eq CLUB }.single()[Clubs.handle] }, on.clubName)
+    }
+
+    @Test
+    fun aLikedThreadIsListedWhileSheReadsTheClub() = testApplication {
+        riders()
+        thread(alice, "3t1")
+        runBlocking {
+            val like =
+                """{"${'$'}type":"${Nsid.FEED_LIKE}","subject":{"uri":"$t1","cid":"bafythread"},"createdAt":"2026-10-14T08:00:00Z"}"""
+            indexer.discussionWrite(discussion, Did(bob), Nsid.FEED_LIKE, "3l1", "bafy3l1", json(like))
+        }
+        application { appView(config, db, verifier, clock = clock) }
+        suspend fun listed() =
+            decode(client.ask(Nsid.NOTIFICATION_LIST_NOTIFICATIONS, alice, everything), ListNotifications.Output.serializer()).items
+        val item = listed().single()
+        assertEquals("like" to listOf(bob), item.reason to item.people!!.accounts.map { it.did.value })
+        val on = assertIs<NotificationSubject.Discussion>(item.subject)
+        assertEquals(listOf("Lone Peak Riders", "Thread 3t1"), listOf(on.clubName, on.title))
+        transaction(db) { ClubMembers.deleteWhere { (memberDid eq alice) and (clubDid eq CLUB) } }
+        assertEquals(emptyList(), listed())
+        assertEquals(1, rows())
+        transaction(db) { deleteClubThreads(listOf(t1)) }
+        assertEquals(0, rows())
     }
 
     @Test
@@ -260,7 +285,7 @@ class InboxClubTest : ClubMentionFixture() {
         follow(CLUB, carol)
         describes("@carol rides with us", carol)
         assertEquals(mapOf("carol" to 0L), places(aboutUri))
-        assertEquals(emptyList(), inbox(carol))
+        assertEquals(listOf(NotificationReason.FOLLOW), inbox(carol).map { it.reason }, "the follow itself, and no mention")
     }
 
     @Test
