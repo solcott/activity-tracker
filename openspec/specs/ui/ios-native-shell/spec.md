@@ -46,6 +46,17 @@ A screen that another screen covered, or whose tab the athlete left, SHALL show 
 - **WHEN** an athlete scrolls the feed, opens an activity and goes back
 - **THEN** the feed shows the same activities at the same scroll position, with no first-load spinner
 
+### Requirement: A sheet goes with its page
+When another page takes the place of the page on screen, whether a link opened it or the athlete did, whatever sheet or question the first page had up SHALL close, as a swipe down closes it, so nothing is left over the new page. Record's sheet, which is part of its page, SHALL show only while Record is the page on screen, and SHALL be back when the athlete returns to it.
+
+#### Scenario: A link over a report
+- **WHEN** a link to a club's review opens while the report sheet is up over a thread
+- **THEN** the sheet closes and the review shows
+
+#### Scenario: A link while recording
+- **WHEN** a link to a club opens while Record is on screen, and the athlete then goes back
+- **THEN** the club shows with nothing over it, and Record is back with its sheet
+
 ### Requirement: Whole-window flows hide the tabs
 The tabs SHALL NOT show over a flow that takes the whole window: recording, adding an activity by hand, importing, editing an activity, editing the profile, the media gallery, and the full-screen route and segment maps. They SHALL show again when the flow closes.
 

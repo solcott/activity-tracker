@@ -91,7 +91,7 @@ private struct TabsView: View {
             },
             add: { session.add(kind: $0) }
         ) { destination in
-            StackView(stack: session.stack(destination: destination))
+            StackView(stack: session.stack(destination: destination), onScreen: destination == chosen)
         }
     }
 }
@@ -215,12 +215,16 @@ private struct AvatarKey: Hashable {
 
 /// One tab's screens, in a navigation stack whose path follows the Kotlin stack (see `StackPath`). The stack tells Kotlin how wide it is,
 /// and Kotlin says when Settings shows beside its page (`shown.split`): the path then ends at Settings, whose destination draws the page
-/// in a second column (ui/settings-layout).
+/// in a second column (ui/settings-layout). A page left while it had a sheet up takes the sheet with it (`closingSheets`).
 private struct StackView: View {
     let stack: TabStack
+    /// Whether this is the tab on screen.
+    let onScreen: Bool
+
     var body: some View {
         Following(stack.shown) { shown in
             let pushed = shown.pushed
+            let top = onScreen ? pushed.last?.key : nil
             NavigationStack(path: path(of: pushed)) {
                 // The first record is the stack's root. It changes only when the stack is replaced, and then the view is new too.
                 ScreenView(record: pushed[0])
@@ -238,6 +242,8 @@ private struct StackView: View {
             } action: {
                 stack.setSize(width: Double($0.width), height: Double($0.height))
             }
+            .environment(\.topPageKey, top ?? "")
+            .closingSheets(whenLeaving: top)
         }
     }
 
