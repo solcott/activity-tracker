@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.invites.fakeInvite
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.CommentView
@@ -177,6 +178,33 @@ object InboxSamples {
         )
     }
 
+    /**
+     * What a club's words say of Alice: Bob's thread with a long title, new, Carol's answer to her there, and Lone Peak's own description,
+     * which it wrote itself.
+     */
+    val clubs: ImmutableList<NotificationItem> = run {
+        val thread =
+            NotificationSubject.Discussion(
+                Fixed.uri(Fixed.BOB, Nsid.CLUB_THREAD, "3kgates"),
+                club = Did("did:plc:lonepeak"),
+                clubName = "Lone Peak Riders",
+                title = "Who has the code for the upper gate this Saturday morning?",
+            )
+        val lonePeak =
+            ProfileViewBasic(Did("did:plc:lonepeak"), handle = Handle("lonepeak.clubs.example.com"), displayName = "Lone Peak Riders")
+        persistentListOf(
+            mentioned(Fixed.BOB, "I think $MENTION had it last.", thread, 50.minutes, isNew = true),
+            said(NotificationReason.REPLY, fakeComment("3ki5", fakeProfileBasic(Fixed.CAROL), "It's on the back of the map."), thread),
+            mentioned(
+                    lonePeak.did,
+                    "Dawn rides, Tuesdays and Saturdays. Ask $MENTION about the loaner bikes.",
+                    NotificationSubject.Club(lonePeak.did, clubName = "Lone Peak Riders"),
+                    3.days,
+                )
+                .let { it.copy(text = it.text?.copy(author = lonePeak)) },
+        )
+    }
+
     /** How far Alice had read as the page opened. */
     private val seenAt: Instant? = Fixed.NOW - 3.hours
 
@@ -309,5 +337,14 @@ object InboxSamples {
                 "olderSession" to loaded.copy(comments = PagedStates.loading(), new = 0, listsComments = false, commentsNeedSignIn = true),
                 "clubReportsFailed" to loaded.copy(clubReports = ContentStates.failed(persistentListOf())),
                 "clubAnswerFailed" to loaded.copy(error = UiError(UiError.Kind.AnswerClubInvite, DataError.Network)),
+                // Named in a club's thread and in its description, and answered in the thread.
+                "clubs" to
+                    sections(
+                            ContentStates.loaded(InboxRequests()),
+                            ContentStates.loaded(InboxInvites()),
+                            ContentStates.loaded(InboxClubInvites()),
+                            comments = PagedStates.end(clubs, seenAt),
+                        )
+                        .copy(new = 1, viewer = Fixed.ALICE),
             )
 }

@@ -1499,8 +1499,10 @@
     <string name="inbox_on_theirs">On %1$s's %2$s</string>
     <string name="inbox_on_your_post">On your post</string>
     <string name="inbox_on_their_post">On %1$s's post</string>
-    <string name="inbox_in_discussion">In %1$s, %2$s</string>
-    <string name="inbox_in_club">In a discussion of %1$s</string>
+    <string name="inbox_in_thread">In %1$s</string>
+    <string name="inbox_on_thread">On %1$s</string>
+    <string name="inbox_in_a_thread">In a discussion</string>
+    <string name="inbox_in_club_description">In the club's description</string>
     <string name="inbox_in_theirs">In %1$s's %2$s</string>
     <string name="inbox_in_their_post">In %1$s's post</string>
     <string name="inbox_in_their_bio">In %1$s's bio</string>
@@ -2588,12 +2590,12 @@
     <string name="mention_partner_dive">Dived with you</string>
     <string name="mention_partner_activity">With you</string>
     <string name="mention_commented">Commented</string>
-    <string name="mention_on_ride">On this ride</string>
-    <string name="mention_on_run">On this run</string>
     <string name="mention_started_thread">Started this</string>
     <string name="mention_replied">Replied</string>
     <string name="mention_not_in_club">Not in %1$s</string>
     <string name="mention_club_names_public">Anyone can read this, including the names of people you mention.</string>
+    <string name="mention_on_ride">On this ride</string>
+    <string name="mention_on_run">On this run</string>
     <string name="mention_on_swim">On this swim</string>
     <string name="mention_on_walk">On this walk</string>
     <string name="mention_on_hike">On this hike</string>
@@ -5263,9 +5265,9 @@
     <!-- Sentences of one paragraph, each next one joined on: "Segments are public. It links the activity." -->
     <string name="text_sentence_pair">%1$s %2$s</string>
     <!-- Paragraphs, each next one joined on after a blank line. -->
+    <string name="text_line_pair">%1$s\n%2$s</string>
     <string name="text_paragraph_pair">%1$s\n\n%2$s</string>
     <!-- The mark before each line of a bulleted list. -->
-    <string name="text_line_pair">%1$s\n%2$s</string>
     <string name="text_bullet">•</string>
     <string name="text_arrow_pair">%1$s → %2$s</string>
     <string name="text_dot_pair">%1$s · %2$s</string>

@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
@@ -55,18 +56,36 @@ class InboxTextsTest {
         val post = onMine.on(NotificationSubject.Post(ride.uri, author = ride.author))
         assertEquals(AppText.named("inbox_on_your_post"), InboxTexts.place(post, Fixed.ALICE))
         assertEquals(AppText.named("inbox_on_their_post", LabelText.shownName(ride.author)), InboxTexts.place(post, Fixed.BOB))
+    }
+
+    @Test
+    fun aDiscussionNamesItsThreadAndThenItsClub() {
+        fun line(item: NotificationItem) = InboxTexts.line(item, Fixed.ALICE, Fixed.NOW, TimeZone.UTC)
         val club = AppText.written("Lone Peak Riders")
-        assertEquals(
-            AppText.named("inbox_in_discussion", AppText.written("Saturday's route"), club),
-            InboxTexts.place(inDiscussion, Fixed.ALICE),
-        )
+        val title = AppText.written("Saturday's route")
+        val posted = CommentsTexts.posted(inDiscussion.at, Fixed.NOW, TimeZone.UTC)
+        assertEquals(AppText.dotted(listOf(AppText.named("inbox_on_thread", title), club, posted)), line(inDiscussion))
+        val thread = inBio.on(inDiscussion.subject)
+        assertEquals(AppText.named("inbox_in_thread", title), InboxTexts.place(thread, Fixed.ALICE), "named in the thread itself")
+        val parts = InboxTexts.threadLine(inDiscussion, Fixed.ALICE, Fixed.NOW, TimeZone.UTC)
+        assertEquals(InboxThreadLine(AppText.named("inbox_on_thread", title), AppText.dotted(club, posted)), parts)
+        assertNull(InboxTexts.threadLine(onMine, Fixed.ALICE, Fixed.NOW, TimeZone.UTC))
         val untitled = (inDiscussion.subject as NotificationSubject.Discussion).copy(title = null)
-        assertEquals(AppText.named("inbox_in_club", club), InboxTexts.place(inDiscussion.on(untitled), Fixed.ALICE))
+        assertEquals(AppText.named("inbox_in_a_thread"), InboxTexts.place(inDiscussion.on(untitled), Fixed.ALICE))
         assertEquals(
-            AppText.named("inbox_in_club", LabelText.unknownAccount),
-            InboxTexts.place(inDiscussion.on(untitled.copy(clubName = "handle.invalid")), Fixed.ALICE),
+            LabelText.unknownAccount,
+            InboxTexts.club(inDiscussion.on(untitled.copy(clubName = "handle.invalid"))),
             "a club with no name whose handle doesn't check out",
         )
+    }
+
+    @Test
+    fun aClubsDescriptionIsTheClubsOwn() {
+        val item = inBio.on(NotificationSubject.Club(Did("did:plc:lonepeak"), clubName = "Lone Peak Riders"))
+        assertTrue(InboxTexts.isClubs(item))
+        assertFalse(InboxTexts.isClubs(inDiscussion))
+        assertEquals(AppText.named("inbox_in_club_description"), InboxTexts.place(item, Fixed.ALICE))
+        assertTrue(InboxTexts.opens(item))
     }
 
     @Test
@@ -153,12 +172,16 @@ class InboxTextsTest {
             }
         }
         val placed =
-            (InboxSamples.texts + inReport.on((inReport.subject as NotificationSubject.Report).copy(placeName = null))).flatMap {
-                listOf(
-                    InboxTexts.spoken(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
-                    InboxTexts.line(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
-                )
-            }
+            (InboxSamples.texts +
+                    inReport.on((inReport.subject as NotificationSubject.Report).copy(placeName = null)) +
+                    inBio.on(inDiscussion.subject) +
+                    inBio.on(NotificationSubject.Club(Did("did:plc:lonepeak"), clubName = "Lone Peak Riders")))
+                .flatMap {
+                    listOf(
+                        InboxTexts.spoken(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                        InboxTexts.line(it, Fixed.ALICE, Fixed.NOW, TimeZone.UTC),
+                    )
+                }
         val leads = listOf(0 to 0, 3 to 2).map { (waiting, new) -> InboxTexts.lead(waiting, new, moreNew = false) }
         val texts =
             rows +

@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -120,6 +122,7 @@ internal fun screenOf(item: NotificationItem): Screen? {
         is NotificationSubject.Discussion -> ClubThreadScreen(on.club.value, on.uri.value, comment = comment)
         is NotificationSubject.Report,
         is NotificationSubject.Profile,
+        is NotificationSubject.Club,
         is NotificationSubject.Unknown -> null
     }
 }
@@ -136,6 +139,8 @@ private fun pageOf(subject: NotificationSubject): Screen? =
             } else {
                 SiteReportsScreen(subject.place.value, subject.placeName, report = subject.uri.value)
             }
-        is NotificationSubject.Discussion,
+        is NotificationSubject.Discussion -> ClubThreadScreen(subject.club.value, subject.uri.value)
+        // A member's club page opens on Feed, and the words are on About.
+        is NotificationSubject.Club -> ClubScreen(subject.club.value, ClubTab.About)
         is NotificationSubject.Unknown -> null
     }

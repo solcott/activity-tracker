@@ -355,9 +355,7 @@ private struct InboxCommentRow: View {
         let opens = texts.opens(item: item)
         Button(action: open) {
             HStack(alignment: .top, spacing: 12) {
-                Avatar(
-                    url: texts.author(item: item).avatar, name: AppStrings.string(texts.writer(item: item)), size: 40,
-                    blurred: ModerationTexts.shared.avatarBlurred(account: texts.author(item: item)))
+                picture
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         if item.isNew == true { UnreadDot() }
@@ -370,9 +368,13 @@ private struct InboxCommentRow: View {
                     if !words.text.isEmpty {
                         MentionedText(text: words, font: .subheadline).lineLimit(2)
                     }
-                    Text(verbatim: clock.string(texts.line(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone)))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    if let line = texts.threadLine(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone) {
+                        InboxThreadLineView(thread: AppStrings.string(line.thread), rest: clock.string(line.clubAndTime))
+                    } else {
+                        Text(verbatim: clock.string(texts.line(item: item, viewer: viewer, now: clock.now, zone: clock.kotlinZone)))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,6 +392,17 @@ private struct InboxCommentRow: View {
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
+    /// Its writer's picture, a club's square one for the club's own words.
+    @ViewBuilder private var picture: some View {
+        let author = InboxTexts.shared.author(item: item)
+        let name = AppStrings.string(InboxTexts.shared.writer(item: item))
+        if InboxTexts.shared.isClubs(item: item) {
+            ClubAvatar(did: author.did.value, name: name, avatar: author.avatar)
+        } else {
+            Avatar(url: author.avatar, name: name, size: 40, blurred: ModerationTexts.shared.avatarBlurred(account: author))
+        }
+    }
+
     /// Why it's listed ("Carol mentioned you"), its writer's name set apart wherever the language puts it.
     private var why: AttributedString {
         var why = AttributedString(AppStrings.string(InboxTexts.shared.why(item: item)))
@@ -398,6 +411,38 @@ private struct InboxCommentRow: View {
         }
         return why
     }
+}
+
+/// Where something said in a club's thread is: the thread, then the club and the time, which are never cut. Too long for the row, the
+/// thread ends in an ellipsis; where that would leave it hardly any letters, as in large text, the club and the time go under it.
+private struct InboxThreadLineView: View {
+    let thread: String
+    let rest: String
+    /// The least a cut thread keeps on its line: "In Saturday…".
+    @ScaledMetric(relativeTo: .footnote) private var least: CGFloat = 78
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                title
+                after
+            }
+            HStack(spacing: 0) {
+                title.frame(minWidth: least, idealWidth: least, alignment: .leading)
+                after
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                title
+                // Its lines at its own height: the fit offers it only one line's, which would cut the time.
+                Text(verbatim: rest).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
+    private var title: some View { Text(verbatim: thread).lineLimit(1) }
+    private var after: some View { Text(verbatim: " · \(rest)").lineLimit(1).fixedSize() }
 }
 
 /// One kind of what the Inbox holds, as a section shows it: its heading, how its load stands, its retry and how many cards it has.

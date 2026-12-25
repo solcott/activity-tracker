@@ -64,6 +64,20 @@ struct InviteListsTextTests {
         #expect(state.listedComments.allSatisfy { InboxTexts.shared.opens(item: $0) })
     }
 
+    /// A club's thread and its club apart, so the title alone is cut, and a description's mention as the club's (graph/inbox-updates).
+    @Test func aClubsWordsSayWhichClub() throws {
+        let state = try #require(Samples.inboxVariants["clubs"])
+        let texts = InboxTexts.shared
+        let items = state.listedComments
+        let zone = Samples.clock.kotlinZone
+        let thread = try #require(texts.threadLine(item: items[0], viewer: state.viewer, now: Samples.clock.now, zone: zone))
+        #expect(read(thread.thread) == "In Who has the code for the upper gate this Saturday morning?")
+        #expect(read(thread.clubAndTime)?.hasPrefix("Lone Peak Riders · ") == true)
+        let description = try #require(items.last)
+        #expect(read(texts.why(item: description)) == "Lone Peak Riders mentioned you" && texts.isClubs(item: description))
+        #expect(texts.threadLine(item: description, viewer: state.viewer, now: Samples.clock.now, zone: zone) == nil)
+    }
+
     @Test func aLongSectionFoldsToThree() {
         #expect(InboxFold.shared.shown(count: 8, open: false) == 3 && InboxFold.shared.shown(count: 8, open: true) == 8)
         #expect(InboxFold.shared.offersAll(count: 8, open: false) && !InboxFold.shared.offersAll(count: 3, open: false))

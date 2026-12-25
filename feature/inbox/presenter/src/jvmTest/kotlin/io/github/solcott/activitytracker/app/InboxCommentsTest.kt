@@ -9,6 +9,8 @@ import com.slack.circuit.retained.LocalRetainedStateRegistry
 import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.test.FakeNavigator
+import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubTab
 import io.github.solcott.activitytracker.app.club.ClubThreadScreen
 import io.github.solcott.activitytracker.app.comments.CommentsScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
@@ -254,6 +256,7 @@ class InboxCommentsTest {
     fun aTextOpensThePageItIsOn() = runTest {
         val post = AtUri("at://did:plc:carol/${Nsid.FEED_POST}/3kp")
         val report = AtUri("at://did:plc:carol/${Nsid.FEED_TRAIL_REPORT}/3kr")
+        val thread = AtUri("at://did:plc:carol/${Nsid.CLUB_THREAD}/3kt")
         val woods = AtUri("at://did:plc:importer/${Nsid.FEED_SEGMENT}/woods")
         val crag = AtUri("at://did:plc:importer/${Nsid.FEED_SITE}/flank")
         val leads =
@@ -261,6 +264,9 @@ class InboxCommentsTest {
                 NotificationSubject.Activity(ride, author = carol, sport = Sport.RIDE) to ActivityDetailScreen(ride.value),
                 NotificationSubject.Post(post, author = carol) to PostPageScreen(post.value),
                 NotificationSubject.Profile(carol) to ProfileScreen("did:plc:carol"),
+                NotificationSubject.Discussion(thread, club = Did("did:plc:club"), clubName = "Lone Peak Riders", title = "Saturday") to
+                    ClubThreadScreen("did:plc:club", thread.value),
+                NotificationSubject.Club(Did("did:plc:club"), clubName = "Lone Peak Riders") to ClubScreen("did:plc:club", ClubTab.About),
                 NotificationSubject.Report(report, place = woods, placeName = "Wiggly Woods") to
                     TrailReportsScreen(woods.value, "Wiggly Woods", report = report.value),
                 NotificationSubject.Report(
