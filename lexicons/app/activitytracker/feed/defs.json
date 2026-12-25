@@ -260,7 +260,7 @@
           "type": "array",
           "maxLength": 20,
           "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
-          "description": "The comment's mentions that are links for the viewer (feed/mentions), in order and none overlapping: a person's while the person admits the commenter's mention and may be shown to the viewer, a place's while its page opens for them. Any other is left out, and nothing says so. Absent when there are none."
+          "description": "The comment's mentions that are links for the viewer (feed/mentions), in order and none overlapping: a person's while the person admits the commenter's mention, or on a club's thread while both are confirmed members of the club, and may be shown to the viewer, a place's while its page opens for them. Any other is left out, and nothing says so. Absent when there are none."
         },
         "createdAt": { "type": "string", "format": "datetime" },
         "hidden": {

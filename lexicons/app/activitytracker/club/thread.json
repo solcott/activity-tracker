@@ -14,8 +14,9 @@
           "text": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000 },
           "facets": {
             "type": "array",
+            "maxLength": 20,
             "items": { "type": "ref", "ref": "app.bsky.richtext.facet" },
-            "description": "Links and tags in text, by UTF-8 byte range."
+            "description": "The people and places mentioned in text, by UTF-8 byte range: app.bsky.richtext.facet#mention for a person, app.activitytracker.richtext.facet#place for a trail, segment or site (feed/mentions). A reader ignores any other feature."
           },
           "images": {
             "type": "array",

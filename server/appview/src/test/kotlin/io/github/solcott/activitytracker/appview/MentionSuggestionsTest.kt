@@ -120,6 +120,24 @@ class MentionSuggestionsTest : MentionTestBase() {
     }
 
     @Test
+    fun aLetterThatFindsManyStillPutsTheNearestFirst() = testApplication {
+        start()
+        // More than are looked at by handle alone, so whoever is near her comes after all of those.
+        val named = ('a'..'z').map { "did:plc:sam$it" }
+        named.forEach { profile(it, policy = MentionPolicy.PUBLIC) }
+        profile(dave, policy = MentionPolicy.PUBLIC, name = "Sam")
+        block(named[0], alice)
+        assertEquals(named.subList(1, 5), client.suggest("s").who(), "by handle, without the one who blocked her")
+        follow(alice, dave)
+        follow(alice, named[25])
+        follow(alice, named[24])
+        follow(named[24], alice)
+        comment("3kc1", "hi", null, author = named[23])
+        assertEquals(listOf(named[23], named[24], named[25], named[1]), client.suggest("s").who())
+        assertEquals(named[12], client.suggest("samm.test").who().single())
+    }
+
+    @Test
     fun atMostFourWhoAdmitHerThenTwoWhoDont() = testApplication {
         start()
         val open = (1..7).map { "did:plc:sam$it" }
@@ -494,7 +512,7 @@ class MentionSuggestionsTest : MentionTestBase() {
         follow(alice, carol)
         assertEquals(listOf(carol), client.suggest(subject = activityUri("3kfol", carol)).who())
         assertEquals(GetMentionSuggestions.NOT_FOUND, refused(activityUri("3knone", carol)))
-        assertEquals(GetMentionSuggestions.NOT_FOUND, refused("at://$carol/${Nsid.CLUB_THREAD}/3kt"), "clubs don't take mentions yet")
+        assertEquals(GetMentionSuggestions.NOT_FOUND, refused("at://$carol/${Nsid.CLUB_THREAD}/3kt"), "a thread nobody holds")
         assertEquals(GetMentionSuggestions.NOT_FOUND, refused(pathUri("wiggly")))
         block(carol, alice)
         assertEquals(GetMentionSuggestions.NOT_FOUND, refused(ride))

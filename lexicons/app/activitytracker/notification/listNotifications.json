@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them on an activity or a post, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio or a report's note. Only what they may read now is listed, each comment and each text once. The other texts are listed only for a client that sends the feature text-mentions. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
+      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio, a report's note, a club's thread or a club's description. Only what they may read now is listed, each comment and each text once. The other texts are listed only for a client that sends the feature text-mentions, a club's thread and description only for one that also sends club-mentions. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
       "parameters": {
         "type": "params",
         "properties": {
@@ -42,13 +42,13 @@
         "reason": {
           "type": "string",
           "knownValues": ["mention", "reply", "comment"],
-          "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions; it answers a comment of theirs; it is on an activity or a post of theirs. A client shows one it doesn't know as a comment."
+          "description": "Why it is listed, the first that holds: it mentions the athlete, who admits its writer's mentions or is in the club it is in; it answers a comment of theirs; it is on an activity or a post of theirs. A client shows one it doesn't know as a comment."
         },
         "comment": { "type": "ref", "ref": "app.activitytracker.feed.defs#commentView" },
         "text": { "type": "ref", "ref": "#mentioningText" },
         "subject": {
           "type": "union",
-          "refs": ["#activitySubject", "#postSubject", "#discussionSubject", "#reportSubject", "#profileSubject"],
+          "refs": ["#activitySubject", "#postSubject", "#discussionSubject", "#reportSubject", "#profileSubject", "#clubSubject"],
           "description": "What the comment is on, or where the text is. Open: a client shows a kind it doesn't know without naming it."
         },
         "at": {
@@ -61,7 +61,7 @@
     },
     "mentioningText": {
       "type": "object",
-      "description": "A text that isn't a comment, by the athlete who wrote it.",
+      "description": "A text that isn't a comment, by the athlete who wrote it, or by the club whose description it is.",
       "required": ["author", "text"],
       "properties": {
         "author": { "type": "ref", "ref": "app.activitytracker.actor.defs#profileViewBasic" },
@@ -127,6 +127,15 @@
         "club": { "type": "string", "format": "did" },
         "clubName": { "type": "string" },
         "title": { "type": "string", "description": "Absent when the club took the thread down." }
+      }
+    },
+    "clubSubject": {
+      "type": "object",
+      "description": "A club the athlete may open, whose description the text is.",
+      "required": ["club", "clubName"],
+      "properties": {
+        "club": { "type": "string", "format": "did" },
+        "clubName": { "type": "string" }
       }
     }
   }

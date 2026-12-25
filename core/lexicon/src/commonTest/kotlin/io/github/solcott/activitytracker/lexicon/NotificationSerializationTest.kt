@@ -69,6 +69,8 @@ class NotificationSerializationTest {
         assertEquals("Wiggly", assertIs<NotificationSubject.Report>(report.subject).placeName)
         val bio = item("""{"${'$'}type":"$defs#profileSubject","account":$erin}""")
         assertEquals("erin.test", assertIs<NotificationSubject.Profile>(bio.subject).account.handle.value)
+        val club = item("""{"${'$'}type":"$defs#clubSubject","club":"did:plc:c","clubName":"LPR"}""")
+        assertEquals("LPR", assertIs<NotificationSubject.Club>(club.subject).clubName)
     }
 
     /** `listNotifications#item` as clients released before texts were listed read it: a comment on every one. */

@@ -381,7 +381,7 @@
     "mentionPolicy": {
       "type": "string",
       "knownValues": ["public", "followers", "mutuals"],
-      "description": "Whose mentions of the athlete count (graph/mention-policy): anyone's, those of accounts whose follow of the athlete counts, or only those of accounts that also are followed back. A value a reader doesn't know is read as mutuals. No block is ever admitted. Listed widest first."
+      "description": "Whose mentions of the athlete count (graph/mention-policy): anyone's, those of accounts whose follow of the athlete counts, or only those of accounts that also are followed back. A value a reader doesn't know is read as mutuals. No block is ever admitted. In a club's threads and the comments on them its confirmed members may mention each other whatever this says, and a club may mention its members in its description. Listed widest first."
     }
   }
 }

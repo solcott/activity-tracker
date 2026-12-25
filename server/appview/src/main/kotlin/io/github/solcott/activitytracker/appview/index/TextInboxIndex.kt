@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One write and one drop per kind of text that can name someone.
+
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.WrittenText
@@ -5,6 +7,8 @@ import io.github.solcott.activitytracker.appview.api.mentionedIn
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubThreads
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSource
 import io.github.solcott.activitytracker.appview.db.Posts
@@ -42,11 +46,13 @@ import org.jetbrains.exposed.v1.jdbc.select
 private fun InboxSource.mentionsIn(json: JsonObject): Boolean =
     when (this) {
         InboxSource.ACTIVITY,
-        InboxSource.BIO -> "descriptionFacets"
+        InboxSource.BIO,
+        InboxSource.CLUB_ABOUT -> "descriptionFacets"
         InboxSource.TRAIL_REPORT,
         InboxSource.SITE_REPORT -> "noteFacets"
         InboxSource.COMMENT,
-        InboxSource.POST -> "facets"
+        InboxSource.POST,
+        InboxSource.THREAD -> "facets"
     } in json
 
 /**
@@ -94,6 +100,7 @@ private fun JdbcTransaction.indexTextMentions(source: InboxSource, uri: AtUri, p
         this[InboxItems.uri] = uri.value
         this[InboxItems.textKind] = source.token
         this[InboxItems.writerDid] = requireNotNull(text).author
+        this[InboxItems.clubDid] = text.club
         this[InboxItems.sortAt] = places[did] ?: fromMembers[did] ?: place
         this[InboxItems.mentions] = true
     }
@@ -143,8 +150,37 @@ private fun JdbcTransaction.heldText(source: InboxSource, uri: AtUri): WrittenTe
                 .firstOrNull()
                 ?.takeIf { uri.rkey == ProfileRecord.RKEY }
                 ?.let { written(it, Actors.description, Actors.descriptionFacets) }
+        InboxSource.THREAD ->
+            ClubThreads.select(ClubThreads.clubDid, ClubThreads.text, ClubThreads.facets)
+                .where { ClubThreads.uri eq uri.value }
+                .firstOrNull()
+                ?.let { WrittenText(uri.authority, it[ClubThreads.text].orEmpty(), it[ClubThreads.facets], club = it[ClubThreads.clubDid]) }
+        InboxSource.CLUB_ABOUT -> Clubs.select(ClubDescribed).where { Clubs.did eq uri.authority }.firstOrNull()?.let(::clubDescription)
         InboxSource.COMMENT -> error("a comment's rows are indexInboxItems'")
     }
+}
+
+/** The address of [club]'s description among the Inbox's texts: its profile, which holds the mentions. */
+private fun aboutOf(club: Did): AtUri = AtUri.of(club, Nsid.CLUB_PROFILE, ClubSpaceTypes.SKEY)
+
+/**
+ * Writes the Inbox rows of [club]'s description after its about or its profile was stored, which are two records of one text. While the
+ * mentions held are another description's (`clubDescription`), the rows stay as they are: a save changes one record and then the other, and
+ * rows taken out in between would list everyone again as new. The list leaves them out meanwhile. A name that is new is listed now, or
+ * where the profile's date puts it when the record that came wasn't [held] before, as for a club the AppView has just found.
+ */
+internal fun JdbcTransaction.indexClubDescription(club: Did, held: Boolean, now: Long) {
+    val uri = aboutOf(club)
+    val row = Clubs.select(ClubDescribed + Clubs.profileCreatedAt).where { Clubs.did eq club.value }.single()
+    if (row[Clubs.descriptionFacets] == null) return dropClubDescription(club)
+    if (clubDescription(row) == null) return
+    val place = if (held) now else inboxPlace(writtenAt = row[Clubs.profileCreatedAt] ?: now, heldAt = now)
+    indexTextMentions(InboxSource.CLUB_ABOUT, uri, inboxPlaces(uri.value), place)
+}
+
+/** Drops the Inbox rows of [club]'s description. */
+internal fun JdbcTransaction.dropClubDescription(club: Did) {
+    InboxItems.deleteWhere { InboxItems.uri eq aboutOf(club).value }
 }
 
 /** Drops the Inbox rows of a record of [collection] at [uri] once no copy of it is stored, after one was deleted. */

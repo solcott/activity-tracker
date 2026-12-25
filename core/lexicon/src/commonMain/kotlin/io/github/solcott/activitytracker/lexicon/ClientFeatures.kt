@@ -13,8 +13,11 @@ object ClientFeatures {
     /** Mentions in texts that aren't comments: Inbox items with a `text` and no `comment` (graph/inbox-updates). */
     const val TEXT_MENTIONS = "text-mentions"
 
+    /** Mentions in a club's threads and its description: Inbox items whose `text` is a club's (graph/inbox-updates). */
+    const val CLUB_MENTIONS = "club-mentions"
+
     /** Every feature this build of the client can show. */
-    val supported: List<String> = listOf(SHARED_ACTIVITIES, TEXT_MENTIONS)
+    val supported: List<String> = listOf(SHARED_ACTIVITIES, TEXT_MENTIONS, CLUB_MENTIONS)
 
     /** The tokens in a [HEADER] value; a missing header names none. */
     fun parse(header: String?): Set<String> =

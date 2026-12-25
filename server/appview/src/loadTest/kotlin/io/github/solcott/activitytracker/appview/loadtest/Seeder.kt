@@ -104,6 +104,7 @@ class Seeder(
                 "INBOX_REFUSED" to INBOX_REFUSED,
                 "INBOX_UNREADABLE" to INBOX_UNREADABLE,
                 "INBOX_TEXTS" to INBOX_TEXTS,
+                "INBOX_CLUBS" to INBOX_CLUBS,
             )
         val filled = values.entries.fold(text) { sql, (key, value) -> sql.replace("{{$key}}", value) }
         for (part in filled.split(STEP_MARKER).drop(1)) {
@@ -222,6 +223,9 @@ class Seeder(
 
         /** An athlete who takes mentions from everyone, with 50,000: half in comments, half in descriptions and posts. */
         val INBOX_TEXTS = didOf(4_003)
+
+        /** An athlete in twenty clubs whose threads mention them 50,000 times. */
+        val INBOX_CLUBS = didOf(4_004)
 
         /** The labeler the harness trusts, as production trusts its configured one. */
         const val LABELER = "did:plc:ltlabeler"

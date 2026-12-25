@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.SeenRecord
+import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.eq
@@ -63,7 +64,8 @@ private val InboxComment = listOf(Comments.authorDid, Comments.subjectUri, Comme
  * comment was dated since.
  */
 internal fun JdbcTransaction.indexInboxItems(uri: String) {
-    val row = Comments.select(InboxComment + Comments.createdAt + Comments.indexedAt).where { Comments.uri eq uri }.single()
+    val row =
+        Comments.select(InboxComment + Comments.origin + Comments.createdAt + Comments.indexedAt).where { Comments.uri eq uri }.single()
     val places =
         InboxItems.select(InboxItems.did, InboxItems.sortAt)
             .where { InboxItems.uri eq uri }
@@ -79,11 +81,14 @@ internal fun JdbcTransaction.indexInboxItems(uri: String) {
             ),
         )
     val place = inboxPlace(writtenAt = row[Comments.createdAt], heldAt = row[Comments.indexedAt])
+    val onThread = AtUri.parseOrNull(row[Comments.subjectUri])?.collection == Nsid.CLUB_THREAD
+    val club = if (onThread) row[Comments.origin].takeIf { it.startsWith(SpaceUri.PREFIX) }?.let { SpaceUri(it).authority.value } else null
     if (places.isNotEmpty()) InboxItems.deleteWhere { InboxItems.uri eq uri }
     InboxItems.batchInsert(reasons.entries) { (did, why) ->
         this[InboxItems.did] = did
         this[InboxItems.uri] = uri
         this[InboxItems.writerDid] = row[Comments.authorDid]
+        this[InboxItems.clubDid] = club
         this[InboxItems.sortAt] = places[did] ?: place
         this[InboxItems.mentions] = why.mentions
         this[InboxItems.replies] = why.replies

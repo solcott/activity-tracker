@@ -1,6 +1,9 @@
+@file:Suppress("TooManyFunctions") // Whose mentions count and who is served them, kept together so their privacy is reviewed together.
+
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.Organizations
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.inChunks
@@ -33,8 +36,11 @@ import org.jetbrains.exposed.v1.jdbc.select
 // Which mentions in a text are served as links (feed/mentions, graph/mention-policy), judged each time it's read: the one rule every text
 // that takes mentions goes through. A mention that isn't served is left out without a word, since the reason may be a private block.
 
-/** A text by [author], as served, with the facets its record holds ([stored], a JSON array; null for none). */
-internal class WrittenText(val author: String, val text: String, val stored: String?)
+/**
+ * A text by [author], as served, with the facets its record holds ([stored], a JSON array; null for none). [club] is the club it is in: a
+ * thread's or a comment's on one, or that whose description it is, when it is the [author] too.
+ */
+internal class WrittenText(val author: String, val text: String, val stored: String?, val club: String? = null)
 
 /**
  * The facets to serve [viewer] with each of [texts] (by any key), a text with none being absent. A person's mention is served while their
@@ -49,15 +55,21 @@ internal fun <K> JdbcTransaction.servedMentions(texts: Map<K, WrittenText>, view
     val shown = named.inChunksToSet { chunk ->
         Actors.select(Actors.did).where { (Actors.did inList chunk) and accountShownTo(viewer, Actors.did) }.map { it[Actors.did] }
     }
-    val rule = mentionRule(writers = sound.keys.mapTo(mutableSetOf()) { texts.getValue(it).author }, accounts = shown)
+    val rule =
+        mentionRule(
+            writers = sound.keys.mapTo(mutableSetOf()) { texts.getValue(it).author },
+            accounts = shown,
+            clubs = sound.keys.mapNotNullTo(mutableSetOf()) { texts.getValue(it).club },
+        )
     val places = placesOpenTo(viewer, features.mapNotNullTo(mutableSetOf()) { it.placeOrNull() })
     return sound
         .mapValues { (key, facets) ->
-            val writer = texts.getValue(key).author
+            val text = texts.getValue(key)
             facets.mapNotNull { facet ->
                 val served =
                     facet.features.filter { feature ->
-                        if (feature is FacetFeature.Mention) feature.did.value.let { it in shown && rule.admits(writer, it) }
+                        if (feature is FacetFeature.Mention)
+                            feature.did.value.let { it in shown && rule.admits(text.author, it, text.club) }
                         else feature.placeOrNull() in places
                     }
                 served.ifEmpty { null }?.let { facet.copy(features = it) }
@@ -110,19 +122,28 @@ private const val CONTINUATION = 0x80
  * block to its caller ([accountShownTo]).
  */
 internal fun mentionableBy(writer: String): Op<Boolean> {
-    val organization = exists(Organizations.select(Organizations.did).where { Organizations.did eq Actors.did })
     val follows = Actors.did inSubQuery effectivelyFollowedBy(writer)
     val followedBack = Actors.did inSubQuery effectiveFollowersOf(writer)
     // Never null, so the rule's negation finds those who chose nothing too.
     val policy = Coalesce(Actors.mentionPolicy, stringLiteral(""))
-    return (Actors.did eq writer) or
-        (policy eq MentionPolicy.PUBLIC) or
-        (Actors.mentionPolicy.isNull() and organization) or
-        (follows and ((policy eq MentionPolicy.FOLLOWERS) or followedBack))
+    return (Actors.did eq writer) or mentionableByAll() or (follows and ((policy eq MentionPolicy.FOLLOWERS) or followedBack))
 }
 
-/** Whose mentions each of a group of accounts admits (graph/mention-policy), as their policies, follows and blocks stand now. */
-internal class MentionRule(private val policies: Map<String, String>, private val relations: Relations) {
+/** [openToAll] in SQL, to search accounts by: never null, so its negation finds everyone else. */
+internal fun mentionableByAll(): Op<Boolean> {
+    val organization = exists(Organizations.select(Organizations.did).where { Organizations.did eq Actors.did })
+    return (Coalesce(Actors.mentionPolicy, stringLiteral("")) eq MentionPolicy.PUBLIC) or (Actors.mentionPolicy.isNull() and organization)
+}
+
+/**
+ * Whose mentions each of a group of accounts admits (graph/mention-policy), as their policies, follows, blocks and places in clubs stand
+ * now. [members] are the confirmed members among them and their writers.
+ */
+internal class MentionRule(
+    private val policies: Map<String, String>,
+    private val relations: Relations,
+    private val members: Set<ClubMembership> = emptySet(),
+) {
     /**
      * The policy of [account] when it doesn't admit [writer]'s mention; null when it does. A block between them is no policy's to tell:
      * callers leave such an account out first ([admits], or [accountShownTo] for a viewer).
@@ -139,17 +160,49 @@ internal class MentionRule(private val policies: Map<String, String>, private va
         return policy.takeUnless { admitted }
     }
 
-    /** Whether a mention of [account] by [writer] counts: they're in no block, and its policy admits them. */
-    fun admits(writer: String, account: String): Boolean = !relations.blocked(writer, account) && refusal(writer, account) == null
+    /**
+     * Whether a mention of [account] by [writer] counts, in a text of [club]'s when it names one: they're in no block, and its policy
+     * admits them or the club does. A club admits its members to its threads, and names its own in its description, where a follow or a
+     * mutual admits no club: a link there may only ever say Public, or a member.
+     */
+    fun admits(writer: String, account: String, club: String? = null): Boolean =
+        !relations.blocked(writer, account) &&
+            when (club) {
+                null -> refusal(writer, account) == null
+                writer -> ClubMembership(club, account) in members || policies[account] == MentionPolicy.PUBLIC
+                else ->
+                    (ClubMembership(club, writer) in members && ClubMembership(club, account) in members) ||
+                        refusal(writer, account) == null
+            }
 }
 
 /**
- * The rule for mentions of [accounts] by [writers]. An account that states no policy admits mutuals, or everyone once it has declared
- * itself an organization (clubs/organization-accounts), so a declaration changes it without a reindex.
+ * The rule for mentions of [accounts] by [writers], in texts of [clubs] among others. An account that states no policy admits mutuals, or
+ * everyone once it has declared itself an organization (clubs/organization-accounts), so a declaration changes it without a reindex.
  */
-internal fun JdbcTransaction.mentionRule(writers: Collection<String>, accounts: Collection<String>): MentionRule {
-    return MentionRule(mentionPolicies(accounts), relationsBetween(writers, accounts))
-}
+internal fun JdbcTransaction.mentionRule(
+    writers: Collection<String>,
+    accounts: Collection<String>,
+    clubs: Collection<String> = emptySet(),
+): MentionRule =
+    MentionRule(mentionPolicies(accounts), relationsBetween(writers, accounts), confirmedMembersAmong(clubs, writers + accounts))
+
+/** That [member] is a confirmed member of [club]. */
+internal data class ClubMembership(val club: String, val member: String)
+
+/** The confirmed members of [clubs] among [accounts]; no query without a club. */
+private fun JdbcTransaction.confirmedMembersAmong(clubs: Collection<String>, accounts: Collection<String>): Set<ClubMembership> =
+    if (clubs.isEmpty()) emptySet()
+    else
+        accounts.distinct().inChunksToSet { chunk ->
+            ClubMembers.select(ClubMembers.clubDid, ClubMembers.memberDid)
+                .where { (ClubMembers.clubDid inList clubs) and (ClubMembers.memberDid inList chunk) and confirmedMember() }
+                .map { ClubMembership(it[ClubMembers.clubDid], it[ClubMembers.memberDid]) }
+        }
+
+/** Those of [accounts] who let everyone mention them, as [mentionRule] says. */
+internal fun JdbcTransaction.openToAll(accounts: Collection<String>): Set<String> =
+    mentionPolicies(accounts).filterValues { it == MentionPolicy.PUBLIC }.keys
 
 /** Whom each of [accounts] admits mentions by, as [mentionRule] says; one we hold nothing of is absent. */
 private fun JdbcTransaction.mentionPolicies(accounts: Collection<String>): Map<String, String> =

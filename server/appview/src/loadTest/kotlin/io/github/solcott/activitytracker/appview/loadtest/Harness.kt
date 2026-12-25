@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
 import io.github.solcott.activitytracker.lexicon.app.GetProfile
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.GetThreads
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
@@ -207,6 +208,13 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
                 )
                 add(Read("getMentionSuggestions 'se'", kind, mentions, mapOf("subject" to s.effortActivity, "q" to "se"), did))
             }
+            val inClub = mapOf("club" to s.club, "clubText" to "thread")
+            add(Read("getMentionSuggestions club, nothing typed", "member", mentions, inClub, s.clubMember))
+            for (q in listOf("a", "athlete12", "se")) {
+                add(Read("getMentionSuggestions club '$q'", "member", mentions, inClub + ("q" to q), s.clubMember))
+            }
+            add(Read("getThreads", "member", GetThreads.method.nsid, club, s.clubMember))
+            add(Read("getComments thread of 50", "member", comments, mapOf("uri" to s.clubThread), s.clubMember))
             // An Inbox of 50,000 rows, nearly all left out by the policy or by the activity they're on, one with as many in comments and
             // other texts, and an ordinary one.
             for ((kind, did) in
@@ -214,6 +222,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
                     "refused" to Seeder.INBOX_REFUSED,
                     "unreadable" to Seeder.INBOX_UNREADABLE,
                     "texts" to Seeder.INBOX_TEXTS,
+                    "clubs" to Seeder.INBOX_CLUBS,
                     "average" to s.average,
                     "popular" to p,
                 )) {
@@ -223,7 +232,7 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
                 // Seen long ago, so every row is a candidate for the count.
                 val all = count.copy(name = "getUnreadCount (all)", query = mapOf("seenAt" to "2020-01-01T00:00:00Z"))
                 for (read in listOf(list, hundred, count, all)) {
-                    add(read.copy(features = ClientFeatures.TEXT_MENTIONS))
+                    add(read.copy(features = ClientFeatures.supported.joinToString(",")))
                     // An app from before mentions in other texts, which reads comments alone.
                     add(read.copy(name = "${read.name}, comments alone"))
                 }

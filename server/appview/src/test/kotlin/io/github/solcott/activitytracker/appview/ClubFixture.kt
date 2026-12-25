@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.CLUB_LABEL_REASON_KEY
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
 import io.github.solcott.activitytracker.lexicon.app.RKEY
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -225,6 +226,25 @@ open class ClubFixture : SpaceSyncFixture() {
     protected fun deleteClubPrefs(author: String, tier: String = AthleteSpace.SELF) = runBlocking {
         indexer.spaceDelete(space(author, tier), Nsid.ACTOR_CLUB_PREFS, ClubPrefsRecord.RKEY)
     }
+
+    /** The club's label [value] at [rkey] in [space] about [subject]; false when the AppView refused it as outside the club. */
+    protected fun clubLabel(space: SpaceUri, rkey: String, subject: String, value: String, reason: String? = null): Boolean = runCatching {
+        val why = reason?.let { ""","${CLUB_LABEL_REASON_KEY}":$it""" }.orEmpty()
+        transaction(db) {
+            upsertClubRecord(
+                space,
+                Nsid.LABEL_RECORD,
+                rkey,
+                json("""{"${'$'}type":"${Nsid.LABEL_RECORD}","uri":"$subject","val":"$value","cts":"2026-10-14T09:00:00Z"$why}"""),
+                now,
+            )
+        }
+    }
+        .isSuccess
+
+    /** The space URI of [author]'s record [collection]/[rkey] in [space]. */
+    protected fun inSpace(space: SpaceUri, author: String, collection: String, rkey: String) =
+        space.record(Did(author), collection, rkey).value
 
     protected fun label(uri: String, value: String) = applyTestLabel(db, LABELER, uri, value)
 

@@ -1218,7 +1218,11 @@ enum class InboxSource(val token: String, val collection: String) {
     POST("post", Nsid.FEED_POST),
     TRAIL_REPORT("trailReport", Nsid.FEED_TRAIL_REPORT),
     SITE_REPORT("siteReport", Nsid.FEED_SITE_REPORT),
-    BIO("bio", Nsid.ACTOR_PROFILE);
+    BIO("bio", Nsid.ACTOR_PROFILE),
+    THREAD("thread", Nsid.CLUB_THREAD),
+
+    /** A club's description, in its `org.atgrp.about`, by the address of the record that holds its mentions. */
+    CLUB_ABOUT("clubAbout", Nsid.CLUB_PROFILE);
 
     companion object {
         /** The text a record of [collection] holds, comments aside; null for one that takes no mentions. */
@@ -1228,9 +1232,9 @@ enum class InboxSource(val token: String, val collection: String) {
 
 /**
  * That a comment or another text is for [did] (graph/inbox-updates): one row per account a comment mentions, answers or is on the activity
- * or post of, or that a description, post, bio or report's note mentions, except its writer, written with the text (`index/InboxIndex.kt`)
- * and deleted with it. A row is only a candidate: whether [did] may read the text, and which of its reasons holds, is judged each time it's
- * read (`api/Inbox.kt`).
+ * or post of, or that a description, post, bio, report's note, club thread or club's description mentions, except its writer, written with
+ * the text (`index/InboxIndex.kt`) and deleted with it. A row is only a candidate: whether [did] may read the text, and which of its
+ * reasons holds, is judged each time it's read (`api/Inbox.kt`).
  */
 object InboxItems : Table("inbox_items") {
     val did = varchar("did", 255)
@@ -1243,6 +1247,9 @@ object InboxItems : Table("inbox_items") {
 
     /** The text's writer, held here so an Inbox full of mentions its athlete's policy refuses is read without their texts. */
     val writerDid = varchar("writer_did", 255)
+
+    /** The club whose thread, comment on a thread, or description it is, for the mentions clubmates may make; null for any other text. */
+    val clubDid = varchar("club_did", 255).nullable()
 
     /**
      * Its place in the list: when the comment was first held or the mention first made, or when that was written if it is long before. Set

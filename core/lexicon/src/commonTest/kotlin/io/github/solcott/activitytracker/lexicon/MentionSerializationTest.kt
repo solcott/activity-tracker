@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubProfileRecord
+import io.github.solcott.activitytracker.lexicon.app.ClubThreadRecord
 import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetMentionSuggestions
@@ -9,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.PostEmbed
 import io.github.solcott.activitytracker.lexicon.app.PostRecord
 import io.github.solcott.activitytracker.lexicon.app.ProfileRecord
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteReportRecord
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TrailReportRecord
@@ -29,6 +32,10 @@ import kotlinx.serialization.json.jsonObject
 
 /** Mentions in a comment (feed/mentions) and the policy that admits them (graph/mention-policy), as they're written and read. */
 class MentionSerializationTest {
+    private companion object {
+        const val TYPE = "\$type"
+    }
+
     private val bob = Did("did:plc:bob")
     private val trail = AtUri("at://did:plc:importer/${Nsid.FEED_PATH}/wiggly")
 
@@ -108,6 +115,20 @@ class MentionSerializationTest {
         assertHoldsMentions("facets") { PostRecord(text = text, facets = it, embed = PostEmbed.Quote(place), createdAt = at) }
         assertHoldsMentions("noteFacets") { TrailReportRecord(segment = place, note = text, noteFacets = it, createdAt = at) }
         assertHoldsMentions("noteFacets") { SiteReportRecord(site = place, note = text, noteFacets = it, createdAt = at) }
+        assertHoldsMentions("facets") { ClubThreadRecord(title = "Dawn patrol?", createdAt = at, text = text, facets = it) }
+        assertHoldsMentions("descriptionFacets") {
+            ClubProfileRecord(sports = listOf(SegmentSportGroup.RIDE), createdAt = at, descriptionFacets = it)
+        }
+    }
+
+    @Test
+    fun `a club profile from before descriptions took mentions reads and writes as it did`() {
+        val before = """{"$TYPE":"${Nsid.CLUB_PROFILE}","sports":["ride"],"createdAt":"2026-12-23T12:00:00Z"}"""
+        val read = AtJson.decodeFromString(ClubProfileRecord.serializer(), before)
+        assertNull(read.descriptionFacets)
+        assertNull(read.descriptionSha256)
+        val written = AtJson.encodeToJsonElement(ClubProfileRecord.serializer(), read).jsonObject
+        assertFalse("descriptionFacets" in written || "descriptionSha256" in written)
     }
 
     @Test
@@ -116,6 +137,8 @@ class MentionSerializationTest {
         val params = AtJson.decodeFromString(GetMentionSuggestions.Params.serializer(), """{"subject":"$subject","q":"bo"}""")
         assertEquals(GetMentionSuggestions.Params(subject = AtUri(subject), q = "bo"), params)
         assertEquals("""{"subject":"$subject","q":"bo"}""", AtJson.encodeToString(GetMentionSuggestions.Params.serializer(), params))
+        val answer = """{"people":[{"account":{"did":"did:plc:bob","handle":"bob.test"},"role":"author"}],"places":[]}"""
+        assertNull(AtJson.decodeFromString(GetMentionSuggestions.Output.serializer(), answer).people.single().notMember)
     }
 
     @Test

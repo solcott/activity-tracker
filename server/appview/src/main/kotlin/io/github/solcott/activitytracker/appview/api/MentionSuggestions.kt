@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Actors
+import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.PathSegments
 import io.github.solcott.activitytracker.appview.db.Paths
@@ -32,6 +33,7 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.intLiteral
@@ -40,16 +42,22 @@ import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
 /**
- * What an @ suggests ([GetMentionSuggestions], feed/mentions): people by [mentionRule], and places, on an activity or a post the viewer may
- * see, or with neither for a text that is about none. Nothing it answers speaks of a block between others ([audienceWithin]), or of a
- * location kept from the viewer: a place is on the activity, and distances are measured from it, only as its segments and visits are shown
- * to them ([Place.usesVisibleTo]).
+ * A text of a club's the viewer writes: its [description], or else a thread or a comment on one. [club] is null while it's being created.
+ */
+private class ClubText(val club: String?, val description: Boolean)
+
+/**
+ * What an @ suggests ([GetMentionSuggestions], feed/mentions): people by [mentionRule], and places, on an activity, a post or a club's
+ * thread the viewer may see, in a club's new thread or description, or with none for a text that is about none. Nothing it answers speaks
+ * of a block between others ([audienceWithin]), or of a location kept from the viewer: a place is on the activity, and distances are
+ * measured from it, only as its segments and visits are shown to them ([Place.usesVisibleTo]).
  */
 @Suppress("TooManyFunctions") // The people, the places and what is said of each, one statement to a function.
 class MentionSuggestions(
@@ -60,29 +68,67 @@ class MentionSuggestions(
 ) {
     suspend fun suggest(viewer: Did, params: GetMentionSuggestions.Params): GetMentionSuggestions.Output {
         val subject = params.subject
-        // Clubs don't take mentions yet, so a thread is no subject here (feed/comments).
-        if (subject != null && Subject.of(subject).let { it == null || it == Subject.THREAD }) throw notFound("Nothing to comment on")
+        if (subject != null && Subject.of(subject) == null) throw notFound("Nothing to comment on")
+        val written = if (subject == null) clubTextOf(params) else null
         val mentioned = params.mentioned.orEmpty()
         if (mentioned.size > GetMentionSuggestions.MAX_MENTIONED) invalidRequest("At most ${GetMentionSuggestions.MAX_MENTIONED} accounts")
         val q = params.q.orEmpty().trim().take(GetMentionSuggestions.MAX_Q_LENGTH).lowercase()
         return when {
             mentioned.isNotEmpty() -> {
-                val people = db.tx { mentionedAlready(subject?.let { requireInteractable(it, viewer) }, viewer, mentioned) }
+                val people = db.tx {
+                    val on = subject?.let { requireInteractable(it, viewer) }
+                    mentionedAlready(on, clubTextOn(on, written, viewer), viewer, mentioned)
+                }
                 GetMentionSuggestions.Output(people = people, places = emptyList())
             }
             // With no conversation and nothing typed there is nothing to go by.
-            subject == null && q.isEmpty() -> GetMentionSuggestions.Output(people = emptyList(), places = emptyList())
-            else -> found(q, subject, viewer)
+            subject == null && written == null && q.isEmpty() -> GetMentionSuggestions.Output(people = emptyList(), places = emptyList())
+            else -> found(q, subject, written, viewer)
         }
     }
 
-    /** Whom and what [q] finds, on [subject] or on nothing (null). */
-    private suspend fun found(q: String, subject: AtUri?, viewer: Did): GetMentionSuggestions.Output {
+    /** Which of a club's texts [params] asks about, before whether the viewer may write it is known ([clubTextOn]). */
+    private fun clubTextOf(params: GetMentionSuggestions.Params): ClubText? {
+        val club = params.club?.value
+        return when (params.clubText) {
+            NEW_THREAD -> ClubText(club ?: invalidRequest("A thread is in a club"), description = false)
+            DESCRIPTION -> ClubText(club, description = true)
+            null -> if (club == null) null else invalidRequest("Which of the club's texts?")
+            else -> invalidRequest("Unknown clubText")
+        }
+    }
+
+    /**
+     * The club's text the viewer writes: a comment on the thread [on], which they may see, or the [written] one, refused as not found
+     * unless they may read the club's discussions, or run it when it's the description. Null for a text of no club's.
+     */
+    private fun JdbcTransaction.clubTextOn(on: Interactable?, written: ClubText?, viewer: Did): ClubText? {
+        if (on?.subject == Subject.THREAD) {
+            val uri = on.uris.single()
+            val club = ClubThreads.select(ClubThreads.clubDid).where { ClubThreads.uri eq uri }.single()[ClubThreads.clubDid]
+            return ClubText(club, description = false)
+        }
+        if (written != null && !mayWrite(written, viewer)) throw notFound("No such club text")
+        return written
+    }
+
+    /** Whether [viewer] may write [text]: anyone the description of a club they're making, which has no account yet. */
+    private fun JdbcTransaction.mayWrite(text: ClubText, viewer: Did): Boolean =
+        when {
+            text.club == null -> true
+            text.description -> shownClubRow(text.club, viewer) != null && ownsOrAdmins(confirmedRolesOf(text.club, viewer))
+            else -> readsDiscussion(text.club, viewer)
+        }
+
+    /** Whom and what [q] finds, on [subject], in a club's text that is [written], or on nothing. */
+    private suspend fun found(q: String, subject: AtUri?, written: ClubText?, viewer: Did): GetMentionSuggestions.Output {
         val (people, covered) =
             db.tx {
                 val on = subject?.let { requireInteractable(it, viewer) }
                 val partners = subject?.takeIf { on?.author == viewer.value }?.let { partnersOf(it, viewer) }.orEmpty()
-                people(on, partners, viewer, q) to (on?.let { covered(it, viewer) } ?: Covered(emptyList(), emptyList()))
+                val inClub = clubTextOn(on, written, viewer)
+                val people = if (inClub != null) clubPeople(inClub, on, viewer, q) else people(on, partners, viewer, q)
+                people to (on?.let { covered(it, viewer) } ?: Covered(emptyList(), emptyList()))
             }
         val byName = if (q.length < PLACES_MIN_Q) emptyList() else search(q, viewer, covered.points)
         return GetMentionSuggestions.Output(people = people, places = places(q, viewer, covered, byName))
@@ -104,14 +150,10 @@ class MentionSuggestions(
     ): List<GetMentionSuggestions.Person> {
         val conversation =
             on?.let { listOf(it.author) + partners + commenters(it, viewer) }.orEmpty().filter { it != viewer.value }.distinct()
-        val shown = accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) and (Actors.handle neq Handle.INVALID.value)
+        val shown = mayBeListedTo(viewer)
         val dids =
             if (q.isEmpty()) {
-                val admitted =
-                    Actors.select(Actors.did)
-                        .where { (Actors.did inList conversation) and shown and mentionableBy(viewer.value) }
-                        .mapTo(mutableSetOf()) { it[Actors.did] }
-                conversation.filter { it in admitted }.take(MAX_ADMITTED)
+                firstOf(conversation, shown and mentionableBy(viewer.value))
             } else {
                 matching(q, shown and mentionableBy(viewer.value), viewer, conversation, MAX_ADMITTED) +
                     matching(q, shown and not(mentionableBy(viewer.value)), viewer, conversation, MAX_REFUSED)
@@ -123,6 +165,73 @@ class MentionSuggestions(
                 in conversation -> ROLE_COMMENTER
                 else -> null
             }
+        }
+    }
+
+    /** Accounts a list may name to [viewer]: never themselves, one they aren't shown, or one whose handle can't be verified. */
+    private fun mayBeListedTo(viewer: Did): Op<Boolean> =
+        accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) and (Actors.handle neq Handle.INVALID.value)
+
+    /** The first of [accounts] that are [admitted], in their order, as many as a list holds. */
+    private fun firstOf(accounts: List<String>, admitted: Op<Boolean>): List<String> {
+        val kept = Actors.select(Actors.did).where { (Actors.did inList accounts) and admitted }.mapTo(mutableSetOf()) { it[Actors.did] }
+        return accounts.filter { it in kept }.take(MAX_ADMITTED)
+    }
+
+    /**
+     * Those to offer in the club's [text], commented [on] or not: its confirmed members whatever they chose, then in a thread some who
+     * aren't in it, whom the viewer may not pick, and in the description accounts that let everyone mention them, since a club can name
+     * nobody else. With no [q], the thread's author and commenters, or for a new one those who run the club, while they're members. Never
+     * anyone in a block with the club's account when it is the writer.
+     */
+    private fun JdbcTransaction.clubPeople(text: ClubText, on: Interactable?, viewer: Did, q: String): List<GetMentionSuggestions.Person> {
+        val club = text.club
+        val writer = club?.takeIf { text.description }?.let(::Did)
+        // An app that reads the club is nobody to name, in it or out.
+        val apps = club?.let { appReadersOf(it) }.orEmpty()
+        val shown = mayBeListedTo(viewer) and notBlocked(writer, Actors.did) and (Actors.did notInList apps)
+        val member = if (club == null) Op.FALSE else Actors.did inSubQuery confirmedMembersOf(club)
+        val conversation = on?.let { listOf(it.author) + commenters(it, viewer) }.orEmpty().distinct()
+        val dids =
+            when {
+                q.isNotEmpty() -> {
+                    val members = if (club == null) emptyList() else matching(q, shown and member, viewer, conversation, MAX_ADMITTED)
+                    val others =
+                        if (text.description) matching(q, shown and not(member) and mentionableByAll(), viewer, conversation, MAX_ADMITTED)
+                        else matching(q, shown and not(member), viewer, conversation, MAX_REFUSED)
+                    if (text.description) (members + others).take(MAX_ADMITTED) else members + others
+                }
+                text.description || club == null -> emptyList()
+                on != null -> firstOf(conversation, shown and member)
+                else -> firstOf(runnersOf(club), shown and member)
+            }
+        return clubPersons(dids, text, on, viewer)
+    }
+
+    /**
+     * [dids] as the list of a club's [text] holds them: each with their part in the conversation [on] or the club, and in a thread whether
+     * they're outside it. Neither whom they let mention them nor whose audience they're in is said: a club's texts go by neither.
+     */
+    private fun JdbcTransaction.clubPersons(
+        dids: List<String>,
+        text: ClubText,
+        on: Interactable?,
+        viewer: Did,
+    ): List<GetMentionSuggestions.Person> {
+        val profiles = basicProfiles(dids, avatars)
+        val roles = text.club?.let { memberRoles(it, dids) }.orEmpty()
+        val commenters = on?.let { commenters(it, viewer) }.orEmpty().toSet()
+        return dids.mapNotNull { did ->
+            GetMentionSuggestions.Person(
+                account = profiles[did] ?: return@mapNotNull null,
+                role =
+                    when (did) {
+                        on?.author -> ROLE_AUTHOR
+                        in commenters -> ROLE_COMMENTER
+                        else -> roles[did]?.let(::highestRole)
+                    },
+                notMember = true.takeIf { !text.description && did !in roles },
+            )
         }
     }
 
@@ -151,13 +260,19 @@ class MentionSuggestions(
      * Those of [accounts], which a text on [on] (or on nothing) already mentions, that [viewer] is shown, in the order asked, with whose
      * audience includes them. One who isn't shown is left out, whatever the reason, so the answer never tells of a block.
      */
-    private fun JdbcTransaction.mentionedAlready(on: Interactable?, viewer: Did, accounts: List<Did>): List<GetMentionSuggestions.Person> {
+    private fun JdbcTransaction.mentionedAlready(
+        on: Interactable?,
+        inClub: ClubText?,
+        viewer: Did,
+        accounts: List<Did>,
+    ): List<GetMentionSuggestions.Person> {
         val asked = accounts.map { it.value }.distinct()
         val shown =
             Actors.select(Actors.did)
                 .where { (Actors.did inList asked) and accountShownTo(viewer, Actors.did) and (Actors.did neq viewer.value) }
                 .mapTo(mutableSetOf()) { it[Actors.did] }
-        return persons(asked.filter { it in shown }, on, viewer)
+        val listed = asked.filter { it in shown }
+        return if (inClub != null) clubPersons(listed, inClub, on, viewer) else persons(listed, on, viewer)
     }
 
     /** Whom [viewer]'s own [activity] shows them it was done together with (feed/group-activities), the latest matched first. */
@@ -195,18 +310,36 @@ class MentionSuggestions(
                 .When(follows and (Actors.did inSubQuery effectiveFollowersOf(viewer.value)), intLiteral(NEAR_MUTUAL))
                 .When(follows, intLiteral(NEAR_FOLLOWED))
                 .Else(intLiteral(NEAR_NOBODY))
-        val rows =
+        // Over-read a little: a reserved name or handle label is filtered after the query (identity/reserved-names).
+        val most = limit * 2
+        fun best(among: Op<Boolean>): List<String> =
             Actors.select(Actors.did)
-                .where { match.found and admitted }
+                .where { match.found and admitted and among }
                 .orderBy(
                     match.rank to SortOrder.ASC,
                     nearness to SortOrder.ASC,
                     Actors.handle to SortOrder.ASC,
                     Actors.did to SortOrder.ASC,
                 )
-                // Over-read a little: a reserved name or handle label is filtered after the query (identity/reserved-names).
-                .limit(limit * 2)
+                .limit(most)
                 .map { it[Actors.did] }
+        // One letter can match nearly every handle there is, and ranking them all takes longer than the typing it answers. While enough
+        // match
+        // by handle, a name can't come before them, and of those only the first by handle and whoever is near the viewer can be the best.
+        // Longer text narrows by itself, and planning each of these afresh costs more than it saves.
+        val rows =
+            if (q.length > 1) best(Op.TRUE)
+            else
+                customPlanned {
+                    val byHandle =
+                        Actors.select(Actors.did)
+                            .where { match.byHandle and admitted }
+                            .orderBy(Actors.handle to SortOrder.ASC, Actors.did to SortOrder.ASC)
+                            .limit(most)
+                            .map { it[Actors.did] }
+                    if (byHandle.size < most) best(Op.TRUE)
+                    else best(Actors.did inList (byHandle + best(follows) + conversation).distinct())
+                }
         val profiles = basicProfiles(rows, avatars)
         return rows
             .filter { did ->
@@ -393,6 +526,10 @@ class MentionSuggestions(
         const val ROLE_AUTHOR = "author"
         const val ROLE_PARTNER = "partner"
         const val ROLE_COMMENTER = "commenter"
+
+        /** [GetMentionSuggestions.Params.clubText]'s values. */
+        const val NEW_THREAD = "thread"
+        const val DESCRIPTION = "description"
 
         /** The most of each a list holds (the lexicon's 6 people and 4 places). */
         const val MAX_ADMITTED = 4

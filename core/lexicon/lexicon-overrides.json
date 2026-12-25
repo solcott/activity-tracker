@@ -55,6 +55,10 @@
       "kotlin": "NotificationSubject.Discussion",
       "reason": "A member of the item's subject union, nested in it."
     },
+    "app.activitytracker.notification.listNotifications#clubSubject": {
+      "kotlin": "NotificationSubject.Club",
+      "reason": "A member of the item's subject union, nested in it."
+    },
     "app.activitytracker.richtext.facet#place": {
       "kotlin": "PlaceMention",
       "reason": "Named for what it is: the convention's FacetPlace says neither."

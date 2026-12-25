@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "A club's sports, home, cover and kind, written as the club in its app.activitytracker.space.club space. Its name, description, avatar and website are its org.atgrp.about. Reuse: extend org.atgrp.about; the club's name, description and avatar are the group's, and this record adds only its sports, home, cover and kind.",
+      "description": "A club's sports, home, cover and kind, written as the club in its app.activitytracker.space.club space. Its name, description, avatar and website are its org.atgrp.about. Reuse: extend org.atgrp.about; the club's name, description and avatar are the group's, and this record adds only its sports, home, cover and kind, and the mentions in the description, which the group's record has no place for.",
       "key": "literal:self",
       "record": {
         "type": "object",
@@ -67,6 +67,21 @@
             "type": "boolean",
             "default": false,
             "description": "Left out of search though the club's meta is public: an Unlisted club opens only from a link. Org.atgrp has no such flag for meta, so it's here."
+          },
+          "descriptionFacets": {
+            "type": "array",
+            "maxLength": 20,
+            "items": {
+              "type": "ref",
+              "ref": "app.bsky.richtext.facet"
+            },
+            "description": "The people and places mentioned in the group's description (org.atgrp.about), by UTF-8 byte range: app.bsky.richtext.facet#mention for a person, app.activitytracker.richtext.facet#place for a trail, segment or site (feed/mentions). They count only while descriptionSha256 matches that description."
+          },
+          "descriptionSha256": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64,
+            "description": "SHA-256 of the UTF-8 bytes of the description descriptionFacets belong to, in lower-case hex. Any app may rewrite the group's description; a reader ignores descriptionFacets while it doesn't match, or is absent."
           },
           "createdAt": {
             "type": "string",

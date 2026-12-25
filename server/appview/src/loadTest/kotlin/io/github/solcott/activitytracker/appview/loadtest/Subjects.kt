@@ -41,6 +41,8 @@ data class Subjects(
     val effortAuthor: String,
     val club: String,
     val clubMember: String,
+    /** The newest thread of [club], which has comments. */
+    val clubThread: String,
     val medianFollows: Int,
 ) {
     companion object {
@@ -76,6 +78,7 @@ data class Subjects(
                 effortAuthor = content.efforts[1],
                 club = Seeder.FIRST_CLUB,
                 clubMember = picker.clubMember(Seeder.FIRST_CLUB),
+                clubThread = picker.clubThread(Seeder.FIRST_CLUB),
                 medianFollows = people.medianFollows,
             )
         }
@@ -168,6 +171,10 @@ private class Picker(private val connection: Connection) {
             "SELECT a.did FROM actors a JOIN club_members m ON m.member_did = a.did AND m.club_did = ${quote(club)} " +
                 "WHERE $ordinary LIMIT 1",
         )[0]
+
+    /** [club]'s newest thread, the one the seed gave comments. */
+    fun clubThread(club: String): String =
+        one("SELECT uri FROM club_threads WHERE club_did = ${quote(club)} ORDER BY indexed_at DESC, uri LIMIT 1")[0]
 
     /** The ordinary athlete following the most athletes who imported history, and how many. */
     fun importerFollower(): List<String> =

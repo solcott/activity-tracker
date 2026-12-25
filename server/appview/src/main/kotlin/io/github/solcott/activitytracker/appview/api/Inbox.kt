@@ -27,6 +27,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Case
+import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -46,7 +47,6 @@ import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringLiteral
-import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.Query
@@ -56,16 +56,22 @@ import org.jetbrains.exposed.v1.jdbc.select
  * The comments, replies and mentions an athlete's Inbox lists, and how many are new (graph/inbox-updates). [InboxItems] says whom a comment
  * or another text is for; whether they may read it, and why it's theirs, is [Listing]'s to say on every read, so the list, its pages and
  * the count can't disagree, and nothing left out leaves a gap. Texts other than comments are listed and counted only for a client whose
- * features say it can show them ([ClientFeatures.TEXT_MENTIONS]). Only ever about the athlete who asks.
+ * features say it can show them ([ClientFeatures.TEXT_MENTIONS], and [ClientFeatures.CLUB_MENTIONS] for a club's). Only ever about the
+ * athlete who asks.
  */
-class Inbox(private val db: Database, private val avatars: AvatarUrls, private val clock: Clock = Clock.System) {
+class Inbox(
+    private val db: Database,
+    private val avatars: AvatarUrls,
+    private val clubImages: ClubImageUrls,
+    private val clock: Clock = Clock.System,
+) {
     /**
      * Newest first, a keyset on (sort_at, uri). A page may come back short with a cursor, but only past the most [LOOKED_AT] items in a row
      * that could be the viewer's, most of which they may not read.
      */
     suspend fun list(viewer: Did, params: ListNotifications.Params, features: Set<String>): ListNotifications.Output = db.tx {
         val pageSize = Paging.clamp(params.limit)
-        val listing = Listing(this, viewer, withTexts = ClientFeatures.TEXT_MENTIONS in features)
+        val listing = Listing(this, viewer, textsShownBy(features))
         val found = listing.newest(keysetBefore(InboxItems.sortAt, InboxItems.uri, params.cursor), pageSize)
         val rows = found.items.filterIsInstance<Listed.Comment>().map { it.row }
         val seen = seenBy(viewer, params.seenAt)
@@ -76,7 +82,7 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
                 .flatMap { (subject, held) -> commentViews(held, subject, viewer, athlete = null, avatars) }
                 .associateBy { it.uri.value }
         val subjects = subjects(rows, viewer)
-        val texts = listedTexts(found.items.filterIsInstance<Listed.Text>().map { it.held }, viewer, avatars)
+        val texts = listedTexts(found.items.filterIsInstance<Listed.Text>().map { it.held }, viewer, avatars, clubImages)
         ListNotifications.Output(
             items =
                 found.items.map { item ->
@@ -113,7 +119,7 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
      * than the most [LOOKED_AT] of the newest that could be the viewer's.
      */
     suspend fun count(viewer: Did, params: GetUnreadCount.Params, features: Set<String>): GetUnreadCount.Output = db.tx {
-        val listing = Listing(this, viewer, withTexts = ClientFeatures.TEXT_MENTIONS in features)
+        val listing = Listing(this, viewer, textsShownBy(features))
         val new = listing.newest(InboxItems.sortAt greater seenBy(viewer, params.seenAt), limit = MOST_COUNTED + 1).items.size
         GetUnreadCount.Output(
             count = new.coerceAtMost(MOST_COUNTED),
@@ -184,6 +190,16 @@ class Inbox(private val db: Database, private val avatars: AvatarUrls, private v
     }
 }
 
+/** The kinds of text other than comments that a client with [features] can show; it's told of no other, not even by the count. */
+private fun textsShownBy(features: Set<String>): Set<InboxSource> =
+    when {
+        ClientFeatures.TEXT_MENTIONS !in features -> emptySet()
+        ClientFeatures.CLUB_MENTIONS !in features -> InboxSource.entries.toSet() - InboxSource.COMMENT - CLUB_TEXTS
+        else -> InboxSource.entries.toSet() - InboxSource.COMMENT
+    }
+
+private val CLUB_TEXTS = setOf(InboxSource.THREAD, InboxSource.CLUB_ABOUT)
+
 /** What [activitySubject] reads of an activity, besides its URI. */
 internal val ActivityNamed: List<Column<*>> = listOf(Activities.authorDid, Activities.sport, Activities.subSport, Activities.record)
 
@@ -241,17 +257,17 @@ private sealed interface Listed {
 private class Found(val items: List<Listed>, val lookedTo: String?)
 
 /**
- * What [viewer]'s Inbox lists of the rows that are theirs. A text other than a comment, only [withTexts], while they may read it on its own
- * page ([readableTexts]) and their policy admits its mention. A comment they are shown where it was written, by the rules its own page uses
+ * What [viewer]'s Inbox lists of the rows that are theirs. A text other than a comment, only of the kinds [texts], while they may read it
+ * on its own page ([readableTexts]) and its mention counts. A comment they are shown where it was written, by the rules its own page uses
  * ([commentsVisibleTo] on a subject they may see), that its subject's athlete hasn't hidden ([hiddenByAthlete], for anyone), and for a
- * reason that holds now. The first that does is the one served: a mention their policy admits, an answer to a comment of theirs, a comment
- * on an activity or a post of theirs.
+ * reason that holds now. The first that does is the one served: a mention that counts ([admitsMentionBy]), an answer to a comment of
+ * theirs, a comment on an activity or a post of theirs.
  *
  * The candidates come first, by what [InboxItems] alone says, so that a mention the policy refuses costs an index entry and no joins.
  */
-private class Listing(private val transaction: JdbcTransaction, private val viewer: Did, private val withTexts: Boolean) {
+private class Listing(private val transaction: JdbcTransaction, private val viewer: Did, private val shownTexts: Set<InboxSource>) {
     private val admittedMention = (InboxItems.mentions eq true) and transaction.admitsMentionBy(viewer)
-    private val kinds = if (withTexts) Op.TRUE else InboxItems.textKind eq InboxSource.COMMENT.token
+    private val kinds = InboxItems.textKind inList (shownTexts + InboxSource.COMMENT).map { it.token }
 
     private val mentions = Case().When(admittedMention, booleanLiteral(true)).Else(booleanLiteral(false)).alias("mentions_now")
 
@@ -288,7 +304,7 @@ private class Listing(private val transaction: JdbcTransaction, private val view
         var last: ResultRow? = null
         for (most in LOOKED_AT) {
             val comments = judged(within, most, limit)
-            val texts = if (withTexts) judgedTexts(within, most, until = comments.getOrNull(limit - 1)) else emptyList()
+            val texts = if (shownTexts.isNotEmpty()) judgedTexts(within, most, until = comments.getOrNull(limit - 1)) else emptyList()
             items = if (texts.isEmpty()) comments else (comments + texts).sortedWith(Listed.order).take(limit)
             last = if (items.size < limit) lastOf(within, most) else null
             if (last == null) break
@@ -349,9 +365,9 @@ private class Listing(private val transaction: JdbcTransaction, private val view
             )
             .select(Comments.columns + from[InboxItems.sortAt] + mentioned + ClubThreads.uri + Posts.uri + answers)
             .where {
-                // Clubs take no mentions yet, and their threads' authors have the club's own count (feed/mentions).
+                // A thread's author has the club's own count of what is said on it.
                 val held =
-                    ((mentioned eq true) and offClubs) or
+                    (mentioned eq true) or
                         ((from[InboxItems.replies] eq true) and answersViewer) or
                         ((from[InboxItems.own] eq true) and offClubs)
                 held and visible
@@ -362,7 +378,7 @@ private class Listing(private val transaction: JdbcTransaction, private val view
             .map { row ->
                 val reason =
                     when {
-                        row[mentioned] && row.getOrNull(ClubThreads.uri) == null -> NotificationReason.MENTION
+                        row[mentioned] -> NotificationReason.MENTION
                         row[answers] -> NotificationReason.REPLY
                         else -> NotificationReason.COMMENT
                     }
@@ -371,30 +387,21 @@ private class Listing(private val transaction: JdbcTransaction, private val view
     }
 }
 
-/** Texts whose writer [viewer]'s mention policy admits: [MentionRule] for one account, over [InboxItems]' writers, blocks left out. */
-private fun JdbcTransaction.admitsMentionBy(viewer: Did): Op<Boolean> {
-    val follows = InboxItems.writerDid inSubQuery effectiveFollowersOf(viewer.value)
-    return when (mentionPolicyOf(viewer.value)) {
-        MentionPolicy.PUBLIC -> Op.TRUE
-        MentionPolicy.FOLLOWERS -> follows
-        else -> follows and (InboxItems.writerDid inSubQuery effectivelyFollowedBy(viewer.value))
-    }
-}
-
 /**
- * [read] on the plan PostgreSQL keeps for the statement, once the driver has prepared it: [Listing]'s names every rule for every kind of
- * subject, so planning it takes 115 ms and running it 5 to 30, and its bounded candidates make one plan as good for any athlete
- * (docs/perf/appview-read-path.md). Set back right after, for the transaction's other statements.
+ * Texts whose mention of [viewer] counts: [MentionRule] for one account, over [InboxItems]' writers and clubs, blocks left out. In a club
+ * of theirs, a confirmed member's or the club's own; by a club, only so or when they let everyone, whomever its account follows.
  */
-private fun <T> JdbcTransaction.genericPlanned(read: () -> T): T {
-    if (db.dialect !is PostgreSQLDialect) return read()
-    exec("SET LOCAL plan_cache_mode = force_generic_plan")
-    return read().also { exec("SET LOCAL plan_cache_mode TO DEFAULT") }
+private fun JdbcTransaction.admitsMentionBy(viewer: Did): Op<Boolean> {
+    val policy = mentionPolicyOf(viewer.value)
+    if (policy == MentionPolicy.PUBLIC) return Op.TRUE
+    val follows = InboxItems.writerDid inSubQuery effectiveFollowersOf(viewer.value)
+    val admitted =
+        if (policy == MentionPolicy.FOLLOWERS) follows
+        else follows and (InboxItems.writerDid inSubQuery effectivelyFollowedBy(viewer.value))
+    val clubs = confirmedClubsOf(viewer).map { it[ClubMembers.clubDid] }
+    // Never null, so a row of no club is judged by its writer alone.
+    val club = Coalesce(InboxItems.clubDid, stringLiteral(""))
+    val byPolicy = admitted and (club neq InboxItems.writerDid)
+    return if (clubs.isEmpty()) byPolicy
+    else byPolicy or ((club inList clubs) and ((club eq InboxItems.writerDid) or confirmedMemberOf(club, InboxItems.writerDid)))
 }
-
-/** The clubs whose discussions [viewer] may read ([readsDiscussion]), which only a confirmed member may. */
-private fun JdbcTransaction.discussionsReadBy(viewer: Did): List<String> =
-    ClubMembers.select(ClubMembers.clubDid)
-        .where { (ClubMembers.memberDid eq viewer.value) and confirmedMember() }
-        .map { it[ClubMembers.clubDid] }
-        .filter { readsDiscussion(it, viewer) }

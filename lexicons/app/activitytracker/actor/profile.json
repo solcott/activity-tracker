@@ -37,7 +37,7 @@
           "mentionPolicy": {
             "type": "ref",
             "ref": "app.activitytracker.actor.defs#mentionPolicy",
-            "description": "Who may mention the athlete (graph/mention-policy). Absent means mutuals, or public for an account with an app.activitytracker.actor.organization record. Governs this app: another app reading a public record may still show the mention."
+            "description": "Who may mention the athlete (graph/mention-policy). Absent means mutuals, or public for an account with an app.activitytracker.actor.organization record. Confirmed members of a club may mention each other in its threads, and the club them in its description, whatever this says. Governs this app: another app reading a public record may still show the mention."
           },
           "sports": {
             "type": "array",
