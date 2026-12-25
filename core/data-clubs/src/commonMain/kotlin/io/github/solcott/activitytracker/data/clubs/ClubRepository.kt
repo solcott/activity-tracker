@@ -546,14 +546,16 @@ class ClubRepository(
      * a retry finishes the same club.
      */
     suspend fun create(hostUrl: String, draft: ClubDraft): Did {
-        val club = pendingCreate(draft.handle) ?: provision(hostUrl, draft)
+        val begun = pendingCreate(draft.handle)
+        val club = begun ?: provision(hostUrl, draft)
         writeRoles(club)
         createClubSpace(club, draft)
         createDiscussionSpace(club)
         createEventsSpace(club)
         // Photos are uploaded as the club, each time a retry gets here, and named by the records that show them.
         val avatar = draft.avatar?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
-        if (avatar != null) setAbout(club, draft.about.copy(avatar = avatar))
+        // A retry's name and description may be edited since, or never have been written past what the host took.
+        if (avatar != null || begun != null) setAbout(club, draft.about.copy(avatar = avatar ?: draft.about.avatar))
         val cover = draft.cover?.let { bytes -> sessions.uploadPhoto(club, bytes, JPEG) }
         // A Private club never shows its members to non-members.
         val profile =
