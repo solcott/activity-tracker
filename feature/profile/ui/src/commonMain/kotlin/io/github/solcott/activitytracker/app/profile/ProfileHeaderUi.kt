@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.login.SignInReason
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionText
-import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
@@ -82,7 +82,7 @@ import kotlinx.collections.immutable.toImmutableList
 /** The bio, each mention in it a link to its page (feed/mentions). */
 @Composable
 internal fun Bio(bio: MentionText, onEvent: (ProfileEvent) -> Unit) {
-    Text(mentionString(bio) { onEvent(ProfileEvent.OpenMention(it)) }, style = MaterialTheme.typography.bodyLarge)
+    LinkedText(bio, onOpen = { onEvent(ProfileEvent.OpenMention(it)) }, style = MaterialTheme.typography.bodyLarge)
 }
 
 /**

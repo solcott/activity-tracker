@@ -30,11 +30,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionHighlight
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.mentions.UnseenLine
 import io.github.solcott.activitytracker.app.mentions.mentionKeys
-import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.mentions.rememberMentionColoring
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.text.AppText
@@ -54,7 +54,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
-import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -258,12 +257,7 @@ private fun CommentRow(
         Column(Modifier.weight(1f).alpha(if (hidden) HIDDEN_ALPHA else 1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CommentAuthorLine(author, createdAt, authorLineModifier)
             ModerationNotice(decision, isOwn = false)
-            PointerSelectable {
-                Text(
-                    mentionString(text) { state.eventSink(CommentEvent.OpenMention(it)) },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            LinkedText(text, onOpen = { state.eventSink(CommentEvent.OpenMention(it)) })
             if (hidden) {
                 Text(
                     CommentsTexts.hiddenNote(state).string(),

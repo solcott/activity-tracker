@@ -23,6 +23,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
 
 /**
  * [text] with its mentions in semibold violet (feed/mentions, DESIGN.md "Mention"). Each is a link that calls [onOpen] with its target;
@@ -45,6 +46,21 @@ fun mentionString(text: MentionText, onOpen: ((String) -> Unit)? = null): Annota
             }
         }
     }
+}
+
+/**
+ * [text] in full, each mention in it a link that calls [onOpen] with its target, and selectable with a pointer ([PointerSelectable]): what
+ * someone wrote, where it's read rather than previewed. Not for text inside something that opens as a whole.
+ */
+@Composable
+fun LinkedText(
+    text: MentionText,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
+) {
+    val words = mentionString(text, onOpen)
+    PointerSelectable { Text(words, modifier, style = style) }
 }
 
 /**

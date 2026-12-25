@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.mentions.mentionString
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.ClubBadges
 import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
@@ -262,10 +262,7 @@ internal fun LazyListScope.details(state: ClubState) {
     state.about?.let { about ->
         item(key = "about") {
             Section(stringResource(Res.string.club_about)) {
-                Text(
-                    mentionString(about) { state.eventSink(ClubEvent.OpenMention(it)) },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                LinkedText(about, onOpen = { state.eventSink(ClubEvent.OpenMention(it)) })
             }
         }
     }

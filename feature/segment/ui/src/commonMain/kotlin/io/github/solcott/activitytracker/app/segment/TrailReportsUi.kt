@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.mentions.mentionString
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
 import io.github.solcott.activitytracker.app.report.ReportTexts
 import io.github.solcott.activitytracker.app.report.ReportingHost
@@ -127,10 +125,7 @@ private fun ReportStrip(row: TrailReportRow, state: TrailReportsState) {
             }
         }
         row.note?.let {
-            Text(
-                mentionString(it) { target -> state.eventSink(TrailReportsEvent.OpenMention(target)) },
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            LinkedText(it, onOpen = { target -> state.eventSink(TrailReportsEvent.OpenMention(target)) })
         }
         if (row.photos.isNotEmpty()) ReportPhotos(row.photos) { state.eventSink(TrailReportsEvent.OpenPhoto(row.uri, it + 1)) }
         // The report's menu ends its opened body, so the closed line keeps only its chevron (DESIGN.md "Strips").
