@@ -17,7 +17,6 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.lexicon.app.of
-import io.github.solcott.activitytracker.location.pointE7
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.dataresult.mapData
 import io.github.solcott.uistate.Page
@@ -92,7 +91,7 @@ internal class ExploreReads(
                 }
             },
         ) { trails, places ->
-            val centre = viewport?.let { pointE7(it.centerLat, it.centerLng) }
+            val centre = viewport?.centre
             Page(
                 mergeNamed(trails?.items.orEmpty(), places?.items.orEmpty(), q, centre),
                 Unit,
@@ -230,7 +229,7 @@ internal fun trailArea(
     sport: String? = null,
     paths: List<PathView> = emptyList(),
 ): ExploreArea {
-    val centre = pointE7(viewport.centerLat, viewport.centerLng)
+    val centre = viewport.centre
     val (lifts, runs) = found.partition { SegmentKind.of(it.record.kind) == SegmentKind.LIFT }
     val away = runs.associate { it.uri to it.metersTo(centre) }
     return ExploreArea(
@@ -247,7 +246,7 @@ internal fun trailArea(
 
 /** The area's sites, nearest the viewport's centre first. */
 internal fun siteArea(found: List<SiteView>, viewport: MapViewport, capped: Boolean): ExploreArea {
-    val centre = pointE7(viewport.centerLat, viewport.centerLng)
+    val centre = viewport.centre
     return ExploreArea(
         places = found.map { FoundPlace(ExplorePlace.Site(it), it.metersTo(centre)) }.nearestFirst().toImmutableList(),
         capped = capped,

@@ -192,7 +192,7 @@ class MapBrowse(permission: Boolean?) : MapSelection() {
         val first = locatingView
         if (first == null) {
             locatingView = shown
-        } else if (!shown.centres(GeoPoint(first.centerLat.e7ToDegrees(), first.centerLng.e7ToDegrees()))) {
+        } else if (!shown.centres(first.centre)) {
             start = if (shown.tooWide) BrowseStart.Nowhere else BrowseStart.Placed
         }
     }
@@ -312,7 +312,7 @@ fun rememberMapBrowse(locator: PlaceLocator, fallback: suspend () -> GeoPoint?):
 @Composable
 fun MapBrowse.areaAmenities(amenities: AmenityRepository, kinds: ImmutableList<String>, units: UnitSystem): ImmutableList<AmenityRow> {
     val box = viewport?.let { AmenityBox(it.minLat, it.minLng, it.maxLat, it.maxLng) }?.takeIf { it.fits }
-    val centre = viewport?.let { GeoPoint(it.centerLat.e7ToDegrees(), it.centerLng.e7ToDegrees()) }
+    val centre = viewport?.centre
     val found = rememberRetainedExtra(box, kinds, enabled = box != null) { box?.let { amenities.inBox(it, kinds).dataOrNull() } }
     return remember(found, centre, units) {
         found

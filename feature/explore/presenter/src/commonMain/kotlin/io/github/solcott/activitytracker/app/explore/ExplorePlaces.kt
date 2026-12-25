@@ -1,18 +1,13 @@
 package io.github.solcott.activitytracker.app.explore
 
-import io.github.solcott.activitytracker.app.MapSegmentLine
-import io.github.solcott.activitytracker.app.browse.MapPlaceMark
 import io.github.solcott.activitytracker.app.segment.BrowseRow
 import io.github.solcott.activitytracker.app.segment.SurfaceClass
-import io.github.solcott.activitytracker.app.segment.mapSegmentLines
-import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SiteView
 import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.pointE7
-import io.github.solcott.activitytracker.location.siteOutline
 import kotlin.math.roundToInt
 
 // Where Explore's places are, how a map draws them, and the order they're listed in (places/explore).
@@ -36,19 +31,6 @@ internal fun ExplorePlace.hasSurface(surface: SurfaceClass?): Boolean =
 /** The place with its trail's row [transform]ed; a site as it is. */
 internal fun ExplorePlace.mapRow(transform: (BrowseRow) -> BrowseRow): ExplorePlace =
     if (this is ExplorePlace.Trail) copy(row = transform(row)) else this
-
-/** The place's lines on the map: a trail's own, or a site's radius as a closed outline. */
-internal fun ExplorePlace.mapLines(): List<MapSegmentLine> =
-    when (this) {
-        is ExplorePlace.Trail -> row.mapSegmentLines()
-        // Its mark at the centre holds a cave's line arrow, so the outline carries none (sites/cave-dive-sites).
-        is ExplorePlace.Site ->
-            listOf(MapSegmentLine(site.uri.value, siteOutline(site.record.lat, site.record.lng, site.record.radius), trail = false))
-    }
-
-/** A site's mark at its centre, the one its row leads with; null for a trail, whose line is its mark. */
-internal fun ExplorePlace.mapMark(): MapPlaceMark? =
-    (this as? ExplorePlace.Site)?.let { MapPlaceMark(key.value, site.centre, SiteBrowseTexts.mark(site)) }
 
 /** Every position of the place, for framing it on the map; null when its line doesn't decode. */
 internal fun ExplorePlace.points(): List<GeoPoint>? =

@@ -54,7 +54,6 @@ import io.github.solcott.activitytracker.composeApp.resources.map_zoom_in
 import io.github.solcott.activitytracker.composeApp.resources.map_zoom_out
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.TrackMath
-import io.github.solcott.activitytracker.location.pointE7
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -445,7 +444,7 @@ internal suspend fun MapState.zoomBy(steps: Double, size: DpSize? = null, covere
         flyTo(CameraUpdate(center = now.center, zoom = zoom))
         return
     }
-    val middle = pointE7(open.centerLat, open.centerLng)
+    val middle = open.centre
     val insets = covered.within(size.width.value.toDouble(), size.height.value.toDouble())
     flyTo(MapFrame.centring(middle.lat, middle.lng, zoom, insets).toCameraUpdate())
 }

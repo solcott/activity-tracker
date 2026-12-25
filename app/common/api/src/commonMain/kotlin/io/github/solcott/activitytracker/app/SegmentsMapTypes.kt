@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.segment.TrailRating
 import io.github.solcott.activitytracker.lexicon.app.MAX_SPAN_E7
 import io.github.solcott.activitytracker.lexicon.app.SearchSegments
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.pointE7
 import io.github.solcott.activitytracker.location.toE7
 
 /**
@@ -48,6 +49,9 @@ data class MapViewport(
     val centerLat: Int,
     val centerLng: Int,
 ) {
+    val centre: GeoPoint
+        get() = pointE7(centerLat, centerLng)
+
     val tooWide: Boolean
         get() = maxLat - minLat > MAX_SPAN_E7 || maxLng - minLng > MAX_SPAN_E7
 

@@ -39,7 +39,6 @@ import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.location.PlaceLocator
-import io.github.solcott.activitytracker.location.pointE7
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -186,8 +185,7 @@ private fun ImmutableList<ExplorePlace>.withChosen(chosen: ExplorePlace?): Immut
     if (chosen == null || any { it.key == chosen.key }) this else (this + chosen).toImmutableList()
 
 /** This place as chosen, with how far it is from the middle of [viewport], or with no distance for a name result. */
-private fun ExplorePlace.found(viewport: MapViewport?): FoundPlace =
-    FoundPlace(this, viewport?.let { metersTo(pointE7(it.centerLat, it.centerLng)) })
+private fun ExplorePlace.found(viewport: MapViewport?): FoundPlace = FoundPlace(this, viewport?.let { metersTo(it.centre) })
 
 /** The page this place opens, a trail's on the sport browsed. */
 private fun ExplorePlace.page(groups: List<String>?): Screen =

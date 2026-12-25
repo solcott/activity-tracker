@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.app.MapSegmentLine
 import io.github.solcott.activitytracker.app.amenity.AmenitySamples
 import io.github.solcott.activitytracker.app.browse.BrowseStart
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
-import io.github.solcott.activitytracker.app.browse.MapPlaceMark
 import io.github.solcott.activitytracker.app.browse.NameScope
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
@@ -31,8 +30,6 @@ import io.github.solcott.activitytracker.app.segment.BrowseRowSamples
 import io.github.solcott.activitytracker.app.segment.BrowseSport
 import io.github.solcott.activitytracker.app.segment.RiverSamples
 import io.github.solcott.activitytracker.app.segment.SurfaceClass
-import io.github.solcott.activitytracker.app.segment.mapSegmentLines
-import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteView
@@ -40,8 +37,6 @@ import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.WaterBody
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
-import io.github.solcott.activitytracker.location.pointE7
-import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.PagedState
@@ -141,19 +136,6 @@ object ExploreSamples {
 
     private val area = ExploreArea(places, lifts = persistentListOf(lift))
 
-    private fun List<ExplorePlace>.lines(): List<MapSegmentLine> = flatMap { place ->
-        when (place) {
-            is ExplorePlace.Trail -> place.row.mapSegmentLines()
-            is ExplorePlace.Site ->
-                place.site.record.let { listOf(MapSegmentLine(place.key.value, siteOutline(it.lat, it.lng, it.radius), trail = false)) }
-        }
-    }
-
-    private fun List<ExplorePlace>.marks(): List<MapPlaceMark> =
-        filterIsInstance<ExplorePlace.Site>().map {
-            MapPlaceMark(it.key.value, pointE7(it.site.record.lat, it.site.record.lng), SiteBrowseTexts.mark(it.site))
-        }
-
     /** Browsing an area that loaded [content]; nothing typed. */
     private fun browsing(content: ContentState<ExploreArea>, kind: ExploreKind? = null, filter: BrowseFilter = BrowseFilter()) =
         ExploreState(
@@ -162,10 +144,10 @@ object ExploreSamples {
                     query = textFieldStateOf(),
                     hasArea = true,
                     start = BrowseStart.Placed,
-                    mapLines = (content.data.places.map { it.place }.lines() + content.data.lifts).toImmutableList(),
+                    mapLines = (content.data.places.flatMap { it.place.mapLines() } + content.data.lifts).toImmutableList(),
                     camera = MapCameraRequest(1, BURLINGTON_LAT, BURLINGTON_LNG),
                     offersRecenter = true,
-                    placeMarks = content.data.places.map { it.place }.marks().toImmutableList(),
+                    placeMarks = content.data.places.mapNotNull { it.place.mapMark() }.toImmutableList(),
                 ),
             kind = kind,
             filter = filter,
@@ -183,8 +165,8 @@ object ExploreSamples {
                 copy(
                     query = textFieldStateOf(query),
                     scope = scope,
-                    mapLines = results.items.lines().toImmutableList(),
-                    placeMarks = results.items.marks().toImmutableList(),
+                    mapLines = results.items.flatMap { it.mapLines() }.toImmutableList(),
+                    placeMarks = results.items.mapNotNull { it.mapMark() }.toImmutableList(),
                 )
             }
             .copy(results = results)
