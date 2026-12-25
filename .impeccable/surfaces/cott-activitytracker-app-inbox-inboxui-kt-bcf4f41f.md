@@ -85,3 +85,38 @@ Verdict: **fix first**, six small fixes, none structural; the list, the counts a
 6. On the web the cards sat 8px inside the page's edge: now on it.
 
 Found in the running iPhone app in the same round: opening a comment far down a long thread showed the top of the list first, and its light went out without fading. Both fixed. Not judged by eye: the desktop sidebar's number chip and dot, and an iPad in a running app (pictures only).
+
+# Likes, follows and clubs (planned, Dec 25, 2026)
+
+OpenSpec change `inbox-reactions-and-club-events`. Not built yet: everything above describes the Inbox as it is, and this section wins where the two differ. The thesis and the world stay.
+
+FORM: chosen Dec 25, 2026 from side-by-side mockups, each my recommendation: 1A one list named Latest, no filter; 2A one row for each thing liked; 3A club events in a section above the list, until the event is over; 4A everything new marks You except likes and reposts; 5A a later like returns its row to the top.
+
+## The page
+
+- **Order:** the banner; Follow requests, Activity invites, Club invites, Club reports; Your clubs; Declined, folded; Latest, which replaces the name "Comments and mentions".
+- **Your clubs** shows while it holds anything. Cards with Open come first, then event rows. Past three it folds, as the other sections do.
+- **The banner's "new"** leaves out likes and reposts, so it matches the number on You. With only new likes it says "Nothing waiting".
+
+## A row for people
+
+- **Grouped:** the latest person's avatar, then "**Bob** and 6 others liked your activity", and "Ridge loop · 5 minutes ago" muted under it. One avatar, never a stack. A post liked and reposted has two rows.
+- **A liked comment** shows the comment's own words, up to two lines, as other rows show words.
+- **One person:** "**Fay** followed you", "**Gus** approved your request to follow", "**Carol** joined your activity".
+- **A quote:** "**Dan** quoted your post" with their words.
+- The dot marks a new one of any kind, likes included. The amber of a given Like stays on the button and isn't used here.
+- **Opens:** what was liked or reposted, the quote, the person's profile, or the athlete's own activity that someone joined.
+
+## Your clubs
+
+- **An approved request:** a card with the club's row, "Approved your request to join" and Open, its one filled action. It counts as waiting.
+- **An event:** the club's square picture, "**Lone Peak Riders** cancelled an event", and "Saturday dawn patrol · Sat, 6:30 AM" muted under it, with the event page's own Cancelled or Time changed badge. Off the waitlist reads "**Lone Peak Riders**: you're off the waitlist" with "You're going".
+- **A series:** the soonest date "and 4 more dates", one row.
+- A row opens the event and stays until the event is over, with the dot only while new.
+
+## States
+
+- **Nothing yet:** "Comments, mentions, likes and new followers show here."
+- **Failed:** Your clubs and Latest load together, so one failure shows where Latest would be.
+
+FINISH: unreviewed; this build ends with its own finish review and verdict here.
