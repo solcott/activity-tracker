@@ -168,6 +168,19 @@ class ClubSignInsTest {
         assertEquals(ClubSignInResult.SignedIn(alice, club), signIns.last.value)
     }
 
+    @Test
+    fun anEarlierSignInsRedirectLeavesALaterOneWaiting() = runTest {
+        val bob = Did("did:plc:bob")
+        signIns.begin(alice, club)
+        signIns.begin(bob, club)
+
+        signIns.complete(mapOf("code" to "c1", "state" to states.first(), "iss" to "https://host.test"))
+        assertEquals(ClubSignInResult.SignedIn(alice, club), signIns.last.value)
+
+        signIns.returnedToApp()
+        assertEquals(ClubSignInResult.Cancelled(bob, club), signIns.last.value, "the later one was still open")
+    }
+
     /** The state of the one sign-in begun, as the redirect would carry it. */
     private fun pendingState(): String = states.single()
 }

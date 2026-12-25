@@ -96,7 +96,8 @@ class ClubSignIns(
     override suspend fun complete(callback: Map<String, String>) {
         val pending = callback["state"]?.let { load(it) } ?: return
         db.keyValue().delete(keyOf(pending.authorization.state))
-        open = null
+        // An earlier sign-in, finished in a tab left open, leaves a later one waiting.
+        if (open?.authorization?.state == pending.authorization.state) open = null
         if (clock.now().toEpochMilliseconds() - pending.startedAt > PENDING_SIGN_IN_FOR.inWholeMilliseconds) {
             last.value = ClubSignInResult.Failed(pending.account, pending.club, OAuthException("The club sign-in took too long"))
             return
