@@ -63,14 +63,14 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 
 ## Track E: mentions
 
-@ mentions of people, trails, segments and sites, and an Inbox that tells people about them. Explored and split on Dec 23, 2026. E1, E2 and E3 are built and archived. E4 is built and not archived yet.
+@ mentions of people, trails, segments and sites, and an Inbox that tells people about them. Explored and split on Dec 23, 2026. All four are built and archived.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
 | E1 | `mentions-in-comments` | archived | The picker, the saved form, the linked text and the "who can mention me" setting, in the smallest place to prove them. |
 | E2 | `inbox-mentions-and-replies` | archived | So every later place reaches people the day it ships. Comments on the athlete's own activities and posts were added in its design round. Adds a private record, so the oldest sign-ins must sign in again once. Still to do: look at it on a live iPad. |
-| E3 | `mentions-in-posts-and-reports` | archived | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. Also gave a crag's and a water spot's reports their list. Still to do: look at its forms on a live small iPhone and iPad, which E4 does with its own. |
-| E4 | `mentions-in-clubs` | E2 | Adds the clubmates rule and keeps membership hidden from non-members. Design round held (Dec 23, 2026); planned and built Dec 24, 2026. |
+| E3 | `mentions-in-posts-and-reports` | archived | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. Also gave a crag's and a water spot's reports their list. |
+| E4 | `mentions-in-clubs` | archived | Threads, the comments on them and a club's description. Adds the clubmates rule and keeps membership hidden from non-members. |
 
 ## Suggested next starts
 

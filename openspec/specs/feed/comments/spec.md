@@ -777,7 +777,7 @@ A comment's Reply SHALL be an icon with the word "Reply", drawn in ink muted aft
 - **THEN** its row reads Like with 2, then Reply, then ⋯, all in ink muted and none in violet
 
 ### Requirement: A comment may mention people and places
-The field for a comment or a reply on an activity or a post SHALL take mentions (`feed/mentions`), and the comment SHALL be saved with them where any other comment for its audience is stored. A comment SHALL hold at most 20.
+The field for a comment or a reply on an activity, a post or a club thread SHALL take mentions (`feed/mentions`), and the comment SHALL be saved with them where any other comment for its audience is stored. A comment SHALL hold at most 20.
 
 #### Scenario: On a non-public activity
 - **WHEN** alice mentions bob in a comment on Carol's Followers ride
@@ -790,6 +790,10 @@ The field for a comment or a reply on an activity or a post SHALL take mentions 
 #### Scenario: A comment from before mentions
 - **WHEN** a comment written before this change is listed
 - **THEN** it reads as it did
+
+#### Scenario: On a club thread
+- **WHEN** bob, a member, picks alice in a comment on a thread and sends it
+- **THEN** the comment and its mention are in bob's copy of the club's discussion space, and members read "@alice.test" as a link
 
 ### Requirement: A sent comment shows its mentions at once
 A comment SHALL show its mentions as links as soon as it's sent, before the AppView lists it. When a send is refused and its text is put back in the field, its mentions SHALL come back with it.
@@ -808,13 +812,6 @@ In a subject's comments preview, a mention SHALL be coloured as a link is, and c
 #### Scenario: Tapping a name in the preview
 - **WHEN** a viewer taps "@bob.test" in a comment on the activity's page
 - **THEN** the Comments screen opens, not bob's profile
-
-### Requirement: Club threads don't take mentions yet
-A club discussion thread's comment field SHALL NOT offer mentions, and mentions in a comment on a thread SHALL read as plain text.
-
-#### Scenario: In a thread
-- **WHEN** a member types "@bo" in a club thread's field
-- **THEN** no list opens
 
 ### Requirement: A comment has a link of its own
 A comment or reply on an activity or a post SHALL have the path of its Comments screen followed by `/{commenter's DID}/{rkey}`, and one in a club discussion the discussion's path followed by `/comments/{commenter's DID}/{rkey}`. Opening it SHALL show the comments with that one scrolled to and highlighted for a moment, its thread open if it is a reply, the comments before it above it, and the keyboard closed. A screen reader SHALL land on it.
