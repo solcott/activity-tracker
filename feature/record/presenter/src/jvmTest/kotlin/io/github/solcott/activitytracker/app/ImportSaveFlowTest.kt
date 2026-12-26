@@ -180,6 +180,28 @@ class ImportSaveFlowTest {
     }
 
     @Test
+    fun saveStaysOffWhileAFinishedImportUploads() = runTest {
+        val repos = fixture.repos()
+        val upload = CompletableDeferred<Unit>()
+        presenterTestOf(presenter(repos)) {
+            awaitItem().eventSink(ImportActivityEvent.FilesPicked(runs(2).toImmutableList()))
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            fixture.putGate = upload
+            read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            awaitUntil { it.batch?.progress != null }
+            // Everything is saved, and the small batch is being sent before the screen sums it up.
+            val sending = awaitUntil { it.batch != null && it.batch?.progress == null }
+            assertEquals(false, sending.canSaveBatch, "saving again would import everything twice")
+            sending.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            upload.complete(Unit)
+            awaitUntil { it.batchSaved != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, repos.uploads.queue.first().imports.size, "one import, however often Save is tapped")
+        assertEquals(2, savedTitles().size)
+    }
+
+    @Test
     fun aSaveThatStopsShortSaysSoBySaveAndSavingAgainFinishesTheImport() = runTest {
         val repos = fixture.repos()
         val gate = CompletableDeferred<Unit>()

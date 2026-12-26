@@ -182,7 +182,10 @@ fun ImportActivityPresenter(
         ownSave
             ?.takeIf { saveFailed == null && it.state == ImportSaveEntity.STATE_RUNNING }
             ?.let { SaveProgress(it.done + it.skipped, it.total) }
-    val saving = flights.isRunning(ImportActivityEvent.Save::class) || saveProgress != null
+    // Everything is saved but the screen hasn't said so yet (a small batch is sent first): still saving, or Save would come back with all
+    // of it selected and import it a second time.
+    val finishing = savingBatch != null && saveFailed == null && saveCounts != null && ownSave == null
+    val saving = flights.isRunning(ImportActivityEvent.Save::class) || saveProgress != null || finishing
 
     val zone = remember(zoneId) { zoneId?.let(TimeZone::of) ?: TimeZones.device() }
     val zoneOf = remember(fileZones) { { file: Int -> fileZones[file]?.let(TimeZone::of) ?: TimeZones.device() } }
@@ -401,9 +404,7 @@ fun ImportActivityPresenter(
         val id = savingBatch ?: return@LaunchedEffect
         if (id in savesRunning || saveCounts == null || saveStore.save(id) != null) return@LaunchedEffect
         val devices = savingDevices
-        savingBatch = null
-        savingDevices = null
-        // Its own flight: clearing the save just restarts this effect.
+        // Its own flight, which a restart of this effect leaves running. The save is followed until the screen has moved on from it.
         flights.launch(ImportActivityEvent.Saved::class) {
             val (saved, skipped) = saveStore.importCounts(id) ?: ImportCounts(0, 0)
             val small = saved <= MAX_SUGGESTED
@@ -412,6 +413,8 @@ fun ImportActivityPresenter(
                 // out the PDS's limits whatever screen is open (data/outbox).
                 if (small) runSuspendCatching { activities.sync() }
                 batchSaved = BatchSaved(saved, skipped)
+                savingBatch = null
+                savingDevices = null
                 // Suggestions ask the AppView about each saved activity: only for a batch small enough to look through.
                 if (small) savedSuggestions = savedSuggestionsFor(saveStore.savedRecords(id), suggestions).takeIf { it.isNotEmpty() }
             }
@@ -420,6 +423,8 @@ fun ImportActivityPresenter(
             else {
                 leave = next
                 afterImport = after
+                savingBatch = null
+                savingDevices = null
             }
         }
     }
@@ -742,7 +747,8 @@ fun ImportActivityPresenter(
             is ImportActivityEvent.ShownDuplicatesAction ->
                 selection = selection.withShownAction(event.action, batch?.shown?.map { it.index }.orEmpty(), matches::getOrNull)
 
-            is ImportActivityEvent.SaveBatch ->
+            is ImportActivityEvent.SaveBatch -> {
+                if (finishing) return@ImportActivityState
                 flights.launch(ImportActivityEvent.Save::class) {
                     closeOpened()
                     val scan = scanned ?: return@launch
@@ -781,6 +787,7 @@ fun ImportActivityPresenter(
                     }
                         .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
                 }
+            }
 
             ImportActivityEvent.RetryDuplicateCheck -> own.retry()
 

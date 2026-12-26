@@ -314,6 +314,9 @@ class SessionTestFixture {
     /** Every request waits for this while set, so a test can see a load in flight before it's answered. */
     var gate: CompletableDeferred<Unit>? = null
 
+    /** Every `putRecord` waits for this while set, so a test can see what's queued being sent. */
+    var putGate: CompletableDeferred<Unit>? = null
+
     /** Alice's profile record as JSON, both in her repo and as the AppView indexed it; null for none. */
     var profileRecord: String? = null
 
@@ -561,6 +564,7 @@ class SessionTestFixture {
             MockEngine { request ->
                 val json = headersOf("Content-Type", "application/json")
                 gate?.await()
+                if (request.url.encodedPath.endsWith("putRecord")) putGate?.await()
                 if (offline) throw IOException("Connection refused")
                 if (request.url.parameters["lxm"] in methodsNotGranted) {
                     return@MockEngine respond("""{"error":"ScopeMissingError"}""", HttpStatusCode.Forbidden, json)

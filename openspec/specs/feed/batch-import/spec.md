@@ -179,7 +179,7 @@ Visibility, detail categories and gear SHALL be chosen once for the batch and ap
 - **THEN** the batch offers a zone for each log, and changing one moves only that log's dives
 
 ### Requirement: Saving a batch
-Saving SHALL publish every selected activity, oldest first, and handle each duplicate as the athlete chose. An activity whose data can't be read again at save SHALL be skipped and reported, and the rest SHALL still be saved. After saving, the screen SHALL say how many were saved and skipped.
+Saving SHALL publish every selected activity, oldest first, and handle each duplicate as the athlete chose. An activity whose data can't be read again at save SHALL be skipped and reported, and the rest SHALL still be saved. After saving, the screen SHALL say how many were saved and skipped. Until it does, Save SHALL stay off, so one import is never saved twice.
 
 #### Scenario: Batch saved
 - **WHEN** an athlete saves a batch of 40 selected activities
@@ -188,6 +188,10 @@ Saving SHALL publish every selected activity, oldest first, and handle each dupl
 #### Scenario: Source vanished before save
 - **WHEN** a picked file can no longer be read when the athlete saves
 - **THEN** its activities are reported as skipped, and the others are saved
+
+#### Scenario: Save tapped again as an import finishes
+- **WHEN** every activity of a batch is saved, the screen is still sending them, and the athlete taps Save again
+- **THEN** nothing is saved a second time, and the screen says how many were saved
 
 ### Requirement: Batch identifier
 Every activity a save publishes, combined ones within the batch included, SHALL name one batch identifier, new for each save. A copy combined into an activity already logged SHALL NOT give that activity the identifier.
