@@ -43,6 +43,9 @@ object YourWeekTexts {
     /** This week's Monday to Sunday: "Dec 8 – 14", or "Dec 29 – Jan 4" across a month. */
     fun dates(week: WeekSummary): AppText = range(week, spoken = false)
 
+    /** "Your week, Dec 8 – 14": the line over the figures in a phone's sky (ui/phone-sky). */
+    fun heading(week: WeekSummary): AppText = AppText.named("your_week_heading", kicker(), dates(week))
+
     /** This week's time: "6 h 12", or "32 min" under an hour. */
     fun time(week: WeekSummary): AppText = time(week.thisWeekTotals.movingTime)
 
