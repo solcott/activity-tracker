@@ -685,7 +685,7 @@ internal fun JdbcTransaction.openClubRows(clubs: Collection<String>, viewer: Did
 }
 
 /** The [ClubMembers] rows of [viewer] in clubs that wrote them a membership and haven't banned them, confirmed or not. */
-private fun writtenIn(viewer: Did): Op<Boolean> =
+internal fun writtenIn(viewer: Did): Op<Boolean> =
     (ClubMembers.memberDid eq viewer.value) and
         (ClubMembers.hasMembership eq true) and
         (ClubMembers.banned eq false) and

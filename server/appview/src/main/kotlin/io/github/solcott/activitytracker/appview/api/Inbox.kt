@@ -61,12 +61,14 @@ import org.jetbrains.exposed.v1.jdbc.select
  * or another text is for; whether they may read it, and why it's theirs, is [Listing]'s to say on every read, so the list, its pages and
  * the count can't disagree, and nothing left out leaves a gap. Texts other than comments are listed and counted only for a client whose
  * features say it can show them ([ClientFeatures.TEXT_MENTIONS], and [ClientFeatures.CLUB_MENTIONS] for a club's), and what others did
- * (graph/inbox-reactions, [InboxDeeds]) likewise ([ClientFeatures.INBOX_REACTIONS]). Only ever about the athlete who asks.
+ * (graph/inbox-reactions, [InboxDeeds]) and what their clubs tell them (clubs/club-updates, [InboxClubUpdates]) likewise
+ * ([ClientFeatures.INBOX_REACTIONS], [ClientFeatures.INBOX_CLUBS]). Only ever about the athlete who asks.
  */
 class Inbox(
     private val db: Database,
     private val avatars: AvatarUrls,
     private val clubImages: ClubImageUrls,
+    private val clubs: ClubViews,
     private val clock: Clock = Clock.System,
 ) {
     /**
@@ -120,8 +122,14 @@ class Inbox(
                 },
             cursor = nextCursor(found.items, pageSize) { cursorOf(it.sortAt, it.uri) } ?: found.floor?.let { cursorOf(it.sortAt, it.uri) },
             seenAt = Instant.fromEpochMilliseconds(seen),
+            clubs = if (params.cursor == null) clubUpdates(viewer, features)?.served(seen) else null,
         )
     }
+
+    /** What [viewer]'s clubs tell them, for a client with [features] that shows it. */
+    private fun JdbcTransaction.clubUpdates(viewer: Did, features: Set<String>): InboxClubUpdates? =
+        if (ClientFeatures.INBOX_CLUBS in features) InboxClubUpdates(this, viewer, clubs, clubImages, clock.now().toEpochMilliseconds())
+        else null
 
     /** Who did what the [listed] items say, with the comments of the viewer's among what was liked. */
     private fun JdbcTransaction.people(listed: List<Listed.Deed>, deeds: InboxDeeds, viewer: Did): People {
@@ -150,12 +158,21 @@ class Inbox(
      */
     suspend fun count(viewer: Did, params: GetUnreadCount.Params, features: Set<String>): GetUnreadCount.Output = db.tx {
         val listing = Listing(this, viewer, features)
+        val seen = seenBy(viewer, params.seenAt)
+        val told = clubUpdates(viewer, features)
+        val updates = told?.updates.orEmpty()
+        val approved = told?.approved.orEmpty().size
         val new =
-            listing.newest(InboxItems.sortAt greater seenBy(viewer, params.seenAt), limit = MOST_COUNTED + 1, reactions = false).items.size
+            listing.newest(InboxItems.sortAt greater seen, limit = MOST_COUNTED + 1, reactions = false).items.size +
+                updates.count { it.sortAt > seen }
         GetUnreadCount.Output(
             count = new.coerceAtMost(MOST_COUNTED),
             more = true.takeIf { new > MOST_COUNTED },
-            any = true.takeIf { new > 0 || listing.newest(Op.TRUE, limit = 1).items.isNotEmpty() },
+            any =
+                true.takeIf {
+                    new > 0 || updates.isNotEmpty() || approved > 0 || listing.newest(Op.TRUE, limit = 1).items.isNotEmpty()
+                },
+            waitingClubs = approved.takeIf { it > 0 },
         )
     }
 

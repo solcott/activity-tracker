@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.api.AvatarUrls
 import io.github.solcott.activitytracker.appview.api.ClubImageUrls
+import io.github.solcott.activitytracker.appview.api.ClubViews
 import io.github.solcott.activitytracker.appview.api.Inbox
 import io.github.solcott.activitytracker.appview.api.MediaUrls
 import io.github.solcott.activitytracker.appview.api.MentionSuggestions
@@ -84,10 +85,11 @@ internal fun Route.siteAndMentionRoutes(
     db: Database,
     avatars: AvatarUrls,
     clubImages: ClubImageUrls,
+    clubs: ClubViews,
     clock: Clock,
     verifier: ServiceAuthVerifier,
 ) {
     siteRoutes(sites, verifier)
     mentionRoutes(MentionSuggestions(db, avatars, segments, sites), verifier)
-    inboxRoutes(Inbox(db, avatars, clubImages, clock), verifier)
+    inboxRoutes(Inbox(db, avatars, clubImages, clubs, clock), verifier)
 }

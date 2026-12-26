@@ -627,12 +627,14 @@ private fun Route.publicRoutes(
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
+    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     siteAndMentionRoutes(
         siteViewsOf(db, avatars, config, stewards),
         segmentViews,
         db,
         avatars,
         ClubImageUrls(config.publicUrl),
+        clubViews,
         clock,
         verifier,
     )
@@ -641,7 +643,6 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds, thumbnails)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens, thumbnails)
-    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
     val events =
         ClubEventViews(
