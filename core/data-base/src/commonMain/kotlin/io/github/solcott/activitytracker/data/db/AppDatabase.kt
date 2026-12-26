@@ -47,6 +47,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_18_19,
         MIGRATION_19_20,
         MIGRATION_20_21,
+        MIGRATION_21_22,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -300,6 +301,12 @@ private val MIGRATION_20_21 =
         )
     }
 
+/** 21 → 22 (data/outbox): one kind's queued operations are found by index, so a long import doesn't scan its queue after each write. */
+private val MIGRATION_21_22 =
+    Migration(21, 22) {
+        it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_did_operation` ON `outbox` (`did`, `operation`)")
+    }
+
 @Database(
     entities =
         [
@@ -329,7 +336,7 @@ private val MIGRATION_20_21 =
             KnownAccountEntity::class,
             InboxSeenEntity::class,
         ],
-    version = 21,
+    version = 22,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -448,7 +455,8 @@ interface FeedDao {
  * Room re-runs every observed query on the table after each write, so those read indexes, never the rows: a batch import queues thousands
  * of writes with their blob bytes inline, and scanning them on every write idles the drain on the web, where one SQLite worker runs it all.
  * The indexes cover the counts and the pending count ([OutboxDao.pendingCount]), find the rejected writes and an rkey's writes, and the
- * shared blobs still named ([OutboxDao.deleteUnreferencedBlobs]), and an import's writes left ([UploadDao.bulkLeft]).
+ * shared blobs still named ([OutboxDao.deleteUnreferencedBlobs]), an import's writes left ([UploadDao.bulkLeft]), and one kind's queued
+ * operations ([OutboxDao.operations]).
  */
 @Entity(
     tableName = "outbox",
@@ -460,6 +468,7 @@ interface FeedDao {
             Index("did", "bulk", "rejectedAt", "rkey", "collection"),
             Index("did", "holdKey"),
             Index("did", "rejectedAt", "holdKey"),
+            Index("did", "operation"),
         ],
 )
 data class OutboxEntity(

@@ -268,6 +268,17 @@ class MigrationTest {
         db.close()
     }
 
+    @Test
+    fun version21KeepsItsQueueAndFindsOperationsByKind() = runTest {
+        val file = File(createTempDirectory("migration").toFile(), DATABASE_NAME)
+        createVersion(file, 21)
+
+        val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
+        assertEquals(listOf("3kold"), db.outbox().operations("did:plc:alice", "put").first().map { it.rkey })
+        assertEquals(emptyList(), db.outbox().operations("did:plc:alice", "other").first())
+        db.close()
+    }
+
     private fun createVersion1(file: File) = createVersion(file, 1)
 
     /**

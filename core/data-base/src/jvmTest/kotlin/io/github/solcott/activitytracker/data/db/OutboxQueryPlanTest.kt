@@ -49,6 +49,14 @@ class OutboxQueryPlanTest {
     }
 
     @Test
+    fun oneKindsOperationsAreFoundByIndexInOrder() {
+        // OutboxDao.operations.
+        val sql = "SELECT id, payload FROM outbox WHERE did = 'd' AND operation = 'o' ORDER BY id"
+        assertSearches(sql, "index_outbox_did_operation")
+        assertNoSort(sql)
+    }
+
+    @Test
     fun sweepingSharedBlobsReadsAnIndexOfTheQueue() {
         assertIndexed("DELETE FROM outbox_blob WHERE `key` NOT IN (SELECT blobKey FROM outbox WHERE blobKey IS NOT NULL)", covering = true)
     }
@@ -88,6 +96,12 @@ class OutboxQueryPlanTest {
         if (covering) assertTrue(outbox.all { "COVERING INDEX" in it }, "reads outbox rows: $plan")
     }
 
+    /** [sql] finds its rows by the index named [index]: one on `did` alone still reads every row of the queue. */
+    private fun assertSearches(sql: String, index: String) {
+        val plan = buildList { connection.prepare("EXPLAIN QUERY PLAN $sql").use { while (it.step()) add(it.getText(3)) } }
+        assertTrue(plan.any { "SEARCH outbox USING INDEX $index " in it }, "doesn't use $index: $plan")
+    }
+
     private fun assertNoSort(sql: String) {
         val plan = buildList { connection.prepare("EXPLAIN QUERY PLAN $sql").use { while (it.step()) add(it.getText(3)) } }
         assertTrue(plan.none { "TEMP B-TREE" in it }, "sorts the rows: $plan")
@@ -95,7 +109,12 @@ class OutboxQueryPlanTest {
 
     /** Today's schema, from the committed export Room checks it against. */
     private fun createSchema(connection: SQLiteConnection) {
-        val schema = File("schemas/io.github.solcott.activitytracker.data.db.AppDatabase/9.json").readText()
+        val schema =
+            File("schemas/io.github.solcott.activitytracker.data.db.AppDatabase")
+                .listFiles()
+                .orEmpty()
+                .maxBy { it.nameWithoutExtension.toInt() }
+                .readText()
         val database = Json.parseToJsonElement(schema).jsonObject.getValue("database").jsonObject
         database.getValue("entities").jsonArray.forEach { entity ->
             val table = entity.jsonObject.getValue("tableName").jsonPrimitive.content
