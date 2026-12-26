@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.login
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,11 +14,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Sign-in (auth/oauth-session, auth/leaving, auth/create-account): the promises, one notice in their place, and the controls. */
 @OptIn(ExperimentalTestApi::class)
@@ -35,9 +41,42 @@ class LoginUiTest {
     }
 
     @Test
-    fun aWiderWindowKeepsTheHeadlineOnOneLine() = runComposeUiTest {
-        setContent { AppPreview(width = WindowWidth.Medium) { LoginUi(LoginSamples.all.getValue("loaded")) } }
+    fun desktopsWiderWindowKeepsTheHeadlineOnOneLine() = runComposeUiTest {
+        setContent {
+            AppPreview(platform = UiPlatform.Desktop, width = WindowWidth.Medium) { LoginUi(LoginSamples.all.getValue("loaded")) }
+        }
         onNodeWithText("Track every sport. Keep your data.").assertExists()
+    }
+
+    @Test
+    fun inAndroidsSkyTheHeadlineTakesTwoLinesAtAnyWidth() = runComposeUiTest {
+        setContent { AppPreview(width = WindowWidth.Medium) { LoginUi(LoginSamples.all.getValue("loaded")) } }
+        onNodeWithText("Track every sport.\nKeep your data.").assertExists()
+    }
+
+    @Test
+    fun inAndroidsSkyAShortWindowGivesTheHeadlinesRoomToTheNotice() = runComposeUiTest {
+        setContent {
+            AppPreview(width = WindowWidth.Compact) {
+                Box(Modifier.size(400.dp, 500.dp)) { LoginUi(LoginSamples.all.getValue("expiredFailed")) }
+            }
+        }
+        onNodeWithText("Track every sport.\nKeep your data.").assertDoesNotExist()
+        onNodeWithText("Your recording is still running", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun inAndroidsSkyTheShortestWindowWithTheHeadlineShowsANoticeWhole() = runComposeUiTest {
+        setContent {
+            AppPreview(width = WindowWidth.Compact) {
+                Box(Modifier.size(400.dp, 640.dp)) { LoginUi(LoginSamples.all.getValue("expiredFailed")) }
+            }
+        }
+        onNodeWithText("Track every sport.\nKeep your data.").assertIsDisplayed()
+        val notice = onNodeWithText("Your recording is still running", substring = true).getBoundsInRoot()
+        val field = onNode(hasSetTextAction()).getBoundsInRoot()
+        assertTrue(notice.bottom + 16.dp <= field.top, "notice ends at ${notice.bottom}, field starts at ${field.top}")
+        assertTrue(notice.bottom - notice.top > 30.dp, "cut to ${notice.bottom - notice.top}")
     }
 
     @Test
