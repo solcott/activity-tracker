@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "itytracker-app-segment-segmentbrowseui-kt-716b9a6c"
-primary_target: "feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentBrowseUi.kt"
-related_targets: ["feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentMapUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/StarredSegmentsUi.kt","feature/divesite/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/divesite/DiveSiteBrowseUi.kt","feature/map/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/map/RouteMapUi.kt","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/MapBrowseLayout.kt","iosApp/iosApp/Screens/SegmentBrowseView.swift","iosApp/iosApp/Screens/MapBrowse.swift","iosApp/iosApp/Screens/DiveSiteBrowseView.swift","iosApp/iosApp/Screens/StarredSegmentsView.swift","iosApp/iosApp/Screens/SegmentMapView.swift","iosApp/iosApp/Screens/ActivityRouteMapView.swift","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/PathUi.kt","iosApp/iosApp/Screens/PathPage.swift"]
+primary_target: "feature/explore/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/explore/ExploreUi.kt"
+related_targets: ["iosApp/iosApp/Screens/ExploreView.swift","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/SegmentMapUi.kt","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/StarredSegmentsUi.kt","feature/map/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/map/RouteMapUi.kt","iosApp/iosApp/Screens/MapBrowse.swift","iosApp/iosApp/Screens/StarredSegmentsView.swift","iosApp/iosApp/Screens/SegmentMapView.swift","iosApp/iosApp/Screens/ActivityRouteMapView.swift","feature/segment/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/segment/PathUi.kt","iosApp/iosApp/Screens/PathPage.swift"]
 ---
 
 # Map browse: segment and dive site browse, the enlarged maps, Starred segments
