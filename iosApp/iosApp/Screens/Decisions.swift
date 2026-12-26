@@ -107,7 +107,8 @@ struct DecisionCard<Lead: View, Asks: View>: View {
     }
 
     var body: some View {
-        lead
+        // Its hairline from the picture's edge, where the system would start it at the initial inside it.
+        lead.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         asks
         DecisionAnswers(enabled: enabled, decline: decline, primary: primary, onDecline: onDecline, onPrimary: onPrimary)
     }
