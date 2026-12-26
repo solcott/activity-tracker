@@ -4,8 +4,8 @@ import Testing
 @testable import ActivityTracker
 
 /// The native feed in each of its sample states, against their references (feed/feed-filter, feed/import-cards, data/outbox,
-/// dev/ios-snapshot-tests), on the samples' clock, with an inline title: in a snapshot's
-/// window a large title is drawn against the window's edge, with none of the margin it has on a device. No host runs in a snapshot, so the filter
+/// dev/ios-snapshot-tests), on the samples' clock, as the Feed tab's first page, which opens in the sky
+/// (ui/phone-sky). No host runs in a snapshot, so the filter
 /// bar is drawn from its own sample (at the default, or narrowed for a narrowed feed). The samples hold no picture URLs that load, so
 /// avatars are their initials.
 @MainActor
@@ -31,6 +31,7 @@ struct FeedSnapshotTests {
             of: NavigationStack {
                 FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
             }
+            .environment(\.tabRoot, true)
             .environment(\.clock, Samples.clock),
             named: sample)
     }
@@ -44,6 +45,7 @@ struct FeedSnapshotTests {
             of: NavigationStack {
                 FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
             }
+            .environment(\.tabRoot, true)
             .environment(\.clock, Samples.clock),
             size: wide, named: "wide-\(sample)", pad: true)
     }
@@ -55,6 +57,7 @@ struct FeedSnapshotTests {
             of: NavigationStack {
                 FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
             }
+            .environment(\.tabRoot, true)
             .environment(\.clock, Samples.clock)
             .environment(\.feedPillShows, true),
             named: "loaded-pill")
