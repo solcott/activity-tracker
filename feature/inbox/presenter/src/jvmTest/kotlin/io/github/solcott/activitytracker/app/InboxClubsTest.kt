@@ -49,6 +49,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -215,8 +216,11 @@ class InboxClubsTest {
             assertEquals(listOf("did:plc:bird"), awaitListed(clubs = 1).yourClubs.approved.map { it.did.value })
             repos.inboxCount.counts.first { it.waiting == 1 }
             // The AppView hasn't read yet that she joined.
+            val reload = CompletableDeferred<Unit>().also { fixture.gate = it }
             listed.eventSink(InboxEvent.Retry)
             awaitUntil { it.comments.refresh is LoadStatus.Loading }
+            fixture.gate = null
+            reload.complete(Unit)
             val again = awaitListed(clubs = 1)
             assertEquals(1, again.waiting)
             assertEquals(1, repos.inboxCount.counts.value.waiting)
