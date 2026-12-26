@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.data.segments.OwnGroups
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.storedBlobType
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -224,7 +225,7 @@ open class CombineTestBase {
                         blobs[cid] = bytes
                         respond(
                             """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"$cid"},""" +
-                                """"mimeType":"application/json","size":${bytes.size}}}""",
+                                """"mimeType":"${storedBlobType(request.body)}","size":${bytes.size}}}""",
                             headers = json,
                         )
                     }

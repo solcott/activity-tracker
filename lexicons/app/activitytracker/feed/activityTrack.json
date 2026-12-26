@@ -13,9 +13,9 @@
           "activity": { "type": "string", "format": "at-uri", "description": "The activity's URI; it shares this record's rkey." },
           "track": {
             "type": "blob",
-            "accept": ["application/gpx+xml"],
+            "accept": ["application/gpx+xml", "application/xml", "text/xml"],
             "maxSize": 10000000,
-            "description": "Full-resolution GPS track as GPX."
+            "description": "Full-resolution GPS track as GPX. A PDS that reads a blob's type from its bytes stores it as plain XML."
           },
           "createdAt": { "type": "string", "format": "datetime" }
         }

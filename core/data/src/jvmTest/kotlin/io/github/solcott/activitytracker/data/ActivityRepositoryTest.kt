@@ -129,7 +129,7 @@ class ActivityRepositoryTest {
                                 headers = json,
                             )
                         } else {
-                            val sent = """"mimeType":"${mime.substringBefore(';')}","size":10"""
+                            val sent = """"mimeType":"${storedBlobType(request.body)}","size":10"""
                             respond($$"""{"blob":{"$type":"blob","ref":{"$link":"bafyblob"},$$sent}}""", headers = json)
                         }
                     }

@@ -40,7 +40,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ActivityTrackTest {
     private val pds = FakeAthletePds()
     private val did = pds.did
-    private val gpx = "<gpx/>".encodeToByteArray()
+    private val gpx = """<?xml version="1.0" encoding="UTF-8"?><gpx/>""".encodeToByteArray()
     private val start = Instant.parse("2026-10-14T07:00:00Z")
 
     private fun draft(choice: VisibilityChoice = VisibilityChoice.PUBLIC, gpx: ByteArray? = this.gpx) =
@@ -72,6 +72,11 @@ class ActivityTrackTest {
         val track = pds.stored.getValue(Visibility.SELF).getValue("${Nsid.FEED_ACTIVITY_TRACK}/$rkey")
         assertEquals(uri.value, track.getValue("activity").jsonPrimitive.content)
         assertTrue("bafyblob" in track.getValue("track").jsonObject.toString(), "the GPX is uploaded as its blob")
+        assertEquals(
+            "application/xml",
+            track.getValue("track").jsonObject.getValue("mimeType").jsonPrimitive.content,
+            "as the PDS stores it",
+        )
     }
 
     @Test

@@ -79,6 +79,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
+import io.github.solcott.activitytracker.data.storedBlobType
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -605,7 +606,7 @@ class SessionTestFixture {
                     "/xrpc/com.atproto.repo.uploadBlob" -> {
                         respond(
                             """{"blob":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkavatar"},""" +
-                                """"mimeType":"${request.body.contentType?.withoutParameters() ?: "image/jpeg"}","size":3}}""",
+                                """"mimeType":"${storedBlobType(request.body, unknown = "image/jpeg")}","size":3}}""",
                             headers = json,
                         )
                     }

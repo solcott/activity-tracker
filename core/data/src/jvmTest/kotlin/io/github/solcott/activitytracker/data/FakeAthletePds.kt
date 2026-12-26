@@ -104,7 +104,10 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.io.IOException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -260,8 +263,25 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
     /** Fail every `getActivityStreams` while set. */
     var failStreams = false
 
+    /** Whether every blob [json] names carries the type it's stored under; one the fake never stored passes. */
+    private fun namesStoredTypes(json: JsonElement): Boolean =
+        when (json) {
+            is JsonObject -> {
+                val cid = ((json["ref"] as? JsonObject)?.get("\$link") as? JsonPrimitive)?.content
+                val named = (json["mimeType"] as? JsonPrimitive)?.content
+                (named == null || blobTypes[cid].let { it == null || it == named }) && json.values.all(::namesStoredTypes)
+            }
+            is JsonArray -> json.all(::namesStoredTypes)
+            else -> true
+        }
+
     /** Uploaded blobs by CID. */
     val blobs = mutableMapOf<String, ByteArray>()
+
+    /**
+     * The type each uploaded blob is stored under, by CID ([storedBlobType]): a record naming it by another is refused, as the PDS does.
+     */
+    private val blobTypes = mutableMapOf<String, String>()
 
     /** How many `uploadBlob` calls there were. */
     var uploads = 0
@@ -374,7 +394,8 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                             else -> "bafyblob${bytes.contentHashCode().toUInt()}"
                                         }
                                     blobs[cid] = bytes
-                                    val mimeType = request.body.contentType?.withoutParameters() ?: "application/octet-stream"
+                                    val mimeType = storedBlobType(request.body)
+                                    blobTypes[cid] = mimeType
                                     json(
                                         $$"""{"blob":{"$type":"blob","ref":{"$link":"$$cid"},""" +
                                             $$""""mimeType":"$$mimeType",""" +
@@ -501,6 +522,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                                     val sourceCid =
                                         source?.get("file")?.jsonObject?.get("ref")?.jsonObject?.get("\$link")?.jsonPrimitive?.content
                                     if (source != null && sourceCid !in blobs) return@addHandler error("BlobNotFound")
+                                    if (!namesStoredTypes(input.getValue("record"))) return@addHandler error("InvalidMimeType")
                                     val key =
                                         "${input.getValue("collection").jsonPrimitive.content}/${input.getValue("rkey").jsonPrimitive.content}"
                                     val swap = input["swapRecord"]?.jsonPrimitive?.contentOrNull
