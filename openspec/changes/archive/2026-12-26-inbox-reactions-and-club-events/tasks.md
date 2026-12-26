@@ -48,8 +48,8 @@ Groups 1 to 4 are the people items and can ship by themselves. Groups 5 to 7 are
 - [x] 7.1 Extend `InboxState`, `InboxPresenter` and `InboxCount` with Your clubs, its waiting cards and its place in the seen time; verify with presenter tests for the order, the lead, a failure shown once, a card gone at once after Open, and a seen time later than Latest's newest item.
 - [x] 7.2 Add the words, with days and times in the event's zone as the event page has them; verify with contract tests for each change, a series of 2 and of 5, and another time zone.
 - [x] 7.3 Draw the section in Compose: the card with Open, the rows with the club's square picture and the event's status badge, and folding past three; verify with UI tests, screenshots, light and dark, and `ContentLoadingConformanceTest`.
-- [ ] 7.4 Draw it natively on iOS; verify with Swift tests, snapshots, and the simulator on an iPhone and an iPad.
-  - Done but for an iPad simulator: an iPad-size snapshot stands in for it so far.
+- [x] 7.4 Draw it natively on iOS; verify with Swift tests, snapshots, and the simulator on an iPhone and an iPad.
+  - Checked on an iPad simulator (iOS 26.0) on 2026-12-26 against the local stack, upright and on its side, light and dark: the card, the three kinds of row, the series as one, the fold, a cancelled event opened and left again, and the card and its count gone at once after Open.
 
 ## 8. Integration
 

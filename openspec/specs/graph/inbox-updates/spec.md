@@ -201,7 +201,7 @@ The Inbox SHALL ask once, above its sections, to sign in again, with Sign in aga
 - **THEN** the list shows, and the notice is gone
 
 ### Requirement: The count of what's new
-The AppView SHALL serve how many items are new for the athlete, by the same rules the list follows, and whether there are any at all. Past 100 it SHALL say that there are more. It SHALL count only for the signed-in athlete.
+The AppView SHALL serve how many items are new for the athlete, by the same rules the list follows, club updates included (`clubs/club-updates`) and likes and reposts left out (`graph/inbox-reactions`), and whether anything is listed at all. Past 100 it SHALL say that there are more. It SHALL count only for the signed-in athlete.
 
 #### Scenario: The count matches the list
 - **WHEN** alice has two new items she may read and one she may not
@@ -211,12 +211,16 @@ The AppView SHALL serve how many items are new for the athlete, by the same rule
 - **WHEN** she has 140 new items
 - **THEN** the app shows 100+
 
+#### Scenario: Likes aren't counted
+- **WHEN** she has one new mention, and new likes on two rides
+- **THEN** the count is 1
+
 ### Requirement: Nothing listed yet
 While nothing is listed, the section SHALL say what will show there, in one line.
 
 #### Scenario: A new athlete
 - **WHEN** gus, whose Inbox entry shows because they approve followers, opens it with nothing listed
-- **THEN** it reads "Comments on your activities, replies to you and mentions of you show here."
+- **THEN** it reads "Comments, mentions, likes and new followers show here."
 
 ### Requirement: Screen readers read a row as one sentence
 A row SHALL be read as one phrase, beginning with "New" when it is marked: who, why, their words, where and when. It SHALL be one button.
@@ -249,7 +253,7 @@ A mention in a text that isn't a comment SHALL be listed once for each text. It 
 - **THEN** the item leaves alice's list and count
 
 ### Requirement: Older apps aren't sent what they can't show
-An app SHALL be served and counted only the kinds of text it can show: one from before mentions in descriptions, posts, bios and reports comments alone, and one from before mentions in clubs no club's thread or description. Its list SHALL load as before, and its count SHALL match what it lists.
+An app SHALL be served and counted only the kinds of item it can show: one from before mentions in descriptions, posts, bios and reports comments alone, one from before mentions in clubs no club's thread or description, one from before likes and follows none of what `graph/inbox-reactions` lists, and one from before club updates none of what `clubs/club-updates` lists. Its list SHALL load as before, and its count SHALL match what it lists.
 
 #### Scenario: An app not updated yet
 - **WHEN** carol mentions alice in a ride's description, and alice's app is from before this
@@ -258,6 +262,10 @@ An app SHALL be served and counted only the kinds of text it can show: one from 
 #### Scenario: An app from before clubs' mentions
 - **WHEN** alice mentions Dana in a thread, and Dana's app shows mentions in posts and not yet those in clubs
 - **THEN** that app's list and count leave it out, and a mention in a comment on the thread is in both
+
+#### Scenario: An app from before likes
+- **WHEN** bob likes alice's ride and fay follows her, and alice's app is from before both were listed
+- **THEN** that app's Inbox loads as before with neither, and its count doesn't change
 
 ### Requirement: A mention in a text is listed to who may read it
 A mention in a text that isn't a comment SHALL be listed only while the athlete may read that text on its own page, judged each time as a comment is: its audience, blocks and mutes, labels and take-downs. Neither the list nor the count SHALL say that one was left out.
