@@ -74,6 +74,7 @@ import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
 import io.github.solcott.activitytracker.appview.index.backfillStatTotals
+import io.github.solcott.activitytracker.appview.index.fillWaitlists
 import io.github.solcott.activitytracker.appview.index.repathPending
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
@@ -407,6 +408,12 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         supervisor.oneOff(WorkerNames.CLUB_STATS_BACKFILL) {
             val built = backfillStatTotals(db)
             if (built > 0) log.info("Built club stats totals for {} athletes", built)
+            it.success()
+        }
+        // Who waits at the events ahead, for answers indexed before it was kept (clubs/club-updates); each change keeps it true after.
+        supervisor.oneOff(WorkerNames.CLUB_WAITLISTS_FILL) {
+            val events = fillWaitlists(db)
+            if (events > 0) log.info("Worked out the waitlists of {} club events", events)
             it.success()
         }
         if (syncer != null) supervisor.loop(WorkerNames.SPACE_SYNCER) { syncer.run(supervisor.scope, it) }

@@ -345,7 +345,7 @@ class InboxClubTest : ClubMentionFixture() {
         clubmates()
         describes("@dave leads", DAVE)
         assertEquals(1, rows())
-        transaction(db) { deleteClubRowsOf(Did(CLUB)) }
+        transaction(db) { deleteClubRowsOf(Did(CLUB), now) }
         assertEquals(0, rows())
     }
 

@@ -359,8 +359,28 @@ object ClubRsvps : Table("club_rsvps") {
     val paceGroup = varchar("pace_group", 64).nullable()
     /** When an answer of Going was first indexed, kept across answers: the waitlist's order. */
     val firstGoingAt = long("first_going_at").nullable()
+    /**
+     * They were on the event's waitlist when it was last worked out (`settleWaitlist`). Only to tell who came off it: the event's page
+     * works the waitlist out each time.
+     */
+    val waiting = bool("waiting").default(false)
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(clubDid, eventRkey, authorDid)
+}
+
+/**
+ * A club event's last change, for each member who had answered Going or Maybe when it changed (clubs/club-updates): a newer one replaces
+ * it. Whether it still holds and they may know of it is decided on every read (`api/InboxClubUpdates.kt`). Only ever served to [did].
+ */
+object InboxEventUpdates : Table("inbox_event_updates") {
+    val did = varchar("did", 255)
+    val clubDid = varchar("club_did", 255)
+    val eventRkey = varchar("event_rkey", 512)
+    /** A `ClubEventChange` value. */
+    val change = varchar("event_change", 16)
+    /** Its place in the Inbox: when the change was indexed, in epoch millis. */
+    val sortAt = long("sort_at")
+    override val primaryKey = PrimaryKey(did, clubDid, eventRkey)
 }
 
 /**

@@ -57,6 +57,7 @@ import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
+import io.github.solcott.activitytracker.appview.db.InboxEventUpdates
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
@@ -1042,7 +1043,7 @@ class Indexer(
         deleteSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
         deleteRoutesBy(did, segmentImporter)
-        deleteClubRowsOf(did)
+        deleteClubRowsOf(did, clock.now().toEpochMilliseconds())
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
         val records = likeStartsWith("at://${did.value}/")
         RecordShadows.deleteWhere { uri like records }
@@ -1217,6 +1218,7 @@ class Indexer(
                 ClubEventRaces to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf)",
                 CourseGrants to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf, dropCourseGrant)",
                 ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                InboxEventUpdates to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubLabels to "deleteClubRowsOf",

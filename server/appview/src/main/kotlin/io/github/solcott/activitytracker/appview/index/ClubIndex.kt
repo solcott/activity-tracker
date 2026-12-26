@@ -222,6 +222,7 @@ private fun JdbcTransaction.upsertMembership(club: Did, rkey: String, membership
     }
     markJoined(club, member, now)
     refreshBanned(club, member)
+    settleWaitlistsOf(club, member, now)
 }
 
 private fun JdbcTransaction.upsertRole(club: Did, rkey: String, role: RoleRecord) {
@@ -275,7 +276,10 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
                 it[updatedAt] = now
             }
             ClubMembers.deleteWhere { (clubDid eq club) and member and (confirmed eq false) }
-            if (rkey.startsWith("did:")) leftClubEvents(space.authority, Did(rkey))
+            if (rkey.startsWith("did:")) {
+                leftClubEvents(space.authority, Did(rkey))
+                settleWaitlistsOf(space.authority, Did(rkey), now)
+            }
         }
         Nsid.ATGRP_ROLE -> ClubRoles.deleteWhere { (clubDid eq club) and (ClubRoles.rkey eq rkey) }
         Nsid.ATGRP_RULE -> ClubRules.deleteWhere { (clubDid eq club) and (ClubRules.rkey eq rkey) }
@@ -283,22 +287,23 @@ internal fun JdbcTransaction.deleteClubRecord(space: SpaceUri, collection: Strin
         Nsid.CLUB_TRAIL_UPDATE -> deleteClubTrailUpdate(space.authority, rkey)
         Nsid.CLUB_GOAL -> deleteClubGoal(space.authority, rkey)
         Nsid.CLUB_STEWARDSHIP_APPLICATION -> deleteStewardshipApplication(space.authority)
-        Nsid.LABEL_RECORD -> deleteClubLabel(space, rkey)
+        Nsid.LABEL_RECORD -> deleteClubLabel(space, rkey, now)
         Nsid.ATGRP_LABELER -> deleteClubLabeler(space.authority)
     }
 }
 
 /** Everything indexed from [space], after it was dropped. */
 internal fun JdbcTransaction.dropClubSpace(space: SpaceUri, now: Long) {
-    for (collection in ClubSpaceTypes.collections(space)) {
-        clubRkeys(space, collection).forEach { deleteClubRecord(space, collection, it, now) }
-    }
     if (space.type == Nsid.ATGRP_MEMBERS) {
-        // Confirmations are read from members' repos, not the club's: they go with the space too.
+        // Confirmations are read from members' repos, not the club's: they go with the space too. All at once and first, so no member is
+        // told of the places the others leave.
         ClubMembers.deleteWhere { clubDid eq space.authority.value }
         Clubs.update({ Clubs.did eq space.authority.value }) { it[writersCursor] = null }
         // With no members left, no one's calendar feed or event links stand.
         dropMembersEventRows(space.authority)
+    }
+    for (collection in ClubSpaceTypes.collections(space)) {
+        clubRkeys(space, collection).forEach { deleteClubRecord(space, collection, it, now) }
     }
     // Threads, comments and likes come from members' copies, not the club's: they go with the space too.
     if (ClubSpaceTypes.isDiscussion(space)) dropClubDiscussion(space)
@@ -333,6 +338,7 @@ internal fun JdbcTransaction.setConfirmation(club: Did, member: Did, rev: String
         ClubMembers.deleteWhere { row and (hasMembership eq false) }
         leftClubEvents(club, member)
     }
+    settleWaitlistsOf(club, member, now)
 }
 
 /** The member revision [member]'s confirmation in [club] was last read at, or null if it never was. */
@@ -364,9 +370,9 @@ internal fun JdbcTransaction.updateClubAccess(club: Did, space: SpaceUri, synced
 }
 
 /** Every club row naming [did], when its account goes: the club itself if [did] is one, and [did]'s place in every club. */
-internal fun JdbcTransaction.deleteClubRowsOf(did: Did) {
+internal fun JdbcTransaction.deleteClubRowsOf(did: Did, now: Long) {
     deleteClubDiscussionRowsOf(did)
-    deleteClubEventRowsOf(did)
+    deleteClubEventRowsOf(did, now)
     deleteStewardRowsOf(did)
     deleteClubGoalsOf(did)
     ClubMembers.deleteWhere { memberDid eq did.value }

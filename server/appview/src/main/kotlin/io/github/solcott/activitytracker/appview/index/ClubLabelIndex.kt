@@ -22,6 +22,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
@@ -43,6 +44,8 @@ internal fun JdbcTransaction.upsertClubLabel(space: SpaceUri, rkey: String, reco
     val label = AtJson.decodeFromJsonElement(LabelRecord.serializer(), record)
     val club = space.authority
     val (subject, subjectSpace) = labelSubject(space, label.uri) ?: throw IllegalArgumentException("label outside ${space.type}")
+    // A record rewritten to name someone else lets the first account back in.
+    val before = labelledAccount(space, rkey)
     ClubLabels.upsert {
         it[spaceUri] = space.value
         it[ClubLabels.rkey] = rkey.take(ClubLabels.rkey.width)
@@ -58,11 +61,21 @@ internal fun JdbcTransaction.upsertClubLabel(space: SpaceUri, rkey: String, reco
         it[reasonType] = reason?.reasonType
         it[ruleTitle] = reason?.rule
     }
+    setOfNotNull(before, subject.takeIf { subjectSpace == null }).forEach { settleWaitlistsOf(club, Did(it), now) }
 }
 
+/** The account the club's label at [rkey] in [space] is on; null for one on a record, or none. */
+private fun JdbcTransaction.labelledAccount(space: SpaceUri, rkey: String): String? =
+    ClubLabels.select(ClubLabels.subjectUri)
+        .where { (ClubLabels.spaceUri eq space.value) and (ClubLabels.rkey eq rkey) and ClubLabels.subjectSpace.isNull() }
+        .singleOrNull()
+        ?.get(ClubLabels.subjectUri)
+
 /** Drops the club's label at [rkey] in [space], after it was deleted. */
-internal fun JdbcTransaction.deleteClubLabel(space: SpaceUri, rkey: String) {
+internal fun JdbcTransaction.deleteClubLabel(space: SpaceUri, rkey: String, now: Long) {
+    val account = labelledAccount(space, rkey)
     ClubLabels.deleteWhere { (spaceUri eq space.value) and (ClubLabels.rkey eq rkey) }
+    if (account != null) settleWaitlistsOf(space.authority, Did(account), now)
 }
 
 /** The label keys indexed from [space]. */
