@@ -39,6 +39,20 @@
       "kotlin": "NotificationPeople",
       "reason": "Named for the item it belongs to."
     },
+    "app.activitytracker.notification.listNotifications#clubUpdates": {
+      "kotlin": "NotificationClubs",
+      "reason": "Named for the list it comes with."
+    },
+    "app.activitytracker.notification.listNotifications#eventUpdate": {
+      "kotlin": "ClubEventUpdate",
+      "fields": {
+        "change": {
+          "constants": "ClubEventChange",
+          "reason": "Its known values, which the Inbox's words are chosen by."
+        }
+      },
+      "reason": "Named for what it is about: the convention's EventUpdate says no club."
+    },
     "app.activitytracker.notification.listNotifications#activitySubject": {
       "kotlin": "NotificationSubject.Activity",
       "reason": "A member of the item's subject union, nested in it."

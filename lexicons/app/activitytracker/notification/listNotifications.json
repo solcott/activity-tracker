@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio, a report's note, a club's thread or a club's description; and what others did (graph/inbox-reactions): the likes of each activity, post, comment and club thread of theirs as one item, the reposts of each post as another, each quote of a post, each new follower, each approval of a follow of theirs, and each athlete who joined an activity from their invite. Only what they may know now is listed, each comment, text, liked or reposted thing and account once. The other texts are listed only for a client that sends the feature text-mentions, a club's thread and description only for one that also sends club-mentions, and what others did only for one that sends inbox-reactions, which serves a quote that also mentions the athlete to any other as the mention. An item of likes or reposts takes the place of the latest, so one may come again on a later page: a client keeps the first it was given for each reason and thing liked or reposted (the comment, for a liked comment, else the subject). Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
+      "description": "What the requesting athlete's Inbox lists (graph/inbox-updates), newest first: comments that mention them, answer a comment of theirs, or are on an activity or a post of theirs; and other texts that mention them, an activity's description, a post, a bio, a report's note, a club's thread or a club's description; and what others did (graph/inbox-reactions): the likes of each activity, post, comment and club thread of theirs as one item, the reposts of each post as another, each quote of a post, each new follower, each approval of a follow of theirs, and each athlete who joined an activity from their invite. Only what they may know now is listed, each comment, text, liked or reposted thing and account once. The other texts are listed only for a client that sends the feature text-mentions, a club's thread and description only for one that also sends club-mentions, and what others did only for one that sends inbox-reactions, which serves a quote that also mentions the athlete to any other as the mention. An item of likes or reposts takes the place of the latest, so one may come again on a later page: a client keeps the first it was given for each reason and thing liked or reposted (the comment, for a liked comment, else the subject). Beside the items, the first page has what the athlete's clubs tell them (clubs/club-updates), only for a client that sends inbox-clubs. Nothing says what was left out: a page may be short, or empty, with a cursor when it met many in a row that they may not read. Requires auth. Reuse: ours; app.bsky.notification.listNotifications can't name an audience, a club or a record in a space, and serves whole records rather than what a viewer may see.",
       "parameters": {
         "type": "params",
         "properties": {
@@ -25,10 +25,15 @@
           "properties": {
             "cursor": { "type": "string" },
             "items": { "type": "array", "items": { "type": "ref", "ref": "#item" } },
+            "clubs": {
+              "type": "ref",
+              "ref": "#clubUpdates",
+              "description": "On the first page alone, when there is anything in it."
+            },
             "seenAt": {
               "type": "string",
               "format": "datetime",
-              "description": "What isNew was decided by: how far the athlete had read, or 30 days ago when they have seen nothing yet. A client holding a list open judges its later pages by the first page's, since those are asked for after the list was seen."
+              "description": "What isNew was decided by, in items and in clubs: how far the athlete had read, or 30 days ago when they have seen nothing yet. A client holding a list open judges its later pages by the first page's, since those are asked for after the list was seen."
             }
           }
         }
@@ -62,6 +67,48 @@
           "description": "Its place in the list: when the AppView first held the comment, or the mention in the text, or when that was written if it is more than 7 days earlier. It doesn't change when the rest does. For likes and reposts, that of the latest the athlete is shown."
         },
         "isNew": { "type": "boolean", "description": "True when the athlete hasn't seen it: it is later than what they've seen, or, having seen nothing yet, from the last 30 days." }
+      }
+    },
+    "clubUpdates": {
+      "type": "object",
+      "description": "What the athlete's clubs tell them (clubs/club-updates).",
+      "required": ["updates", "approved"],
+      "properties": {
+        "updates": {
+          "type": "array",
+          "maxLength": 50,
+          "items": { "type": "ref", "ref": "#eventUpdate" },
+          "description": "Changes to events they answered Going or Maybe to, newest first, each until the event is over."
+        },
+        "approved": {
+          "type": "array",
+          "maxLength": 50,
+          "items": { "type": "ref", "ref": "app.activitytracker.club.defs#clubViewBasic" },
+          "description": "Clubs that admitted them and wait for their confirmation, which the client writes when they open one."
+        }
+      }
+    },
+    "eventUpdate": {
+      "type": "object",
+      "description": "The last change to a club event the athlete answered Going or Maybe to, or the same change to several dates of one series.",
+      "required": ["change", "uri", "club", "clubName", "name", "startsAt", "endsAt", "timeZone", "at"],
+      "properties": {
+        "change": {
+          "type": "string",
+          "knownValues": ["cancelled", "time", "offWaitlist"],
+          "description": "The event was cancelled; its start or end changed; or a place opened for the athlete, who was on its waitlist. A client leaves out one it doesn't know."
+        },
+        "uri": { "type": "string", "format": "at-uri", "description": "The event, as app.activitytracker.club.defs#eventView names it; of several dates, the soonest." },
+        "club": { "type": "string", "format": "did" },
+        "clubName": { "type": "string" },
+        "clubAvatar": { "type": "string", "format": "uri" },
+        "name": { "type": "string", "description": "The event's name." },
+        "startsAt": { "type": "string", "format": "datetime", "description": "As it is now." },
+        "endsAt": { "type": "string", "format": "datetime" },
+        "timeZone": { "type": "string", "description": "The IANA zone the event's times show in." },
+        "moreDates": { "type": "integer", "minimum": 1, "description": "How many other dates of the series changed alike. Absent for one event alone, and always for offWaitlist." },
+        "at": { "type": "string", "format": "datetime", "description": "Its place: when the AppView learned of the change, the latest one of several dates'." },
+        "isNew": { "type": "boolean", "description": "As an item's." }
       }
     },
     "people": {
