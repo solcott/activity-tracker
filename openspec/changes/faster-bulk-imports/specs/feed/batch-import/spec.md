@@ -46,8 +46,8 @@ The time a batch save takes to queue each activity, on its own or combined, SHAL
 - **THEN** the rest are still queued, and they upload when the connection comes back
 
 ### Requirement: A save goes on in a hidden browser tab
-On the web, a batch save SHALL keep about the same pace while its tab is hidden as while it is shown.
+On the web, a batch save SHALL go on while its tab is hidden. It MAY be slower than while the tab is shown, since browsers give hidden tabs less processor time, but it SHALL NOT wait on a timer, which they delay by up to a minute.
 
 #### Scenario: Another tab in front
 - **WHEN** the athlete switches to another tab for 10 minutes during a save
-- **THEN** the save queues about as many activities in that time as it would have with its tab in front
+- **THEN** the save goes on queuing activities the whole time, though fewer than with its tab in front
