@@ -531,8 +531,9 @@
         /// What an Inbox with `new` unseen comments holds, `more` than were counted.
         static func inbox(new: Int32 = 0, more: Bool = false) -> InboxCounts {
             InboxCounts(
-                followRequests: 0, moreFollowRequests: false, activityInvites: 0, clubInvites: 0, clubReports: 0, new: new, moreNew: more,
-                anyListed: new > 0)
+                followRequests: 0, moreFollowRequests: false, activityInvites: 0, clubInvites: 0, clubReports: 0, approvedClubs: 0,
+                new: new,
+                moreNew: more, anyListed: new > 0)
         }
 
         /// The shell's tabs (ui/ios-native-shell) around stand-in pages: on an iPhone the tab bar with Search apart and You as the photo;

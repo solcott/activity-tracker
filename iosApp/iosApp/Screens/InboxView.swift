@@ -6,6 +6,7 @@ import SwiftUI
 /// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
 /// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
 /// then Club reports (clubs/club-moderation), one card per club the athlete moderates with Review as its one action,
+/// then Your clubs (clubs/club-updates), a card for each club that approved a request and rows for the events that changed,
 /// a long section folded to its first few cards, Declined folded in a disclosure group with its count, and last Latest
 /// (graph/inbox-updates, graph/inbox-reactions), what reached the athlete, a page at a time. Which sections show, the counts, the words and when a card can be answered are Kotlin's (`InboxState`,
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
@@ -58,6 +59,9 @@ struct InboxView: View {
             }
             if state.showsClubReports {
                 clubReports
+            }
+            if state.showsYourClubs {
+                yourClubs
             }
             if state.showsDeclined {
                 declined
@@ -144,6 +148,48 @@ struct InboxView: View {
             } else {
                 Text(InboxTexts.shared.clubName(waiting: waiting)).font(.headline)
             }
+        }
+    }
+
+    /// What the athlete's clubs tell them (clubs/club-updates): a card for each club that approved their request, with Open, which finishes
+    /// joining, as its one action, then their events that changed as rows of one section, folded together. It loads and fails with Latest,
+    /// which says so.
+    @ViewBuilder private var yourClubs: some View {
+        let id = "yourClubs"
+        let open = unfolded.contains(id)
+        let clubs = state.yourClubs.approvedShown(open: open).elements(as: ClubViewBasic.self)
+        let updates = state.yourClubs.updatesShown(open: open).elements(as: ClubEventUpdate.self)
+        let header = SectionHeader(Text(InboxClubTexts.shared.title))
+        ForEach(clubs, id: \.did.value) { club in
+            Section {
+                approvedClubCard(club)
+            } header: {
+                if club.did.value == clubs.first?.did.value { header }
+            }
+        }
+        if !updates.isEmpty {
+            Section {
+                ForEach(updates, id: \.uri.value) { update in
+                    InboxClubUpdateRow(update: update) { send(InboxEvent.OpenEvent(update: update)) }
+                }
+            } header: {
+                if clubs.isEmpty { header }
+            }
+        }
+        if InboxFold.shared.offersAll(count: state.yourClubs.count, open: open) {
+            AppTextButton(InboxTexts.shared.showAll(count: state.yourClubs.count)) { unfolded.insert(id) }
+                .frame(maxWidth: .infinity)
+                .listStatusRow()
+        }
+    }
+
+    private func approvedClubCard(_ club: ClubViewBasic) -> some View {
+        let open = { send(InboxEvent.OpenApprovedClub(did: club.did)) }
+        return DecisionCard(
+            enabled: true, decline: nil, primary: InboxClubTexts.shared.open, asks: InboxClubTexts.shared.approved, onDecline: {},
+            onPrimary: open
+        ) {
+            ClubRow(club: club, kind: .Invite, open: open)
         }
     }
 
@@ -357,10 +403,9 @@ private struct InboxCommentRow: View {
             HStack(alignment: .top, spacing: 12) {
                 picture
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        if item.isNew == true { UnreadDot() }
-                        Text(why)
-                    }
+                    InboxSentence(
+                        sentence: AppStrings.string(texts.why(item: item)), name: AppStrings.string(texts.writer(item: item)),
+                        isNew: item.isNew == true)
                     NoticeChips(notices: texts.notices(item: item).elements())
                     let words = texts.words(item: item, viewer: viewer)
                     if !words.text.isEmpty {
@@ -400,14 +445,65 @@ private struct InboxCommentRow: View {
             Avatar(account: author, name: name)
         }
     }
+}
 
-    /// Why it's listed ("Carol mentioned you"), its writer's name set apart wherever the language puts it.
-    private var why: AttributedString {
-        var why = AttributedString(AppStrings.string(InboxTexts.shared.why(item: item)))
-        if let name = why.range(of: AppStrings.string(InboxTexts.shared.writer(item: item))) {
-            why[name].font = .body.weight(.semibold)
+/// An event of the athlete's that changed (clubs/club-updates), as the shared `ClubUpdateRow`: the club's square picture, what happened, a
+/// dot before that while it's new, the event with when it starts, and the event page's own badge for it. The whole row opens the event, and
+/// reads as one element (Kotlin's `InboxClubTexts.spoken`).
+private struct InboxClubUpdateRow: View {
+    let update: ClubEventUpdate
+    let open: () -> Void
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = InboxClubTexts.shared
+        let club = AppStrings.string(texts.club(update: update))
+        Button(action: open) {
+            HStack(alignment: .top, spacing: 12) {
+                ClubAvatar(did: update.club.value, name: club, avatar: update.clubAvatar)
+                VStack(alignment: .leading, spacing: 2) {
+                    InboxSentence(sentence: AppStrings.string(texts.what(update: update)), name: club, isNew: update.isNew == true)
+                    Text(verbatim: clock.string(texts.line(update: update, now: clock.now, zone: clock.kotlinZone)))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if let status = texts.status(update: update) {
+                        StatusBadge(mark: status).padding(.top, 4)
+                    }
+                    if let answer = texts.answer(update: update) {
+                        MarkBadge(text: answer).padding(.top, 4)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        return why
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: clock.string(texts.spoken(update: update, now: clock.now, zone: clock.kotlinZone))))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, open)
+        // From the picture's edge, as the rows of Latest are.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    }
+}
+
+/// Why a row is there ("Carol mentioned you"), `name` set apart wherever the language puts it, after a dot while it's new.
+private struct InboxSentence: View {
+    let sentence: String
+    let name: String
+    let isNew: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if isNew { UnreadDot() }
+            Text(words)
+        }
+    }
+
+    private var words: AttributedString {
+        var words = AttributedString(sentence)
+        if let range = words.range(of: name) { words[range].font = .body.weight(.semibold) }
+        return words
     }
 }
 

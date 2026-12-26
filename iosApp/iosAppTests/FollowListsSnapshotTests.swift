@@ -16,6 +16,7 @@ struct FollowListsSnapshotTests {
     nonisolated private static let inboxVariants = [
         "invitesOnly", "nothingWaiting", "invitesFailed", "needsSignIn", "clubNeedsSignIn", "answering", "clubAnswerFailed",
         "clubReportsFailed", "onlyNew", "folded", "commentsFailed", "olderSession", "texts", "clubs", "people",
+        "yourClubs", "yourClubsFolded",
     ]
 
     @Test(arguments: listSamples + listVariants)
@@ -47,6 +48,23 @@ struct FollowListsSnapshotTests {
             of: NavigationStack { InboxView(state: state) }.environment(\.clock, Samples.clock)
                 .environment(\.dynamicTypeSize, .accessibility2),
             size: CGSize(width: Snapshots.screen.width, height: 2_200), named: "people")
+    }
+
+    /// A club's card and its events' rows, their badges under wrapped lines (clubs/club-updates).
+    @Test func inboxYourClubsInLargeText() throws {
+        let state = try #require(Samples.inboxVariants["yourClubsFolded"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: Snapshots.screen.width, height: 1_600), named: "yourClubsFolded")
+    }
+
+    /// Your clubs at an 11-inch iPad's width, upright.
+    @Test func inboxYourClubsOnIPad() throws {
+        let state = try #require(Samples.inboxVariants["yourClubsFolded"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }.environment(\.clock, Samples.clock),
+            size: CGSize(width: 834, height: 1_194), named: "yourClubsFolded")
     }
 
     /// A thread's title is cut before its club and the time, which go under it in large text.

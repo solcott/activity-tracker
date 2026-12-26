@@ -270,6 +270,7 @@ typealias InboxState = InboxPackage.InboxState
 typealias InboxEvent = InboxPackage.InboxEvent
 typealias InboxTexts = InboxPackage.InboxTexts
 typealias InboxFold = InboxPackage.InboxFold
+typealias InboxClubTexts = InboxPackage.InboxClubTexts
 typealias InboxFigure = InboxPackage.InboxFigure
 typealias InboxCounts = ExportedKotlinPackages.io.github.solcott.activitytracker.data.inbox.InboxCounts
 
@@ -644,6 +645,7 @@ typealias RepostedPostView = LexiconAppPackage.RepostedPostView
 typealias ReasonRepost = LexiconAppPackage.ReasonRepost
 typealias CommentView = LexiconAppPackage.CommentView
 typealias NotificationItem = LexiconAppPackage.NotificationItem
+typealias ClubEventUpdate = LexiconAppPackage.ClubEventUpdate
 typealias PostCardContent = PostsPackage.PostCardContent
 typealias PostEvent = PostsPackage.PostEvent
 typealias QuoteFields = PostsPackage.QuoteFields
