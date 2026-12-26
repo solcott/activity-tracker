@@ -72,9 +72,10 @@ class ActivityZonesStore(
 
     /**
      * Runs [block] with the training's visibility read once for every [put] in it, rather than once per put: a logbook import queues
-     * hundreds. Outside a batch each put reads it fresh.
+     * hundreds. Outside a batch each put reads it fresh. Inside another [withTrainingReadOnce] it keeps that one's read.
      */
     suspend fun <T> withTrainingReadOnce(block: suspend () -> T): T {
+        if (batchTraining != null) return block()
         batchTraining = runSuspendCatching { training() }
         try {
             return block()

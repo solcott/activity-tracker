@@ -19,11 +19,14 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.PowerZoneModel
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
+import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -43,6 +46,7 @@ class ActivityCombineTest {
     private val stored = pds.stored
 
     private val ride = ActivityType(Sport.RIDE)
+    private val zones = ZoneSnapshot(PowerZoneModel.COGGAN_6, lows = listOf(0, 138, 188, 225, 263, 300))
 
     private fun draft(
         title: String,
@@ -424,6 +428,115 @@ class ActivityCombineTest {
         assertEquals(2, made.combined?.members?.size)
         assertEquals("Blue Hole", made.title, "it starts from the first copy")
         for (member in made.combined!!.members) assertTrue(record(member) != null, "each copy is saved as its own activity")
+    }
+
+    /** Two devices' recordings of a ride on day [day], as a batch save combines them. */
+    private fun pair(day: Int) =
+        listOf("Watch", "Edge").map { device ->
+            draft(
+                    device,
+                    start = "2026-09-${day.toString().padStart(2, '0')}T09:00:00Z",
+                    streams = samples(60) { it.copy(power = it.time.map { 210 }) },
+                )
+                .copy(powerZones = zones, importBatch = "3kbatchaaaaaa", rkey = "3k${device.lowercase()}$day")
+        }
+
+    /** How often the settings a publish reads were read: the privacy zones and the training's visibility. */
+    private fun settingsReads() =
+        listOf(Nsid.ACTOR_PRIVACY_ZONES, Nsid.ACTOR_PROFILE).map { collection -> pds.requests.count { " $collection/" in it } }
+
+    private suspend fun Session.combinePairs(days: IntRange) = days.map { manager.combine(pair(it), rkey = "3kcombined$it", drain = false) }
+
+    @Test
+    fun aBatchOfPairsReadsEachSettingOnceAndSendsNothing() = runTest {
+        val s = pds.session()
+        s.activities.publish(draft("First"))
+        val before = settingsReads()
+        s.activities.withSettingsReadOnce { s.combinePairs(1..1) }
+        val once = settingsReads().zip(before) { now, then -> now - then }
+        val after = settingsReads()
+        val writes = pds.writes.toList()
+
+        s.activities.withSettingsReadOnce { s.combinePairs(2..21) }
+
+        val twenty = settingsReads().zip(after) { now, then -> now - then }
+        assertEquals(once, twenty, "twenty pairs read what one does")
+        assertEquals(listOf(1, 1), once, "the privacy zones and the training")
+        assertEquals(writes, pds.writes, "nothing was sent")
+    }
+
+    @Test
+    fun pairsCombinedWithTheConnectionDownAreSentOnceItsBack() = runTest {
+        val s = pds.session()
+        val combined =
+            s.activities.withSettingsReadOnce {
+                s.combinePairs(1..1) +
+                    run {
+                        pds.pdsUnreachable = true
+                        s.combinePairs(2..5)
+                    }
+            }
+        assertTrue(s.outbox.drain() > 0)
+        pds.pdsUnreachable = false
+
+        assertEquals(0, s.outbox.drain())
+
+        for ((index, uri) in combined.withIndex()) {
+            val made = view(uri).record
+            assertEquals(setOf("3kwatch${index + 1}", "3kedge${index + 1}"), made.combined!!.members.map { it.rkey }.toSet())
+            for (member in made.combined!!.members) assertTrue(record(member) != null)
+            assertTrue(streamsOf(uri) != null)
+        }
+    }
+
+    @Test
+    fun aPairQueuedAgainAfterAStopKeepsWhatWasSent() = runTest {
+        val s = pds.session()
+        val combined = s.combinePairs(1..1).single()
+        assertEquals(0, s.outbox.drain())
+        s.manager.edit(view(combined), ActivityEdit(title = "Saturday loop", description = "", diveSite = null, media = emptyList()))
+
+        // The run stopped before marking the pair saved, so the next saves it again.
+        assertEquals(combined, s.combinePairs(1..1).single())
+        assertEquals(0, s.outbox.drain())
+
+        assertEquals("Saturday loop", view(combined).record.title)
+        assertEquals(3, stored[repo].orEmpty().keys.count { it.startsWith("${Nsid.FEED_ACTIVITY}/") }, "nothing was saved twice")
+    }
+
+    @Test
+    fun combiningIntoALoggedActivitySendsItsOwnQueuedWritesFirstAndNoOthers() = runTest {
+        val s = pds.session()
+        val watch = s.activities.publish(draft("Lunch loop"))
+        val other = s.activities.publish(draft("Commute", start = "2026-10-12T09:00:00Z"))
+        val logged = own(watch)
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        pds.failPutsStatus = HttpStatusCode.InternalServerError
+        for ((uri, title) in listOf(watch to "Harbour loop", other to "Way home")) {
+            s.manager.edit(view(uri), ActivityEdit(title = title, description = "", diveSite = null, media = emptyList()))
+        }
+        pds.failPutsOf = null
+        pds.writes.clear()
+
+        val combined = s.manager.combine(logged, listOf(edgeDraft().copy(importBatch = "3kbatchaaaaaa", rkey = "3kedge")), drain = false)
+
+        assertTrue(pds.writes.isNotEmpty() && pds.writes.all { it.endsWith("/${watch.rkey}") }, "only its own: ${pds.writes}")
+        assertEquals(0, s.outbox.drain())
+        assertEquals("Harbour loop", view(combined).record.title, "it starts from the ride as last edited")
+    }
+
+    @Test
+    fun combiningIntoALoggedActivityWithNothingQueuedSendsNothing() = runTest {
+        val s = pds.session()
+        val watch = s.activities.publish(draft("Lunch loop"))
+        pds.writes.clear()
+
+        val combined =
+            s.manager.combine(own(watch), listOf(edgeDraft().copy(importBatch = "3kbatchaaaaaa", rkey = "3kedge")), drain = false)
+
+        assertEquals(emptyList(), pds.writes)
+        assertEquals(0, s.outbox.drain())
+        assertEquals(setOf(watch.rkey, "3kedge"), view(combined).record.combined!!.members.map { it.rkey }.toSet())
     }
 
     @Test

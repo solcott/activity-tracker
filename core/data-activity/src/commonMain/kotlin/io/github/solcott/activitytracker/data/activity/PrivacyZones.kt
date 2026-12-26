@@ -199,9 +199,10 @@ class PrivacyZones(private val clients: SessionClients, private val clock: Clock
 
     /**
      * Runs [block] with the zones read once for every publish in it, as a logbook import queues hundreds. Only [block]'s coroutines see
-     * that read: any other publish meanwhile reads for itself.
+     * that read: any other publish meanwhile reads for itself. Inside another [withReadOnce] it keeps that one's read.
      */
     suspend fun <T> withReadOnce(block: suspend () -> T): T {
+        if (currentCoroutineContext()[BatchRead]?.owner === this) return block()
         val trim = mutex.withLock { read().let { PublishTrim(it.trim, it.fresh) } }
         return withContext(BatchRead(this, trim)) { block() }
     }

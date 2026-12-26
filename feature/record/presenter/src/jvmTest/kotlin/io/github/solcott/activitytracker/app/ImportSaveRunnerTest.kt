@@ -128,6 +128,49 @@ class ImportSaveRunnerTest {
         assertEquals(8, rkeys.size)
     }
 
+    /** [saveOf] with its items combined two by two, each pair under a key chosen now. */
+    private fun pairsOf(batchId: String, sources: List<ImportSource>): NewImportSave {
+        val save = saveOf(batchId, sources)
+        val items =
+            save.items.chunked(2).flatMapIndexed { group, pair ->
+                val combined = Tid.next()
+                pair.map { item ->
+                    val plan = PlannedActivity("Run", ActivityType(Sport.RUN), Visibility.PUBLIC, startedAt = 0, combinedRkey = combined)
+                    item.copy(groupKey = group, planJson = plan.encode())
+                }
+            }
+        return NewImportSave(save.batchId, save.source, save.sources, items, save.choicesJson)
+    }
+
+    @Test
+    fun pairsLeftByAStoppedRunAreCombinedUnderTheirPlannedKeys() = runTest {
+        val repos = fixture.repos()
+        val sources = (1..3).flatMap { day -> List(2) { ByteArrayImportSource("day$day-$it.gpx", gpx(day)) } }
+        val gate = CompletableDeferred<Unit>()
+        val save = pairsOf("3kbatchaaaaaa", sources.mapIndexed { i, source -> if (i == 3) Gated(source, gate) else source })
+        repos.saveStore.start(save)
+        withContext(Dispatchers.Default) {
+            val run = launch { repos.runner().runAll() }
+            repos.saveStore.counts.first { it.single().done == 2 }
+            // The process dies while the second pair is read.
+            run.cancel()
+            run.join()
+        }
+        repos.saves.hold("3kbatchaaaaaa", sources)
+        withContext(Dispatchers.Default) { repos.runner().runAll() }
+
+        assertNull(repos.saveStore.save("3kbatchaaaaaa"), "a finished save is dropped")
+        assertEquals(emptyList(), fixture.putRecords, "nothing waited for an upload")
+        withContext(Dispatchers.Default) { repos.pacer.runUntilIdleOrPaused() }
+        val records =
+            fixture.putRecords
+                .filter { it.getValue("\$type").jsonPrimitive.content == Nsid.FEED_ACTIVITY }
+                .map { AtJson.decodeFromJsonElement(ActivityRecord.serializer(), it) }
+        val members = records.mapNotNull { it.combined }.map { combined -> combined.members.map { it.rkey } }
+        assertEquals(save.items.chunked(2).map { pair -> pair.map { it.rkey } }, members, "each pair combined once, under planned keys")
+        assertEquals(6, records.count { it.combined == null }, "each activity once")
+    }
+
     @Test
     fun aSessionStartResumesASaveLeftInTheDatabase() = runTest {
         val repos = fixture.repos()

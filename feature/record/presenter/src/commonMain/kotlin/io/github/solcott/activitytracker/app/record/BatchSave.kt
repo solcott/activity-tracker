@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.TimeZone
 
@@ -228,9 +229,14 @@ class BatchSaveRunner(
                     batchId,
                     readShared = ::readShared,
                 )
-            for (group in reachable.filter { it.groupKey != null }.groupBy { it.groupKey }.values) {
-                if (store.isCancelled(batchId)) throw SaveCancelled()
-                saveGroup(batchId, drafting, group)
+            val groups = reachable.filter { it.groupKey != null }.groupBy { it.groupKey }.values
+            if (groups.isNotEmpty()) {
+                activities.withSettingsReadOnce {
+                    for (group in groups) {
+                        if (store.isCancelled(batchId)) throw SaveCancelled()
+                        saveGroup(batchId, drafting, group)
+                    }
+                }
             }
             val alone = reachable.filter { it.groupKey == null }
             if (alone.isNotEmpty()) saveAlone(batchId, drafting, alone)
@@ -244,7 +250,7 @@ class BatchSaveRunner(
     /**
      * Saves a combine group: with the logged activity it repeats, or the batch's copies of one activity with each other. Members share
      * their combined activity's visibility, so none may join one wider than its own: copies within the batch combine at their narrowest,
-     * and a copy narrower than the logged activity it repeats is saved on its own instead.
+     * and a copy narrower than the logged activity it repeats is saved on its own instead. Nothing waits for its upload.
      */
     private suspend fun saveGroup(batchId: String, drafting: PlanDrafting, group: List<ImportSaveItemEntity>) {
         val read = drafting.draftsOf(group)
@@ -254,13 +260,14 @@ class BatchSaveRunner(
         val into = plan.into?.own()
         if (into != null) {
             val (joining, alone) = drafts.partition { Visibility.narrower(it.visibility, into.visibility) == into.visibility }
-            if (joining.isNotEmpty()) manager.combine(into, joining, rkey = plan.combinedRkey)
-            if (alone.isNotEmpty()) activities.publishAll(alone)
+            if (joining.isNotEmpty()) manager.combine(into, joining, rkey = plan.combinedRkey, drain = false)
+            if (alone.isNotEmpty()) activities.publishBatch(alone.asFlow(), drain = false)
         } else if (drafts.size > 1) {
             val narrowest = drafts.map { it.visibility }.reduce(Visibility::narrower)
-            manager.combine(drafts.map { if (it.visibility == narrowest) it else it.atVisibility(narrowest) }, rkey = plan.combinedRkey)
+            val placed = drafts.map { if (it.visibility == narrowest) it else it.atVisibility(narrowest) }
+            manager.combine(placed, rkey = plan.combinedRkey, drain = false)
         } else if (drafts.size == 1) {
-            activities.publishAll(drafts)
+            activities.publishBatch(drafts.asFlow(), drain = false)
         }
         broughtIn(read.filter { it.draft != null }.map { it.item })
         store.markDone(batchId, read.filter { it.draft != null }.map { it.item.position })

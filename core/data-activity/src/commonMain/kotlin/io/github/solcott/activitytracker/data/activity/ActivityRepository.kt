@@ -206,6 +206,12 @@ class ActivityRepository(
         UploadLog.counted(db, batchId, saved, skipped)
     }
 
+    /**
+     * Runs [block] with the privacy zones and the training's visibility read once for everything it queues, combined activities included
+     * ([ActivityManager.combine]): a batch save queues hundreds.
+     */
+    suspend fun <T> withSettingsReadOnce(block: suspend () -> T): T = privacy.withReadOnce { zones.withTrainingReadOnce(block) }
+
     /** Queues [drafts] as they arrive, checking each, with one read of the zones and training for them all. */
     private suspend fun queueEach(
         drafts: Flow<ActivityDraft>,
@@ -214,17 +220,15 @@ class ActivityRepository(
         val uris = mutableListOf<AtUri>()
         val types = mutableSetOf<ActivityType>()
         try {
-            privacy.withReadOnce {
-                zones.withTrainingReadOnce {
-                    drafts.collect { draft ->
-                        clients.requireSpacesFor(draft.visibility)
-                        clients.requireDetailsSpaceFor(listOf(draft))
-                        requireSelfSpaceFor(listOf(draft))
-                        val uri = queue(draft, photos = emptyList(), trim = privacy.forPublish())
-                        uris += uri
-                        types += draft.type
-                        onQueued(draft, uri)
-                    }
+            withSettingsReadOnce {
+                drafts.collect { draft ->
+                    clients.requireSpacesFor(draft.visibility)
+                    clients.requireDetailsSpaceFor(listOf(draft))
+                    requireSelfSpaceFor(listOf(draft))
+                    val uri = queue(draft, photos = emptyList(), trim = privacy.forPublish())
+                    uris += uri
+                    types += draft.type
+                    onQueued(draft, uri)
                 }
             }
         } finally {

@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
 
 /**
  * Edits, deletes and ungroups the signed-in athlete's activities, through the outbox like every write, at the place each one's visibility
@@ -232,15 +233,19 @@ class ActivityManager(
      * activity starting from [into]'s title, description, photos, sport and visibility. The drafts' part is built from their own data, so
      * nothing waits for the AppView to index them; [into]'s is read as stored, so it must be sent ([OwnActivity.cid]). A new combined
      * activity is saved under [rkey] when given, so saving again rewrites it (a batch save resumed). Returns the combined activity's URI.
+     *
+     * The outbox drains before and after when [drain]; otherwise (a batch save, whose [drafts] have no photos) the session's [OutboxPacer]
+     * sends what's queued, and only the queued writes of the activities read here are sent first.
      */
-    suspend fun combine(into: OwnActivity, drafts: List<ActivityDraft>, rkey: String? = null): AtUri {
+    suspend fun combine(into: OwnActivity, drafts: List<ActivityDraft>, rkey: String? = null, drain: Boolean = true): AtUri {
         require(drafts.isNotEmpty()) { "Nothing to combine" }
         requireNotNull(into.cid) { "The activity is still uploading" }
-        outbox.drain()
+        if (drain) outbox.drain() else drainQueuedOf(listOfNotNull(into.uri, into.combinedInto))
         val target = into.combinedInto?.let { activityViews.activity(it) }
         val existing = target?.record?.combined ?: into.record.combined
         val visibility = target?.visibilityOrPublic ?: into.visibility
         val stored = existing?.members ?: listOf(into.uri)
+        if (!drain) drainQueuedOf(stored)
         require(stored.size + drafts.size <= CombinedActivity.MAX_MEMBERS) { "At most ${CombinedActivity.MAX_MEMBERS} members" }
         val uri =
             when {
@@ -249,15 +254,16 @@ class ActivityManager(
                 else -> AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey ?: Tid.next(clock))
             }
         val placed = drafts.map { it.atVisibility(visibility) }
-        val saved = publish(placed)
+        val saved = publish(placed, drain)
         build(
             uri,
             base = stored.first(),
             stored.map { read(it) } + placed.zip(saved) { draft, at -> draft.member(at) },
             visibility,
             batchId = drafts.first().importBatch,
+            mayBeStored = drain || existing != null || queuedBefore(uri, drafts),
         )
-        hideMembers(stored + saved, uri)
+        hideMembers(stored + saved, uri, drain)
         return uri
     }
 
@@ -265,15 +271,16 @@ class ActivityManager(
      * Saves [drafts], one activity recorded more than once in a file (two dive computers, say), each as an activity of its own, and
      * combines them into a new combined activity starting from the first one's title, description, sport and visibility, which the rest
      * take. Built from the drafts' own data, so nothing waits for the AppView. Saved under [rkey] when given, so saving again rewrites it.
-     * Returns the combined activity's URI.
+     * Returns the combined activity's URI. The outbox drains when [drain]; otherwise (a batch save, whose [drafts] have no photos) the
+     * session's [OutboxPacer] sends what's queued, so it needs no connection.
      */
-    suspend fun combine(drafts: List<ActivityDraft>, rkey: String? = null): AtUri {
+    suspend fun combine(drafts: List<ActivityDraft>, rkey: String? = null, drain: Boolean = true): AtUri {
         require(drafts.size in CombinedActivity.MIN_MEMBERS..CombinedActivity.MAX_MEMBERS) {
             "A combined activity has ${CombinedActivity.MIN_MEMBERS} to ${CombinedActivity.MAX_MEMBERS} members"
         }
         val visibility = drafts.first().visibility
         val placed = drafts.map { it.atVisibility(visibility) }
-        val saved = publish(placed)
+        val saved = publish(placed, drain)
         val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey ?: Tid.next(clock))
         build(
             uri,
@@ -281,8 +288,9 @@ class ActivityManager(
             placed.zip(saved) { draft, at -> draft.member(at) },
             visibility,
             batchId = drafts.first().importBatch,
+            mayBeStored = drain || queuedBefore(uri, drafts),
         )
-        hideMembers(saved, uri)
+        hideMembers(saved, uri, drain)
         return uri
     }
 
@@ -322,19 +330,38 @@ class ActivityManager(
         outbox.drain()
     }
 
-    /** Publishes [drafts], one with its photos, several as a batch. */
-    private suspend fun publish(drafts: List<ActivityDraft>): List<AtUri> =
-        drafts.singleOrNull()?.let { listOf(activities.publish(it)) } ?: activities.publishAll(drafts)
+    /** Publishes [drafts], one with its photos, several as a batch; without [drain] they're only queued, photos left out. */
+    private suspend fun publish(drafts: List<ActivityDraft>, drain: Boolean): List<AtUri> =
+        when {
+            !drain -> activities.publishBatch(drafts.asFlow(), drain = false)
+            drafts.size == 1 -> listOf(activities.publish(drafts.single()))
+            else -> activities.publishAll(drafts)
+        }
+
+    /** Sends the queued writes of [uris], if any, and no others: they're about to be read from the PDS. */
+    private suspend fun drainQueuedOf(uris: List<AtUri>) {
+        val rkeys = uris.mapNotNullTo(mutableSetOf()) { it.rkey }
+        if (rkeys.any { db.outbox().pending(clients.did.value, it).isNotEmpty() }) outbox.drain { it.rkey in rkeys }
+    }
+
+    /**
+     * Whether the batch [drafts] come from queued the combined activity at [uri] before, in a run that stopped before marking them saved:
+     * the PDS may then hold it, which [build] must read. A new one isn't anywhere yet.
+     */
+    private suspend fun queuedBefore(uri: AtUri, drafts: List<ActivityDraft>): Boolean {
+        val batchId = drafts.first().importBatch ?: return true
+        return db.uploads().ofBatch(clients.did.value, batchId, requireNotNull(uri.rkey)) != null
+    }
 
     /**
      * Hides [members] from lists until the AppView catches up with their combined activity, [combined], withdraws their for-my records (the
-     * combined activity stands for them), then sends what's queued.
+     * combined activity stands for them), then sends what's queued when [drain].
      */
-    private suspend fun hideMembers(members: List<AtUri>, combined: AtUri) {
+    private suspend fun hideMembers(members: List<AtUri>, combined: AtUri, drain: Boolean = true) {
         for (member in members) formy.queueSync(member, combined = combined)
         feed.deletes.combine(members)
         members.forEach { db.feed().deleteByUri(it.value) }
-        outbox.drain()
+        if (drain) outbox.drain()
     }
 
     /**
@@ -420,8 +447,10 @@ class ActivityManager(
         sources: List<ChannelSource>? = null,
         batchId: String? = null,
         logged: Boolean = true,
+        /** False when [uri] was only just chosen, so there's nothing at it to read. */
+        mayBeStored: Boolean = true,
     ) {
-        val current = places.read(uri).takeIf { it.full != null }
+        val current = if (mayBeStored) places.read(uri).takeIf { it.full != null } else null
         val ranking = sources ?: current?.full?.combined?.sources.orEmpty()
         val built = ActivityCombiner.combine(base, members.map { it.member }, clock.now(), ranking)
         val trim = privacy.forPublish()
