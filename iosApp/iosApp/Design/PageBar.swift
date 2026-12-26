@@ -27,14 +27,16 @@ extension View {
     /// `titleShown` false leaves the bar's title empty for a page whose own headline names it (a place page's sign, ui/card-pages): the
     /// bar's title is removed, while the navigation title stays set for VoiceOver, the back button's menu and the app switcher, as the
     /// shared bar's `titleShown` keeps it as the pane title. It may change as the page scrolls (`headlineTitle`).
+    ///
+    /// `onSky` for a tab's first page under the sky (ui/phone-sky), whose title is a heading in the scene: the bar's is inline.
     func pageTitle(
         _ title: Text, subtitle: Text? = nil, back: (() -> Void)? = nil, canGoBack: Bool = true, titleShown: Bool = true,
-        @ViewBuilder actions: () -> some View
+        onSky: Bool = false, @ViewBuilder actions: () -> some View
     ) -> some View {
         modifier(
             PageTitle(
                 title: title, subtitle: subtitle, back: canGoBack ? back : nil, canGoBack: canGoBack, actions: AnyView(actions()),
-                titleShown: titleShown))
+                titleShown: titleShown, onSky: onSky))
     }
 }
 
@@ -45,6 +47,7 @@ private struct PageTitle: ViewModifier {
     let canGoBack: Bool
     let actions: AnyView?
     var titleShown = true
+    var onSky = false
     @Environment(\.inPane) private var inPane
     @Environment(\.paneRoot) private var paneRoot
     @Environment(\.tabRoot) private var tabRoot
@@ -59,13 +62,13 @@ private struct PageTitle: ViewModifier {
                 .pageSubtitle(subtitle, under: title)
                 // A tab's first page has a large title, as iOS titles a tab's root and the shared page does: an inline one at a tab
                 // root doesn't show on an iPad, whose tabs share the bar.
-                .navigationBarTitleDisplayMode(tabRoot ? .large : .inline)
+                .navigationBarTitleDisplayMode(tabRoot && !onSky ? .large : .inline)
                 // The stack's back button pops the Kotlin stack itself; a page that can't go back hides it, and its edge swipe with it.
                 .navigationBarBackButtonHidden(!canGoBack)
                 // The title's place, left empty while the page's headline names it. Removing the bar's title, rather than covering it
                 // with an empty principal item, comes back when the headline scrolls away: a principal item, once set, stays.
                 .toolbar(removing: titleShown ? nil : .title)
-                .appToolbar {
+                .appToolbar(onSky: onSky) {
                     if let actions {
                         ToolbarItemGroup(placement: .topBarTrailing) { actions }
                     }
