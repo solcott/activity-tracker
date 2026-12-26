@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,9 +73,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -94,7 +97,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
     val profile = state.profile
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    val scrollBehavior = rememberAppTopBarScrollBehavior(tabSky = true)
+    // The You tab's photo stands on its sky's edge over the one column (ui/phone-sky); beside the paned header it stays with the name.
+    var paned by remember { mutableStateOf(false) }
+    val inSky = showsTabSky() && !paned
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -104,13 +110,18 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
                 scrollBehavior = scrollBehavior,
                 // The athlete's own weeks in the web sky (ui/web-shell): the state carries a week only on their own profile.
                 skyWeek = skyWeekOf(state.week, expects = state.isSelf),
+                tabSky = TabSky(mark = if (inSky && profile != null) ({ ProfileMark(state, profile) }) else null),
                 actions = { ProfileBarActions(state) },
             )
         },
     ) { padding ->
         val retry = { state.eventSink(ProfileEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) {
-            WithWindowWidth(Modifier.fillMaxSize()) { width -> ProfileLayouts(state, width == WindowWidth.Expanded, padding, retry) }
+            WithWindowWidth(Modifier.fillMaxSize()) { width ->
+                val wide = width == WindowWidth.Expanded
+                SideEffect { paned = wide }
+                ProfileLayouts(state, wide, padding, retry)
+            }
         }
     }
 }
@@ -174,6 +185,7 @@ private fun ColumnProfile(
     }
     LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Races && state.races.canLoadMore) { state.eventSink(ProfileEvent.LoadMoreRaces) }
     val footer = showsWebFooter()
+    val inSky = showsTabSky()
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -182,7 +194,7 @@ private fun ColumnProfile(
             contentPadding = listPadding + PaddingValues(top = 16.dp, bottom = if (footer) 0.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
+            item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true), photoInSky = inSky) }
             profileLists(state, retry, motion)
             if (footer) webFooterItem(listState, 4.dp, listPadding)
         }

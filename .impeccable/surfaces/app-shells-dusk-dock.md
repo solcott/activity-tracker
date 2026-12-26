@@ -11,7 +11,7 @@ Scope: the signed-in shell around every navigable screen on Android phones and t
 Audience and job: athletes who open the app between and after activities: check the feed, see their week, add or record an activity, reach their clubs. Today the Android and iOS shells are correct but plain, and desktop's only reads as a desktop app in part.
 Constraints:
 - Platform conventions win where they conflict: iOS keeps Apple's tab bar, sidebar and Liquid Glass; Android uses Material 3 Expressive's own components; desktop uses a real menu bar and the OS window.
-- No mountains: the web's sky and ranges stay web only (DESIGN.md "Don't draw the web shell's sky on Android, desktop or iOS").
+- No mountains on desktop. Android and iOS open their tabs in the sky since the phone sky round (below), which replaced "No mountains" there.
 - The shared Compose UI and DESIGN.md's components stay; this changes the shell, the feed's top and the week.
 
 ## Decision rounds (2026-12-11)
@@ -74,3 +74,11 @@ Sketch: `.impeccable/mocks/decision/desktop-shell-dock-details.html` (not commit
 - **Search is a field in the toolbar (4A):** ⌘F focuses it, Return opens Search with the query.
 - **The panel's Your clubs carry unread discussion counts (5A),** as iPad's sidebar.
 - **Finish review (2026-12-12, on headless Compose renders at 1,280dp, 760dp and with the sidebar hidden, light and dark; no Hot Reload or OS capture, and no comp-diff run, so judged by eye and sampled pixels): pass with fixes.** Panel geometry, dusk grounds and the dark hairline (#CABEFF at about 15%), the near-range icons, the 64dp icon column, the toolbar's buttons and search field, the 30px title and the menu bar (from code) match. Fixed: the large title starts on the cards' edge in the page's readable column; Add is a 30dp toolbar control with 8dp corners; the toolbar hairline is `outlineVariant` at 35%; a club's count is a white 18% chip, not violet; "Your clubs" is white at 55% (AA); the search field is named for screen readers. Open: the traffic lights inside the panel (1A) are unverified on a real macOS window, and AWT leaves them at the title bar's stock place, which likely straddles the panel's top-left corner. Fixed after: an empty unified `NSToolbar` while the shell's toolbar shows centres the lights on the toolbar's row inside the panel, checked on the real macOS window (2026-12-12), with toolbar clicks still reaching the app.
+
+## Phone sky round (phone-sky, 2026-12-26)
+Asked for after the web's sky landed: "Adding the header/footer helped the web app not be so boring. The desktop app is mostly ok right now, but the Android and iOS app are still a little boring." Sketch: `.impeccable/mocks/decision/phone-horizon.html` (not committed). Verdict:
+- **A, Violet sky,** over a quieter dusk sky and ranges without a sky: the web's scene in the web's own violet on Feed, Clubs, You and sign-in. It replaces "No mountains" and round 1's rejection of a violet band, on Android and iOS only.
+- **The feed's ranges are the athlete's week** and rise once; a finger sliding across them reads each day with a haptic tick.
+- **The Your week card goes** where the sky holds the week. Desktop keeps it; iOS keeps the feed's pill.
+- **Explore and pushed pages keep plain bars.**
+- **Finish review: fix, then four of five cleared.** Cleared: the iPad's title showing twice, its sky's height (now one low sky, deliberately fixed over both columns), its columns' uneven tops, and Android's week figures wrapping. The fifth, sign-in's sky hiding a notice in a short window, was cleared only in part; it now allows for the system's bars too and `LoginUiTest` holds it, after the verdict. Not seen by the review: the rise, the landing, haptics, a label on a full-height peak, and Android live past sign-in.

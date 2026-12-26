@@ -60886,6 +60886,17 @@
         }
       }
     },
+    "your_week_heading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "your_week_hours_minutes" : {
       "extractionState" : "manual",
       "localizations" : {

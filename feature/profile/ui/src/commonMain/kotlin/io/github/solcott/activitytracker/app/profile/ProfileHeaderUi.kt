@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -47,7 +45,6 @@ import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
-import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.IdentityMarkBadges
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -68,7 +65,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -89,14 +85,15 @@ internal fun Bio(bio: MentionText, onEvent: (ProfileEvent) -> Unit) {
 /**
  * The profile's header: who the athlete is (avatar, name, handle and what's between you), the labels' notices, their bio and sports, the
  * counts, one row of actions, and the details this viewer may see in the About card; an organization's page draws [OrganizationHeader].
+ * With [photoInSky] the photo is the sky's ([ProfileMark]), not beside the name.
  */
 @Composable
-internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Modifier = Modifier, photoInSky: Boolean = false) {
     val profile = state.profile ?: return
     // An organization's page has a header of its own (clubs/organization-accounts).
     state.organization?.let { org ->
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OrganizationHeader(state, org, retry)
+            OrganizationHeader(state, org, retry, photoInSky = photoInSky)
             SignedOutProfileCard(state)
         }
         return
@@ -105,7 +102,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         // The activities show their own refresh below; the header's shows here only when they don't.
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
         state.error?.let { ErrorText(it) }
-        Identity(state, profile)
+        Identity(state, profile, photoInSky)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.bio?.let { Bio(it, state.eventSink) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
@@ -175,8 +172,8 @@ internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modif
 
 /** The avatar beside the athlete's name over their handle, and the badges saying they follow you or approve followers. */
 @Composable
-private fun Identity(state: ProfileState, profile: ProfileView) {
-    ProfileIdentityRow(state, profile) {
+private fun Identity(state: ProfileState, profile: ProfileView, photoInSky: Boolean) {
+    ProfileIdentityRow(state, profile, photoInSky) {
         val marks = state.identityMarks
         if (state.followsYou || state.approvesFollowers || marks.showsAny) {
             FlexBox(
@@ -195,45 +192,6 @@ private fun Identity(state: ProfileState, profile: ProfileView) {
                 if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
                 if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
             }
-        }
-    }
-}
-
-/**
- * The avatar beside the name over the handle, with [content] under them: the identity an athlete's header and an organization's
- * ([OrganizationIdentity]) share.
- */
-@Composable
-internal fun ProfileIdentityRow(state: ProfileState, profile: ProfileView, content: @Composable ColumnScope.() -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(
-            profile.avatar,
-            LabelText.name(profile).string(),
-            AVATAR_SIZE,
-            blur = state.avatarBlur,
-            onReveal = { state.revealed.eventSink(profile.did.value) },
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SelectableText {
-                Text(
-                    ProfileTexts.title(profile).string(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            // The handle repeats the name when there's no display name; it then says nothing new.
-            LabelText.handleLine(profile.handle.value)
-                ?.takeIf { profile.displayName != null }
-                ?.let {
-                    SelectableText {
-                        Text(
-                            it.string(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            content()
         }
     }
 }
@@ -389,8 +347,6 @@ private fun FactRow(fact: ProfileFact) {
         fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audienceIcon) }
     }
 }
-
-private val AVATAR_SIZE = 80.dp
 
 /** A count that opens nothing keeps the inset of the ones that do, so the three line up. */
 private val AppHighlightInsetPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)

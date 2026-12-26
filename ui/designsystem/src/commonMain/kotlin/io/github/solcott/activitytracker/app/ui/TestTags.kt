@@ -198,6 +198,9 @@ object TestTags {
     /** The web sky's ranges when they draw the athlete's weeks (ui/web-shell). */
     const val SKY_WEEK = "skyWeek"
 
+    /** An Android tab's heading in the sky (ui/phone-sky). */
+    const val TAB_SKY = "tabSky"
+
     /** The label over a peak of the web sky's week. */
     const val SKY_DAY_LABEL = "skyDayLabel"
 }

@@ -28,6 +28,23 @@ struct ProfileSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ProfilePage(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
+    /// The You tab's first page, in the sky with the photo on its edge (ui/phone-sky): the athlete's own, one with nothing yet, and loading.
+    @Test(arguments: ["ownDetails", "ownEmpty", "loading"])
+    func you(sample: String) throws {
+        let state = try #require(Samples.profile[sample] ?? Samples.profileVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ProfilePage(state: state) }.environment(\.tabRoot, true).environment(\.clock, Samples.clock),
+            named: sample)
+    }
+
+    /// Beside a side pane the photo stays with the name.
+    @Test func youOnAnIPad() throws {
+        let state = try #require(Samples.profileVariants["ownDetails"])
+        assertAppSnapshot(
+            of: NavigationStack { ProfilePage(state: state) }.environment(\.tabRoot, true).environment(\.clock, Samples.clock),
+            size: CGSize(width: 1_032, height: 800), named: "wide", pad: true)
+    }
+
     /// Each identity chip's sheet on its own (identity/outside-verifications, identity/reserved-names), since a sheet doesn't render in a
     /// snapshot of the page that opens it.
     @Test(arguments: ["verified", "vouched", "paused", "reservedName", "reservedHandle"])

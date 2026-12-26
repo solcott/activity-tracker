@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -81,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ClubsHomeScreen::class, SessionScope::class)
 @Composable
 fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    val scrollBehavior = rememberAppTopBarScrollBehavior(tabSky = true)
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -89,6 +90,7 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
                 title = stringResource(Res.string.clubs_title),
                 onBack = {},
                 scrollBehavior = scrollBehavior,
+                tabSky = TabSky(),
                 actions = {
                     AppIconButton(
                         AppIcon.Search,

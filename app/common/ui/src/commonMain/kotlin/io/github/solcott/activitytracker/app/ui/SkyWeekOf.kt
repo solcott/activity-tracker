@@ -26,4 +26,4 @@ fun skyWeekOf(summary: WeekSummary?, expects: Boolean = true): SkyWeek? =
             )
     }
 
-@Composable private fun SkyDayText.resolved() = SkyDay(label.string(), minutes, text.string(), toCome)
+@Composable private fun SkyDayText.resolved() = SkyDay(label.string(), minutes, text.string(), toCome, initial.string(), today)

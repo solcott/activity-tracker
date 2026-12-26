@@ -17,6 +17,26 @@ struct ShellColorsTests {
             ("barPast", UIColor(resource: .shellBarPast), palette.barPast),
             ("hairline", UIColor(resource: .shellHairline), palette.hairline),
         ]
+        check(catalog, traits: traits, dark: dark)
+    }
+
+    /// The sky's catalog colours against Kotlin's `SkyPalette` (ui/phone-sky).
+    @Test(arguments: [false, true])
+    func skyColoursAreThePalettes(dark: Bool) {
+        let palette = SkyWeekTexts.shared.palette(dark: dark)
+        let catalog: [(String, UIColor, Int64)] = [
+            ("sky", UIColor(resource: .skyGround), palette.sky),
+            ("farRange", UIColor(resource: .skyFarRange), palette.farRange),
+            ("nearRange", UIColor(resource: .skyNearRange), palette.nearRange),
+            ("onNearRange", UIColor(resource: .skyOnNearRange), palette.onNearRange),
+            ("onSky", UIColor(SkyColors.onSky), palette.onSky),
+            ("onSkyMuted", UIColor(SkyColors.onSkyMuted), palette.onSkyMuted),
+            ("today", UIColor(SkyColors.today), palette.today),
+        ]
+        check(catalog, traits: UITraitCollection(userInterfaceStyle: dark ? .dark : .light), dark: dark)
+    }
+
+    private func check(_ catalog: [(String, UIColor, Int64)], traits: UITraitCollection, dark: Bool) {
         for (name, colour, argb) in catalog {
             var red: CGFloat = 0
             var green: CGFloat = 0

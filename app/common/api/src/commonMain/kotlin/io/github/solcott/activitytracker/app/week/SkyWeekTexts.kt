@@ -5,14 +5,26 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.data.activity.WeekDay
 import io.github.solcott.activitytracker.data.activity.WeekSummary
+import io.github.solcott.activitytracker.data.layout.SkyPalette
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlin.time.Duration
 import kotlinx.datetime.isoDayNumber
 
 /**
  * One day of a week as the web sky's ranges draw it (ui/web-shell): its weekday ("Fri"), its moving time in whole minutes, the label over
- * its peak ("Fri · 1 h 35 m"), and whether it is still to come, which draws as ground and shows no label.
+ * its peak ("Fri · 1 h 35 m"), and whether it is still to come, which draws as ground and shows no label. On a phone (ui/phone-sky) its
+ * [initial] stands under its peak and [today]'s peak is white; [share] is its height, of the tallest a peak can be.
  */
-@Immutable data class SkyDayText(val label: AppText, val minutes: Int, val text: AppText, val toCome: Boolean)
+@Immutable
+data class SkyDayText(
+    val label: AppText,
+    val minutes: Int,
+    val text: AppText,
+    val toCome: Boolean,
+    val initial: AppText,
+    val today: Boolean,
+    val share: Float,
+)
 
 /**
  * What the web sky's ranges say of the athlete's week (ui/web-shell): this week's and last week's days, and the sentence a screen reader
@@ -23,10 +35,10 @@ object SkyWeekTexts {
     fun shows(week: WeekSummary): Boolean = week.thisWeekTotals.activities + week.lastWeekTotals.activities > 0
 
     /** This week's seven days, Monday first; the days after today are to come. */
-    fun thisWeek(week: WeekSummary): List<SkyDayText> = week.thisWeek.map { day(it, toCome = it.date > week.today) }
+    fun thisWeek(week: WeekSummary): List<SkyDayText> = week.thisWeek.map { day(it, week) }
 
     /** Last week's seven days, Monday first. */
-    fun lastWeek(week: WeekSummary): List<SkyDayText> = week.lastWeek.map { day(it, toCome = false) }
+    fun lastWeek(week: WeekSummary): List<SkyDayText> = week.lastWeek.map { day(it, week) }
 
     /** "This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h". */
     fun description(week: WeekSummary): AppText =
@@ -50,9 +62,26 @@ object SkyWeekTexts {
         }
     }
 
-    private fun day(day: WeekDay, toCome: Boolean): SkyDayText {
-        val label = DateText.weekdayShort(day.date.dayOfWeek.isoDayNumber)
-        return SkyDayText(label, day.movingTime.inWholeMinutes.toInt(), AppText.named("sky_day", label, time(day.movingTime)), toCome)
+    /** The colours the sky draws with in [dark] mode or not. */
+    fun palette(dark: Boolean): SkyPalette = SkyPalette.of(dark)
+
+    /** The default ranges, and how a day's peak is shaped, for the native sky to draw as Compose's does. */
+    fun ranges(): SkyRanges = SkyRanges
+
+    private fun day(day: WeekDay, week: WeekSummary): SkyDayText {
+        val number = day.date.dayOfWeek.isoDayNumber
+        val label = DateText.weekdayShort(number)
+        val minutes = day.movingTime.inWholeMinutes.toInt()
+        val busiest = (week.thisWeek + week.lastWeek).maxOf { it.movingTime.inWholeMinutes.toInt() }
+        return SkyDayText(
+            label = label,
+            minutes = minutes,
+            text = AppText.named("sky_day", label, time(day.movingTime)),
+            toCome = day.date > week.today,
+            initial = AppText.named("weekday_initial_$number"),
+            today = day.date == week.today,
+            share = SkyRanges.share(minutes, busiest),
+        )
     }
 
     /** "4 activities": the Your week card's spoken count, the same words. */

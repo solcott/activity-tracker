@@ -71,6 +71,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.app_name
@@ -91,6 +92,11 @@ import org.jetbrains.compose.resources.stringResource
 fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
     if (LocalWebChrome.current != null) {
         WebLogin(state, modifier)
+        state.createAccount?.let { CreateAccountSheet(it) }
+        return
+    }
+    if (LocalUiPlatform.current == UiPlatform.Android) {
+        SkyLogin(state, modifier)
         state.createAccount?.let { CreateAccountSheet(it) }
         return
     }
@@ -121,7 +127,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
     state.createAccount?.let { CreateAccountSheet(it) }
 }
 
-/** The app's name over the headline, at the top of the phone's and the centred column's sign-in. */
+/** The app's name over the headline, at the top of desktop's centred column. */
 @Composable
 internal fun LoginHeader(compact: Boolean, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -219,7 +225,7 @@ private fun WebSigningIn(actions: LoginShellActions?, modifier: Modifier = Modif
  * Desktop and web show the suggestions in a menu under the field instead.
  */
 @Composable
-private fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) {
+internal fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) {
     val notice = state.notice
     when {
         suggestionsInSlot(state) -> HandleSuggestionsCard(state.suggestions, modifier)
@@ -232,7 +238,7 @@ private fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) {
 /** Whether the suggestions take the promises' place: on a phone, whose keyboard leaves no room for a menu under the field. */
 @Composable
 @ReadOnlyComposable
-private fun suggestionsInSlot(state: LoginState): Boolean = state.suggestions.shown && LocalUiPlatform.current.isMobile
+internal fun suggestionsInSlot(state: LoginState): Boolean = state.suggestions.shown && LocalUiPlatform.current.isMobile
 
 /** The web's sign-in card: Sign in, then the field, Sign in and Create an account, which the header's Sign in brings into view. */
 @Composable
@@ -283,7 +289,7 @@ private fun Promises() {
  * ([actions]) the header's Sign in focuses the field and brings it into view.
  */
 @Composable
-private fun SignInControls(state: LoginState, actions: LoginShellActions? = null) {
+internal fun SignInControls(state: LoginState, actions: LoginShellActions? = null) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HandleField(state, actions)
         (state.status as? AuthStatus.Failed)?.let {
@@ -412,7 +418,7 @@ private fun suggestionKey(key: Key, lastIndex: Int, highlighted: Int?): Suggesti
     }
 
 /** A phone-width form, centred, on desktop and web. */
-private val LOGIN_MAX_WIDTH = 420.dp
+internal val LOGIN_MAX_WIDTH = 420.dp
 
 /** The web's promises card beside the sign-in card, a little the wider. */
 private const val WEB_PROMISES_WEIGHT = 1.25f

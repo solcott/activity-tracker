@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.data.layout
 
 /**
- * The web sky's two ranges (ui/web-chrome), shared by the web shell that draws them and the AppView's link preview cards
- * (feed/link-previews), so the two can't drift. Each is a run of points as `x, y` pairs: `x` across [SPAN] (dp in the shell), `y` a
+ * The sky's two ranges (ui/web-shell, ui/phone-sky), shared by the web shell and the phones that draw them and the AppView's link preview
+ * cards (feed/link-previews), so they can't drift. Each is a run of points as `x, y` pairs: `x` across [SPAN] (dp in the shell), `y` a
  * fraction of the height from the top.
  */
 object SkyRanges {
@@ -11,6 +11,18 @@ object SkyRanges {
 
     /** How much of each slope a peak's or valley's round takes. */
     const val EASE: Float = 0.16f
+
+    /** The tallest a day's near peak (this week) can be, as a share of the ranges' height. */
+    const val NEAR_TOP: Float = 0.82f
+
+    /** The tallest a day's far peak (last week) can be, as a share of the ranges' height. */
+    const val FAR_TOP: Float = 0.78f
+
+    /** A day is measured against the busiest day of either week, or an hour when every day is shorter. */
+    private const val MIN_SCALE_MINUTES = 60
+
+    /** A day's height as a share of the tallest peak: its [minutes] over the [busiest] day's, never over less than an hour. */
+    fun share(minutes: Int, busiest: Int): Float = (minutes / maxOf(MIN_SCALE_MINUTES, busiest).toFloat()).coerceIn(0f, 1f)
 
     /**
      * The far range's colour under the light sky (ARGB); the sky itself is [ShellPalette.Light]'s `selected`, the near range its

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.SkyWeekHead
 import io.github.solcott.activitytracker.app.ui.WithSidePane
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -34,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.readableSpan
 import io.github.solcott.activitytracker.app.ui.skyWeekOf
@@ -58,13 +60,16 @@ internal fun FeedTopBar(state: FeedState, scrollBehavior: TopAppBarScrollBehavio
                 AppMenuItem(option.label.string(), checked = option.chosen) { state.eventSink(FeedEvent.SetScope(option.scope)) }
             }
             .toImmutableList()
+    val week = skyWeekOf(state.week)
     AppTopBar(
         title = FeedTexts.title(state).string(),
         modifier = modifier,
         scrollBehavior = scrollBehavior,
         titleMenu = scopeMenu,
         // The web sky's ranges are the athlete's weeks (ui/web-shell).
-        skyWeek = skyWeekOf(state.week),
+        skyWeek = week,
+        // Android's too, with the week's figures over them in place of the Your week card (ui/phone-sky).
+        tabSky = TabSky(week, head = { SkyWeekHead(state.week) }),
         actions = {
             AppIconButton(AppIcon.FindPeople, FeedSideTexts.findAthletes().string(), { state.eventSink(FeedEvent.OpenFind) })
             if (platform.hasPointer) {

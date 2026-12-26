@@ -5752,6 +5752,7 @@
     <string name="settings_search_sensors_keywords">bluetooth heart rate strap monitor chest hrm pair</string>
     <!-- The Your week card at the head of the feed (ui/app-shell). -->
     <string name="your_week">Your week</string>
+    <string name="your_week_heading">%1$s, %2$s</string>
     <string name="your_week_nothing">Nothing recorded this week</string>
     <string name="your_week_activities">Activities</string>
     <!-- This week's time: hours, then minutes as two digits ("6 h 12"). -->

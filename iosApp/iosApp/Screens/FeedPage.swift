@@ -24,19 +24,28 @@ struct FeedPage: View {
     @Environment(\.feedPillShows) private var pillShows
     /// Whether the page has room for the side pane beside the timeline (`SidePane.fits`), as the shared feed's Expanded.
     @State private var wide = false
+    /// The feed opens in the sky as the tab's first page (ui/phone-sky), its ranges the athlete's weeks.
+    @Environment(\.tabRoot) private var inSky
+    @State private var sky = TabSky()
 
     var body: some View {
         Group {
             if wide {
-                SidePaneStack(paneEdge: .trailing) {
-                    FeedSideView(side: state.side, send: send)
-                } main: {
-                    timeline
+                // One sky over both columns, so it stays above them rather than scrolling away with one: a low one, with the title in the
+                // bar over it.
+                VStack(spacing: 0) {
+                    if inSky { skyRow(title: nil, height: 76).scenePadding(.horizontal) }
+                    SidePaneStack(paneEdge: .trailing) {
+                        FeedSideView(side: state.side, send: send)
+                    } main: {
+                        timeline
+                    }
                 }
             } else {
                 timeline
             }
         }
+        .tabSky(sky, shows: inSky)
         .onGeometryChange(for: Bool.self) {
             SidePane.fits($0.size)
         } action: {
@@ -48,7 +57,7 @@ struct FeedPage: View {
                 send(FeedEvent.SideShown(shown: true))
             }
         }
-        .pageTitle(Text(FeedTexts.shared.pageTitle)) {
+        .pageTitle(Text(FeedTexts.shared.pageTitle), titleShown: !inSky || wide || sky.titleGone, onSky: inSky) {
             AppIconButton(.findPeople, label: FeedSideTexts.shared.findAthletes()) { send(FeedEvent.OpenFind.shared) }
             if !pillShows {
                 addMenu
@@ -62,6 +71,9 @@ struct FeedPage: View {
     private var timeline: some View {
         let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadFeed)
         return List {
+            if inSky, !wide {
+                TabSkySection { skyRow(title: Text(FeedTexts.shared.pageTitle), height: 148) }
+            }
             // The bar and the rows about the load in a section of their own, with no section gap under it: the first day's heading,
             // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
             Section {
@@ -76,7 +88,24 @@ struct FeedPage: View {
         }
         .listStyle(.insetGrouped)
         .cardSpacing()
+        // Under the fixed sky the timeline starts level with the side pane.
+        .contentMargins(.top, inSky && wide ? 0 : nil, for: .scrollContent)
+        .followsTabSky(sky)
         .pullToRefresh(refreshing: refreshing(shown)) { refresh() }
+    }
+
+    /// The athlete's week: its figures over its ranges, `height` tall.
+    private func skyRow(title: Text?, height: CGFloat) -> some View {
+        TabSkyScene(sky: sky, title: title, height: height) {
+            WeekSkyHead(week: state.week)
+        } ranges: {
+            if let week = state.week, !SkyWeekTexts.shared.shows(week: week) {
+                // Two weeks with nothing in them: the default ranges, not flat ground.
+                RidgeRanges()
+            } else {
+                WeekSkyRanges(week: state.week, sky: sky)
+            }
+        }
     }
 
     // MARK: The bar
@@ -139,9 +168,8 @@ struct FeedPage: View {
     }
 
     @ViewBuilder private var loaded: some View {
-        // The athlete's week heads their own feed (ui/app-shell), a section of its own on the page's ground; folded, it has no Add of
-        // its own (the bar or the pill has it).
-        if let week = state.week {
+        // Outside a tab's first page, which holds the week in its sky, the week is a card of its own (ui/app-shell).
+        if let week = state.week, !inSky {
             Section {
                 YourWeekCard(week: week)
                     .listRowInsets(EdgeInsets())
