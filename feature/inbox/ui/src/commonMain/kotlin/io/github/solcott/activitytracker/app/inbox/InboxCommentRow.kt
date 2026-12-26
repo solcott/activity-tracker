@@ -71,16 +71,7 @@ internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
             Avatar(author, 40.dp, name = name)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                val style = MaterialTheme.typography.bodyLarge
-                if (item.isNew == true) {
-                    // As tall as one line, so the dot stays by the first when a long name or large text wraps.
-                    FirstLineBox(style) {
-                        AppUnreadDot()
-                    }
-                }
-                Text(whyString(item), style = style)
-            }
+            InboxSentence(InboxTexts.why(item).string(), name, isNew = item.isNew == true)
             ModerationNotice(InboxTexts.moderation(item), isOwn = false)
             val words = InboxTexts.words(item, state.viewer)
             if (words.text.isNotBlank()) {
@@ -136,14 +127,21 @@ private fun ThreadLine(line: InboxThreadLine, modifier: Modifier = Modifier) {
 /** The least a cut thread keeps on its line, in ems: "In Saturday…". */
 private const val LEAST_THREAD = 6
 
-/** Why [item] is listed ("Carol mentioned you"), its writer's name set apart wherever the language puts it. */
+/** Why a row is there ("Carol mentioned you"), [name] set apart wherever the language puts it, after a dot while it's new. */
 @Composable
-private fun whyString(item: NotificationItem): AnnotatedString {
-    val why = InboxTexts.why(item).string()
-    val writer = InboxTexts.writer(item).string()
-    val start = why.indexOf(writer)
+internal fun InboxSentence(sentence: String, name: String, isNew: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        val style = MaterialTheme.typography.bodyLarge
+        // As tall as one line, so the dot stays by the first when a long name or large text wraps.
+        if (isNew) FirstLineBox(style) { AppUnreadDot() }
+        Text(sentence.withSemibold(name), style = style)
+    }
+}
+
+private fun String.withSemibold(name: String): AnnotatedString {
+    val start = indexOf(name)
     return buildAnnotatedString {
-        append(why)
-        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), start, start + writer.length)
+        append(this@withSemibold)
+        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), start, start + name.length)
     }
 }

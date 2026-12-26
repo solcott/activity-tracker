@@ -29833,6 +29833,17 @@
         }
       }
     },
+    "inbox_club_approved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved your request to join"
+          }
+        }
+      }
+    },
     "inbox_club_invites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29862,6 +29873,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invites you to join"
+          }
+        }
+      }
+    },
+    "inbox_club_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
           }
         }
       }
@@ -29906,6 +29928,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Declined (%1$@)"
+          }
+        }
+      }
+    },
+    "inbox_event_cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ cancelled an event"
+          }
+        }
+      }
+    },
+    "inbox_event_more_dates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more date"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more dates"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_event_off_waitlist" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: you're off the waitlist"
+          }
+        }
+      }
+    },
+    "inbox_event_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ changed an event's time"
           }
         }
       }
@@ -30577,6 +30665,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wants to follow you"
+          }
+        }
+      }
+    },
+    "inbox_your_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your clubs"
           }
         }
       }

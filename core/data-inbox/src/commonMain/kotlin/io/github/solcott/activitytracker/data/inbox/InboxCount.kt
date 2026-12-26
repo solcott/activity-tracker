@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.profile.FollowRequests
 import io.github.solcott.activitytracker.data.profile.FollowRequestsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.dataresult.Outcome
 import kotlin.time.Duration.Companion.minutes
@@ -61,6 +62,7 @@ class InboxCount(
         val activityInvites: List<AtUri> = emptyList(),
         val clubInvites: List<String> = emptyList(),
         val clubReports: Int = 0,
+        val approvedClubs: Int = 0,
         val new: Int = 0,
         val moreNew: Boolean = false,
         val anyListed: Boolean = false,
@@ -68,8 +70,11 @@ class InboxCount(
 
     private val read = MutableStateFlow(Read())
 
-    /** Raised each time the athlete has seen the list, so a count asked for before then isn't taken for one after. */
-    private var timesSeen = 0
+    /**
+     * Raised each time the athlete has seen the list, or opened a club that approved them, so a count asked for before then isn't taken for
+     * one after.
+     */
+    private var changesHere = 0
 
     val counts: StateFlow<InboxCounts>
         field = MutableStateFlow(InboxCounts())
@@ -84,6 +89,7 @@ class InboxCount(
                         activityInvites = read.activityInvites.count { it !in invites },
                         clubInvites = read.clubInvites.count { it !in clubInvites },
                         clubReports = read.clubReports,
+                        approvedClubs = read.approvedClubs,
                         new = read.new,
                         moreNew = read.moreNew,
                         anyListed = read.anyListed,
@@ -101,6 +107,8 @@ class InboxCount(
                 }
             }
         }
+        // Joining a club that approved them, from its own page too, leaves fewer that wait.
+        launch { clubs.joinedHere.drop(1).collectLatest { attempt("what's new") { readNew() } } }
         // Answering one report may settle others about the same subject, so the club is asked again.
         launch { moderation.answers.drop(1).collectLatest { attempt("club reports") { note(moderation.waiting()) } } }
     }
@@ -118,16 +126,25 @@ class InboxCount(
     fun clubReports(): Flow<Outcome<List<ClubReportsWaiting>>> = moderation.waitingOutcome().noting { note(it) }
 
     /**
-     * The athlete was shown [items], the list's newest: nothing is new any more, here and on their other devices. Nothing is written when
-     * none of them was new. Leaving the Inbox at once doesn't leave it half done.
+     * The athlete was shown [items], the list's newest, and their clubs' [updates]: nothing is new any more, here and on their other
+     * devices. Nothing is written when none of them was new. Leaving the Inbox at once doesn't leave it half done.
      */
-    suspend fun seen(items: List<NotificationItem>) {
-        if (items.isEmpty()) return
+    suspend fun seen(items: List<NotificationItem>, updates: List<ClubEventUpdate> = emptyList()) {
+        val newest = (items.map { it.at } + updates.map { it.at }).maxOrNull() ?: return
         read.update { it.copy(anyListed = true) }
-        if (items.none { it.isNew == true }) return
-        timesSeen++
+        if (items.none { it.isNew == true } && updates.none { it.isNew == true }) return
+        changesHere++
         read.update { it.copy(new = 0, moreNew = false) }
-        withContext(NonCancellable) { inbox.seen(items.maxOf { it.at }) }
+        withContext(NonCancellable) { inbox.seen(newest) }
+    }
+
+    /** The Inbox lists [clubs] clubs that approved the athlete's request. */
+    fun approvedClubs(clubs: Int) = read.update { it.copy(approvedClubs = clubs) }
+
+    /** The athlete opened one of the clubs that approved them, which finishes joining it: it waits no more. */
+    fun openedApprovedClub() {
+        changesHere++
+        read.update { it.copy(approvedClubs = (it.approvedClubs - 1).coerceAtLeast(0)) }
     }
 
     private suspend fun readAll(): Unit = coroutineScope {
@@ -139,12 +156,31 @@ class InboxCount(
     }
 
     private suspend fun readNew() {
-        val before = timesSeen
+        val before = changesHere
         val unread = inbox.unread()
+        val approved = stillWaiting(unread?.waitingClubs ?: 0)
         // The list was seen while this was asked: what it counted is seen, and the next read says what isn't.
-        if (timesSeen != before) return
+        if (changesHere != before) return
         read.update {
-            it.copy(new = unread?.count ?: 0, moreNew = unread?.more == true, anyListed = unread?.any == true)
+            it.copy(
+                approvedClubs = approved,
+                new = unread?.count ?: 0,
+                moreNew = unread?.more == true,
+                anyListed = unread?.any == true,
+            )
+        }
+    }
+
+    /**
+     * How many of the [counted] clubs that approved the athlete still wait: the AppView counts one they joined until it has read that they
+     * did, and only the list says which it counted.
+     */
+    private suspend fun stillWaiting(counted: Int): Int {
+        val joined = clubs.joinedHere.value
+        if (counted == 0 || joined.isEmpty()) return counted
+        return when (val page = inbox.page(null)) {
+            is Outcome.Data -> page.data.meta.clubs?.approved.orEmpty().count { it.did !in joined }
+            else -> read.value.approvedClubs
         }
     }
 

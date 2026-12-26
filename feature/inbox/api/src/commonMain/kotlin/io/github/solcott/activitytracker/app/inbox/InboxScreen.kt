@@ -23,11 +23,13 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.inbox.InboxHead
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
@@ -50,7 +52,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 // The Inbox (graph/people-inbox, graph/inbox-updates): everything someone asks of the athlete, follow requests, activity invites and club
-// invites, answered as decision cards, then Latest: comments, replies and mentions, and what others did (graph/inbox-reactions), as rows
+// invites, answered as decision cards, what their clubs tell them (InboxClubs.kt), then Latest: comments, replies and mentions, and what
+// others did (graph/inbox-reactions), as rows
 // that open what they are about. Reached from one entry on their own profile (and, for club invites, from the Clubs tab).
 
 /** The signed-in athlete's Inbox. */
@@ -96,10 +99,15 @@ data class InboxState(
      * What reached the athlete, newest first, a page at a time: comments, replies, mentions, likes, reposts, quotes, follows, approvals and
      * joined activities. An item's `isNew` is as the page opened, and stays so until they leave it.
      */
-    val comments: PagedState<NotificationItem, Instant?> = pagedStateOf(),
+    val comments: PagedState<NotificationItem, InboxHead> = pagedStateOf(),
+    /** What the athlete's clubs tell them (clubs/club-updates), which loads, and fails, with [comments]. */
+    val yourClubs: InboxClubs = InboxClubs(),
     /** Whether this session may read [comments]: one signed in before they existed shows no section for them. */
     val listsComments: Boolean = true,
-    /** How many of [comments] are new, those not yet loaded included and likes and reposts left out ([InboxTexts.callsForAttention]). */
+    /**
+     * How many of [comments] and of [yourClubs]' updates are new, those not yet loaded included and likes and reposts left out
+     * ([InboxTexts.callsForAttention]).
+     */
     val new: Int = 0,
     /** There are more new ones than [new]. */
     val moreNew: Boolean = false,
@@ -156,9 +164,14 @@ data class InboxState(
     val lead: InboxLead
         get() = InboxTexts.lead(waiting, new, moreNew)
 
-    /** How many requests and invites wait for an answer, and reports for review, among those loaded. */
+    /** How many requests and invites wait for an answer, reports for review and approved clubs to be opened, among those loaded. */
     val waiting: Int
-        get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size + waitingClubReports.sumOf { it.open }
+        get() =
+            pendingRequests.size +
+                pendingInvites.size +
+                pendingClubInvites.size +
+                waitingClubReports.sumOf { it.open } +
+                yourClubs.approved.size
 
     /** How many the Declined fold holds. */
     val declinedCount: Int
@@ -179,6 +192,10 @@ data class InboxState(
     /** Whether Club reports shows: while a club the athlete moderates has open reports, or they failed to load. */
     val showsClubReports: Boolean
         get() = waitingClubReports.isNotEmpty() || !clubReports.isLoadedOrLoading
+
+    /** Whether Your clubs shows: while it holds anything. Its failure is Latest's, which loads with it, and is said there. */
+    val showsYourClubs: Boolean
+        get() = listsComments && yourClubs.count > 0
 
     /** Whether the Declined fold shows: while it holds anything. */
     val showsDeclined: Boolean
@@ -631,6 +648,12 @@ sealed interface InboxEvent {
 
     /** Opens what [item] is about: its comment where it was written, scrolled to it, or its subject's page. */
     data class OpenComment(val item: NotificationItem) : InboxEvent
+
+    /** Opens [did]'s club, which approved the athlete's request: opening it finishes joining, so its card goes. */
+    data class OpenApprovedClub(val did: Did) : InboxEvent
+
+    /** Opens the event [update] is about, of several dates the soonest. */
+    data class OpenEvent(val update: ClubEventUpdate) : InboxEvent
 
     /** Loads the next page of comments. */
     data object LoadMoreComments : InboxEvent

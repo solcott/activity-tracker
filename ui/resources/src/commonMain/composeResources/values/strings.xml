@@ -1543,6 +1543,16 @@
     <string name="inbox_in_report">In a report on %1$s</string>
     <string name="inbox_in_unnamed_report">In a trail or site report</string>
     <string name="inbox_new_row">New. %1$s</string>
+    <string name="inbox_your_clubs">Your clubs</string>
+    <string name="inbox_club_approved">Approved your request to join</string>
+    <string name="inbox_club_open">Open</string>
+    <string name="inbox_event_cancelled">%1$s cancelled an event</string>
+    <string name="inbox_event_time">%1$s changed an event's time</string>
+    <string name="inbox_event_off_waitlist">%1$s: you're off the waitlist</string>
+    <plurals name="inbox_event_more_dates">
+        <item quantity="one">%1$s and %2$s more date</item>
+        <item quantity="other">%1$s and %2$s more dates</item>
+    </plurals>
     <string name="inbox_nothing_waiting">Nothing waiting</string>
     <string name="inbox_follow_requests">Follow requests</string>
     <string name="inbox_activity_invites">Activity invites</string>

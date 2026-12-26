@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.lexicon.app.ClubEventChange
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
@@ -44,18 +45,20 @@ class InboxRepository(private val db: AppDatabase, private val clients: SessionC
         get() = !mayList.value || clients.canUseSpaces && !saves.canSave
 
     /**
-     * A page of the list, newest first, with how far the athlete had read when it was asked for: what is later was new. What this app can't
-     * show is left out ([isShown]). None, and no time, once [mayList] is false.
+     * A page of the list, newest first, with how far the athlete had read when it was asked for: what is later was new. The first page says
+     * what their clubs tell them too. What this app can't show is left out ([isShown]). None, and an empty head, once [mayList] is false.
      */
-    suspend fun page(cursor: String?): Outcome<Page<NotificationItem, Instant?>> = outcomeOf {
+    suspend fun page(cursor: String?): Outcome<Page<NotificationItem, InboxHead>> = outcomeOf {
         val params = ListNotifications.Params(limit = PAGE_SIZE, cursor = cursor, seenAt = seenAt())
         var output = ifAllowed { clients.appView.query(ListNotifications.method, params) }
+        // Only the first answer has them, whichever answer's items the page is.
+        val clubs = output?.clubs?.let { told -> told.copy(updates = told.updates.filter { it.change in ClubEventChange.all }) }
         // An empty page with a cursor only met what they may not read, or this app can't show, so what's after it is the page.
         var skipped = 0
         while (output?.goesOn() == true && skipped++ < MOST_SKIPPED) {
             output = clients.appView.query(ListNotifications.method, params.copy(cursor = output.cursor))
         }
-        Page(output?.items.orEmpty().filter { it.isShown }, output?.seenAt, output?.cursor)
+        Page(output?.items.orEmpty().filter { it.isShown }, InboxHead(output?.seenAt, clubs), output?.cursor)
     }
 
     /** Whether it lists nothing, but not because there is nothing more. */

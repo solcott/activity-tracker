@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.inbox
 
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubEventSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.fakeClub
+import io.github.solcott.activitytracker.app.club.fakeClubEvent
 import io.github.solcott.activitytracker.app.club.fakeClubInvite
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
@@ -14,9 +16,13 @@ import io.github.solcott.activitytracker.app.fixtures.fakeProfileBasic
 import io.github.solcott.activitytracker.app.invites.fakeInvite
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
+import io.github.solcott.activitytracker.data.inbox.InboxHead
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClubEventChange
+import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
+import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.MentioningText
@@ -35,7 +41,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -273,10 +278,59 @@ object InboxSamples {
         )
     }
 
-    /** How far Alice had read as the page opened. */
-    private val seenAt: Instant? = Fixed.NOW - 3.hours
+    /** [change] to a Lone Peak event, learned of [ago]: "Saturday dawn patrol", or whatever [event] names. */
+    private fun told(change: String, event: ClubEventView, ago: Duration, moreDates: Int? = null) =
+        ClubEventUpdate(
+            change,
+            uri = event.uri,
+            club = event.club,
+            clubName = "Lone Peak Riders",
+            name = event.name,
+            startsAt = event.startsAt,
+            endsAt = event.endsAt,
+            timeZone = event.timeZone,
+            at = Fixed.NOW - ago,
+            moreDates = moreDates,
+            isNew = true.takeIf { ago < 3.hours },
+        )
 
-    private val noComments = PagedStates.end<NotificationItem, Instant?>(emptyList(), seenAt)
+    /**
+     * What Alice's clubs tell her (clubs/club-updates): Alta Skinners approved her request; Lone Peak cancelled the Tuesday ride and four
+     * more of its dates, new, and moved Saturday's dawn patrol, which she has seen.
+     */
+    val yourClubs =
+        InboxClubs(
+            approved = persistentListOf(fakeClub("did:plc:alta", "Alta Skinners", roles = null, joinPolicy = JoinPolicy.APPROVAL)),
+            updates =
+                persistentListOf(
+                    told(ClubEventChange.CANCELLED, ClubEventSamples.tuesday, 25.minutes, moreDates = 4),
+                    told(ClubEventChange.TIME, ClubEventSamples.dawnPatrol, 20.hours),
+                ),
+        )
+
+    /** More than the section shows at once, a place at a ride two weeks off and kept in another zone first of its rows. */
+    private val manyClubUpdates =
+        yourClubs.copy(
+            updates =
+                (listOf(
+                        told(
+                            ClubEventChange.OFF_WAITLIST,
+                            fakeClubEvent(
+                                rkey = "3kevent9",
+                                name = "Moab weekend, the long way round by Dead Horse Point",
+                                startsAt = Fixed.NOW + 14.days,
+                                timeZone = "America/New_York",
+                            ),
+                            5.minutes,
+                        ),
+                    ) + yourClubs.updates)
+                    .toImmutableList(),
+        )
+
+    /** How far Alice had read as the page opened. */
+    private val head = InboxHead(seenAt = Fixed.NOW - 3.hours)
+
+    private val noComments = PagedStates.end<NotificationItem, InboxHead>(emptyList(), head)
 
     /** Eight people asking to follow Alice. */
     private val manyRequests =
@@ -288,7 +342,7 @@ object InboxSamples {
             ContentStates.loaded(invites),
             ContentStates.loaded(clubInvites),
             ContentStates.loaded(clubReports),
-            comments = PagedStates.end(comments, seenAt),
+            comments = PagedStates.end(comments, head),
             new = 2,
             approvesFollowers = true,
             viewer = Fixed.ALICE,
@@ -301,7 +355,7 @@ object InboxSamples {
         clubs: ContentState<InboxClubInvites>,
         approvesFollowers: Boolean = false,
         reports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentStates.loaded(persistentListOf()),
-        comments: PagedState<NotificationItem, Instant?> = noComments,
+        comments: PagedState<NotificationItem, InboxHead> = noComments,
     ) = InboxState(requests, invites, clubs, reports, comments = comments, approvesFollowers = approvesFollowers)
 
     /** The content-loading states, both sections loading, failing and loading again together. */
@@ -338,7 +392,7 @@ object InboxSamples {
                         invites = ContentStates.refreshing(invites),
                         clubInvites = ContentStates.refreshing(clubInvites),
                         clubReports = ContentStates.refreshing(clubReports),
-                        comments = PagedStates.refreshing(comments, seenAt),
+                        comments = PagedStates.refreshing(comments, head),
                     ),
                 SampleKind.REFRESH_FAILED to
                     loaded.copy(
@@ -346,7 +400,7 @@ object InboxSamples {
                         invites = ContentStates.refreshFailed(invites),
                         clubInvites = ContentStates.refreshFailed(clubInvites),
                         clubReports = ContentStates.refreshFailed(clubReports),
-                        comments = PagedStates.refreshFailed(comments, seenAt),
+                        comments = PagedStates.refreshFailed(comments, head),
                     ),
             )
 
@@ -387,7 +441,7 @@ object InboxSamples {
                             ContentStates.loaded(InboxRequests()),
                             ContentStates.loaded(InboxInvites()),
                             ContentStates.loaded(InboxClubInvites()),
-                            comments = PagedStates.loadingMore(comments, seenAt),
+                            comments = PagedStates.loadingMore(comments, head),
                         )
                         .copy(new = 100, moreNew = true, viewer = Fixed.ALICE),
                 // Named in a description, a post, a report and a bio, as well as in a comment.
@@ -396,7 +450,7 @@ object InboxSamples {
                             ContentStates.loaded(InboxRequests()),
                             ContentStates.loaded(InboxInvites()),
                             ContentStates.loaded(InboxClubInvites()),
-                            comments = PagedStates.end(texts + comments.take(1), seenAt),
+                            comments = PagedStates.end(texts + comments.take(1), head),
                         )
                         .copy(new = 2, viewer = Fixed.ALICE),
                 "folded" to loaded.copy(requests = ContentStates.loaded(manyRequests)),
@@ -411,7 +465,7 @@ object InboxSamples {
                             ContentStates.loaded(InboxRequests()),
                             ContentStates.loaded(InboxInvites()),
                             ContentStates.loaded(InboxClubInvites()),
-                            comments = PagedStates.end(clubs, seenAt),
+                            comments = PagedStates.end(clubs, head),
                         )
                         .copy(new = 1, viewer = Fixed.ALICE),
                 // What others did: a new follower counts as new, and the new likes only carry the dot.
@@ -420,8 +474,26 @@ object InboxSamples {
                             ContentStates.loaded(InboxRequests()),
                             ContentStates.loaded(InboxInvites()),
                             ContentStates.loaded(InboxClubInvites()),
-                            comments = PagedStates.end(people, seenAt),
+                            comments = PagedStates.end(people, head),
                         )
                         .copy(new = 1, viewer = Fixed.ALICE),
+                "yourClubs" to
+                    loaded.copy(
+                        requests = ContentStates.loaded(InboxRequests()),
+                        invites = ContentStates.loaded(InboxInvites()),
+                        clubInvites = ContentStates.loaded(InboxClubInvites()),
+                        clubReports = ContentStates.loaded(persistentListOf()),
+                        yourClubs = yourClubs,
+                        new = 3,
+                        approvesFollowers = false,
+                    ),
+                // Four things from her clubs, folded, and nothing in Latest.
+                "yourClubsFolded" to
+                    sections(
+                            ContentStates.loaded(InboxRequests()),
+                            ContentStates.loaded(InboxInvites()),
+                            ContentStates.loaded(InboxClubInvites()),
+                        )
+                        .copy(yourClubs = manyClubUpdates, new = 2, viewer = Fixed.ALICE),
             )
 }

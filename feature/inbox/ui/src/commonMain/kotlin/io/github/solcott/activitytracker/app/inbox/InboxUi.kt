@@ -61,8 +61,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Inbox (graph/people-inbox; DESIGN.md, Inbox and Decisions lead): a banner with how many wait and how many are new, then Follow
- * requests, Activity invites, Club invites (clubs/club-invites) and Club reports as decision cards, a long section folded, then one
- * Declined fold, and last Latest (graph/inbox-updates, graph/inbox-reactions), each section loading and failing on its own.
+ * requests, Activity invites, Club invites (clubs/club-invites) and Club reports as decision cards and Your clubs (clubs/club-updates), a
+ * long section folded, then one Declined fold, and last Latest (graph/inbox-updates, graph/inbox-reactions), each section loading and
+ * failing on its own, Your clubs with Latest.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
@@ -104,6 +105,7 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
         }
         item(key = "waiting") { WaitingBanner(state) }
         kinds(state)
+        if (state.showsYourClubs) yourClubs(state)
         if (state.showsDeclined) {
             item(key = "declined") { Declined(state, declinedOpen, onToggle = { declinedOpen = !declinedOpen }) }
         }
@@ -176,10 +178,15 @@ private fun WaitingBanner(state: InboxState) {
 private fun FoldedCards(count: Int, card: @Composable (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     repeat(InboxFold.shown(count, open)) { card(it) }
-    if (InboxFold.offersAll(count, open)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            AppTextButton(onClick = { open = true }) { Text(InboxTexts.showAll(count).string()) }
-        }
+    ShowAll(count, open) { open = true }
+}
+
+/** Shows all [count] of a folded section, while it isn't [open]. */
+@Composable
+internal fun ShowAll(count: Int, open: Boolean, onShow: () -> Unit) {
+    if (!InboxFold.offersAll(count, open)) return
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        AppTextButton(onClick = onShow) { Text(InboxTexts.showAll(count).string()) }
     }
 }
 
@@ -342,7 +349,7 @@ private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting) {
 /** [DecisionCard] with the Inbox's Decline and [primary]. */
 @Composable
 @Suppress("LongParameterList") // Who asks, what they ask, and the card's two actions.
-private fun DecisionCard(
+internal fun DecisionCard(
     lead: @Composable () -> Unit,
     asks: String,
     enabled: Boolean,

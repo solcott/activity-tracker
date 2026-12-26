@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.atproto.crypto.DpopKey
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubModerationRepository
 import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
@@ -18,10 +19,13 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
+import io.github.solcott.activitytracker.lexicon.app.ClubEventChange
+import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.CommentView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
+import io.github.solcott.activitytracker.lexicon.app.NotifyClub
 import io.github.solcott.activitytracker.lexicon.app.NotifyInbox
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.ktor.client.HttpClient
@@ -94,17 +98,24 @@ class InboxCountTest {
             "com.atproto.space.listWriters" -> """{"repos":[$WRITER]}"""
             "com.atproto.space.getDelegationToken" -> """{"token":"delegation"}"""
             "com.atproto.space.authorizeSpaceSync" -> """{"credential":"${jwt()}"}"""
-            NotifyInbox.NSID -> "{}"
+            NotifyInbox.NSID,
+            NotifyClub.NSID -> "{}"
             "com.atproto.space.listRecords" ->
                 if (collection == Nsid.ATGRP_INVITE) """{"records":[$CLUB_INVITE]}""" else """{"records":[]}"""
-            Nsid.CLUB_GET_CLUB_VIEWS ->
-                """{"clubs":[{"did":"$club","handle":"club.test","displayName":"Lone Peak Riders","sports":[],"kind":"club",""" +
-                    """"joinPolicy":"invite","visibility":"public","memberCount":3,"access":"full"}]}"""
+            Nsid.CLUB_GET_CLUB_VIEWS -> """{"clubs":[${clubView(club.value)}]}"""
             Nsid.ATGRP_MOD_QUERY_SUBJECTS ->
                 """{"subjects":[${List(reports) { """{"subject":"at://did:plc:x/y/$it","status":"open",$AT}""" }.joinToString(",")}]}"""
             Nsid.NOTIFICATION_GET_UNREAD_COUNT -> unread
+            Nsid.NOTIFICATION_LIST_NOTIFICATIONS ->
+                """{"items":[],"seenAt":"2026-12-22T00:00:00Z","clubs":{"updates":[],"approved":[${clubView(club.value)},""" +
+                    """${clubView("did:plc:bird")}]}}"""
+            "com.atproto.space.putRecord" -> """{"uri":"at://did:plc:alice/x/self","cid":"bafyx"}"""
             else -> if (method.startsWith("/did:plc:")) didDocument(method.removePrefix("/")) else null
         }
+
+    private fun clubView(did: String) =
+        """{"did":"$did","handle":"club.test","displayName":"Lone Peak Riders","sports":[],"kind":"club",""" +
+            """"joinPolicy":"invite","visibility":"public","memberCount":3,"access":"full"}"""
 
     private fun didDocument(did: String) =
         """{"id":"$did","alsoKnownAs":["at://x.test"],"verificationMethod":[],"service":[{"id":"#atproto_pds",""" +
@@ -119,6 +130,7 @@ class InboxCountTest {
 
     private lateinit var session: TestSession
     private lateinit var requests: FollowRequestsRepository
+    private lateinit var clubs: ClubRepository
 
     private suspend fun TestScope.count(): InboxCount {
         val dispatcher = StandardTestDispatcher(testScheduler)
@@ -126,7 +138,7 @@ class InboxCountTest {
         session = signedInTestSession(http, did = alice, queryContext = dispatcher)
         val sessions = testClubSessions(session.db)
         sessions.save(alice, club, clubSession())
-        val clubs = testClubRepository(session, http, sessions = sessions)
+        clubs = testClubRepository(session, http, sessions = sessions)
         val clients = session.clients
         requests = FollowRequestsRepository(clients, OutboxWriter(session.db, clients, Clock.System), Clock.System)
         val over = FakeAthletePds.athleteSession(session.db, clients)
@@ -239,6 +251,63 @@ class InboxCountTest {
             assertEquals(9, count.counts.value.total, "everything stays as last read")
             running.cancel()
         }
+    }
+
+    @Test
+    fun aClubThatApprovedThemWaitsUntilItsOpened() = runTest {
+        unread = """{"count":1,"any":true,"waitingClubs":2}"""
+        val count = count()
+        backgroundScope.launch { count.run(MutableStateFlow(true)) }
+        settle()
+        assertEquals(2, count.counts.value.approvedClubs)
+        assertEquals(8, count.counts.value.waiting)
+
+        count.openedApprovedClub()
+        runCurrent()
+        assertEquals(1, count.counts.value.approvedClubs)
+
+        count.approvedClubs(0)
+        count.openedApprovedClub()
+        runCurrent()
+        assertEquals(0, count.counts.value.approvedClubs, "never below none")
+    }
+
+    /** The AppView counts a club until it has read that they joined, wherever they did. */
+    @Test
+    fun aClubJoinedHereIsntCountedWhileTheAppViewStillDoes() = runTest {
+        unread = """{"count":1,"any":true,"waitingClubs":2}"""
+        val count = count()
+        backgroundScope.launch { count.run(MutableStateFlow(true)) }
+        settle()
+        assertEquals(2, count.counts.value.approvedClubs)
+
+        clubs.confirm(club)
+        settle()
+        assertEquals(1, count.counts.value.approvedClubs)
+        advanceTimeBy(InboxCount.EVERY)
+        settle()
+        assertEquals(1, count.counts.value.approvedClubs, "read again")
+    }
+
+    @Test
+    fun aClubsUpdateIsSeenWithTheList() = runTest {
+        val count = count()
+        val noon = Instant.parse("2026-12-23T12:00:00Z")
+        val update =
+            ClubEventUpdate(
+                ClubEventChange.CANCELLED,
+                uri = AtUri("at://$club/${Nsid.CALENDAR_EVENT}/3ke"),
+                club = club,
+                clubName = "Lone Peak Riders",
+                name = "Dawn patrol",
+                startsAt = noon + 20.hours,
+                endsAt = noon + 21.hours,
+                timeZone = "America/Denver",
+                at = noon,
+                isNew = true,
+            )
+        count.seen(listOf(item(noon - 1.hours, isNew = false)), listOf(update))
+        assertEquals(noon.toEpochMilliseconds(), session.db.inboxSeen().get(alice.value)?.seenAt)
     }
 
     @Test

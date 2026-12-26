@@ -183,6 +183,37 @@ class InboxUiTest {
             }
     }
 
+    @Test
+    fun yourClubsHasACardToOpenAndRowsThatOpenTheirEvents() = runComposeUiTest {
+        val events = mutableListOf<InboxEvent>()
+        setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("yourClubs").copy(eventSink = { events += it })) } }
+        onNodeWithContentDescription("1 waiting, 3 new").assertExists()
+        onNodeWithText("Your clubs").assertExists()
+        onNodeWithText("Approved your request to join").assertExists()
+        onNodeWithText("Open").performClick()
+        assertEquals(InboxEvent.OpenApprovedClub(InboxSamples.yourClubs.approved.single().did), events.last())
+        val cancelled = hasContentDescription("New. Lone Peak Riders cancelled an event, Tuesday night ride, Tue, ", substring = true)
+        scrollTo(cancelled)
+        onNode(cancelled and hasContentDescription("and 4 more dates", substring = true) and hasRole(Role.Button)).performClick()
+        assertEquals(InboxEvent.OpenEvent(InboxSamples.yourClubs.updates[0]), events.last())
+        onNode(hasText("Cancelled"), useUnmergedTree = true).assertExists()
+        scrollTo(hasContentDescription("Lone Peak Riders changed an event's time, Saturday dawn patrol", substring = true))
+        onNode(hasText("Time changed"), useUnmergedTree = true).assertExists()
+        scrollTo(hasText("Latest"))
+    }
+
+    @Test
+    fun yourClubsFoldsItsCardAndRowsTogether() = runComposeUiTest {
+        setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("yourClubsFolded")) } }
+        val moved = hasContentDescription("changed an event's time", substring = true)
+        onNode(hasText("You're going"), useUnmergedTree = true).assertExists()
+        onNode(moved).assertDoesNotExist()
+        scrollTo(hasText("Show all 4"))
+        onNodeWithText("Show all 4").performClick()
+        onNode(moved).assertExists()
+        onNodeWithText("Show all 4").assertDoesNotExist()
+    }
+
     /** The title is cut before its club and the time, which go under it in a narrow window or large text. Each row still reads whole. */
     @Test
     fun aThreadsTitleIsCutBeforeItsClubAndTheTime() = runComposeUiTest {

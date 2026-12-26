@@ -67,6 +67,22 @@ private fun InboxPeopleLarge() {
     ScreenPreview { InboxUi(InboxSamples.variants.getValue("people")) }
 }
 
+/** What the athlete's clubs tell them (clubs/club-updates): an approved request and events that changed, light, dark and in large text. */
+@PreviewTest
+@Preview(name = "light", widthDp = 400, heightDp = 960, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 960, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun InboxYourClubs() {
+    ScreenPreview { InboxUi(InboxSamples.variants.getValue("yourClubs")) }
+}
+
+@PreviewTest
+@Preview(name = "large-text", widthDp = 400, heightDp = 1_300, fontScale = 2f, device = SCREENSHOT_DEVICE)
+@Composable
+private fun InboxYourClubsLarge() {
+    ScreenPreview { InboxUi(InboxSamples.variants.getValue("yourClubsFolded")) }
+}
+
 class InboxStates : OtherSamples<InboxState>(InboxSamples.all)
 
 class InboxVariantStates : OtherSamples<InboxState>(InboxSamples.variants)

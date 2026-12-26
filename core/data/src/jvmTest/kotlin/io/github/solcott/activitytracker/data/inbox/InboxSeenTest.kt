@@ -156,10 +156,24 @@ class InboxSeenTest {
     @Test
     fun aListGoesPastEmptyPagesToWhatFollows() = runTest {
         pds.appViewAnswers[Nsid.NOTIFICATION_LIST_NOTIFICATIONS] = """{"items":[],"cursor":"more","seenAt":"2026-12-22T00:00:00Z"}"""
-        val page = assertIs<Outcome.Data<Page<NotificationItem, Instant?>>>(inbox().page(null)).data
+        val page = assertIs<Outcome.Data<Page<NotificationItem, InboxHead>>>(inbox().page(null)).data
         assertEquals(1 + InboxRepository.MOST_SKIPPED, pds.appViewAsked.size, "no further than it's worth")
         assertEquals(emptyList(), page.items)
-        assertEquals(Instant.parse("2026-12-22T00:00:00Z"), page.meta)
+        assertEquals(Instant.parse("2026-12-22T00:00:00Z"), page.meta.seenAt)
+    }
+
+    /** Only the first answer has clubs, which must not be lost with its empty page; a change a newer app knows isn't shown. */
+    @Test
+    fun whatClubsTellComesWithTheFirstPageAlone() = runTest {
+        fun update(change: String) =
+            """{"change":"$change","uri":"at://did:plc:club/${Nsid.CALENDAR_EVENT}/3k$change","club":"did:plc:club",""" +
+                """"clubName":"Lone Peak Riders","name":"Dawn patrol","startsAt":"2026-12-26T13:30:00Z",""" +
+                """"endsAt":"2026-12-26T15:30:00Z","timeZone":"America/Denver","at":"2026-12-23T11:00:00Z"}"""
+        pds.appViewAnswers[Nsid.NOTIFICATION_LIST_NOTIFICATIONS] =
+            """{"items":[],"cursor":"more","seenAt":"2026-12-22T00:00:00Z",""" +
+                """"clubs":{"approved":[],"updates":[${update("cancelled")},${update("moon")}]}}"""
+        val page = assertIs<Outcome.Data<Page<NotificationItem, InboxHead>>>(inbox().page(null)).data
+        assertEquals(listOf("cancelled"), page.meta.clubs?.updates?.map { it.change })
     }
 
     @Test
@@ -232,7 +246,7 @@ class InboxSeenTest {
                 """"subject":{"${'$'}type":"${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#activitySubject",""" +
                 """"uri":"at://did:plc:carol/${Nsid.FEED_ACTIVITY}/3kride","author":$carol,"sport":"ride"},""" +
                 """"at":"2026-12-23T11:00:00Z","isNew":true}],"seenAt":"2026-12-22T00:00:00Z"}"""
-        val item = assertIs<Outcome.Data<Page<NotificationItem, Instant?>>>(inbox().page(null)).data.items.single()
+        val item = assertIs<Outcome.Data<Page<NotificationItem, InboxHead>>>(inbox().page(null)).data.items.single()
         assertNull(item.comment)
         assertEquals("With @alice.test", item.text?.text)
         assertEquals("did:plc:carol", item.text?.author?.did?.value)
@@ -254,7 +268,7 @@ class InboxSeenTest {
             """{"items":[{"reason":"wave",$people,$on},{"reason":"like",$people,$on},{"reason":"like",$on},""" +
                 """{"reason":"wave",$comment,$on}],""" +
                 """"seenAt":"2026-12-22T00:00:00Z"}"""
-        val shown = assertIs<Outcome.Data<Page<NotificationItem, Instant?>>>(inbox().page(null)).data.items
+        val shown = assertIs<Outcome.Data<Page<NotificationItem, InboxHead>>>(inbox().page(null)).data.items
         assertEquals(listOf("like", "wave"), shown.map { it.reason })
         assertEquals(4, shown.first().people?.count)
     }
