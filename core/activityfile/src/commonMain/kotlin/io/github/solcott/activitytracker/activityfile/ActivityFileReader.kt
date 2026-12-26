@@ -29,7 +29,10 @@ class ActivityFileReader(private val fitDecoder: FitDecoder) {
         }
 
     private fun decode(bytes: ByteArray): Pair<ActivityFileFormat, List<DecodedActivity>> {
-        if (bytes.isFit()) return ActivityFileFormat.FIT to listOf(fitDecoder.decode(bytes))
+        if (bytes.isFit()) {
+            FitFileType.otherThanActivity(bytes)?.let { throw NotAnActivityFileException(it) }
+            return ActivityFileFormat.FIT to listOf(fitDecoder.decode(bytes))
+        }
         val xml = decodeText(bytes)
         return when (xmlRootElement(xml)) {
             "gpx" -> ActivityFileFormat.GPX to listOf(GpxParser.parse(xml))

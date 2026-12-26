@@ -52,6 +52,24 @@ class ActivityFileReaderTest {
 
     @Test fun picksFitByItsSignature() = runTest { assertEquals(200.0, reader.read(fitHeader + ByteArray(4)).single().distanceMeters) }
 
+    /**
+     * A FIT file's start: its header with its two checksum bytes, then a `file_id` of [type] behind a serial number, in either byte order.
+     */
+    private fun fitOfType(type: Int, bigEndian: Boolean = false): ByteArray {
+        val definition = byteArrayOf(0x40, 0, if (bigEndian) 1 else 0, 0, 0, 2, 3, 4, 0x8C.toByte(), 0, 1, 0)
+        return fitHeader + ByteArray(2) + definition + byteArrayOf(0, 1, 2, 3, 4, type.toByte())
+    }
+
+    @Test
+    fun passesAnotherKindOfFitFileFromItsFirstMessage() = runTest {
+        for (bigEndian in listOf(false, true)) {
+            assertEquals("monitoring_b", assertFailsWith<NotAnActivityFileException> { reader.read(fitOfType(32, bigEndian)) }.type)
+            // One the profile doesn't name is still not an activity.
+            assertEquals("44", assertFailsWith<NotAnActivityFileException> { reader.read(fitOfType(44, bigEndian)) }.type)
+            for (decodedInFull in listOf(4, 0xFF)) assertEquals(1, reader.read(fitOfType(decodedInFull, bigEndian)).size)
+        }
+    }
+
     @Test
     fun picksGpxAndTcxByContent() = runTest {
         val gpx =

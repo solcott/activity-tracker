@@ -2,8 +2,12 @@ package io.github.solcott.activitytracker.activityfile
 
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.coroutines.throwIf
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -40,7 +44,10 @@ sealed interface ScanEvent {
     /** A file that looked like one we read, but isn't, or can't be: listed for the athlete with [reason]. */
     data class Skipped(val name: String, val reason: SkipReason) : ScanEvent
 
-    /** So far: [files] activity files read, [activities] found in them, and [ignored] archive members that aren't activity files. */
+    /**
+     * So far: [files] activity files read, [activities] found in them, and [ignored] archive members that aren't activity files. Reported
+     * after each file read, and every so often while others are passed.
+     */
     data class Progress(val files: Int, val activities: Int, val ignored: Int) : ScanEvent
 }
 
@@ -64,7 +71,11 @@ enum class SkipReason {
  * archive whole. [scan] reports every activity file in turn, and [readEach] reads chosen ones again to preview or save, so the batch itself
  * keeps only summaries. Archive listings are kept between calls.
  */
-class BatchReader(private val sources: List<ImportSource>, private val reader: ActivityFileReader) {
+class BatchReader(
+    private val sources: List<ImportSource>,
+    private val reader: ActivityFileReader,
+    private val time: TimeSource = TimeSource.Monotonic,
+) {
     private val archives = mutableMapOf<Int, ZipArchive?>()
 
     /** Every activity file in the sources, in order, on [Dispatchers.Default]; cancelling the collection stops it. */
@@ -162,6 +173,7 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
         private var files = 0
         private var activities = 0
         private var ignored = 0
+        private var reported = time.markNow()
         /** Decompressed bytes read from the current top-level archive, against [MAX_ARCHIVE_BYTES]. */
         private var archiveBytes = 0L
         /** The current top-level archive reached a limit: the rest of it is left unread. */
@@ -179,7 +191,19 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
                 }
                 outcome.exceptionOrNull()?.let { out.emit(ScanEvent.Skipped(source.name, it.skipReason())) }
             }
+            report()
+        }
+
+        private suspend fun report() {
+            reported = time.markNow()
             out.emit(ScanEvent.Progress(files, activities, ignored))
+        }
+
+        /** Counts a member that isn't an activity file: thousands can come before the first that is, so they show as progress too. */
+        private suspend fun ignore() {
+            currentCoroutineContext().ensureActive()
+            ignored++
+            if (reported.elapsedNow() >= PROGRESS_INTERVAL) report()
         }
 
         private suspend fun scanArchive(index: Int, source: ImportSource) {
@@ -199,7 +223,7 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
             val kind = memberKind(entry.path)
             when {
                 entry.isDirectory || archiveStopped -> Unit
-                kind == MemberKind.Other -> ignored++
+                kind == MemberKind.Other -> ignore()
                 !entry.isSupported -> out.emit(ScanEvent.Skipped(entry.name, SkipReason.Unsupported))
                 archiveBytes + entry.size > MAX_ARCHIVE_BYTES -> {
                     archiveStopped = true
@@ -212,7 +236,7 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
                     // uploads are mostly daily wellness monitoring) are left out like any other file that isn't an activity.
                     when (val failure = outcome.exceptionOrNull()) {
                         null -> Unit
-                        is NotAnActivityFileException -> ignored++
+                        is NotAnActivityFileException -> ignore()
                         else -> out.emit(ScanEvent.Skipped(entry.name, failure.skipReason()))
                     }
                 }
@@ -270,7 +294,7 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
                     export = export?.let { found -> FileExport(found.kind, read.activities.map { found.lookup(ref.path, it) }) },
                 ),
             )
-            out.emit(ScanEvent.Progress(files, activities, ignored))
+            report()
         }
     }
 
@@ -291,6 +315,9 @@ class BatchReader(private val sources: List<ImportSource>, private val reader: A
 
     private companion object {
         const val ZIP_SIGNATURE_BYTES = 4
+
+        /** How often progress is reported while members that aren't activity files are passed. */
+        val PROGRESS_INTERVAL = 250.milliseconds
 
         /** Decompressed bytes read per top-level archive, far beyond any account export: stops one built to run forever. */
         const val MAX_ARCHIVE_BYTES = 10L * 1024 * 1024 * 1024

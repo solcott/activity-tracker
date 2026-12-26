@@ -5,10 +5,15 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.AbstractLongTimeSource
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class BatchReaderJvmTest {
@@ -69,6 +74,61 @@ class BatchReaderJvmTest {
         // Picked on its own, it's listed: the athlete chose it.
         val picked = BatchReader(listOf(ByteArrayImportSource("wellness.fit", monitoring)), reader).scan().toList()
         assertEquals(listOf(ScanEvent.Skipped("wellness.fit", SkipReason.Unsupported)), picked.filterIsInstance<ScanEvent.Skipped>())
+    }
+
+    /** A clock that moves on a second each time it's asked. */
+    private class Ticking : AbstractLongTimeSource(DurationUnit.SECONDS) {
+        private var now = 0L
+
+        override fun read(): Long = now++
+    }
+
+    private fun wellnessOnly(count: Int): List<ImportSource> {
+        val monitoring = FitFixtures.monitoring(Instant.parse("2026-09-01T00:00:00Z"))
+        val files = Array(count) { if (it % 2 == 0) "$it.fit" to monitoring else "$it.json" to "{}".encodeToByteArray() }
+        return listOf(ByteArrayImportSource("export.zip", zipOf(*files)))
+    }
+
+    @Test
+    fun filesThatArentActivitiesShowAsProgress() = runTest {
+        val events = BatchReader(wellnessOnly(40), reader, Ticking()).scan().toList()
+
+        assertEquals(emptyList(), events.filterNot { it is ScanEvent.Progress })
+        val counts = events.filterIsInstance<ScanEvent.Progress>().map { it.ignored }
+        assertEquals((1..40).toList(), counts.distinct(), "the number keeps rising while they're passed")
+    }
+
+    @Test
+    fun progressIsntReportedForEveryFilePassed() = runTest {
+        // Stands still, so only the last report is due.
+        val events = BatchReader(wellnessOnly(40), reader, TestTimeSource()).scan().toList()
+        assertEquals(listOf<ScanEvent>(ScanEvent.Progress(files = 0, activities = 0, ignored = 40)), events)
+    }
+
+    @Test
+    fun cancellingWorksWhileOtherFilesArePassed() = runTest {
+        var decoded = 0
+        val source = wellnessOnly(2_000).single()
+        val counts = mutableListOf<Int>()
+        val scan = launch {
+            BatchReader(
+                    listOf(source),
+                    ActivityFileReader {
+                        decoded++
+                        error("no activity here")
+                    },
+                    Ticking(),
+                )
+                .scan()
+                .collect { event ->
+                    counts += (event as ScanEvent.Progress).ignored
+                    if (counts.size == 3) cancel()
+                }
+        }
+        scan.join()
+        assertTrue(scan.isCancelled)
+        assertTrue(counts.last() < 1_000, "it stopped well before the last of the 2,000 files, at ${counts.last()}")
+        assertEquals(0, decoded, "none was decoded in full")
     }
 
     @Test

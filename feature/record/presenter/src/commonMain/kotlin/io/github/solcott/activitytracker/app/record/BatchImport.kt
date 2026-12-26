@@ -108,7 +108,8 @@ internal suspend fun BatchReader.collect(onProgress: (ReadProgress) -> Unit): Sc
             is ScanEvent.Skipped -> skipped += SkippedFile(event.name, event.reason)
             is ScanEvent.Progress -> {
                 ignored = event.ignored
-                onProgress(ReadProgress(event.files, event.activities))
+                // Files passed over count as read too: an account export can hold thousands before its first activity.
+                onProgress(ReadProgress(event.files + event.ignored + skipped.size, event.activities))
             }
         }
     }
