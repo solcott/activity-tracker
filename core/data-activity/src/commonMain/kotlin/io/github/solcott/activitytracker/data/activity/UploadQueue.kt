@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -55,15 +56,16 @@ class UploadQueue(
     private val pacing: AccountPacing
         get() = clients.pacing
 
-    private val otherChanges: Flow<OtherChanges> = db.uploads().otherChanges(did, Nsid.FEED_SEGMENT_TRACK)
+    private val otherChanges: Flow<OtherChanges> = db.uploads().otherChanges(did, Nsid.FEED_SEGMENT_TRACK).withOtherTabs(pacing)
 
     val queue: Flow<UploadQueueView> =
-        combine(db.uploads().items(did), db.uploads().batches(did), db.importSaves().counts(did), rejected.changes, pacing.sending) {
-                items,
-                batches,
-                plans,
-                refused,
-                sending ->
+        combine(
+                db.uploads().items(did).withOtherTabs(pacing),
+                db.uploads().batches(did).withOtherTabs(pacing),
+                db.importSaves().counts(did).withOtherTabs(pacing),
+                rejected.changes,
+                pacing.sending,
+            ) { items, batches, plans, refused, sending ->
                 view(items, batches, plans.associateBy { it.batchId }, refused, sending)
             }
             .combine(otherChanges) { view, other -> view.copy(routeCopies = other.only, otherChanges = other.changes - other.only) }
@@ -77,7 +79,7 @@ class UploadQueue(
 
     val summary: Flow<UploadSummary> =
         combine(
-                db.uploads().items(did),
+                db.uploads().items(did).withOtherTabs(pacing),
                 otherChanges,
                 rejected.changes.map { changes -> changes.distinctBy { it.holdKey }.size },
                 pacing.importsPaused,
@@ -103,7 +105,7 @@ class UploadQueue(
      */
     val estimate: Flow<Duration?> =
         combine(
-            db.uploads().bulkLeft(did, BLOB_COLLECTIONS),
+            db.uploads().bulkLeft(did, BLOB_COLLECTIONS).withOtherTabs(pacing),
             pacing.rateLimits,
             pacing.bulkSent,
             pacing.importsPaused,
@@ -122,7 +124,8 @@ class UploadQueue(
 
     /** Whether an import has activities waiting and the athlete hasn't paused imports: closing the app on desktop or web asks first. */
     val importsActive: Flow<Boolean> =
-        combine(db.uploads().liveImported(did), pacing.importsPaused) { live, paused -> live > 0 && paused != true }.distinctUntilChanged()
+        combine(db.uploads().liveImported(did).withOtherTabs(pacing), pacing.importsPaused) { live, paused -> live > 0 && paused != true }
+            .distinctUntilChanged()
 
     /** Loads whether the athlete paused imports, kept on the device across sessions, when this account's pacing doesn't know yet. */
     suspend fun loadPause() {
@@ -131,20 +134,25 @@ class UploadQueue(
 
     /**
      * Holds back every import's writes until [resumeImports], the athlete's own still going (data/upload-queue). Once asked, it finishes
-     * even if the screen that asked closes first, as do resuming, cancelling and clearing.
+     * even if the screen that asked closes first, as do resuming, cancelling and clearing. Saved before it's told, so another browser tab
+     * told of it reads it.
      */
     suspend fun pauseImports() {
         withContext(NonCancellable) {
-            pacing.pauseImports(true)
-            db.keyValue().put(KeyValueEntity(UploadLog.importsPausedKey(did), "true"))
+            pacing.importsPauseSaving.withLock {
+                db.keyValue().put(KeyValueEntity(UploadLog.importsPausedKey(did), "true"))
+                pacing.pauseImports(true)
+            }
         }
     }
 
     /** Sends imports again, once any pause the server asked for ends; the pacer wakes at once. */
     suspend fun resumeImports() {
         withContext(NonCancellable) {
-            pacing.pauseImports(false)
-            db.keyValue().delete(UploadLog.importsPausedKey(did))
+            pacing.importsPauseSaving.withLock {
+                db.keyValue().delete(UploadLog.importsPausedKey(did))
+                pacing.pauseImports(false)
+            }
         }
     }
 

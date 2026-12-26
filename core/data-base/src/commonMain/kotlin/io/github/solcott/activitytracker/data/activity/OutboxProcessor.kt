@@ -63,7 +63,14 @@ class OutboxProcessor(
      * just the writes it accepts, in order, so a stuck write it skips doesn't hold them up; the count is then of those. A write held back
      * by a rejected one is skipped whether or not [only] accepts the rejected one.
      */
-    suspend fun drain(only: (OutboxEntity) -> Boolean = { true }): Int = run(only).notApplied
+    suspend fun drain(only: ((OutboxEntity) -> Boolean)? = null): Int = run(only).notApplied
+
+    /**
+     * [drain] for writes nobody waits on, only in the tab that uploads the queue ([AccountPacing.isUploader]); another leaves them to it.
+     */
+    suspend fun drainIfUploader(only: (OutboxEntity) -> Boolean) {
+        if (pacing.isUploader.value) drain(only)
+    }
 
     /**
      * [drain], also saying whether the run stopped at a failure that may pass ([DrainRun.failed]). Writes go non-bulk first, each in the
@@ -77,15 +84,20 @@ class OutboxProcessor(
      *
      * The writes behind a rejected one are left out before the run starts, only counted, so thousands of them don't slow the rest, and a
      * run with nothing else to send changes nothing in the queue.
+     *
+     * In a browser tab that isn't the uploader ([AccountPacing.isUploader]), a run without [only] is [ownOnly]: what the athlete does there
+     * goes at once, and an import is left to the tab uploading it. One that stops being the uploader mid-run stops before the next bulk
+     * write.
      */
-    suspend fun run(only: (OutboxEntity) -> Boolean = { true }, ownOnly: Boolean = false): DrainRun =
+    suspend fun run(only: ((OutboxEntity) -> Boolean)? = null, ownOnly: Boolean = false): DrainRun =
         pacing.lock.withLock {
             val did = clients.did.value
             if (pacing.importsPaused.value == null) pacing.pauseImports(db.keyValue().get(UploadLog.importsPausedKey(did)) != null)
+            val own = ownOnly || (only == null && !pacing.isUploader.value)
             val all = db.outbox().pending(did)
             val held = all.filter { it.rejectedAt != null }.mapTo(mutableSetOf()) { it.holdKey }
             val bulkKeys = all.filter { it.bulk }.mapTo(mutableSetOf()) { it.holdKey }
-            val selected = sendOrder(all).filter { only(it) && (!ownOnly || (!it.bulk && it.holdKey !in bulkKeys)) }
+            val selected = sendOrder(all).filter { (only == null || only(it)) && (!own || (!it.bulk && it.holdKey !in bulkKeys)) }
             val sendable = selected.filter { it.holdKey !in held }
             if (clients.mayNotSend(clock.now(), sendable)) return@withLock DrainRun(selected.size)
             val blobs = SharedBlobs()
@@ -147,11 +159,15 @@ class OutboxProcessor(
 
     /**
      * Claims [item] and sends it: null once it's sent, or cancelled before it could be claimed, else what its failure means. While it's
-     * sent, the upload queue sees its hold key as sending, and can't cancel it.
+     * sent, the upload queue sees its hold key as sending, and can't cancel it. No two browser tabs send one record's writes at a time, so
+     * a write another tab was sending is gone by the time it's claimed here; one behind a write that tab saw refused is held.
      */
-    private suspend fun send(item: OutboxEntity, did: String, pending: Int): Failure? {
-        val claimed = pacing.claim.withLock { db.outbox().exists(item.id).also { if (it) pacing.markSending(item.holdKey) } }
-        if (!claimed) return null
+    private suspend fun send(item: OutboxEntity, did: String, pending: Int): Failure? =
+        pacing.sendingAlone(item.holdKey) { claimAndSend(item, did, pending) }
+
+    private suspend fun claimAndSend(item: OutboxEntity, did: String, pending: Int): Failure? {
+        val claimed = pacing.claim.withLock { db.outbox().maySend(item.id).also { if (it) pacing.markSending(item.holdKey) } }
+        if (!claimed) return if (db.outbox().exists(item.id)) Failure.Held else null
         val failure =
             try {
                 runSuspendCatching {
@@ -228,11 +244,11 @@ class OutboxProcessor(
         }
 
     /**
-     * Whether a bulk write may go now: imports not paused by the athlete, no bulk pause, and each limit the PDS stated has a tenth left or
-     * has reset since. Otherwise bulk writes wait for the latest reset among the limits running low.
+     * Whether a bulk write may go now: this browser tab uploads them, imports not paused by the athlete, no bulk pause, and each limit the
+     * PDS stated has a tenth left or has reset since. Otherwise bulk writes wait for the latest reset among the limits running low.
      */
     private fun bulkMaySend(): Boolean {
-        if (pacing.importsPaused.value == true) return false
+        if (pacing.importsPaused.value == true || !pacing.isUploader.value) return false
         val now = clock.now()
         if (!pacing.isBulkPaused(now)) {
             val low =

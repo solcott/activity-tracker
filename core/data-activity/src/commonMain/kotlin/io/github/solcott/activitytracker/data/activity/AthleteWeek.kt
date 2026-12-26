@@ -104,7 +104,11 @@ class AthleteWeek(
     suspend fun run(): Unit = coroutineScope {
         rebuild(reread = true)
         // Room emits the current state first, which the build above already covers.
-        launch { db.outbox().queueState(did.value).drop(1).debounce(OUTBOX_DEBOUNCE).collect { rebuild(reread = false) } }
+        launch {
+            db.outbox().queueState(did.value).withOtherTabs(clients.pacing).drop(1).debounce(OUTBOX_DEBOUNCE).collect {
+                rebuild(reread = false)
+            }
+        }
         // A delay's clock can stop while the device sleeps, so the day is checked against the wall clock at least every DAY_CHECK.
         launch {
             while (true) {

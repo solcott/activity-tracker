@@ -654,6 +654,13 @@ interface OutboxDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM outbox WHERE id = :id)") suspend fun exists(id: Long): Boolean
 
+    /** Whether write [id] is still queued, and nothing with its hold key was rejected since the run that has it began. */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM outbox o WHERE o.id = :id AND NOT EXISTS(" +
+            "SELECT 1 FROM outbox r WHERE r.did = o.did AND r.holdKey = o.holdKey AND r.rejectedAt IS NOT NULL))",
+    )
+    suspend fun maySend(id: Long): Boolean
+
     /** The file of write [id], to upload before its record ([OutboxFileEntity]); null when it has none of its own. */
     @Query("SELECT bytes FROM outbox_file WHERE writeId = :id") suspend fun inlineBlob(id: Long): ByteArray?
 

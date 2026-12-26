@@ -167,6 +167,33 @@ On desktop and web, uploads SHALL continue only while the app is open. On every 
 - **WHEN** a background run starts on Android while the open app is already uploading for the same account
 - **THEN** only one upload sends that account's writes
 
+### Requirement: One browser tab uploads at a time
+With the app open in several tabs of one browser, one tab SHALL upload the account's queue: the one the athlete last looked at, and another when that tab closes. What the athlete does in another tab SHALL still be sent at once from there, apart from what waits behind an import. No write SHALL be sent by two tabs. Every tab SHALL show the same changes still uploading and the same pauses, without being reloaded. An import saved, paused or resumed in one tab SHALL be uploaded, held or sent by whichever tab uploads. A write one tab is sending SHALL NOT be cancelled from another.
+
+#### Scenario: Two tabs during an import
+- **WHEN** an import of 1,000 activities is uploading and the athlete opens the app in a second tab
+- **THEN** the second tab takes over the upload, the first stops after the write it's on, and both count the same activities left
+
+#### Scenario: Back to the first tab
+- **WHEN** the athlete switches back to the first tab with activities still to upload
+- **THEN** the first tab uploads the rest and the second stops
+
+#### Scenario: Upload finishes
+- **WHEN** the last queued write is sent by one tab while the feed is open in another
+- **THEN** the other tab's feed stops saying changes are uploading
+
+#### Scenario: Uploading tab closed
+- **WHEN** the athlete closes the tab that is uploading and the app is open in another
+- **THEN** the other tab uploads the rest, sending again nothing that was sent but a write the closed tab was in the middle of
+
+#### Scenario: Like in the other tab
+- **WHEN** one tab is uploading an import and the athlete likes a ride in another
+- **THEN** the like is sent at once
+
+#### Scenario: Pause from the other tab
+- **WHEN** the athlete pauses imports in a tab that isn't uploading
+- **THEN** the tab that is uploading stops sending the import
+
 ### Requirement: The athlete sees when uploads are paused
 While the upload waits out a rate limit, the feed SHALL say, beside what is still uploading, that the server paused the upload and the local time it will go on. While the athlete has paused imports, it SHALL say so.
 

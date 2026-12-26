@@ -37,7 +37,7 @@ import kotlinx.coroutines.sync.withLock
  * writes one for every activity with a full track that has none, or one trimmed by zones other than those saved now, from that track,
  * keeping its leaderboard and group exclusions; while both are off, it deletes every one. Nothing marks a sweep done: whatever an
  * interrupted one left still differs, so the next session, on any device, finishes it. Writes go through the outbox; only segment-track
- * writes are sent.
+ * writes are sent, and one browser tab sweeps at a time, so two never queue the same track.
  */
 @SingleIn(SessionScope::class)
 @ContributesBinding(SessionScope::class)
@@ -64,7 +64,7 @@ class SegmentTrackSweeper(
     /** Writes or deletes segment tracks as the settings, read now, say. Best effort: a failure waits for the next run. */
     override suspend fun sweep() {
         if (!consent.canUse) return
-        runSuspendCatching { mutex.withLock { sweepLocked() } }
+        runSuspendCatching { mutex.withLock { clients.pacing.sweepingAlone { sweepLocked() } } }
             .onFailure { e -> log.w(e) { "Couldn't sweep the athlete's segment tracks" } }
     }
 
@@ -84,7 +84,7 @@ class SegmentTrackSweeper(
             TrackConsent.Wanted.NEVER,
             TrackConsent.Wanted.UNKNOWN -> return
         }
-        outbox.drain { it.collection == Nsid.FEED_SEGMENT_TRACK }
+        outbox.drainIfUploader { it.collection == Nsid.FEED_SEGMENT_TRACK }
     }
 
     private suspend fun write(zones: RouteTrim.Known) {

@@ -40,7 +40,9 @@ class RejectedChanges(
         get() = clients.did.value
 
     val changes: Flow<List<RejectedChange>> =
-        db.outbox().rejected(did, Nsid.FEED_ACTIVITY).map { rows -> rows.distinctBy { it.holdKey }.map { it.toChange() } }
+        db.outbox().rejected(did, Nsid.FEED_ACTIVITY).withOtherTabs(clients.pacing).map { rows ->
+            rows.distinctBy { it.holdKey }.map { it.toChange() }
+        }
 
     /**
      * Sends [change]'s writes again, in their place in the outbox, and returns how many writes are left unsent. A write the PDS refuses
@@ -89,21 +91,23 @@ class RejectedChanges(
     /**
      * Drops the writes held by [holdKey] (an activity's rkey) and its live upload item from the device (data/upload-queue), and the
      * athlete's own changes laid over what the AppView serves for its record, unless one of its writes is being sent or [refuse] says no:
-     * both are asked under the claim ([AccountPacing.claim]), so no write of it can start meanwhile. A new activity leaves the athlete's
-     * lists, since none of it is published; an edit shows what the PDS holds again. A partly applied operation leaves what it wrote: a
-     * visibility change writes a narrower copy before anything leaves a wider place, so what's left is never wider than before. Returns
-     * whether it dropped them.
+     * both are asked under the claim ([AccountPacing.claim]), so no write of it can start meanwhile, here or in another browser tab. A new
+     * activity leaves the athlete's lists, since none of it is published; an edit shows what the PDS holds again. A partly applied
+     * operation leaves what it wrote: a visibility change writes a narrower copy before anything leaves a wider place, so what's left is
+     * never wider than before. Returns whether it dropped them.
      */
     suspend fun discard(holdKey: String, refuse: suspend () -> Boolean = { false }): Boolean {
         val pacing = clients.pacing
         val (rows, item) =
-            pacing.claim.withLock {
-                if (pacing.sending.value == holdKey || refuse()) return false
-                val rows = db.outbox().pendingHeld(did, holdKey)
-                val item = db.uploads().live(did, holdKey)
-                db.uploads().cancel(did, holdKey)
-                rows to item
-            }
+            pacing.unlessSending(holdKey) {
+                pacing.claim.withLock {
+                    if (pacing.sending.value == holdKey || refuse()) return@unlessSending null
+                    val rows = db.outbox().pendingHeld(did, holdKey)
+                    val item = db.uploads().live(did, holdKey)
+                    db.uploads().cancel(did, holdKey)
+                    rows to item
+                }
+            } ?: return false
         val changed = rows.flatMap { forget(it) }.distinct()
         if (item?.kind == UploadItemEntity.KIND_NEW) {
             val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, holdKey)

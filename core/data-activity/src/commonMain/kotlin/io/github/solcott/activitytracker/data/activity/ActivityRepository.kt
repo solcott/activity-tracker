@@ -91,7 +91,7 @@ class ActivityRepository(
     private val formy: FormyMirror,
 ) {
     /** Writes still to upload: not rejected, and not held back by a rejected write (data/outbox). */
-    val pendingWrites: Flow<Int> = db.outbox().pendingCount(clients.did.value)
+    val pendingWrites: Flow<Int> = db.outbox().pendingCount(clients.did.value).withOtherTabs(clients.pacing)
 
     private val likeMutex = Mutex()
     private val hideMutex = Mutex()

@@ -12,16 +12,19 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Sends the session's queued writes without anyone asking (data/outbox): [run] drains whenever writes are queued, when the PDS's pause
  * ends, and again after a failure that may pass, waiting longer after each in a row. [runUntilIdleOrPaused] is one pass, for a background
- * job.
+ * job. With several browser tabs open one pacer sends, and the tab being looked at takes over.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -40,13 +43,30 @@ class OutboxPacer(
     val pausedUntil: Flow<Instant?> =
         combine(pacing.shownPause, activities.pendingWrites) { pause, pending -> pause?.takeIf { pending > 0 } }
 
-    /** Drains for as long as the session lives; cancel it to stop. */
-    suspend fun run(): Nothing {
+    /** Drains for as long as the session lives, in one browser tab at a time ([AccountPacing.isUploader]); cancel it to stop. */
+    suspend fun run(): Nothing = coroutineScope {
+        launch { shareWithTabs() }
+        launch { pacing.takeTurnsUploading() }
+        drainForever()
+    }
+
+    /** Tells the other tabs of this one's changes to the queue, and takes theirs: the import pause is read again from the device. */
+    private suspend fun shareWithTabs() {
+        val changes = db.invalidationTracker.createFlow("outbox", "upload_item", "upload_batch", emitInitialState = false)
+        val pausedKey = UploadLog.importsPausedKey(clients.did.value)
+        pacing.shareWithTabs(changes) {
+            runSuspendCatching { pacing.importsPauseSaving.withLock { pacing.pauseImports(db.keyValue().get(pausedKey) != null) } }
+                .onFailure { log.w(it) { "Couldn't read the pause of imports again" } }
+        }
+    }
+
+    private suspend fun drainForever(): Nothing {
         val queue = db.outbox().queueState(clients.did.value)
         var backoff = INITIAL_BACKOFF
         while (true) {
+            pacing.isUploader.first { it }
             // Taken before the pass, so a write queued during or after it wakes the next one.
-            val before = queue.first() to pacing.importsPaused.value
+            val before = Triple(queue.first(), pacing.importsPaused.value, pacing.changedElsewhere.value)
             val outcome = runUntilIdleOrPaused()
             val now = clock.now()
             if (outcome == PacerOutcome.Failed) {
@@ -55,9 +75,9 @@ class OutboxPacer(
                 continue
             }
             backoff = INITIAL_BACKOFF
-            // The athlete pausing or resuming imports wakes it too, so Resume sends at once.
+            // The athlete pausing or resuming imports wakes it too, so Resume sends at once, and so does what another tab queued.
             val wait = if (outcome is PacerOutcome.Paused) (outcome.until - now).coerceAtLeast(Duration.ZERO) else Duration.INFINITE
-            withTimeoutOrNull(wait) { combine(queue, pacing.importsPaused) { q, p -> q to p }.first { it != before } }
+            withTimeoutOrNull(wait) { combine(queue, pacing.importsPaused, pacing.changedElsewhere, ::Triple).first { it != before } }
         }
     }
 
