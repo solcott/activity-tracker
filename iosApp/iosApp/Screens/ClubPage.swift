@@ -392,7 +392,8 @@ struct ClubPage: View {
             if let about = state.about {
                 SectionHeader(.clubAbout)
                 AppCard {
-                    MentionedText(text: about) { send(ClubEvent.OpenMention(target: $0)) }.frame(maxWidth: .infinity, alignment: .leading)
+                    MentionedText(text: about, selectable: true) { send(ClubEvent.OpenMention(target: $0)) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             if !rules.isEmpty {
@@ -550,7 +551,7 @@ struct ClubPage: View {
                 ClubAvatar(club: club, size: Self.avatarSize)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: club.displayName).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: club.displayName).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader).selectable()
                 if let line = ClubPageTexts.shared.headerLine(state: state) {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }

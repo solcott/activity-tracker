@@ -195,9 +195,9 @@ private struct ClubThreadBody: View {
                     MarkBadge(text: badge)
                 }
             }
-            Text(verbatim: thread.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            Text(verbatim: thread.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader).selectable()
             if let text = page.text {
-                MentionedText(text: text) { send(ClubThreadEvent.OpenMention(target: $0)) }
+                MentionedText(text: text, selectable: true) { send(ClubThreadEvent.OpenMention(target: $0)) }
             }
             ForEach(Array(page.photos.enumerated()), id: \.offset) { _, photo in
                 Color(.secondarySystemFill)

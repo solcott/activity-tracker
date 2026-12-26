@@ -280,12 +280,13 @@ struct ProfileIdentity<Picture: View, Details: View>: View {
         HStack(alignment: alignment, spacing: 16) {
             picture
             VStack(alignment: .leading, spacing: 2) {
-                Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold))
+                Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold)).selectable()
                 // The handle repeats the name when there's no display name; it then says nothing new.
                 if profile.displayName != nil, let handle = LabelText.shared.handleLine(handle: profile.handle.value) {
                     Text(handle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .selectable()
                 }
                 details
             }
@@ -330,7 +331,7 @@ struct ProfileHeader: View {
             }
             notices
             if let bio = state.bio {
-                MentionedText(text: bio) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
+                MentionedText(text: bio, selectable: true) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
             }
             sports
         }

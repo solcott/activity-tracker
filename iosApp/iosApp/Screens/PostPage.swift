@@ -36,7 +36,7 @@ struct PostPage: View {
                 PostCardView(
                     content: PostCardContent.Companion.shared.of(post: page.post, viewerDid: page.viewerDid.value, reason: nil),
                     send: { send(PostPageEvent.Post(event: $0)) },
-                    showsActions: false, canReport: page.reporting.available)
+                    onItsPage: true, canReport: page.reporting.available)
             }
             ListErrorRow(page.error)
             // Everything social about the post in one section: its action row, who liked and reposted it once shown, then its comments in

@@ -37,9 +37,9 @@ struct OrganizationHeader: View {
             }
             NoticeChips(notices: state.notices())
             if let about = organization.about {
-                Text(verbatim: about)
+                Text(verbatim: about).selectable()
             } else if let bio = state.bio {
-                MentionedText(text: bio) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
+                MentionedText(text: bio, selectable: true) { state.eventSink(ProfileEvent.OpenMention(target: $0)) }
             }
             if let contact = organization.contact {
                 if let link = organization.contactLink, let url = URL(string: link) {

@@ -51,7 +51,41 @@ struct AccessibilityLabelTests {
     }
 
     /// Every accessibility label in `view`, shown in a window of the app's scene until it has some.
-    private func labels(of view: some View) async throws -> [String] {
+    /// A title that can be selected (ui/text-selection) is still read once, as a heading.
+    @Test func aSelectableTitleIsReadOnceAsAHeading() async throws {
+        let page = try #require(Samples.clubThread["loaded"])
+        let title = try #require(page.page?.thread.title)
+        let read = try await elements(of: ClubThreadPageView(state: page).environment(\.clock, Samples.clock)).filter { $0.label == title }
+        #expect(read.map(\.heading) == [true], "\(read)")
+    }
+
+    /// A post opens from its card in a list, but on its own page it is no button (ui/text-selection).
+    @Test func aPostOffersToOpenOnlyInAList() async throws {
+        let content = PostCardContent.Companion.shared.of(
+            post: try #require(Samples.postCards["proposal"]), viewerDid: Samples.postViewer, reason: nil)
+        let open = AppStrings.string(PostCardContent.Companion.shared.open())
+        func actions(onItsPage: Bool) async throws -> [String] {
+            try await elements(
+                of: List { PostCardView(content: content, send: { _ in }, onItsPage: onItsPage) }.environment(\.clock, Samples.clock)
+            )
+            .flatMap(\.actions)
+        }
+        let listed = try await actions(onItsPage: false)
+        #expect(listed.contains(open), "\(listed)")
+        let onItsPage = try await actions(onItsPage: true)
+        #expect(!onItsPage.contains(open), "\(onItsPage)")
+    }
+
+    /// What VoiceOver is given for one element.
+    private struct Element: Equatable {
+        let label: String?
+        let heading: Bool
+        let actions: [String]
+    }
+
+    private func labels(of view: some View) async throws -> [String] { try await elements(of: view).compactMap(\.label) }
+
+    private func elements(of view: some View) async throws -> [Element] {
         let was = try Self.setAutomation(true)
         defer { _ = try? Self.setAutomation(was) }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -61,22 +95,24 @@ struct AccessibilityLabelTests {
         // Shown but never key: the snapshot suites draw in the key window (`ActivityDataScrollTests`).
         window.isHidden = false
         defer { window.isHidden = true }
-        var found: [String] = []
+        var found: [Element] = []
         for _ in 0..<40 {
             try await Task.sleep(for: .milliseconds(50))
-            let now = Self.labels(in: window)
-            if !now.isEmpty && now == found { break }
+            let now = Self.elements(in: window)
+            if now.contains(where: { $0.label != nil }) && now == found { break }
             found = now
         }
         return found
     }
 
-    private static func labels(in node: NSObject) -> [String] {
-        let own = node.accessibilityLabel.map { [$0] } ?? []
+    private static func elements(in node: NSObject) -> [Element] {
+        let own = Element(
+            label: node.accessibilityLabel, heading: node.accessibilityTraits.contains(.header),
+            actions: node.accessibilityCustomActions?.map(\.name) ?? [])
         let count = node.accessibilityElementCount()
-        let elements = count == NSNotFound ? [] : (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
-        let children = elements.isEmpty ? ((node as? UIView)?.subviews ?? []) : elements
-        return own + children.flatMap { labels(in: $0) }
+        let inside = count == NSNotFound ? [] : (0..<count).compactMap { node.accessibilityElement(at: $0) as? NSObject }
+        let children = inside.isEmpty ? ((node as? UIView)?.subviews ?? []) : inside
+        return [own] + children.flatMap { elements(in: $0) }
     }
 
     /// Turns on what a UI test does, returning whether it was on. SwiftUI builds its accessibility tree only while something reads it, as

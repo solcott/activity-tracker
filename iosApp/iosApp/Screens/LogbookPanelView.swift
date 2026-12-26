@@ -40,7 +40,8 @@ struct LogbookPanelView: View {
             LogbookAuthorLine(page: page, logbook: logbook)
             LogbookPlaceLines(page: page).padding(.top, 2)
             if let about = card.descriptionText() {
-                MentionedText(text: about) { page.eventSink(ActivityDetailEvent.OpenMention(target: $0)) }.padding(.top, 2)
+                MentionedText(text: about, selectable: true) { page.eventSink(ActivityDetailEvent.OpenMention(target: $0)) }
+                    .padding(.top, 2)
             }
         }
     }
@@ -48,13 +49,13 @@ struct LogbookPanelView: View {
     @ViewBuilder private var title: some View {
         let text = Text(logbook.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
         if let titlePlaced {
-            text.onGeometryChange(for: CGFloat.self) {
+            text.selectable().onGeometryChange(for: CGFloat.self) {
                 $0.frame(in: .global).maxY
             } action: {
                 titlePlaced($0)
             }
         } else {
-            text
+            text.selectable()
         }
     }
 }

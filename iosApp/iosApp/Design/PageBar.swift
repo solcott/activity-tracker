@@ -151,15 +151,24 @@ extension View {
     /// Places `bar` over the top (or, given `.bottom`, under the bottom) of this view's scrolling content, which scrolls under it as it
     /// does under the system's bars: with the scroll edge effect on iOS 26, and over the bar material with a hairline between them
     /// before, as bars of those versions look. A page's title bar, a board's chips, a composer or controls fixed to the bottom.
-    @ViewBuilder func pageBar(edge: VerticalEdge = .top, @ViewBuilder _ bar: () -> some View) -> some View {
-        if #available(iOS 26.0, *) {
+    ///
+    /// Over content with `selectable()` text, say so: on iOS 27 no text in a list under a `safeAreaBar` can be selected (seen on 27.1), so
+    /// it takes the bar material there too.
+    @ViewBuilder func pageBar(edge: VerticalEdge = .top, overSelectable: Bool = false, @ViewBuilder _ bar: () -> some View) -> some View {
+        if #available(iOS 27.0, *), overSelectable {
+            materialBar(edge: edge, bar)
+        } else if #available(iOS 26.0, *) {
             safeAreaBar(edge: edge, spacing: 0, content: bar)
         } else {
-            safeAreaInset(edge: edge, spacing: 0) {
-                bar()
-                    .background { Rectangle().fill(.bar).ignoresSafeArea(edges: edge == .top ? .top : .bottom) }
-                    .overlay(alignment: edge == .top ? .bottom : .top) { Divider() }
-            }
+            materialBar(edge: edge, bar)
+        }
+    }
+
+    private func materialBar(edge: VerticalEdge, @ViewBuilder _ bar: () -> some View) -> some View {
+        safeAreaInset(edge: edge, spacing: 0) {
+            bar()
+                .background { Rectangle().fill(.bar).ignoresSafeArea(edges: edge == .top ? [.top, .horizontal] : [.bottom, .horizontal]) }
+                .overlay(alignment: edge == .top ? .bottom : .top) { Divider().ignoresSafeArea(edges: .horizontal) }
         }
     }
 }

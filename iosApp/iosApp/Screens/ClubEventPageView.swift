@@ -77,7 +77,7 @@ struct ClubEventPageView: View {
                 }
             }
             if let about = state.about {
-                Section { Text(verbatim: about) }
+                Section { Text(verbatim: about).selectable() }
             }
             // Unless the race was cancelled, its Results card (clubs/race-events).
             RaceResultsSection(state: state)
@@ -137,7 +137,7 @@ struct ClubEventPageView: View {
                 }
             }
             .buttonStyle(.plain)
-            Text(verbatim: event.name).font(.title2.weight(.semibold))
+            Text(verbatim: event.name).font(.title2.weight(.semibold)).selectable()
             if let band = state.raceBand {
                 RaceBandView(band: band).padding(.vertical, 2)
             }

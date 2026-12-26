@@ -2,11 +2,13 @@ import SwiftUI
 
 /// A text and its mentions (feed/mentions, Kotlin's `MentionText`), each in semibold violet. Given `open`, each is a link that calls it
 /// with whom or what it mentions; without, they are only coloured, for a text shown in full in something that opens as a whole (one cut
-/// short is a `CutMentionedText`).
+/// short is a `CutMentionedText`). Where it is read in full on its own page it is `selectable` (ui/text-selection), never on a card or row
+/// that opens.
 struct MentionedText: View {
     let text: MentionText
     /// The font around it, which a mention takes in semibold.
     var font = Font.body
+    var selectable = false
     var open: ((String) -> Void)?
 
     var body: some View {
@@ -19,7 +21,9 @@ struct MentionedText: View {
                     guard let open, let index = Self.index(of: url), targets.indices.contains(index) else { return .systemAction }
                     open(targets[index])
                     return .handled
-                })
+                }
+            )
+            .selectable(selectable)
     }
 
     /// The text as SwiftUI draws it. A mention's link names it by its place in the text's mentions (`mention:1`), which `index(of:)`

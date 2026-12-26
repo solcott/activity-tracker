@@ -100,7 +100,7 @@ private struct TrailReportRowView: View {
                         ConditionTags(tags: tags)
                     }
                     if let note = row.note {
-                        MentionedText(text: note) { send(TrailReportsEvent.OpenMention(target: $0)) }
+                        MentionedText(text: note, selectable: true) { send(TrailReportsEvent.OpenMention(target: $0)) }
                     }
                 }
                 .opacity(row.current ? 1 : 0.6)

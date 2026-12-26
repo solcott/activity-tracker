@@ -236,7 +236,7 @@ struct CommentRowView: View {
                     .accessibilityFocused(spoken, equals: row.key)
                 notices
                 if let text = row.text {
-                    MentionedText(text: text) { send(CommentEvent.OpenMention(target: $0)) }
+                    MentionedText(text: text, selectable: true) { send(CommentEvent.OpenMention(target: $0)) }
                 }
                 if let note = row.hiddenNote {
                     Text(note).font(.caption).foregroundStyle(.secondary)

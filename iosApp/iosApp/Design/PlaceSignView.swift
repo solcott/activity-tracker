@@ -86,6 +86,7 @@ struct PlaceSignView<Lines: View>: View {
                         .font(.title2.weight(.semibold))
                         .lineLimit(3)
                         .accessibilityAddTraits(.isHeader)
+                        .selectable()
                     // A crag's area, as part of its name (sites/crags).
                     if let subtitle = sign.subtitle {
                         if let openSubtitle {

@@ -433,7 +433,7 @@ private struct GearIdentity: View {
 
     private var lines: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: page.gear.name).font(.title2.weight(.semibold))
+            Text(verbatim: page.gear.name).font(.title2.weight(.semibold)).selectable()
             Text(GearPageTexts.shared.identityLine(gear: page.gear)).font(.subheadline).foregroundStyle(.secondary)
             if (page.isOwner && page.visibility != nil) || page.retired {
                 HStack(spacing: 8) {

@@ -39,7 +39,7 @@ extension View {
     /// thread's page, for a member, both place it.
     func commentComposer(_ state: CommentsState, focused: FocusState<Bool>.Binding, hint: (any AppText)? = nil) -> some View {
         mentionList(state.mentions)
-            .pageBar(edge: .bottom) {
+            .pageBar(edge: .bottom, overSelectable: true) {
                 CommentComposer(state: state, focused: focused, hint: hint)
             }
             .onChange(of: state.replyingTo?.uri.value) { _, replying in

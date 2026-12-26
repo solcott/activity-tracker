@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// Opens a post on a tap anywhere on its card, also a VoiceOver action; nothing for `open` nil, the post atop its own page.
+private struct OpensPost: ViewModifier {
+    let open: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let open {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture(perform: open)
+                .accessibilityAction(named: Text(PostCardContent.Companion.shared.open()), open)
+        } else {
+            content
+        }
+    }
+}
+
 /// One post as a card (feed/posts, feed/feed-cards, ui/ios-design-system), for any native page that lists posts, drawn from Kotlin's
 /// choices for it (`PostCardContent`, which the shared `PostCard` asks too), compact and with no picture: who reposted it in a muted line,
 /// the author with when it was written after the name and a non-public audience's badge beside it, the text, the embed as an inset tile (a proposal led by its place's sport icon, with the
@@ -15,8 +31,9 @@ import SwiftUI
 struct PostCardView: View {
     let content: PostCardContent
     let send: (any PostEvent) -> Void
-    /// Off on the post page, whose social section holds the action row.
-    var showsActions = true
+    /// It is the post atop its own page: it opens nothing itself, its text can be selected (ui/text-selection), and the page's social
+    /// section holds its action row.
+    var onItsPage = false
     /// A labeler is configured (`Reporting.available`), so someone else's post offers Report. Off where the caller doesn't say.
     var canReport = false
     /// It sits under a heading that names its day (the feed's), so it says only the time.
@@ -31,22 +48,20 @@ struct PostCardView: View {
             repostedBy
             header
             if let text = content.text {
-                MentionedText(text: text) { send(PostEvent.OpenMention(target: $0)) }
+                MentionedText(text: text, selectable: onItsPage) { send(PostEvent.OpenMention(target: $0)) }
             }
             proposal
             quoted
             if content.embedUnknown {
                 Text(content.embedUnknownText()).font(.footnote).foregroundStyle(.secondary)
             }
-            if showsActions {
+            if !onItsPage {
                 actions
             }
         }
         .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture { send(PostEvent.OpenPost(post: post)) }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text(PostCardContent.Companion.shared.open())) { send(PostEvent.OpenPost(post: post)) }
+        .modifier(OpensPost(open: onItsPage ? nil : { send(PostEvent.OpenPost(post: post)) }))
     }
 
     @ViewBuilder private var repostedBy: some View {
