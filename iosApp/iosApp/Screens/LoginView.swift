@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Sign-in (auth/sign-in, DESIGN.md "Sign-in"), drawn from the states `LoginPresenter` publishes: the app's first native screen
-/// (ui/ios-native-shell). The wordmark in ink and the headline, then one card, the three numbered promises or the one notice that says
-/// why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
+/// (ui/ios-native-shell). The app's name and the headline in the sky (ui/phone-sky), then one
+/// card, the three numbered promises or the one notice that says why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
 /// Sign in (or the waiting line with Cancel, or progress) and "No account yet? Create an account". The card scrolls above the bottom part,
 /// so a notice never moves the field. While the field has the keyboard, the accounts it suggests take the card's place, held down over
 /// the field (auth/handle-typeahead, `HandleSuggestionsCard`). Create an account opens as a sheet (`CreateAccountView`) while the state
@@ -16,6 +16,8 @@ struct LoginView: View {
     @State private var createAccount: CreateAccountState?
     /// A phone's width gives each of the headline's sentences a line (`LoginTexts.headline(compact:)`).
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
 
     init(state: LoginState) {
         self.state = state
@@ -24,12 +26,18 @@ struct LoginView: View {
     }
 
     var body: some View {
-        // The card scrolls over the bottom part, which the keyboard's safe area keeps above it.
-        VStack(spacing: 0) {
-            top
-            controls
+        // A stack of its own for its bar: the app's name on the sky, under a status bar the bar keeps white (ui/phone-sky).
+        NavigationStack {
+            // The card scrolls over the bottom part, which the keyboard's safe area keeps above it.
+            VStack(spacing: 0) {
+                top
+                controls
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(Text(.appName))
+            .navigationBarTitleDisplayMode(.inline)
+            .skyBar()
         }
-        .background(Color(.systemGroupedBackground))
         .onChange(of: state.createAccount != nil, initial: true) {
             if let shown = state.createAccount { createAccount = shown }
         }
@@ -47,35 +55,36 @@ struct LoginView: View {
     @ViewBuilder private var top: some View {
         if state.suggestions.shown {
             ViewThatFits(in: .vertical) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 16) {
                     header
                     Spacer(minLength: 0)
-                    HandleSuggestionsCard(suggestions: state.suggestions)
+                    HandleSuggestionsCard(suggestions: state.suggestions).readableColumn()
                 }
                 ScrollView {
-                    HandleSuggestionsCard(suggestions: state.suggestions)
+                    HandleSuggestionsCard(suggestions: state.suggestions).readableColumn()
                 }
                 .defaultScrollAnchor(.bottom)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
                 .clipped()
+                .padding(.top, 16)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .readableColumn()
-            .padding(.top, 16)
             .padding(.bottom, 8)
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 16) {
                     header
-                    if let notice = state.notice {
-                        NoticeCard(title: LoginTexts.shared.noticeTitle(notice: notice), line: LoginTexts.shared.noticeLine(notice: notice))
-                    } else {
-                        promises
+                    Group {
+                        if let notice = state.notice {
+                            NoticeCard(
+                                title: LoginTexts.shared.noticeTitle(notice: notice), line: LoginTexts.shared.noticeLine(notice: notice))
+                        } else {
+                            promises
+                        }
                     }
+                    .readableColumn()
                 }
-                .readableColumn()
-                .padding(.top, 16)
                 .padding(.bottom, 8)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -83,16 +92,21 @@ struct LoginView: View {
         }
     }
 
-    /// The wordmark in ink and the headline.
-    @ViewBuilder private var header: some View {
-        Text(.appName)
-            .font(.headline)
-            .foregroundStyle(.primary)
-        Text(LoginTexts.shared.headline(compact: sizeClass == .compact))
-            .font(.title2.weight(.semibold))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, 4)
+    /// The headline large in the sky, over the default ranges down to the page; the violet goes on above it behind a pull. At the
+    /// accessibility sizes and on a phone on its side both give way, so the notice under them stays in view.
+    private var header: some View {
+        let low = typeSize.isAccessibilitySize || heightClass == .compact
+        return VStack(spacing: 0) {
+            Text(LoginTexts.shared.headline(compact: sizeClass == .compact))
+                .font(low ? .title2.weight(.bold) : .largeTitle.weight(.bold))
+                .foregroundStyle(SkyColors.onSky)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 12)
+                .readableColumn()
+            RidgeRanges().frame(height: low ? 48 : 112)
+        }
+        .background(alignment: .bottom) { SkyColors.sky.padding(.top, -1000) }
     }
 
     /// The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has
@@ -136,10 +150,12 @@ struct LoginView: View {
             if let failed = state.status as? AuthStatus.Failed {
                 ErrorMessage(text: AppStrings.string(LoginTexts.shared.failure(status: failed)), layout: .row)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if state.handleMissing {
                 // A full-looking handle that names no account, checked as typing paused (design D6).
                 ErrorMessage(text: AppStrings.string(HandleSuggestionTexts.shared.handleMissing), layout: .row)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             action
             createAccountLink
