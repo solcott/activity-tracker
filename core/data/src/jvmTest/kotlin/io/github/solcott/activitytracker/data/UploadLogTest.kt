@@ -20,8 +20,10 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,6 +31,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -198,6 +201,29 @@ class UploadLogTest {
         val search = s.feed.ownActivitiesAround(listOf(MatchSpan(start, 60.minutes, zoneless = false)))
         assertTrue(search.localOnly)
         assertEquals(emptyList(), search.activities, "an import overlapping it isn't a duplicate")
+    }
+
+    @Test
+    fun aHiddenStartTimeIsKnownOnTheDeviceWaitingAndUploaded() = runTest {
+        val s = pds.session()
+        val hidden = draft().copy(startedAt = start + 14.hours, categories = mapOf(DetailCategory.START_TIME to Visibility.SELF))
+        val spans = listOf(MatchSpan(hidden.startedAt, 60.minutes, zoneless = false))
+        pds.pdsUnreachable = true
+        val uri = s.activities.publish(hidden)
+
+        suspend fun found(): List<Pair<AtUri, Instant>> {
+            pds.appViewOffline = true
+            val search = s.feed.ownActivitiesAround(spans)
+            pds.appViewOffline = false
+            assertTrue(search.localOnly)
+            return search.activities.map { it.uri to it.record.startedAt }
+        }
+        assertEquals(listOf(uri to hidden.startedAt), found(), "waiting to upload")
+
+        pds.pdsUnreachable = false
+        s.activities.sync()
+        assertEquals(UploadState.Uploaded, s.uploads().view().all().single().state)
+        assertEquals(listOf(uri to hidden.startedAt), found(), "uploaded, with the AppView down")
     }
 
     @Test

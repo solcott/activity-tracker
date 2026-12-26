@@ -250,19 +250,15 @@ class ActivityRepository(
     private suspend fun queue(draft: ActivityDraft, photos: List<ActivityMedia>, trim: PublishTrim): AtUri {
         val rkey = draft.rkey ?: Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey)
-        val layout =
-            ActivityLayout.split(
-                draft.toRecord(clock.now(), photos, trim.trim.polylineOf(draft.route)),
-                null,
-                uri,
-                draft.visibility,
-                draft.categories,
-            )
+        val whole = draft.toRecord(clock.now(), photos, trim.trim.polylineOf(draft.route))
+        val layout = ActivityLayout.split(whole, null, uri, draft.visibility, draft.categories)
+        // The log stays on this device: it keeps the exact start even of a hidden one, for the duplicate check (feed/import-duplicates).
+        val logged = layout.record.copy(startedAt = whole.startedAt)
         // Queued under the claim (data/upload-queue): a cancel lands before the item or after its last write, never between, and no write
         // of it is sent, so its item can't finish, before all are queued.
         clients.pacing.claim.withLock {
             // Logged before its first write, so the processor counts every write it sends (data/upload-queue).
-            UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_NEW, layout.record, draft.importBatch, clock.now())
+            UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_NEW, logged, draft.importBatch, clock.now())
             for (tier in layout.tiersNarrowestFirst) {
                 val details = layout.details[tier] ?: continue
                 writer.put(Nsid.FEED_ACTIVITY_DETAILS, rkey, ActivityDetailsRecord.serializer(), details, space = clients.placeOf(tier))

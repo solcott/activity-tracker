@@ -9,7 +9,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityViews
 import io.github.solcott.activitytracker.data.activity.HeldPhotos
 import io.github.solcott.activitytracker.data.activity.OwnActivity
-import io.github.solcott.activitytracker.data.activity.pendingActivity
+import io.github.solcott.activitytracker.data.activity.pendingActivities
 import io.github.solcott.activitytracker.data.cachedOutcomes
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.FeedItemEntity
@@ -518,25 +518,12 @@ class FeedRepository(
 
     /**
      * The signed-in athlete's own activities that started in [since, until), oldest first, optionally of one [sport]: every page the
-     * AppView has, plus those only this device knows of yet ([localOwnActivitiesInRange]). An import compares its activities against these
-     * to find duplicates.
+     * AppView has, plus those only this device knows of yet ([localOwnActivitiesInRange]). Throws when the AppView can't be read. An
+     * import, whose activities may be years apart, looks around each of them with [ownActivitiesAround] instead.
      */
-    suspend fun ownActivitiesStartedBetween(since: Instant, until: Instant, sport: String? = null): List<OwnActivity> =
-        ownActivitiesInRange(since, until, sport).activities
-
-    /**
-     * [ownActivitiesStartedBetween], reading at most [maxPages] pages, and whether the AppView had more ([OwnActivityRange.truncated]).
-     * Throws when the AppView can't be read; [localOwnActivitiesInRange] still can.
-     */
-    suspend fun ownActivitiesInRange(
-        since: Instant,
-        until: Instant,
-        sport: String? = null,
-        maxPages: Int = MAX_RANGE_PAGES,
-    ): OwnActivityRange {
-        val indexed = viewsStartedBetween(since, until, sport, maxPages)
-        val own = indexed.items.map { it.toOwnActivity() }
-        return OwnActivityRange(mergeOwn(own, localOwnActivitiesInRange(since, until, sport)), truncated = indexed.truncated)
+    suspend fun ownActivitiesStartedBetween(since: Instant, until: Instant, sport: String? = null): List<OwnActivity> {
+        val indexed = viewsStartedBetween(since, until, sport).map { it.toOwnActivity() }
+        return mergeOwn(indexed, localOwnActivitiesInRange(since, until, sport))
     }
 
     /**
@@ -546,7 +533,7 @@ class FeedRepository(
      */
     suspend fun localOwnActivitiesInRange(since: Instant, until: Instant, sport: String? = null): List<OwnActivity> {
         val did = clients.did
-        val pending = localRead("outbox") { db.outbox().pending(did.value).mapNotNull { it.pendingActivity(did) } }
+        val pending = localRead("outbox") { db.outbox().pending(did.value).pendingActivities(did) }
         val cached =
             localRead("feed cache") {
                 val prefix = "at://${did.value}/${Nsid.FEED_ACTIVITY}/"
@@ -608,28 +595,32 @@ class FeedRepository(
      * without those deleted or combined into another this session. Members of a combined activity come too, naming it (`combinedInto`).
      */
     override suspend fun ownViewsStartedBetween(since: Instant, until: Instant): List<ActivityView> {
-        return deletes.filter(viewsStartedBetween(since, until, sport = null, MAX_RANGE_PAGES).items)
+        return deletes.filter(viewsStartedBetween(since, until, sport = null))
     }
 
+    /** The signed-in athlete's activities the AppView serves that started in [since, until), of [sport] if given. */
+    private suspend fun viewsStartedBetween(since: Instant, until: Instant, sport: String?): List<ActivityView> =
+        readPages(MAX_RANGE_PAGES) { cursor -> viewsStartedPage(since, until, sport, cursor) }.items
+
     /**
-     * The signed-in athlete's activities the AppView serves that started in [since, until), of [sport] if given, up to [maxPages] pages.
+     * One page, as large as the AppView gives, of the signed-in athlete's activities it serves that started in
+     * [since, until), oldest first by the served record's start (its local day's when the start time is hidden), of [sport] if given.
      */
-    private suspend fun viewsStartedBetween(since: Instant, until: Instant, sport: String?, maxPages: Int) =
-        readPages(maxPages) { cursor ->
-            val page =
-                clients.appView.query(
-                    GetAuthorActivitiesByStart.method,
-                    GetAuthorActivitiesByStart.Params(
-                        clients.did.value,
-                        since = since,
-                        until = until,
-                        sport = sport,
-                        limit = Paging.MAX_LIMIT,
-                        cursor = cursor,
-                    ),
-                )
-            pageOf(page.activities, page.cursor)
-        }
+    internal suspend fun viewsStartedPage(since: Instant, until: Instant, sport: String?, cursor: String?): Page<ActivityView, Unit> {
+        val page =
+            clients.appView.query(
+                GetAuthorActivitiesByStart.method,
+                GetAuthorActivitiesByStart.Params(
+                    clients.did.value,
+                    since = since,
+                    until = until,
+                    sport = sport,
+                    limit = Paging.MAX_LIMIT,
+                    cursor = cursor,
+                ),
+            )
+        return pageOf(page.activities, page.cursor)
+    }
 
     /**
      * Replaces every cached copy of [uri] with what the AppView serves now, or drops them when it serves nothing or can't be reached: after
@@ -685,7 +676,7 @@ private val recentKeys = ListSerializer(String.serializer())
  * The athlete's own activity as served: its record with narrower categories' details laid over it, so a hidden start time or map still
  * reads as stored (duplicate checks, Compare).
  */
-private fun ActivityView.toOwnActivity() = OwnActivity(uri, cid, effectiveRecord(), visibilityOrPublic, combinedInto)
+internal fun ActivityView.toOwnActivity() = OwnActivity(uri, cid, effectiveRecord(), visibilityOrPublic, combinedInto)
 
 /** [sources]' activities oldest first, one per URI: the first source to list one wins. */
 internal fun mergeOwn(vararg sources: List<OwnActivity>): List<OwnActivity> {
@@ -737,8 +728,8 @@ private fun List<ActivityView>.toFeedItems(key: String, shown: (ActivityView) ->
     FeedItemEntity(key, view.uri.value, index, AtJson.encodeToString(ActivityView.serializer(), shown(view)))
 }
 
-/** 5,000 activities: far more than one search window holds, and a bound on a misbehaving cursor. */
-internal const val MAX_RANGE_PAGES = 50
+/** 5,000 activities: far more than one range read holds, and a bound on a misbehaving cursor. */
+private const val MAX_RANGE_PAGES = 50
 
 /** Whether this post quotes [post] (feed/quote-posts). */
 private fun PostView.quotes(post: AtUri): Boolean = (embed as? PostEmbedView.Quote)?.quoted?.uriOrNull() == post

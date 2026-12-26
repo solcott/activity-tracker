@@ -459,7 +459,7 @@ class ActivityManager(
             current?.narrowestTiers()?.let { (summary, channels) -> DetailCategory.tiers(visibility, summary + channels) }
                 ?: ActivityCombiner.narrowestTiers(visibility, members.map { it.tiers })
         val layout = ActivityLayout.split(record, null, uri, visibility, categories)
-        if (logged) logBuilt(uri, rebuilt = current != null, layout.record, batchId)
+        if (logged) logBuilt(uri, rebuilt = current != null, layout.record.copy(startedAt = record.startedAt), batchId)
         rewrite(
             uri,
             layout,
@@ -531,7 +531,7 @@ class ActivityManager(
             }
         val categories = source.stored.narrowestTiers().let { (summary, channels) -> DetailCategory.tiers(visibility, summary + channels) }
         val layout = ActivityLayout.split(trimmed, null, uri, visibility, categories)
-        logBuilt(uri, rebuilt = true, layout.record, batchId = null)
+        logBuilt(uri, rebuilt = true, layout.record.copy(startedAt = trimmed.startedAt), batchId = null)
         rewrite(
             uri,
             layout,
@@ -602,7 +602,10 @@ class ActivityManager(
         feed.updateCached(uri) { feed.rewrites.rewritten(it, record) }
     }
 
-    /** Lists the combined activity at [uri] in the upload queue: a new one, or an edit when [rebuilt] (data/upload-queue). */
+    /**
+     * Lists the combined activity at [uri] in the upload queue: a new one, or an edit when [rebuilt] (data/upload-queue). [record] holds
+     * the exact start even of a hidden one: the log stays on this device, and the duplicate check reads it.
+     */
     private suspend fun logBuilt(uri: AtUri, rebuilt: Boolean, record: ActivityRecord, batchId: String?) {
         val kind = if (rebuilt) UploadItemEntity.KIND_EDIT else UploadItemEntity.KIND_NEW
         UploadLog.queued(db, clients.did.value, requireNotNull(uri.rkey), kind, record, batchId, clock.now())

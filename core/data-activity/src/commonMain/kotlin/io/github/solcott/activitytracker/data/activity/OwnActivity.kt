@@ -6,8 +6,11 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 
@@ -29,4 +32,22 @@ fun OutboxEntity.pendingActivity(did: Did): OwnActivity? {
     val record = json?.let { AtJson.decodeOrNull(ActivityRecord.serializer(), it) } ?: return null
     val visibility = space?.let { SpaceUri(it).skey } ?: Visibility.PUBLIC
     return OwnActivity(AtUri.of(did, Nsid.FEED_ACTIVITY, rkey), cid = null, record, visibility)
+}
+
+/**
+ * The activities these queued writes publish for [did], each with the details queued beside it laid over it, as [ActivityView]s read: a
+ * hidden start time's activity record holds only its local day's.
+ */
+fun List<OutboxEntity>.pendingActivities(did: Did): List<OwnActivity> {
+    // By activity and place: the last write at each is what stays there.
+    val lastDetails = filter { it.collection == Nsid.FEED_ACTIVITY_DETAILS }.associateBy { it.rkey to it.space }.values
+    val details =
+        lastDetails
+            .filter { it.operation == OutboxProcessor.OP_PUT }
+            .groupBy({ it.rkey }) { write -> write.recordJson?.let { AtJson.decodeOrNull(ActivityDetailsRecord.serializer(), it) } }
+    return mapNotNull { write ->
+        write.pendingActivity(did)?.let { own ->
+            own.copy(record = effectiveRecord(own.record, details[write.rkey].orEmpty().filterNotNull()))
+        }
+    }
 }
