@@ -49028,6 +49028,17 @@
         }
       }
     },
+    "starting_up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting your data ready. After a large import this can take a few minutes, so keep Activity Tracker open."
+          }
+        }
+      }
+    },
     "stat_aerobic_effect" : {
       "extractionState" : "manual",
       "localizations" : {

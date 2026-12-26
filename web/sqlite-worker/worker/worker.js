@@ -1,6 +1,7 @@
 // Adapted from AndroidX's sample worker for Room's WebWorkerSQLiteDriver. Local changes: `close`
 // tests ids with `!= null` (ids start at 0, which the sample treated as missing; the driver sends
-// null for the id it isn't closing), and the lookups and error replies share helpers.
+// null for the id it isn't closing), the lookups and error replies share helpers, and a
+// request waits for a database another tab is writing.
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 let sqlite3 = null;
@@ -13,17 +14,31 @@ const statements = new Map(); // stores statementId -> SQLiteStatementObject
 let nextDatabaseId = 0;
 let nextStatementId = 0;
 
+// How long to leave between tries at a database another tab is writing.
+const BUSY_RETRY_MS = 250;
+
 function postError(id, message) {
     postMessage({'id': id, error: message});
 }
 
-// Runs action, replying to request id with the message of anything it throws.
-function runOrPostError(id, action) {
+// Runs action, replying to request id with the message of anything it throws. With retry, a database another tab is
+// writing is waited for instead, however long the write.
+function runOrPostError(id, action, retry = null) {
     try {
         action();
     } catch (error) {
-        postError(id, error.message);
+        if (retry && error.resultCode === sqlite3.capi.SQLITE_BUSY) {
+            setTimeout(retry, BUSY_RETRY_MS);
+        } else {
+            postError(id, error.message);
+        }
     }
+}
+
+// retry when database is in no transaction, so a statement refused as busy did nothing and can run again; else null,
+// as only the whole transaction could be tried again.
+function outsideTransaction(database, retry) {
+    return database && sqlite3.capi.sqlite3_get_autocommit(database) ? retry : null;
 }
 
 // The entry for key in map, or undefined after replying to request id that the key is invalid.
@@ -37,11 +52,11 @@ function lookupOrPostError(id, map, key, kind) {
 
 function openRequest(id, requestData) {
     runOrPostError(id, () => {
-        const newDatabaseId = nextDatabaseId++;
         const newDatabase = new sqlite3.oo1.OpfsDb(requestData.fileName);
+        const newDatabaseId = nextDatabaseId++;
         databases.set(newDatabaseId, newDatabase);
         postMessage({'id': id, data: {'databaseId': newDatabaseId}});
-    });
+    }, () => openRequest(id, requestData));
 }
 
 function prepareRequest(id, requestData) {
@@ -63,7 +78,7 @@ function prepareRequest(id, requestData) {
             resultData.columnNames.push(sqlite3.capi.sqlite3_column_name(statement, i));
         }
         postMessage({'id': id, data: resultData});
-    });
+    }, outsideTransaction(databases.get(requestData.databaseId), () => prepareRequest(id, requestData)));
 }
 
 function stepRequest(id, requestData) {
@@ -90,7 +105,7 @@ function stepRequest(id, requestData) {
             resultData.rows.push(statement.get([]));
         }
         postMessage({'id': id, data: resultData});
-    });
+    }, outsideTransaction(statement.db, () => stepRequest(id, requestData)));
 }
 
 function closeRequest(id, requestData) {

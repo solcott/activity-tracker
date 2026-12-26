@@ -6022,4 +6022,5 @@
     <string name="river_gauge_open">Open the gauge on USGS</string>
     <string name="segment_one_way_downstream">Downstream only</string>
     <string name="segment_sports_one_way_downstream">%1$s downstream only</string>
+    <string name="starting_up">Getting your data ready. After a large import this can take a few minutes, so keep Activity Tracker open.</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.room3.ConstructedBy
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
+import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -48,6 +49,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_19_20,
         MIGRATION_20_21,
         MIGRATION_21_22,
+        MIGRATION_22_23,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -307,6 +309,44 @@ private val MIGRATION_21_22 =
         it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_did_operation` ON `outbox` (`did`, `operation`)")
     }
 
+/**
+ * 22 → 23 (data/outbox): a queued write's own file moves off its row into [OutboxFileEntity]. In the middle of the row it had to be read
+ * through to reach the columns after it, so listing a large import's queue read every file in it.
+ */
+private val MIGRATION_22_23 =
+    Migration(22, 23) {
+        val columns =
+            "`id`, `did`, `operation`, `collection`, `rkey`, `recordJson`, `blobMimeType`, `blobField`, `attempts`, `lastError`, " +
+                "`createdAt`, `space`, `blobKey`, `rejectedAt`, `bulk`, `payload`, `holdKey`, `label`"
+        it.runSql(
+            "CREATE TABLE `outbox_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `did` TEXT NOT NULL, " +
+                "`operation` TEXT NOT NULL, `collection` TEXT NOT NULL, `rkey` TEXT NOT NULL, `recordJson` TEXT, `blobMimeType` TEXT, " +
+                "`blobField` TEXT, `attempts` INTEGER NOT NULL, `lastError` TEXT, `createdAt` INTEGER NOT NULL, `space` TEXT, " +
+                "`blobKey` TEXT, `rejectedAt` INTEGER, `bulk` INTEGER NOT NULL DEFAULT 0, `payload` TEXT, " +
+                "`holdKey` TEXT NOT NULL DEFAULT '', `label` TEXT)",
+        )
+        it.runSql("INSERT INTO `outbox_new` ($columns) SELECT $columns FROM `outbox`")
+        it.runSql(
+            "CREATE TABLE `outbox_file` (`writeId` INTEGER NOT NULL, `bytes` BLOB NOT NULL, PRIMARY KEY(`writeId`), " +
+                "FOREIGN KEY(`writeId`) REFERENCES `outbox`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        it.runSql("INSERT INTO `outbox_file` (`writeId`, `bytes`) SELECT `id`, `blob` FROM `outbox` WHERE `blob` IS NOT NULL")
+        it.runSql("DROP TABLE `outbox`")
+        it.runSql("ALTER TABLE `outbox_new` RENAME TO `outbox`")
+        for ((name, indexed) in
+            listOf(
+                "did_rejectedAt_rkey" to "`did`, `rejectedAt`, `rkey`",
+                "did_rkey" to "`did`, `rkey`",
+                "blobKey" to "`blobKey`",
+                "did_bulk_rejectedAt_rkey_collection" to "`did`, `bulk`, `rejectedAt`, `rkey`, `collection`",
+                "did_holdKey" to "`did`, `holdKey`",
+                "did_rejectedAt_holdKey" to "`did`, `rejectedAt`, `holdKey`",
+                "did_operation" to "`did`, `operation`",
+            )) {
+            it.runSql("CREATE INDEX IF NOT EXISTS `index_outbox_$name` ON `outbox` ($indexed)")
+        }
+    }
+
 @Database(
     entities =
         [
@@ -315,6 +355,7 @@ private val MIGRATION_21_22 =
             FeedItemEntity::class,
             OutboxEntity::class,
             OutboxBlobEntity::class,
+            OutboxFileEntity::class,
             CombineDismissalEntity::class,
             RecordingEntity::class,
             RecordingEventEntity::class,
@@ -336,7 +377,7 @@ private val MIGRATION_21_22 =
             KnownAccountEntity::class,
             InboxSeenEntity::class,
         ],
-    version = 22,
+    version = 23,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -453,10 +494,11 @@ interface FeedDao {
  * until the athlete retries or discards it, and holds back the later writes with its [rkey] (data/outbox).
  *
  * Room re-runs every observed query on the table after each write, so those read indexes, never the rows: a batch import queues thousands
- * of writes with their blob bytes inline, and scanning them on every write idles the drain on the web, where one SQLite worker runs it all.
- * The indexes cover the counts and the pending count ([OutboxDao.pendingCount]), find the rejected writes and an rkey's writes, and the
- * shared blobs still named ([OutboxDao.deleteUnreferencedBlobs]), an import's writes left ([UploadDao.bulkLeft]), and one kind's queued
- * operations ([OutboxDao.operations]).
+ * of writes, and scanning them on every write idles the drain on the web, where one SQLite worker runs it all. For the same reason a
+ * write's file is never a column here but a row of its own ([OutboxFileEntity]): listing or updating the queue would read every one. The
+ * indexes cover the counts and the pending count ([OutboxDao.pendingCount]), find the rejected writes and an rkey's writes, and the shared
+ * blobs still named ([OutboxDao.deleteUnreferencedBlobs]), an import's writes left ([UploadDao.bulkLeft]), and one kind's queued operations
+ * ([OutboxDao.operations]).
  */
 @Entity(
     tableName = "outbox",
@@ -479,8 +521,7 @@ data class OutboxEntity(
     val collection: String,
     val rkey: String,
     val recordJson: String?,
-    /** Blob to upload first; its ref is written into the record's [blobField]. [OutboxDao.pending] leaves it out. */
-    val blob: ByteArray? = null,
+    /** The type of the file to upload first ([OutboxFileEntity]), whose ref is written into the record's [blobField]. */
     val blobMimeType: String? = null,
     val blobField: String? = null,
     val attempts: Int = 0,
@@ -488,7 +529,7 @@ data class OutboxEntity(
     val createdAt: Long,
     /** The athlete's tier space to write to (a space URI), or null for their repo. */
     val space: String? = null,
-    /** A shared blob ([OutboxBlobEntity.key]) to write into [blobField] instead of an inline [blob]. */
+    /** A shared blob ([OutboxBlobEntity.key]) to write into [blobField] instead of a file of its own. */
     val blobKey: String? = null,
     /** When the PDS refused this write (epoch millis), or null while it's still to send. */
     val rejectedAt: Long? = null,
@@ -560,6 +601,21 @@ data class OutboxBlobEntity(
     val ref: String? = null,
 )
 
+/** The file of the outbox write [writeId], uploaded before its record. It goes with the write, however that is deleted. */
+@Entity(
+    tableName = "outbox_file",
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = OutboxEntity::class,
+                parentColumns = ["id"],
+                childColumns = ["writeId"],
+                onDelete = ForeignKey.CASCADE,
+            ),
+        ],
+)
+class OutboxFileEntity(@PrimaryKey val writeId: Long, val bytes: ByteArray)
+
 /**
  * Queued operations the athlete is never told of: their upload isn't counted, listed or asked about at sign-out, since there's nothing to
  * decide about them. A kind says so by starting with [PREFIX], and its operation gives up a refused write itself, so none is ever held.
@@ -571,30 +627,35 @@ object QuietOperations {
 /** An outbox row whose operation isn't one of the [QuietOperations]. */
 internal const val NOT_QUIET = "operation NOT LIKE '${QuietOperations.PREFIX}%'"
 
-/** Every [OutboxEntity] column, with a null `blob` ([OutboxDao.pending]). */
-private const val OUTBOX_WITHOUT_BLOB =
-    "id, did, operation, collection, rkey, recordJson, NULL AS blob, blobMimeType, blobField, attempts, lastError, createdAt, space, " +
-        "blobKey, rejectedAt, bulk, payload, holdKey, label"
-
 @Dao
 @Suppress("TooManyFunctions") // One query per use: the queue, its shared blobs, and the writes the PDS rejected (data/outbox).
 interface OutboxDao {
     @Insert suspend fun insert(entity: OutboxEntity): Long
 
+    @Insert suspend fun insertFile(file: OutboxFileEntity)
+
+    /** Queues [entity] with [file], its own to upload first. */
+    @Transaction
+    suspend fun insert(entity: OutboxEntity, file: ByteArray): Long {
+        val id = insert(entity)
+        insertFile(OutboxFileEntity(id, file))
+        return id
+    }
+
     /**
-     * The account's queued writes in order, without their inline blob bytes: [OutboxEntity.blob] is null here, and [inlineBlob] reads one
-     * write's. A batch import's queue holds hundreds of megabytes of them, and on the web every row read crosses to the SQLite worker.
+     * The account's queued writes in order, without their files, which [inlineBlob] reads one at a time: a batch import's queue holds
+     * hundreds of megabytes of them.
      */
-    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did ORDER BY id") suspend fun pending(did: String): List<OutboxEntity>
+    @Query("SELECT * FROM outbox WHERE did = :did ORDER BY id") suspend fun pending(did: String): List<OutboxEntity>
 
     /** [pending] for one [rkey]: an activity's queued writes, in order. */
-    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND rkey = :rkey ORDER BY id")
+    @Query("SELECT * FROM outbox WHERE did = :did AND rkey = :rkey ORDER BY id")
     suspend fun pending(did: String, rkey: String): List<OutboxEntity>
 
     @Query("SELECT EXISTS(SELECT 1 FROM outbox WHERE id = :id)") suspend fun exists(id: Long): Boolean
 
-    /** The bytes stored on write [id] to upload before its record ([OutboxEntity.blob]); null when it has none. */
-    @Query("SELECT blob FROM outbox WHERE id = :id") suspend fun inlineBlob(id: Long): ByteArray?
+    /** The file of write [id], to upload before its record ([OutboxFileEntity]); null when it has none of its own. */
+    @Query("SELECT bytes FROM outbox_file WHERE writeId = :id") suspend fun inlineBlob(id: Long): ByteArray?
 
     @Query("SELECT COUNT(*) FROM outbox WHERE did = :did") fun count(did: String): Flow<Int>
 
@@ -633,7 +694,7 @@ interface OutboxDao {
     suspend fun clearRejectedWith(did: String, lastErrorPrefix: String): Int
 
     /** [pending] for one [holdKey]: the writes of one record, or of an activity, in order. */
-    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND holdKey = :holdKey ORDER BY id")
+    @Query("SELECT * FROM outbox WHERE did = :did AND holdKey = :holdKey ORDER BY id")
     suspend fun pendingHeld(did: String, holdKey: String): List<OutboxEntity>
 
     /** Whether any write with one of [holdKeys] is queued. */
@@ -649,8 +710,8 @@ interface OutboxDao {
         deleteUnreferencedBlobs()
     }
 
-    /** The queued operations of [operation], in order, without their blobs: what screens lay over what they read. */
-    @Query("SELECT $OUTBOX_WITHOUT_BLOB FROM outbox WHERE did = :did AND operation = :operation ORDER BY id")
+    /** The queued operations of [operation], in order: what screens lay over what they read. */
+    @Query("SELECT * FROM outbox WHERE did = :did AND operation = :operation ORDER BY id")
     fun operations(did: String, operation: String): Flow<List<OutboxEntity>>
 
     @Query("DELETE FROM outbox WHERE id = :id") suspend fun delete(id: Long)

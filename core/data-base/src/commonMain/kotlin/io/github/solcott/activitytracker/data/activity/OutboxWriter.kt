@@ -36,14 +36,16 @@ class OutboxWriter(private val db: AppDatabase, private val clients: SessionClie
         val json = AtJson.encodeToString(serializer, record)
         val row = entity(OutboxProcessor.OP_PUT, collection, rkey, json, space).copy(holdKey = holdKey)
         val key = blob?.key
-        if (key != null) {
+        if (blob == null) {
+            db.outbox().insert(row)
+        } else if (key != null) {
             db.outbox()
                 .insert(
                     row.copy(blobKey = key, blobMimeType = blob.mimeType, blobField = blob.field),
                     OutboxBlobEntity(key = key, did = clients.did.value, bytes = blob.bytes, mimeType = blob.mimeType),
                 )
         } else {
-            db.outbox().insert(row.copy(blob = blob?.bytes, blobMimeType = blob?.mimeType, blobField = blob?.field))
+            db.outbox().insert(row.copy(blobMimeType = blob.mimeType, blobField = blob.field), blob.bytes)
         }
     }
 
@@ -86,6 +88,6 @@ object BulkWrites : CoroutineContext.Element, CoroutineContext.Key<BulkWrites> {
 
 /**
  * A blob uploaded before the record; its ref is written into the record's [field]. Writes sharing a [key] share one stored copy, uploaded
- * once (a logbook's original file, named by each of its dives' sources); without one the bytes are stored on the write.
+ * once (a logbook's original file, named by each of its dives' sources); without one the bytes are stored for that write alone.
  */
 class PendingBlob(val bytes: ByteArray, val mimeType: String, val field: String, val key: String? = null)

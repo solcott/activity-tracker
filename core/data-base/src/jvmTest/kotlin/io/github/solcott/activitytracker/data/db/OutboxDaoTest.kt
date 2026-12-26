@@ -82,23 +82,40 @@ class OutboxDaoTest {
     }
 
     @Test
-    fun theQueueIsListedWithoutItsBlobBytes() = runTest {
+    fun aWritesFileIsKeptApartAndReadOnItsOwn() = runTest {
         val dao = inMemoryDatabase().outbox()
-        val track =
-            dao.insert(
-                row(Nsid.FEED_ACTIVITY_TRACK, "3kact")
-                    .copy(blob = byteArrayOf(1, 2, 3), blobMimeType = "application/gpx+xml", blobField = "track"),
-            )
+        val track = dao.insert(trackRow("3kact"), byteArrayOf(1, 2, 3))
         dao.insert(row(Nsid.FEED_ACTIVITY, "3kact"))
         dao.insert(row(Nsid.FEED_LIKE, "3klike"))
 
         val listed = dao.pending(did)
-        assertEquals(listOf(null, null, null), listed.map { it.blob }, "the bytes stay in the database")
         assertEquals("track", listed.first().blobField)
         assertContentEquals(byteArrayOf(1, 2, 3), dao.inlineBlob(track))
         assertEquals(null, dao.inlineBlob(listed.last().id))
         assertEquals(listOf(Nsid.FEED_ACTIVITY_TRACK, Nsid.FEED_ACTIVITY), dao.pending(did, "3kact").map { it.collection })
     }
+
+    @Test
+    fun aWritesFileGoesWithItHoweverItIsDeleted() = runTest {
+        val db = inMemoryDatabase()
+        val dao = db.outbox()
+        suspend fun queued(rkey: String) = dao.insert(trackRow(rkey), byteArrayOf(1))
+        val kept = queued("3kkept")
+        val gone = listOf("3kdelete", "3ksent", "3kdropped", "3kgroup", "3kcancel").associateWith { queued(it) }
+
+        dao.delete(gone.getValue("3kdelete"))
+        db.uploads().sent(gone.getValue("3ksent"), did, "3ksent", at = 1)
+        db.uploads().dropped(gone.getValue("3kdropped"), did, "3kdropped", at = 1)
+        dao.deleteGroup(did, "3kgroup")
+        db.uploads().cancel(did, "3kcancel")
+
+        assertEquals(gone.mapValues { null }, gone.mapValues { (_, id) -> dao.inlineBlob(id)?.size })
+        assertEquals(1, dao.inlineBlob(kept)?.size)
+        db.uploads().discardAll(did)
+        assertEquals(null, dao.inlineBlob(kept))
+    }
+
+    private fun trackRow(rkey: String) = row(Nsid.FEED_ACTIVITY_TRACK, rkey).copy(blobMimeType = "application/gpx+xml", blobField = "track")
 
     private fun row(collection: String, rkey: String, json: String = "{}", did: String = this.did) =
         OutboxEntity(did = did, operation = "put", collection = collection, rkey = rkey, recordJson = json, createdAt = 0)

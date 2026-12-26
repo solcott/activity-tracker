@@ -258,7 +258,7 @@ class OutboxProcessor(
                 when {
                     item.blobKey != null && item.blobField != null -> putSharingBlob(item, record, item.blobKey, item.blobField)
                     else -> {
-                        // Read one write at a time: the queue is listed without its bytes (OutboxDao.pending).
+                        // Read one write at a time: the queue is listed without its files (OutboxDao.pending).
                         val blob = item.blobField?.let { db.outbox().inlineBlob(item.id) }
                         if (blob != null) {
                             val ref = clients.pds.uploadBlob(blob, item.blobMimeType ?: "application/octet-stream")

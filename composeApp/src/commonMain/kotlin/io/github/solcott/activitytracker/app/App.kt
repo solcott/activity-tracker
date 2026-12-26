@@ -93,7 +93,10 @@ fun App(
     UseHeldPhotoImageLoader()
 
     AppTheme(modifier) {
-        if (!restored) return@AppTheme
+        if (!restored) {
+            StartingUp()
+            return@AppTheme
+        }
         val current = session
         if (current == null) {
             CircuitCompositionLocals(graph.circuits.appCircuit.circuit) { SignedOutContent(graph, backStackSync, onRootPop) }
@@ -123,7 +126,7 @@ fun App(
                 CompositionLocalProvider(LocalUnitSystem provides units, LocalSubCircuit provides sessionGraph.circuits.subCircuit) {
                     CircuitCompositionLocals(sessionGraph.circuits.sessionCircuit.circuit) {
                         when (mode) {
-                            SessionMode.Unknown -> Unit
+                            SessionMode.Unknown -> StartingUp()
                             // Only the leave, which resumes; nothing else runs, since it would write behind the leave.
                             SessionMode.Leaving ->
                                 CompositionLocalProvider(LocalIsNavRoot provides true) {
