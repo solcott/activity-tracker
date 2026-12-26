@@ -15,6 +15,8 @@ struct ClubsHomeView: View {
     let state: ClubsHomeState
     /// Discover's state where no host runs it (previews and snapshots); never given in the app.
     var discoverSample: ClubDiscoverState?
+    @Environment(\.tabRoot) private var inSky
+    @State private var sky = TabSky()
 
     var body: some View {
         Group {
@@ -23,7 +25,9 @@ struct ClubsHomeView: View {
             default: yours
             }
         }
-        .pageTitle(Text(.clubsTitle)) {
+        .followsTabSky(sky)
+        .tabSky(sky, shows: inSky)
+        .pageTitle(Text(.clubsTitle), titleShown: !inSky || sky.titleGone, onSky: inSky) {
             AppIconButton(.search, label: .clubsSearchAction) { send(ClubsHomeEvent.Search.shared) }
             // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create actions").
             if state.canCreate {
@@ -56,6 +60,9 @@ struct ClubsHomeView: View {
 
     /// What leads each view under the picker: signing in again, or what clubs are for a new athlete.
     @ViewBuilder private var intro: some View {
+        if inSky {
+            TabSkySection { TabSkyScene(sky: sky, title: Text(.clubsTitle), height: 88) }
+        }
         picker
         if let notice = state.signInNotice {
             SignInAgainNoticeRow(notice: notice) { send(ClubsHomeEvent.SignInAgain.shared) }.listStatusRow()
