@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
@@ -168,6 +169,77 @@ class OutboxRejectionTest {
             ),
             pds.writes,
         )
+    }
+
+    /** Puts what a write refused by an earlier version's rules leaves: rejected as the app's refusal, though its record passes now. */
+    private suspend fun Outbox.refusedByOldRules(rkey: String) {
+        put(Nsid.FEED_ACTIVITY, rkey)
+        session.db.outbox().markRejected(rows().last().id, at = 1, error = "LocalInvalidRecord: ${Nsid.FEED_ACTIVITY} track: Accept")
+        put(Nsid.FEED_ACTIVITY_DETAILS, rkey)
+    }
+
+    @Test
+    fun whatOldRecordRulesRefusedGoesOnceTheRulesChange() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        outbox.refusedByOldRules("3kact")
+        assertEquals(2, outbox.processor.drain(), "held until then")
+
+        assertEquals(1, rejected.releaseRefusedByOtherRules("new"), "no rules known yet counts as others")
+        assertEquals(0, outbox.processor.drain())
+        assertEquals(listOf("put repo ${Nsid.FEED_ACTIVITY}/3kact", "put repo ${Nsid.FEED_ACTIVITY_DETAILS}/3kact"), pds.writes)
+    }
+
+    @Test
+    fun sameRecordRulesReleaseNothing() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        rejected.releaseRefusedByOtherRules("same")
+        outbox.refusedByOldRules("3kact")
+
+        assertEquals(0, rejected.releaseRefusedByOtherRules("same"))
+        assertEquals(2, outbox.processor.drain())
+        assertEquals(emptyList(), pds.writes)
+    }
+
+    @Test
+    fun aRecordNewRulesRefuseTooWaitsForTheNextChange() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        outbox.writer.put(Nsid.FEED_ACTIVITY, "3kact", JsonObject.serializer(), invalidActivity())
+        outbox.processor.drain()
+
+        assertEquals(1, rejected.releaseRefusedByOtherRules("new"))
+        outbox.processor.drain()
+        assertTrue(rejected.changes.first().single().invalidRecord, "refused again")
+        assertEquals(0, rejected.releaseRefusedByOtherRules("new"), "tried once per change of rules")
+        assertEquals(1, rejected.releaseRefusedByOtherRules("newer"))
+    }
+
+    @Test
+    fun newRecordRulesLeaveWhatTheServerRefused() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        pds.failPutsOf = Nsid.FEED_ACTIVITY
+        outbox.put(Nsid.FEED_ACTIVITY, "3kact")
+        outbox.processor.drain()
+
+        assertEquals(0, rejected.releaseRefusedByOtherRules("new"))
+        assertNotNull(outbox.rows().single().rejectedAt)
+    }
+
+    /** An import's writes keep waiting behind the athlete's own (data/outbox) once let go. */
+    @Test
+    fun releasedImportWritesGoAfterTheAthletesOwn() = runTest {
+        val outbox = outbox()
+        val rejected = RejectedChanges(outbox.session.db, outbox.session.clients, outbox.processor)
+        BulkWrites.run { outbox.refusedByOldRules("3kact") }
+        outbox.put(Nsid.FEED_LIKE, "3klike")
+
+        rejected.releaseRefusedByOtherRules("new")
+        assertEquals(0, outbox.processor.drain())
+        assertEquals("put repo ${Nsid.FEED_LIKE}/3klike", pds.writes.first())
+        assertEquals(3, pds.writes.size)
     }
 
     @Test

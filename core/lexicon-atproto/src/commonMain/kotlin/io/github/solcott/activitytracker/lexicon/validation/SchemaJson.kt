@@ -23,7 +23,10 @@ object SchemaJson {
 
     /** The schemas [json] holds. */
     fun schemas(json: String): LexiconSchemas =
-        LexiconSchemas(AtJson.parseToJsonElement(json).jsonObject.mapValues { (_, def) -> schema(def.jsonObject) })
+        LexiconSchemas(
+            defs = AtJson.parseToJsonElement(json).jsonObject.mapValues { (_, def) -> schema(def.jsonObject) },
+            fingerprint = json.hashCode().toHexString(),
+        )
 
     private fun inflate(input: ByteArray): ByteArray {
         val inflater = Inflater(ZlibFormat.RAW)

@@ -224,6 +224,7 @@ class LeaveJob(
     private suspend fun discard() {
         db.uploads().discardAll(did.value)
         db.keyValue().delete("uploads.importsPaused.${did.value}")
+        db.keyValue().delete("outbox.recordRules.${did.value}")
         if (recorder.state.value.status != RecordingState.Status.Idle) recorder.discard()
         // Batch saves stop before an export is cancelled, and the rest of what this device keeps for the account goes ([AccountCleanup]).
         // A cleanup that fails stops the leave here, to run this step again, before anything of the athlete's is deleted.

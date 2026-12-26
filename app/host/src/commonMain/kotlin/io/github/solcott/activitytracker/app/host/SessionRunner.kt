@@ -252,8 +252,13 @@ class RepositorySessionSteps(
         launch { activityRepository.repairRoutesOnSave() }
         // Session-long too: leaderboard brackets refreshed at sign-in (a birthday) and after each profile save.
         launch { leaderboardBrackets.refreshOnSave() }
-        // Session-long: queued writes go on their own, waiting out the PDS's rate limits (data/outbox).
-        launch { outboxPacer.run() }
+        // Session-long: queued writes go on their own, waiting out the PDS's rate limits, with those an earlier version's record rules
+        // refused let go first (data/outbox).
+        launch {
+            // Tried until it works, the pacer waiting: a busy database fails it, and nothing else asks again before the next session.
+            while (runSuspendCatching { rejectedChanges.releaseRefusedByOtherRules() }.isFailure) delay(OutboxPacer.INITIAL_BACKOFF)
+            outboxPacer.run()
+        }
         // Saves the PDS refused for a permission the last sign-in didn't grant go again, once (auth/permission-sets).
         launch { runSuspendCatching { rejectedChanges.retryNeedingSignIn() } }
         // Finished uploads a week old leave the queue (data/upload-queue).

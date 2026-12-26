@@ -14,10 +14,11 @@ import kotlinx.serialization.json.longOrNull
  * types, string formats, lengths in UTF-8 bytes and grapheme clusters, integer bounds, closed enums and consts, array lengths, blob
  * `accept` and `maxSize`, refs and union members. What a lexicon leaves open passes: fields it doesn't declare, values outside a
  * `knownValues` list, and members of an open union it doesn't list. Each lexicon module's generated schemas are one of these; `+` joins
- * them.
+ * them. [fingerprint] tells two versions of the same schemas apart: it differs whenever what they were read from does.
  */
-class LexiconSchemas(val defs: Map<String, LexSchema>) {
-    operator fun plus(other: LexiconSchemas): LexiconSchemas = LexiconSchemas(defs + other.defs)
+class LexiconSchemas(val defs: Map<String, LexSchema>, val fingerprint: String = "") {
+    operator fun plus(other: LexiconSchemas): LexiconSchemas =
+        LexiconSchemas(defs + other.defs, fingerprint = "$fingerprint-${other.fingerprint}")
 
     /** Whether there's a record def for [collection]. */
     fun hasRecord(collection: String): Boolean = defs[collection] is RecordSchema

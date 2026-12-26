@@ -5,6 +5,7 @@ import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import no.synth.kmpzlib.Deflater
@@ -29,6 +30,15 @@ class SchemaJsonTest {
             .joinToString("")
 
     private val schemas = SchemaJson.schemas(json)
+
+    @Test
+    fun `the fingerprint changes only with the schemas`() {
+        assertEquals(schemas.fingerprint, SchemaJson.schemas(json).fingerprint)
+        val wider = SchemaJson.schemas(json.replace("""["image/png"]""", """["image/png","image/webp"]"""))
+        assertNotEquals(schemas.fingerprint, wider.fingerprint)
+        val other = SchemaJson.schemas("""{"com.example.other":{"type":"token"}}""")
+        assertNotEquals((schemas + other).fingerprint, (wider + other).fingerprint, "joined schemas change with either part")
+    }
 
     @Test
     fun `reads every kind of def`() {

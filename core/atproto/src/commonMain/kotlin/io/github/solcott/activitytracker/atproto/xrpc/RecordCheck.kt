@@ -13,6 +13,9 @@ import kotlinx.serialization.json.JsonElement
  * app's check refuses a collection it doesn't declare as written.
  */
 interface RecordCheck {
+    /** Tells one version of these rules from another: a record refused under other rules may pass under these (data/outbox). */
+    val rules: String
+
     /** Why [record] can't be written to [collection]; null when it can. */
     fun check(collection: String, record: JsonElement): RecordViolation?
 

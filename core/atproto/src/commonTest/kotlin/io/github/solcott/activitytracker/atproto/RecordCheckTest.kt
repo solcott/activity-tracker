@@ -38,6 +38,8 @@ class RecordCheckTest {
     /** `com.example.note`'s `text` is at most 10 characters; `com.example.*` is ours, unknown to a PDS, and `org.other.*` resolvable. */
     private val check =
         object : RecordCheck {
+            override val rules = "test"
+
             override fun check(collection: String, record: JsonElement): RecordViolation? {
                 val text = (record.jsonObject["text"] as? JsonPrimitive)?.content.orEmpty()
                 return if (text.length > MAX) RecordViolation(collection, "text", Rule.MaxLength(MAX)) else null

@@ -4,10 +4,12 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.InvalidRecordException
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.KeyValueEntity
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
 import io.github.solcott.activitytracker.data.db.RejectedOutboxWrite
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
+import io.github.solcott.activitytracker.data.di.LexiconRecordCheck
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -63,6 +65,20 @@ class RejectedChanges(
     suspend fun retryNeedingSignIn(): Int {
         if (db.outbox().clearRejectedWith(did, OutboxProcessor.NEEDS_SIGN_IN_ERROR) == 0) return 0
         return outbox.drain()
+    }
+
+    /**
+     * Lets every write the app's own check refused (data/record-validation) go again, with what waits behind it, once for each change of
+     * the check's [rules]: a record they refuse again stays rejected until they next change, since checking one with a file uploads the
+     * file first. Sends nothing: run before the outbox's own drain starts ([OutboxPacer] in `:core-data-activity`), which then sends them
+     * in their place, an import's behind the athlete's own. Returns how many writes it let go.
+     */
+    suspend fun releaseRefusedByOtherRules(rules: String = LexiconRecordCheck.rules): Int {
+        val key = "outbox.recordRules.$did"
+        if (db.keyValue().get(key) == rules) return 0
+        val released = db.outbox().clearRejectedWith(did, InvalidRecordException.LOCAL_INVALID_RECORD)
+        db.keyValue().put(KeyValueEntity(key, rules))
+        return released
     }
 
     /** Drops [change]'s writes from the device, and the athlete's own changes laid over what the AppView serves for its record. */

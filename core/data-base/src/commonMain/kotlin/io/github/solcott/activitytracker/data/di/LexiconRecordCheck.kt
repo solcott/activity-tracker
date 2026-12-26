@@ -14,6 +14,11 @@ import kotlinx.serialization.json.JsonElement
 object LexiconRecordCheck : RecordCheck {
     private val written = Nsid.writtenCollections.toSet()
 
+    /** Changes with any lexicon and with the collections the app writes. */
+    override val rules: String by lazy {
+        "${RecordSchemas.schemas.fingerprint}-${written.sorted().joinToString().hashCode().toHexString()}"
+    }
+
     override fun check(collection: String, record: JsonElement): RecordViolation? =
         if (collection !in written) {
             RecordViolation(collection, path = "", rule = Rule.UnknownCollection)
