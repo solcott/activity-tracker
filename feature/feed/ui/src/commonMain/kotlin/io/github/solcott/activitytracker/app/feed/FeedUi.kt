@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
@@ -101,7 +102,7 @@ fun FeedUi(state: FeedState, modifier: Modifier = Modifier) {
     val platform = LocalUiPlatform.current
     // One scroll position per scope and filter, so a new one opens at its top rather than wherever the last list was.
     val listState = key(state.scope, state.filter) { rememberLazyListState() }
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
+    val scrollBehavior = rememberAppTopBarScrollBehavior(tabSky = true)
     val showsRecord = state.canRecord && platform == UiPlatform.Android && LocalShellAdd.current == null
     // The window's width decides the apps' side pane before the scaffold lays out, so Record can stand over the list rather than the pane.
     BoxWithConstraints(modifier) {
@@ -190,8 +191,10 @@ private fun Timeline(
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     val days = remember(state.items, now.toLocalDateTime(zone).date, zone) { state.days(now, zone) }
-    // The athlete's week heads their feed on Android and desktop (ui/app-shell); the web keeps its week for its side column.
-    val week = state.week?.takeIf { LocalWebChrome.current == null }
+    // The athlete's week heads their feed on desktop (ui/app-shell); Android's is in its sky (ui/phone-sky), and the web keeps its week
+    // for its side column.
+    val inSky = showsTabSky()
+    val week = state.week?.takeIf { LocalWebChrome.current == null && !inSky }
     // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
     val footer = showsWebFooter()
     ReadableList(listState, modifier.fillMaxSize(), contentPadding, reserve = reserve) { listPadding ->

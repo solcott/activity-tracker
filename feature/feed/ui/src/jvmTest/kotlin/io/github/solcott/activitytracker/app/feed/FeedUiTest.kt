@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.SKY_WEEK_HEAD_TAG
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.YOUR_WEEK_TAG
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
@@ -35,6 +36,14 @@ class FeedUiTest {
         val week = onNodeWithTag(YOUR_WEEK_TAG).getBoundsInRoot()
         val heading = onNodeWithText("Yesterday").getBoundsInRoot()
         assertTrue(week.bottom <= heading.top, "the card heads the feed")
+    }
+
+    @Test
+    fun androidsFeedTabHoldsTheWeekInItsSkyInPlaceOfTheCard() = runComposeUiTest {
+        setContent { AppPreview(isNavRoot = true) { FeedUi(FeedSamples.days) } }
+        onNodeWithTag(TestTags.TAB_SKY).assertExists()
+        onNodeWithTag(SKY_WEEK_HEAD_TAG).assertExists()
+        onNodeWithTag(YOUR_WEEK_TAG).assertDoesNotExist()
     }
 
     @Test
