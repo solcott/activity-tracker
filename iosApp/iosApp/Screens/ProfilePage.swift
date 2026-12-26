@@ -14,14 +14,33 @@ import SwiftUI
 struct ProfilePage: View {
     let state: ProfileState
     @State private var confirmingBlock = false
+    /// The You tab's first page opens in the sky with the athlete's photo on its edge (ui/phone-sky).
+    @Environment(\.tabRoot) private var inSky
+    @State private var sky = TabSky()
+    /// The name under the sky, whose place the bar's title takes once it has scrolled away.
+    @State private var headline = ListHeadline()
+    @State private var wide = false
 
     var body: some View {
-        ContentStateView(state.content, errorKind: .LoadProfile, retry: retry) {
-            if let profile = state.profile {
-                list(profile)
+        VStack(spacing: 0) {
+            // The scene is there from the start, and the photo comes to stand on it.
+            if inSky, state.profile == nil { plainSky }
+            ContentStateView(state.content, errorKind: .LoadProfile, retry: retry) {
+                if let profile = state.profile {
+                    list(profile)
+                }
             }
         }
-        .pageTitle(Text(ProfileTexts.shared.title(profile: state.profile))) { barActions }
+        .tabSky(sky, shows: inSky)
+        // In the sky the page names itself under the photo, so the bar's title waits until that has scrolled away.
+        .pageTitle(
+            Text(ProfileTexts.shared.title(profile: state.profile)), titleShown: !inSky || sky.titleGone, onSky: inSky
+        ) { barActions }
+        .onGeometryChange(for: Bool.self) {
+            SidePane.fits($0.size)
+        } action: {
+            wide = $0
+        }
         .alert(
             Text(ProfileTexts.shared.blockConfirmTitle(name: blockName)),
             isPresented: $confirmingBlock
@@ -42,24 +61,50 @@ struct ProfilePage: View {
     @ViewBuilder private func list(_ profile: ProfileView) -> some View {
         SidePaneReader { wide in
             if wide {
-                SidePaneStack {
-                    List { header(profile) }
-                        .listStyle(.insetGrouped)
-                        .cardSpacing()
-                } main: {
-                    List { lists }
-                        .listStyle(.insetGrouped)
-                        .cardSpacing()
-                        .frame(maxWidth: 720)
+                VStack(spacing: 0) {
+                    // One sky over both columns, with the photo beside the name under it.
+                    if inSky { plainSky }
+                    SidePaneStack {
+                        List { header(profile) }
+                            .listStyle(.insetGrouped)
+                            .cardSpacing()
+                    } main: {
+                        List { lists }
+                            .listStyle(.insetGrouped)
+                            .cardSpacing()
+                            .frame(maxWidth: 720)
+                    }
                 }
             } else {
                 List {
+                    if inSky { skyRow(profile) }
                     header(profile)
                     lists
                 }
                 .listStyle(.insetGrouped)
                 .cardSpacing()
+                .listHeadlineTitle($sky.titleGone, headline)
             }
+        }
+    }
+
+    private var plainSky: some View {
+        TabSkyScene(sky: sky, title: nil, height: 88)
+    }
+
+    /// The default ranges with the photo standing on their foot, ringed in the page's own colour.
+    private func skyRow(_ profile: ProfileView) -> some View {
+        TabSkySection {
+            plainSky.overlay(alignment: .bottomLeading) {
+                ProfileAvatar(state: state, profile: profile)
+                    // In the page's ink, not the sky's.
+                    .foregroundStyle(Color.primary)
+                    .padding(4)
+                    .background(Color(.systemGroupedBackground), in: Circle())
+                    .offset(y: 44)
+            }
+            // The photo's lower half, which stands under the sky.
+            .padding(.bottom, 44)
         }
     }
 
@@ -72,7 +117,12 @@ struct ProfilePage: View {
         if let organization = state.organization {
             // An organization's page has a header of its own (clubs/organization-accounts).
             Section {
-                OrganizationHeader(state: state, profile: profile, organization: organization)
+                OrganizationHeader(state: state, profile: profile, organization: organization, photoInSky: inSky && !wide)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).minY + 40
+                    } action: {
+                        headline.placed(maxY: $0)
+                    }
                 ProfileCounts(state: state, send: send)
             }
             OrganizationSections(state: state, organization: organization)
@@ -85,7 +135,12 @@ struct ProfilePage: View {
     /// An athlete's header: who they are, the counts, their goals, the actions and the About card.
     @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
         Section {
-            ProfileHeader(state: state, profile: profile)
+            ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY + 40
+                } action: {
+                    headline.placed(maxY: $0)
+                }
             ProfileCounts(state: state, send: send)
         }
         if state.goals.showsAny {
@@ -321,11 +376,13 @@ struct ProfileAvatar: View {
 struct ProfileHeader: View {
     let state: ProfileState
     let profile: ProfileView
+    /// Whether the photo stands on the sky's edge over this card rather than beside the name.
+    var photoInSky = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ProfileIdentity(profile: profile) {
-                ProfileAvatar(state: state, profile: profile)
+                if !photoInSky { ProfileAvatar(state: state, profile: profile) }
             } details: {
                 badges.padding(.top, 4)
             }
