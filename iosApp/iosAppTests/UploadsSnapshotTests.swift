@@ -10,7 +10,8 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct UploadsSnapshotTests {
     nonisolated private static let samples = [
-        "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "ownOnly", "importPartWay", "importExpanded", "paused",
+        "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "ownOnly", "counted", "importPartWay", "importExpanded",
+        "paused",
         "refused", "finished", "saving", "stopped", "confirmingCancelRestSaving", "confirmingCancel", "confirmingCancelRest",
         "cancelFailed", "sendingAgain", "needsSignIn", "invalidRecord",
     ]

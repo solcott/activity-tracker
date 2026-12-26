@@ -89,6 +89,9 @@ data class UploadItemRow(
 /** [UploadDao.loggedRecords]: an activity's [rkey] and its record as queued. */
 data class LoggedRecord(val rkey: String, val recordJson: String)
 
+/** [UploadDao.otherChanges]: [changes] still to send, and how many of them ([only]) write nothing but the collection asked about. */
+data class OtherChanges(val changes: Int, val only: Int)
+
 /** [UploadDao.bulkLeft]: an import's writes still to send, and how many of them carry a blob. */
 data class BulkLeft(val writes: Int, val blobs: Int)
 
@@ -242,14 +245,16 @@ interface UploadDao {
 
     /**
      * Changes (hold keys) with writes still to send that aren't live items: likes, comments, deletes, and writes queued before the log,
-     * less the [QuietOperations].
+     * less the [QuietOperations]; and of them those that write only [collection].
      */
     @Query(
-        "SELECT COUNT(DISTINCT o.holdKey) FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL AND o.$NOT_QUIET " +
+        "SELECT COUNT(DISTINCT o.holdKey) AS changes, COUNT(DISTINCT o.holdKey) - " +
+            "COUNT(DISTINCT CASE WHEN o.collection <> :collection THEN o.holdKey END) AS only " +
+            "FROM outbox o WHERE o.did = :did AND o.rejectedAt IS NULL AND o.$NOT_QUIET " +
             "AND o.holdKey NOT IN (SELECT holdKey FROM outbox WHERE did = :did AND rejectedAt IS NOT NULL) " +
             "AND o.holdKey NOT IN (SELECT rkey FROM upload_item WHERE did = :did AND finishedAt IS NULL AND rkey IS NOT NULL)",
     )
-    fun otherChanges(did: String): Flow<Int>
+    fun otherChanges(did: String, collection: String): Flow<OtherChanges>
 
     /** Bulk writes still to send, not held by a refused one, and those of them of [blobCollections], for the time left. */
     @Query(

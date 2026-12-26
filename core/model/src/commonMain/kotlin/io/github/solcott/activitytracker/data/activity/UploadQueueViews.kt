@@ -116,9 +116,20 @@ data class UploadQueueView(
     val imports: List<UploadImport>,
     val finished: List<UploadItem>,
     val refusedOther: List<RejectedChange>,
+    /** Segment tracks still to send: the trimmed copies of the athlete's routes that segments and groups are found by. */
+    val routeCopies: Int = 0,
+    /** Changes still to send that are neither listed nor [routeCopies]: likes, comments, deletes, settings. */
+    val otherChanges: Int = 0,
 ) {
+    /** Whether nothing is listed or counted, so a queue that only counts changes never reads as having nothing to upload. */
     val isEmpty: Boolean
-        get() = current == null && own.isEmpty() && imports.isEmpty() && finished.isEmpty() && refusedOther.isEmpty()
+        get() =
+            current == null &&
+                own.isEmpty() &&
+                imports.isEmpty() &&
+                finished.isEmpty() &&
+                refusedOther.isEmpty() &&
+                routeCopies + otherChanges == 0
 
     /** Whether anything is finished, for Clear. */
     val hasFinished: Boolean

@@ -112,7 +112,7 @@ class InboxSeenTest {
         session.outbox.drain()
         assertEquals(1, session.db.outbox().pending(pds.did.value).size)
         assertEquals(0, waitingUploads())
-        assertEquals(0, session.db.uploads().otherChanges(pds.did.value).first())
+        assertEquals(0, session.db.uploads().otherChanges(pds.did.value, "app.activitytracker.feed.segmentTrack").first().changes)
 
         pds.offline = false
         inbox.page(null)

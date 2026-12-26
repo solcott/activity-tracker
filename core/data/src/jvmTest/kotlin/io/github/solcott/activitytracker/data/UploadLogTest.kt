@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.activity.UploadState
+import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.feed.ownActivitiesAround
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -168,8 +170,46 @@ class UploadLogTest {
         val bobs = AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/3kbob")
         s.activities.toggleLike(view(bobs, author = Did("did:plc:bob")))
 
-        assertTrue(uploads.view().isEmpty)
+        val view = uploads.view()
+        assertEquals(emptyList(), view.all())
+        assertEquals(1, view.otherChanges)
+        assertEquals(0, view.routeCopies)
+        assertFalse(view.isEmpty, "something is still uploading")
         assertEquals(1, uploads.summary.first().other)
+    }
+
+    /** What the feed counts, the queue accounts for: copies of routes for segments apart from the rest, none listed. */
+    @Test
+    fun segmentTracksAreCountedApartFromOtherChanges() = runTest {
+        val s = pds.session()
+        val uploads = s.uploads()
+        suspend fun queue(collection: String, rkey: String) =
+            s.db
+                .outbox()
+                .insert(
+                    OutboxEntity(
+                        did = pds.did.value,
+                        operation = "put",
+                        collection = collection,
+                        rkey = rkey,
+                        recordJson = "{}",
+                        createdAt = 0,
+                    ),
+                )
+        queue(Nsid.FEED_SEGMENT_TRACK, "3kone")
+        queue(Nsid.FEED_SEGMENT_TRACK, "3kone")
+        queue(Nsid.FEED_SEGMENT_TRACK, "3ktwo")
+        queue(Nsid.FEED_LIKE, "3klike")
+        // An activity's polyline trimmed again beside its track is one change, and not only a track.
+        queue(Nsid.FEED_SEGMENT_TRACK, "3kboth")
+        queue(Nsid.FEED_ACTIVITY, "3kboth")
+
+        val view = uploads.view()
+        assertEquals(2, view.routeCopies)
+        assertEquals(2, view.otherChanges)
+        assertEquals(view.routeCopies + view.otherChanges, uploads.summary.first().other, "the feed counts the same changes")
+        assertEquals(emptyList(), view.all())
+        assertFalse(view.isEmpty)
     }
 
     @Test

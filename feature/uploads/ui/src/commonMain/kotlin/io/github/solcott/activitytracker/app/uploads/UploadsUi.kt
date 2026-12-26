@@ -99,7 +99,7 @@ fun UploadsUi(state: UploadsState, modifier: Modifier = Modifier) {
 
 private fun LazyListScope.queueItems(state: UploadsState, view: UploadQueueView) {
     item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadUploads, onRetry = { state.eventSink(UploadsEvent.Retry) }) }
-    banners(state)
+    banners(state, view)
     view.current?.let { current ->
         header("current", Res.string.uploads_uploading_now)
         item(key = "current:${current.id}") { ItemRow(current, state) }
@@ -122,8 +122,8 @@ private fun LazyListScope.queueItems(state: UploadsState, view: UploadQueueView)
     }
 }
 
-/** The pauses, the time left, where uploads go on, and why the last action failed. */
-private fun LazyListScope.banners(state: UploadsState) {
+/** The pauses, the time left, the changes counted but not listed, where uploads go on, and why the last action failed. */
+private fun LazyListScope.banners(state: UploadsState, view: UploadQueueView) {
     errorItem(state.error)
     if (state.importsPaused) {
         item(key = "paused") {
@@ -147,6 +147,8 @@ private fun LazyListScope.banners(state: UploadsState) {
     }
     if (state.serverPausedUntil != null) item(key = "serverPaused") { serverPaused(state)?.let { Note(it) } }
     UploadsTexts.timeLeft(state)?.let { left -> item(key = "timeLeft") { Note(left.string()) } }
+    UploadsTexts.routeCopies(view)?.let { copies -> item(key = "routeCopies") { Note(copies.string()) } }
+    UploadsTexts.otherChanges(view)?.let { changes -> item(key = "otherChanges") { Note(changes.string()) } }
     if (state.isOpenOnly) item(key = "openOnly") { Note(stringResource(Res.string.uploads_open_only)) }
 }
 

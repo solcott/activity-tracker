@@ -110,7 +110,11 @@ class MigrationTest {
         val db = Room.databaseBuilder<AppDatabase>(file.path).addAppMigrations().setDriver(BundledSQLiteDriver()).build()
         assertEquals(listOf("3kold"), db.outbox().pending("did:plc:alice").map { it.rkey })
         assertEquals(emptyList(), db.uploads().items("did:plc:alice").first())
-        assertEquals(1, db.uploads().otherChanges("did:plc:alice").first(), "a write queued before the log counts as another change")
+        assertEquals(
+            1,
+            db.uploads().otherChanges("did:plc:alice", "app.activitytracker.feed.segmentTrack").first().changes,
+            "a write queued before the log counts as another change",
+        )
         db.close()
     }
 

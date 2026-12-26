@@ -79,11 +79,14 @@ struct UploadsView: View {
         .listStyle(.insetGrouped)
     }
 
-    /// The pauses, the time left and where uploads go on, as one section when any shows.
+    /// The pauses, the time left, the changes counted but not listed, and where uploads go on, as one section when any shows.
     @ViewBuilder private func banners(_ queue: UploadQueueView) -> some View {
         let serverPaused = UploadsTexts.shared.serverPaused(state: state, now: clock.now, zone: clock.kotlinZone)
         let timeLeft = UploadsTexts.shared.timeLeft(state: state)
-        if state.importsPaused || state.showsPauseImports || serverPaused != nil || timeLeft != nil || state.isOpenOnly {
+        let routeCopies = UploadsTexts.shared.routeCopies(queue: queue)
+        let otherChanges = UploadsTexts.shared.otherChanges(queue: queue)
+        let counts = routeCopies != nil || otherChanges != nil
+        if state.importsPaused || state.showsPauseImports || serverPaused != nil || timeLeft != nil || counts || state.isOpenOnly {
             Section {
                 if state.importsPaused {
                     HStack {
@@ -97,6 +100,8 @@ struct UploadsView: View {
                 }
                 if let serverPaused { note(clock.text(serverPaused)) }
                 if let timeLeft { note(Text(timeLeft)) }
+                if let routeCopies { note(Text(routeCopies)) }
+                if let otherChanges { note(Text(otherChanges)) }
                 if state.isOpenOnly { note(Text(.uploadsOpenOnly)) }
             }
         }

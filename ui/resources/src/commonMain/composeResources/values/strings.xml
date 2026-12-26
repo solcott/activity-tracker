@@ -5599,6 +5599,15 @@
     <string name="uploads_server_paused_tomorrow">Uploads paused by the server until tomorrow at %1$s</string>
     <string name="uploads_time_left">About %1$s left</string>
     <string name="uploads_open_only">Uploads continue only while the app is open.</string>
+    <!-- Counted, never listed: the copies of routes segment matching and group activities use, and likes, comments and settings. -->
+    <plurals name="uploads_route_copies">
+        <item quantity="one">Uploading %1$d route for segments and groups…</item>
+        <item quantity="other">Uploading %1$d routes for segments and groups…</item>
+    </plurals>
+    <plurals name="uploads_other_changes">
+        <item quantity="one">Uploading %1$d other change…</item>
+        <item quantity="other">Uploading %1$d other changes…</item>
+    </plurals>
     <string name="uploads_uploading_now">Uploading now</string>
     <string name="uploads_yours">Your activities</string>
     <string name="uploads_finished">Finished</string>

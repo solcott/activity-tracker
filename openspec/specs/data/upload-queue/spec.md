@@ -142,7 +142,7 @@ While imports are uploading and not paused by the athlete, the queue SHALL estim
 - **THEN** the queue shows no time left
 
 ### Requirement: Other changes are counted
-Changes that aren't activities (likes, comments, blocks, follows, visibility changes, profile saves, gear and settings changes…), and activity deletes, SHALL be counted in the queue while they upload but not listed. Those the server refused SHALL be listed with the refused items, named by what they change: a visibility change by its activity's name ("Visibility of Morning ride"), a profile save as the profile, a settings change by its settings page, and other changes by their kind.
+Changes that aren't activities (likes, comments, blocks, follows, visibility changes, profile saves, gear and settings changes…), and activity deletes, SHALL be counted in the queue while they upload but not listed. The copies of the athlete's routes that segments and groups are found by SHALL be counted on a line of their own, apart from the rest, and the queue SHALL NOT say there is nothing to upload while it counts any change. Those the server refused SHALL be listed with the refused items, named by what they change: a visibility change by its activity's name ("Visibility of Morning ride"), a profile save as the profile, a settings change by its settings page, and other changes by their kind.
 
 #### Scenario: Refused like
 - **WHEN** the server refuses a like
@@ -151,6 +151,10 @@ Changes that aren't activities (likes, comments, blocks, follows, visibility cha
 #### Scenario: Refused visibility change
 - **WHEN** the server refuses the athlete's change of "Morning ride" from Public to Followers
 - **THEN** the queue lists "Visibility of Morning ride" as refused, which the athlete can retry or discard
+
+#### Scenario: Routes for segments
+- **WHEN** 40 copies of the athlete's routes are still to upload and nothing else is
+- **THEN** the queue says "Uploading 40 routes for segments and groups…", lists no item for them, and doesn't say there is nothing to upload
 
 #### Scenario: Profile save uploading
 - **WHEN** the athlete saves their profile while offline
@@ -182,7 +186,7 @@ On Android, while imports upload in the background, the app SHALL show a notific
 - **THEN** a notification shows the import's progress, updated as activities upload
 
 ### Requirement: The upload queue is native on iOS
-On iOS the upload queue SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared queue shows, in the same order and words: why the last action failed, the pauses, the time left, the item uploading now, the athlete's own items, each import's group, the finished items, the other refused changes, and the empty queue's message. Its loading SHALL follow `ui/content-loading`.
+On iOS the upload queue SHALL be drawn with the system's own list and navigation bar, and SHALL show what the shared queue shows, in the same order and words: why the last action failed, the pauses, the time left, the changes counted but not listed, the item uploading now, the athlete's own items, each import's group, the finished items, the other refused changes, and the empty queue's message. Its loading SHALL follow `ui/content-loading`.
 
 #### Scenario: Time left
 - **WHEN** an import's waiting activities are estimated to take 26 hours

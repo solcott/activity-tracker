@@ -31,6 +31,16 @@ struct UploadsTextTests {
         #expect(!state.showsPauseImports)
     }
 
+    @Test func changesNotListedAreCounted() throws {
+        let view = try queue("counted")
+        #expect(!view.isEmpty)
+        #expect(read(UploadsTexts.shared.routeCopies(queue: view)) == "Uploading 40 routes for segments and groups…")
+        #expect(read(UploadsTexts.shared.otherChanges(queue: view)) == "Uploading 3 other changes…")
+        let empty = try queue("empty")
+        #expect(UploadsTexts.shared.routeCopies(queue: empty) == nil)
+        #expect(UploadsTexts.shared.otherChanges(queue: empty) == nil)
+    }
+
     @Test func anImportPartWay() throws {
         let state = try #require(Samples.uploads["importPartWay"])
         let group = try #require(try queue("importPartWay").imports.first)

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.RejectedChange
 import io.github.solcott.activitytracker.data.activity.UploadImport
 import io.github.solcott.activitytracker.data.activity.UploadItem
+import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.activity.UploadState
 import kotlin.time.Instant
@@ -23,6 +24,7 @@ import kotlinx.datetime.toLocalDateTime
  * What the upload queue says of its items, pauses and questions (data/upload-queue), chosen here for the shared and the native UI
  * (dev/shared-display-text). A day in a name or a pause is read in the [TimeZone] and beside the current [Instant] each UI passes.
  */
+@Suppress("TooManyFunctions") // One per thing the queue says, so both UIs ask the same.
 object UploadsTexts {
     /**
      * "Waiting", "Uploading, 2 of 5", "Uploaded", "Refused by the server", "Waiting for you to sign in again" (refused for a permission the
@@ -100,6 +102,12 @@ object UploadsTexts {
 
     /** "About 40 min left", "About 3 h left" or "About 2 days left" (the estimate is rough); null with no estimate. */
     fun timeLeft(state: UploadsState): AppText? = state.timeLeft?.let { AppText.named("uploads_time_left", DurationText.approximate(it)) }
+
+    /** "Uploading 40 routes for segments and groups…", while copies of routes are still to send; null with none. */
+    fun routeCopies(queue: UploadQueueView): AppText? = AppText.countOrNull("uploads_route_copies", queue.routeCopies)
+
+    /** "Uploading 3 other changes…" (likes, comments, deletes, settings), while any is still to send; null with none. */
+    fun otherChanges(queue: UploadQueueView): AppText? = AppText.countOrNull("uploads_other_changes", queue.otherChanges)
 
     /** What cancelling the rest of the import being confirmed drops: also its activities not saved yet, while it's still saving. */
     fun cancelRestMessage(state: UploadsState): AppText =

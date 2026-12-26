@@ -40,6 +40,21 @@ class UploadsUiTest {
     }
 
     @Test
+    fun changesNotListedAreCounted() = runComposeUiTest {
+        setContent { AppPreview { UploadsUi(UploadsSamples.counted) } }
+        onNodeWithText("Uploading 40 routes for segments and groups…").assertExists()
+        onNodeWithText("Uploading 3 other changes…").assertExists()
+        onNodeWithText("Nothing to upload", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEmptyQueueCountsNothing() = runComposeUiTest {
+        setContent { AppPreview { UploadsUi(UploadsSamples.empty) } }
+        onNodeWithText("Nothing to upload", substring = true).assertExists()
+        onNodeWithText("Uploading", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun anImportShowsItsCountsAndTimeLeft() = runComposeUiTest {
         setContent { AppPreview { UploadsUi(UploadsSamples.importPartWay) } }
         onNodeWithText("Strava export").assertExists()

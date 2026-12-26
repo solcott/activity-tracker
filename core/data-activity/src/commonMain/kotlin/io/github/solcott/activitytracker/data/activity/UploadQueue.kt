@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.db.BulkLeft
 import io.github.solcott.activitytracker.data.db.ImportSaveCounts
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
 import io.github.solcott.activitytracker.data.db.KeyValueEntity
+import io.github.solcott.activitytracker.data.db.OtherChanges
 import io.github.solcott.activitytracker.data.db.UploadBatchEntity
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.db.UploadItemRow
@@ -54,15 +55,18 @@ class UploadQueue(
     private val pacing: AccountPacing
         get() = clients.pacing
 
+    private val otherChanges: Flow<OtherChanges> = db.uploads().otherChanges(did, Nsid.FEED_SEGMENT_TRACK)
+
     val queue: Flow<UploadQueueView> =
         combine(db.uploads().items(did), db.uploads().batches(did), db.importSaves().counts(did), rejected.changes, pacing.sending) {
-            items,
-            batches,
-            plans,
-            refused,
-            sending ->
-            view(items, batches, plans.associateBy { it.batchId }, refused, sending)
-        }
+                items,
+                batches,
+                plans,
+                refused,
+                sending ->
+                view(items, batches, plans.associateBy { it.batchId }, refused, sending)
+            }
+            .combine(otherChanges) { view, other -> view.copy(routeCopies = other.only, otherChanges = other.changes - other.only) }
 
     /** [queue] for a screen's content: loading, then each view read from the device, or why it couldn't be read. */
     val queueOutcomes: Flow<Outcome<UploadQueueView>> =
@@ -74,7 +78,7 @@ class UploadQueue(
     val summary: Flow<UploadSummary> =
         combine(
                 db.uploads().items(did),
-                db.uploads().otherChanges(did),
+                otherChanges,
                 rejected.changes.map { changes -> changes.distinctBy { it.holdKey }.size },
                 pacing.importsPaused,
                 pacing.shownPause,
@@ -85,10 +89,10 @@ class UploadQueue(
                 UploadSummary(
                     own = own,
                     imported = imported,
-                    other = other,
+                    other = other.changes,
                     refused = refused,
                     importsPaused = paused == true,
-                    serverPausedUntil = pause?.takeIf { own + imported + other > 0 },
+                    serverPausedUntil = pause?.takeIf { own + imported + other.changes > 0 },
                 )
             }
             .distinctUntilChanged()

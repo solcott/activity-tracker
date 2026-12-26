@@ -123,6 +123,10 @@ object UploadsSamples {
     val ownOnly: UploadsState
         get() = loaded(emptyView.copy(current = current, own = own))
 
+    /** Nothing listed, only counted: copies of routes for segments and groups, and other changes, still to send. */
+    val counted: UploadsState
+        get() = loaded(emptyView.copy(routeCopies = 40, otherChanges = 3))
+
     /** The import part way, with a time left, on a platform where uploads go on only while the app is open. */
     val importPartWay: UploadsState
         get() = loaded(emptyView.copy(imports = listOf(partWay))).copy(timeLeft = 26.hours, isOpenOnly = true)
@@ -273,6 +277,7 @@ object UploadsSamples {
                 mapOf(
                     SampleKind.EMPTY to empty,
                     "ownOnly" to ownOnly,
+                    "counted" to counted,
                     "importPartWay" to importPartWay,
                     "importExpanded" to importExpanded,
                     "paused" to paused,
