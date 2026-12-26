@@ -33,29 +33,32 @@ Groups 1 to 4 are the people items and can ship by themselves. Groups 5 to 7 are
 
 ## 5. Club updates: storage (design D6, D7)
 
-- [ ] 5.1 Add the migration (`inbox_event_updates`, `club_rsvps.waiting`) and write rows when an event is cancelled or its time changes; verify with indexer tests for each answer, a first index, a second move, a move and then a cancellation, another edit, an event already over, and an event dropped and read again.
-- [ ] 5.2 Work the waitlist out again after every change that can move it, and write a row for whoever got a place; verify with tests for an answer changed or deleted, a cap raised, removed or lowered, details deleted, a member leaving, removed, banned or deleted, a member's own change, and that `waiting` matches the event page after each.
-- [ ] 5.3 Fill `waiting` at start-up for upcoming events with a cap, writing no rows; verify with a test.
-- [ ] 5.4 Drop rows with the event, its space, the membership, the club and the account, and add the table and the column to `privacy-model.md` and `appview.md`; verify with `AccountDeletionTest` and the club space tests.
+- [x] 5.1 Add the migration (`inbox_event_updates`, `club_rsvps.waiting`) and write rows when an event is cancelled or its time changes; verify with indexer tests for each answer, a first index, a second move, a move and then a cancellation, another edit, an event already over, and an event dropped and read again.
+- [x] 5.2 Work the waitlist out again after every change that can move it, and write a row for whoever got a place; verify with tests for an answer changed or deleted, a cap raised, removed or lowered, details deleted, a member leaving, removed, banned or deleted, a member's own change, and that `waiting` matches the event page after each.
+- [x] 5.3 Fill `waiting` at start-up for upcoming events with a cap, writing no rows; verify with a test.
+- [x] 5.4 Drop rows with the event, its space, the membership, the club and the account, and add the table and the column to `privacy-model.md` and `appview.md`; verify with `AccountDeletionTest` and the club space tests.
 
 ## 6. Club updates: serving (design D5, D6, D8, D9)
 
-- [ ] 6.1 With the lexicon-change skill, add `clubs` to the first page, `waitingClubs` to the count, and the `inbox-clubs` token; verify with the mirror test, `lintLexicons`, and route tests that an app without the token sees no change.
-- [ ] 6.2 Serve event updates, a series as one, and approved clubs, and count them; verify with tests for every scenario of `clubs/club-updates`, among them an answer changed since, an event un-cancelled, its end passing, a club taken down, a membership confirmed elsewhere, and list and count agreeing.
+- [x] 6.1 With the lexicon-change skill, add `clubs` to the first page, `waitingClubs` to the count, and the `inbox-clubs` token; verify with the mirror test, `lintLexicons`, and route tests that an app without the token sees no change.
+- [x] 6.2 Serve event updates, a series as one, and approved clubs, and count them; verify with tests for every scenario of `clubs/club-updates`, among them an answer changed since, an event un-cancelled, its end passing, a club taken down, a membership confirmed elsewhere, and list and count agreeing.
 
 ## 7. Club updates: the Inbox page
 
-- [ ] 7.1 Extend `InboxState`, `InboxPresenter` and `InboxCount` with Your clubs, its waiting cards and its place in the seen time; verify with presenter tests for the order, the lead, a failure shown once, a card gone at once after Open, and a seen time later than Latest's newest item.
-- [ ] 7.2 Add the words, with days and times in the event's zone as the event page has them; verify with contract tests for each change, a series of 2 and of 5, and another time zone.
-- [ ] 7.3 Draw the section in Compose: the card with Open, the rows with the club's square picture and the event's status badge, and folding past three; verify with UI tests, screenshots, light and dark, and `ContentLoadingConformanceTest`.
+- [x] 7.1 Extend `InboxState`, `InboxPresenter` and `InboxCount` with Your clubs, its waiting cards and its place in the seen time; verify with presenter tests for the order, the lead, a failure shown once, a card gone at once after Open, and a seen time later than Latest's newest item.
+- [x] 7.2 Add the words, with days and times in the event's zone as the event page has them; verify with contract tests for each change, a series of 2 and of 5, and another time zone.
+- [x] 7.3 Draw the section in Compose: the card with Open, the rows with the club's square picture and the event's status badge, and folding past three; verify with UI tests, screenshots, light and dark, and `ContentLoadingConformanceTest`.
 - [ ] 7.4 Draw it natively on iOS; verify with Swift tests, snapshots, and the simulator on an iPhone and an iPad.
+  - Done but for an iPad simulator: an iPad-size snapshot stands in for it so far.
 
 ## 8. Integration
 
-- [ ] 8.1 On the local stack with a club of three members and a cap of 1: cancel, move, "this and following", a place opening, and an approved request, on Android, web and iOS; verify each against its scenario and note what was run.
-- [ ] 8.2 Run the atproto-guidelines-review skill over the club updates; verify each finding is fixed or answered.
-- [ ] 8.3 Run the Impeccable finish review against the Inbox brief, write its verdict into the brief, and add the grouped row and Your clubs to DESIGN.md; verify the brief holds the verdict.
-- [ ] 8.4 Run `./gradlew check` and `scripts/ios-test.sh`; verify both pass.
+- [x] 8.1 On the local stack with a club of three members and a cap of 1: cancel, move, "this and following", a place opening, and an approved request, on Android, web and iOS; verify each against its scenario and note what was run.
+  - Run on 2026-12-25 with `ina1` as the member, `inb1` and `inc1` (the founder) acting through their PDS (`ClubUpdatesLiveTest`): each change was served to the member and to nobody else. Signed in as `ina1`, the Android emulator, Chrome and an iPhone simulator each showed the card, the rows, the badges and the fold, opened a changed event and came back, and dropped the card and its count at once after Open. On Android and the web the opened club's feed failed until Retry, since the page asks for it before the AppView has read the confirmation; that was so before this change and isn't fixed in it.
+- [x] 8.2 Run the atproto-guidelines-review skill over the club updates; verify each finding is fixed or answered.
+  - No findings.
+- [x] 8.3 Run the Impeccable finish review against the Inbox brief, write its verdict into the brief, and add the grouped row and Your clubs to DESIGN.md; verify the brief holds the verdict.
+- [x] 8.4 Run `./gradlew check` and `scripts/ios-test.sh`; verify both pass.
 
 ## Workflow follow-up
 

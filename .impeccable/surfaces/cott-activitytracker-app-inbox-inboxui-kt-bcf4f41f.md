@@ -86,11 +86,13 @@ Verdict: **fix first**, six small fixes, none structural; the list, the counts a
 
 Found in the running iPhone app in the same round: opening a comment far down a long thread showed the top of the list first, and its light went out without fading. Both fixed. Not judged by eye: the desktop sidebar's number chip and dot, and an iPad in a running app (pictures only).
 
-# Likes, follows and clubs (planned, Dec 25, 2026)
+# Likes, follows and clubs (Dec 25, 2026)
 
-OpenSpec change `inbox-reactions-and-club-events`. Not built yet: everything above describes the Inbox as it is, and this section wins where the two differ. The thesis and the world stay.
+OpenSpec change `inbox-reactions-and-club-events`. Built: this section wins where it and the ones above differ. The thesis and the world stay.
 
-FORM: chosen Dec 25, 2026 from side-by-side mockups, each my recommendation: 1A one list named Latest, no filter; 2A one row for each thing liked; 3A club events in a section above the list, until the event is over; 4A everything new marks You except likes and reposts; 5A a later like returns its row to the top.
+seed: none (pinned). The user picked all five.
+
+FORM: chosen Dec 25, 2026 from side-by-side mockups, each the recommended one: 1A one list named Latest, no filter; 2A one row for each thing liked; 3A club events in a section above the list, until the event is over; 4A everything new marks You except likes and reposts; 5A a later like returns its row to the top.
 
 ## The page
 
@@ -119,4 +121,8 @@ FORM: chosen Dec 25, 2026 from side-by-side mockups, each my recommendation: 1A 
 - **Nothing yet:** "Comments, mentions, likes and new followers show here."
 - **Failed:** Your clubs and Latest load together, so one failure shows where Latest would be.
 
-FINISH: unreviewed; this build ends with its own finish review and verdict here.
+## Finish review (Dec 25, 2026)
+
+Verdict: **fix first**, one small fix; the order, the rows, the cards and the folding match the contract. It was made: on iOS a decision card's first hairline started inside the picture, and now starts at its edge (Manage club's join requests too, which share the card).
+
+Noted, not a fix: a row about a liked or reposted post doesn't say which post, since the answer from the server doesn't hold its words. Not judged by eye: an iPad in a running app (a picture only).
