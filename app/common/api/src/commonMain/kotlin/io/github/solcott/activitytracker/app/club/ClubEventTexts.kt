@@ -24,7 +24,6 @@ import io.github.solcott.activitytracker.lexicon.community.of
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 import kotlinx.datetime.offsetAt
@@ -55,16 +54,13 @@ object ClubEventTexts {
      */
     fun startLine(startsAt: Instant, zone: TimeZone, now: Instant, viewerZone: TimeZone): AppText {
         val date = startsAt.toLocalDateTime(zone).date
-        val near = now.toLocalDateTime(zone).date.daysUntil(date) in 0 until DAYS_PER_WEEK
-        val day = if (near) DateText.weekdayShort(date.dayOfWeek.isoDayNumber) else DateText.weekdayDate(date)
-        val clock = AppText.Time(startsAt.epochSeconds, offsetMinutes(zone, startsAt))
+        val day = DateText.nearDay(date, today = now.toLocalDateTime(zone).date, otherwise = DateText.weekdayDate(date))
+        val clock = DateText.clockTime(startsAt, zone)
         val time =
             if (viewerZone.offsetAt(startsAt) == zone.offsetAt(startsAt)) clock
             else AppText.named("club_event_time_zone", clock, AppText.Zone(zone.id, startsAt.epochSeconds))
         return AppText.named("text_list_pair", day, time)
     }
-
-    private fun offsetMinutes(zone: TimeZone, at: Instant): Int = zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE
 
     /** The date block for [event], on its own date in its own zone. */
     fun dateBlock(event: ClubEventView): EventDateText {
@@ -85,8 +81,8 @@ object ClubEventTexts {
     fun timeSpan(event: ClubEventView): AppText {
         val zone = zone(event)
         return AppText.range(
-            AppText.Time(event.startsAt.epochSeconds, offsetMinutes(zone, event.startsAt)),
-            AppText.Time(event.endsAt.epochSeconds, offsetMinutes(zone, event.endsAt)),
+            DateText.clockTime(event.startsAt, zone),
+            DateText.clockTime(event.endsAt, zone),
         )
     }
 
@@ -270,7 +266,5 @@ object ClubEventTexts {
     val seriesDates: AppText = AppText.named("club_event_series_dates")
     val comingUp: AppText = AppText.named("club_event_coming_up")
 
-    private const val SECONDS_PER_MINUTE = 60
-    private const val DAYS_PER_WEEK = 7
     private const val MM_PER_M = 1000.0
 }

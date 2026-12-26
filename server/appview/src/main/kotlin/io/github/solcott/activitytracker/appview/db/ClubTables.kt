@@ -3,7 +3,10 @@ package io.github.solcott.activitytracker.appview.db
 import io.github.solcott.activitytracker.lexicon.app.ClubLabelReason
 import io.github.solcott.activitytracker.lexicon.app.MAX_REASON_TYPE
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
 
 // Clubs (clubs/club-records, V85): what the AppView reads of Atmosphere groups with its app role, from their meta, members and club
 // spaces (sync/ClubSpaces.kt, index/ClubIndex.kt) and their host's writer listing. Nothing here is written back.
@@ -367,6 +370,9 @@ object ClubRsvps : Table("club_rsvps") {
     val indexedAt = long("indexed_at")
     override val primaryKey = PrimaryKey(clubDid, eventRkey, authorDid)
 }
+
+/** Whether an answer is to the event beside it in a join: the key alone, saying nothing of who may see either. */
+internal fun answersEvent(): Op<Boolean> = (ClubRsvps.clubDid eq ClubEvents.clubDid) and (ClubRsvps.eventRkey eq ClubEvents.rkey)
 
 /**
  * A club event's last change, for each member who had answered Going or Maybe when it changed (clubs/club-updates): a newer one replaces

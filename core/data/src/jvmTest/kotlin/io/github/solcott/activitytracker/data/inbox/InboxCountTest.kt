@@ -109,6 +109,7 @@ class InboxCountTest {
             Nsid.NOTIFICATION_LIST_NOTIFICATIONS ->
                 """{"items":[],"seenAt":"2026-12-22T00:00:00Z","clubs":{"updates":[],"approved":[${clubView(club.value)},""" +
                     """${clubView("did:plc:bird")}]}}"""
+            "com.atproto.space.deleteRecord" -> "{}"
             "com.atproto.space.putRecord" -> """{"uri":"at://did:plc:alice/x/self","cid":"bafyx"}"""
             else -> if (method.startsWith("/did:plc:")) didDocument(method.removePrefix("/")) else null
         }
@@ -287,6 +288,34 @@ class InboxCountTest {
         advanceTimeBy(InboxCount.EVERY)
         settle()
         assertEquals(1, count.counts.value.approvedClubs, "read again")
+    }
+
+    /** The AppView may read that their confirmation went before it reads that the club let them go. */
+    @Test
+    fun aClubLeftHereIsntCountedAsApproved() = runTest {
+        unread = """{"count":1,"any":true,"waitingClubs":2}"""
+        val count = count()
+        backgroundScope.launch { count.run(MutableStateFlow(true)) }
+        settle()
+        clubs.unconfirm(club)
+        settle()
+        assertEquals(1, count.counts.value.approvedClubs)
+    }
+
+    @Test
+    fun aClubOpenedButNotJoinedWaitsAgain() = runTest {
+        val count = count()
+        backgroundScope.launch { count.run(MutableStateFlow(true)) }
+        settle()
+        count.approvedClubs(2)
+        count.openedApprovedClub()
+        count.approvedClubsWaitAgain(2)
+        runCurrent()
+        assertEquals(2, count.counts.value.approvedClubs)
+        count.approvedClubs(3)
+        count.approvedClubsWaitAgain(2)
+        runCurrent()
+        assertEquals(3, count.counts.value.approvedClubs, "more were counted since")
     }
 
     @Test

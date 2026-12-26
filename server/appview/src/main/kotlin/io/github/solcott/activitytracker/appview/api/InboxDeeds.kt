@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
-import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubThreads
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Follows
@@ -15,7 +14,6 @@ import io.github.solcott.activitytracker.appview.db.Reposts
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
-import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ColumnSet
 import org.jetbrains.exposed.v1.core.JoinType
@@ -25,7 +23,6 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.max
@@ -236,11 +233,7 @@ internal class InboxDeeds(private val transaction: JdbcTransaction, private val 
             .toMap()
 
     /** Whether the viewer's policy lets everyone follow them: under any other, a follow was a request they answered themselves. */
-    val openToFollowers: Boolean by lazy {
-        with(transaction) {
-            Actors.select(Actors.did).where { (Actors.did eq viewer.value) and (Actors.followPolicy eq FollowPolicy.APPROVE) }.empty()
-        }
-    }
+    val openToFollowers: Boolean by lazy { !transaction.approvesFollowers(viewer) }
 
     /** Those of [accounts] the viewer is told follow them now. */
     fun followers(accounts: List<String>): Set<String> = accounts.inChunksToSet { chunk ->
@@ -255,25 +248,16 @@ internal class InboxDeeds(private val transaction: JdbcTransaction, private val 
     }
 
     /** Those of [accounts] who approve their followers and whose approval of the viewer stands. */
-    fun approvers(accounts: List<String>): Set<String> {
-        val approver = Actors.alias("approvers")
-        val approves =
-            exists(
-                approver.select(approver[Actors.did]).where {
-                    (approver[Actors.did] eq Follows.subjectDid) and (approver[Actors.followPolicy] eq FollowPolicy.APPROVE)
-                },
-            )
-        return accounts.inChunksToSet { chunk ->
-            Follows.select(Follows.subjectDid)
-                .where {
-                    (Follows.authorDid eq viewer.value) and
-                        (Follows.subjectDid inList chunk) and
-                        approves and
-                        followShownTo(viewer, Follows.subjectDid) and
-                        notMuted(viewer, Follows.subjectDid)
-                }
-                .map { it[Follows.subjectDid] }
-        }
+    fun approvers(accounts: List<String>): Set<String> = accounts.inChunksToSet { chunk ->
+        Follows.select(Follows.subjectDid)
+            .where {
+                (Follows.authorDid eq viewer.value) and
+                    (Follows.subjectDid inList chunk) and
+                    approvesFollowers(Follows.subjectDid) and
+                    followShownTo(viewer, Follows.subjectDid) and
+                    notMuted(viewer, Follows.subjectDid)
+            }
+            .map { it[Follows.subjectDid] }
     }
 
     /**

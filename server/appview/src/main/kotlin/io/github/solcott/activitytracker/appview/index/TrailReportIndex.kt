@@ -8,7 +8,7 @@ import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
 import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
-import io.github.solcott.activitytracker.appview.db.width
+import io.github.solcott.activitytracker.appview.db.isDidFor
 import io.github.solcott.activitytracker.appview.segments.suggestable
 import io.github.solcott.activitytracker.appview.utcDate
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -81,7 +81,7 @@ internal fun JdbcTransaction.upsertTrailReport(json: JsonObject, author: Did, ur
         it[TrailReports.indexedAt] = indexedAt
         it[dayUtc] = stored?.get(TrailReports.dayUtc) ?: utcDate(now).toString()
         // Whether its author may post for the club is checked when read: their roles there can change.
-        it[clubDid] = record.club?.value?.takeIf { did -> did.startsWith("did:") && did.length <= TrailReports.clubDid.width }
+        it[clubDid] = record.club?.value?.takeIf { did -> did.isDidFor(TrailReports.clubDid) }
     }
     replaceReportTags(TrailReportTags, uri.value, tags)
     replacePhotos(TrailReportBlobs, uri.value, author.value, photos)

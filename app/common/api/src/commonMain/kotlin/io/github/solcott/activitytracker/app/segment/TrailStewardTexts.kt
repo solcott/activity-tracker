@@ -21,8 +21,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
@@ -230,24 +228,21 @@ object TrailStewardTexts {
     fun span(start: Instant, end: Instant?, now: Instant, zone: TimeZone): AppText {
         val from = dayTime(start, now, zone)
         if (end == null) return from
-        val to = if (start.toLocalDateTime(zone).date == end.toLocalDateTime(zone).date) timeOf(end, zone) else dayTime(end, now, zone)
+        val to =
+            if (start.toLocalDateTime(zone).date == end.toLocalDateTime(zone).date) DateText.clockTime(end, zone)
+            else dayTime(end, now, zone)
         return AppText.range(from, to)
     }
 
     /** "2:00 PM" when [at] is today in [zone], else with its day, "Sat 2:00 PM". */
     fun untilText(at: Instant, now: Instant, zone: TimeZone): AppText =
-        if (at.toLocalDateTime(zone).date == now.toLocalDateTime(zone).date) timeOf(at, zone) else dayTime(at, now, zone)
-
-    private fun timeOf(at: Instant, zone: TimeZone): AppText =
-        AppText.Time(at.epochSeconds, zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE)
+        if (at.toLocalDateTime(zone).date == now.toLocalDateTime(zone).date) DateText.clockTime(at, zone) else dayTime(at, now, zone)
 
     private fun dayTime(at: Instant, now: Instant, zone: TimeZone): AppText {
         val date = at.toLocalDateTime(zone).date
         val today = now.toLocalDateTime(zone).date
-        val day =
-            if (today.daysUntil(date) in 0 until DAYS_PER_WEEK) DateText.weekdayShort(date.dayOfWeek.isoDayNumber)
-            else DayText.dayThisYear(date, today)
-        return AppText.named("steward_day_time", day, timeOf(at, zone))
+        val day = DateText.nearDay(date, today, otherwise = DayText.dayThisYear(date, today))
+        return AppText.named("steward_day_time", day, DateText.clockTime(at, zone))
     }
 
     /**
@@ -352,7 +347,7 @@ object TrailStewardTexts {
         val zone = runCatching { TimeZone.of(workday.timeZone) }.getOrDefault(TimeZone.UTC)
         val at = workday.startsAt
         val offset = zone.offsetAt(at)
-        val time = AppText.Time(at.epochSeconds, offset.totalSeconds / SECONDS_PER_MINUTE)
+        val time = DateText.clockTime(at, zone)
         val timed =
             if (viewerZone.offsetAt(at) == offset) time
             else AppText.named("club_event_time_zone", time, AppText.Zone(zone.id, at.epochSeconds))
@@ -363,7 +358,4 @@ object TrailStewardTexts {
     /** The work day strip's line, "Bridge approach · 9 going". */
     fun workdayLine(workday: TrailWorkdayView): AppText =
         AppText.dotted(AppText.written(workday.name), AppText.count("steward_workday_going", workday.goingCount))
-
-    private const val SECONDS_PER_MINUTE = 60
-    private const val DAYS_PER_WEEK = 7
 }

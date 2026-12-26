@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSource
 import io.github.solcott.activitytracker.appview.db.Posts
+import io.github.solcott.activitytracker.appview.db.isDidFor
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -123,7 +124,7 @@ private fun JdbcTransaction.quotedAuthor(uri: AtUri): String? =
         ?.get(Posts.quotedUri)
         ?.let(AtUri::parseOrNull)
         ?.authority
-        ?.takeIf { it.startsWith("did:") && it.length <= InboxItems.did.width }
+        ?.takeIf { it.isDidFor(InboxItems.did) }
 
 /** For each of [accounts] a member of the combined activity [uri] mentions, the latest place such a mention has. */
 private fun JdbcTransaction.memberPlaces(uri: AtUri, accounts: List<String>): Map<String, Long> {

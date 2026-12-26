@@ -32,14 +32,16 @@ internal fun ClubRepository.clubOnceCounted(club: String, joined: Boolean, settl
 
 /**
  * Whether the club admitted the viewer and holds their confirmation, but [served], the AppView's answer, doesn't count them yet. One who
- * [joined] from this page has confirmed it already; an approved request is confirmed here.
+ * [joined] from this page has confirmed it already; an approved request is confirmed here, but never a club they left in this session: the
+ * AppView may say it waits for them until it has read that they left.
  */
 private suspend fun ClubRepository.isJoining(served: ClubView, joined: Boolean): Boolean {
     val viewer = served.basic.viewer
     return when {
         viewer?.member == true -> false
         joined -> true
-        viewer?.unconfirmed == true -> runSuspendCatching { confirm(served.basic.did) }.isSuccess
+        viewer?.unconfirmed == true && membershipsHere.value[served.basic.did] != false ->
+            runSuspendCatching { confirm(served.basic.did) }.isSuccess
         else -> false
     }
 }

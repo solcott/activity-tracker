@@ -234,6 +234,20 @@ class ClubRepositoryTest : ClubRepositoryFixture() {
     }
 
     @Test
+    fun aClubAskedToJoinAgainIsNeitherJoinedNorLeftHere() = runTest {
+        val repository = repository()
+        joinAnswer = """{"status":"admitted"}"""
+        repository.requestJoin(club)
+        assertEquals(mapOf(club to true), repository.membershipsHere.value)
+        repository.leave(club)
+        assertEquals(mapOf(club to false), repository.membershipsHere.value)
+
+        joinAnswer = """{"status":"pending","request":{"member":"${alice.value}","createdAt":"2026-12-01T10:00:00Z"}}"""
+        repository.requestJoin(club)
+        assertEquals(emptyMap(), repository.membershipsHere.value, "its next approval waits for them")
+    }
+
+    @Test
     fun deletingTheClubAsksItsHostThenForgetsItHere() = runTest {
         val repository = repository()
         repository.create("https://host.test", draft)

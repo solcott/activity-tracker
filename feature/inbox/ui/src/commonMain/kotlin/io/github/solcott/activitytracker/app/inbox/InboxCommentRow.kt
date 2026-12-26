@@ -15,10 +15,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
@@ -34,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.withSemibold
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 
 /**
@@ -135,13 +132,5 @@ internal fun InboxSentence(sentence: String, name: String, isNew: Boolean, modif
         // As tall as one line, so the dot stays by the first when a long name or large text wraps.
         if (isNew) FirstLineBox(style) { AppUnreadDot() }
         Text(sentence.withSemibold(name), style = style)
-    }
-}
-
-private fun String.withSemibold(name: String): AnnotatedString {
-    val start = indexOf(name)
-    return buildAnnotatedString {
-        append(this@withSemibold)
-        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), start, start + name.length)
     }
 }

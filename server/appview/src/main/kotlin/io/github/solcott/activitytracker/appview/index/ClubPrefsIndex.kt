@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.ClubPrefs
 import io.github.solcott.activitytracker.appview.db.ClubPrefsHidden
 import io.github.solcott.activitytracker.appview.db.ClubPrefsListed
 import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
+import io.github.solcott.activitytracker.appview.db.isDidFor
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ClubPrefsRecord
@@ -46,7 +47,7 @@ private fun JdbcTransaction.replaceClubList(did: Column<String>, clubDid: Column
 
 /** Untrusted: only DIDs that fit the column, once each. */
 private fun clubDids(clubs: List<Did>?): List<String> =
-    clubs.orEmpty().map { it.value }.filter { it.startsWith("did:") && it.length <= MAX_DID_LENGTH }.distinct()
+    clubs.orEmpty().map { it.value }.filter { it.isDidFor(ClubPrefsHidden.clubDid) }.distinct()
 
 /** [author]'s club choices gone: every club's feed and stats show them again, and no club lists them to non-members. */
 internal fun JdbcTransaction.deleteClubPrefs(author: Did) {
@@ -55,5 +56,3 @@ internal fun JdbcTransaction.deleteClubPrefs(author: Did) {
     ClubPrefsStatsHidden.deleteWhere { did eq author.value }
     ClubPrefsListed.deleteWhere { did eq author.value }
 }
-
-private const val MAX_DID_LENGTH = 255

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.inbox
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,8 +73,8 @@ private data class Opened(val seenAt: Instant, val counted: InboxCounts)
  * back: later pages and refreshes are asked for after the list was seen, so each item is judged by how far the athlete had read before.
  *
  * What the athlete's clubs tell them (clubs/club-updates) comes with the first page, and is seen and marked with it. A club they opened
- * here stays away for as long as the screen lives, and one they joined for the session: the AppView lists it until it has read that they
- * did.
+ * goes at once, and is back when they return without having joined it. One they joined or left stays away for the session: the AppView may
+ * list it until it has read that they did.
  */
 @Composable
 internal fun rememberInboxComments(count: InboxCount, inbox: InboxRepository, clubs: ClubRepository): InboxComments {
@@ -85,8 +86,14 @@ internal fun rememberInboxComments(count: InboxCount, inbox: InboxRepository, cl
     var countedClubs by rememberRetained { mutableStateOf<InboxHead?>(null, referentialEqualityPolicy()) }
     val loaded = paging.state
     val updates = loaded.meta?.clubs?.updates.orEmpty()
-    val joinedHere by clubs.joinedHere.collectAsState()
-    val approved = loaded.meta?.clubs?.approved.orEmpty().filterNot { it.did in openedClubs || it.did in joinedHere }
+    val membershipsHere by clubs.membershipsHere.collectAsState()
+    val waiting = loaded.meta?.clubs?.approved.orEmpty().filterNot { it.did in membershipsHere }
+    val approved = waiting.filterNot { it.did in openedClubs }
+    // Once each time the page is shown: the club's page they went to finishes joining, unless it failed or they left it too soon.
+    SideEffect(Unit) {
+        if (waiting.any { it.did in openedClubs }) count.approvedClubsWaitAgain(waiting.size)
+        openedClubs = emptySet()
+    }
     LaunchedEffect(loaded.items, loaded.meta, loaded.refresh) {
         if (!loaded.hasAnswer || loaded.refresh !is LoadStatus.Idle) return@LaunchedEffect
         val head = loaded.meta

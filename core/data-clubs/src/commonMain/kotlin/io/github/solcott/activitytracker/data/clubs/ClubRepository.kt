@@ -267,9 +267,13 @@ class ClubRepository(
 
     private val inviteAnswers = MutableStateFlow(InviteAnswers())
 
-    /** The clubs the athlete finished joining in this session, which the AppView may still say wait for that (clubs/club-updates). */
-    val joinedHere: StateFlow<Set<Did>>
-        field = MutableStateFlow(emptySet<Did>())
+    /**
+     * The clubs the athlete finished joining (true) or left (false) in this session, on any screen. The AppView may still say that either
+     * waits for them to finish joining (clubs/club-updates), until it has read both the club's members and their own confirmation. A club
+     * they ask to join again is out of it, since its next approval does wait.
+     */
+    val membershipsHere: StateFlow<Map<Did, Boolean>>
+        field = MutableStateFlow(emptyMap<Did, Boolean>())
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
@@ -587,7 +591,9 @@ class ClubRepository(
     suspend fun requestJoin(club: Did, invite: String? = null, message: String? = null): RequestJoin.Output {
         val answer = asMember(club) { it.procedure(RequestJoin.method, RequestJoin.Input(club, invite = invite, message = message)) }
         if (answer.status == RequestJoin.Status.ADMITTED) confirm(club)
-        marks.setRequested(club, answer.status == RequestJoin.Status.PENDING)
+        val pending = answer.status == RequestJoin.Status.PENDING
+        if (pending) membershipsHere.update { it - club }
+        marks.setRequested(club, pending)
         notifyAppView(club)
         return answer
     }
@@ -627,13 +633,13 @@ class ClubRepository(
     suspend fun confirm(club: Did) {
         val record = AtJson.encodeToJsonElement(ConfirmationRecord.serializer(), ConfirmationRecord(clock.now()))
         clients.spaces.putRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF, record)
-        joinedHere.update { it + club }
+        membershipsHere.update { it + (club to true) }
         notifyAppView(club)
     }
 
     suspend fun unconfirm(club: Did) {
         clients.spaces.deleteRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF)
-        joinedHere.update { it - club }
+        membershipsHere.update { it + (club to false) }
     }
 
     // As the club.

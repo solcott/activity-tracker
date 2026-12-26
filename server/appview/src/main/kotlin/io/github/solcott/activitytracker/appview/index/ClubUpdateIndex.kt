@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.InboxEventUpdates
+import io.github.solcott.activitytracker.appview.db.answersEvent
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.segments.EventLinker
 import io.github.solcott.activitytracker.lexicon.Did
@@ -118,9 +119,7 @@ private fun ResultRow.eventKey() = EventKey(this[ClubEvents.clubDid], this[ClubE
  * lock several can't wait for each other.
  */
 internal fun JdbcTransaction.answeredWithCap(member: String, now: Long, within: Op<Boolean> = Op.TRUE): List<EventKey> =
-    ClubRsvps.join(ClubEvents, JoinType.INNER) {
-            (ClubEvents.clubDid eq ClubRsvps.clubDid) and (ClubEvents.rkey eq ClubRsvps.eventRkey)
-        }
+    ClubRsvps.join(ClubEvents, JoinType.INNER) { answersEvent() }
         .select(ClubEvents.clubDid, ClubEvents.rkey)
         .where { (ClubRsvps.authorDid eq member) and (ClubRsvps.status eq CalendarRsvpStatus.GOING) and withCapAhead(now) and within }
         .orderBy(ClubEvents.clubDid to SortOrder.ASC, ClubEvents.rkey to SortOrder.ASC)

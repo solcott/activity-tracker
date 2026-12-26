@@ -112,6 +112,18 @@ A club that admitted the athlete, whose membership they haven't confirmed, SHALL
 - **WHEN** she chooses Open
 - **THEN** the club opens with her as a member, and the card and its count are gone
 
+#### Scenario: Opened without joining
+- **WHEN** she chooses Open while offline and comes back
+- **THEN** the card and its count are back
+
+#### Scenario: Left the club
+- **WHEN** she leaves a club, and the AppView hasn't read yet that she did
+- **THEN** her Inbox doesn't list it as approved, and opening its page doesn't join it again
+
+#### Scenario: Approved again
+- **WHEN** a club she joined removes her, she asks to join again, and it approves
+- **THEN** the club has a card again
+
 #### Scenario: Removed before opening
 - **WHEN** the club removes her, or is taken down, before she opens it
 - **THEN** the card goes

@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.activityOfTrack
+import io.github.solcott.activitytracker.appview.db.answersEvent
 import io.github.solcott.activitytracker.appview.db.groupableTracksWithActivities
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.dropEventLinksOfActivities
@@ -167,9 +168,7 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
 
     /** The events [track]'s athlete answered Going or Maybe, as a confirmed member, that it could go to by time, sport and kind. */
     private fun JdbcTransaction.eventsOf(track: Track): List<Event> =
-        ClubEvents.join(ClubRsvps, JoinType.INNER) {
-                (ClubRsvps.clubDid eq ClubEvents.clubDid) and (ClubRsvps.eventRkey eq ClubEvents.rkey)
-            }
+        ClubEvents.join(ClubRsvps, JoinType.INNER) { answersEvent() }
             .select(ClubEvents.uri, ClubEvents.clubDid, ClubEvents.meetingLat, ClubEvents.meetingLng, ClubEvents.routeUri)
             .where {
                 (ClubRsvps.authorDid eq track.author.value) and

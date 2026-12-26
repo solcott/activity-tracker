@@ -2,21 +2,20 @@
 
 package io.github.solcott.activitytracker.appview.index
 
+import io.github.solcott.activitytracker.appview.api.approvesFollowers
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
-import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.IN_LIST_CHUNK
 import io.github.solcott.activitytracker.appview.db.InboxDeed
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.Reposts
+import io.github.solcott.activitytracker.appview.db.isDidFor
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import org.jetbrains.exposed.v1.core.Op
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -50,8 +49,7 @@ private fun JdbcTransaction.indexReaction(deed: InboxDeed, uri: AtUri, author: D
 /** [deed]'s row at [key], unless [forWhom] did it themselves, isn't an account, or has it already: then it keeps its first place. */
 @Suppress("LongParameterList") // A row's columns.
 private fun JdbcTransaction.putDeed(deed: InboxDeed, key: String, forWhom: String, by: String, place: Long, subject: String? = null) {
-    val account = forWhom.startsWith("did:") && forWhom.length <= InboxItems.did.width
-    if (forWhom == by || !account || key.length > InboxItems.uri.width) return
+    if (forWhom == by || !forWhom.isDidFor(InboxItems.did) || key.length > InboxItems.uri.width) return
     InboxItems.insertIgnore {
         it[did] = forWhom
         it[uri] = key
@@ -88,9 +86,7 @@ internal fun JdbcTransaction.indexFollowForInbox(author: Did, subject: Did, crea
  */
 internal fun JdbcTransaction.indexApprovalForInbox(author: Did, uri: AtUri, subject: Did, createdAt: Long, now: Long) {
     val replayed = !FollowApprovals.select(FollowApprovals.uri).where { FollowApprovals.uri eq uri.value }.empty()
-    val approves =
-        !Actors.select(Actors.did).where { (Actors.did eq author.value) and (Actors.followPolicy eq FollowPolicy.APPROVE) }.empty()
-    if (replayed || !approves) return
+    if (replayed || !approvesFollowers(author)) return
     putDeed(InboxDeed.APPROVAL, approvalKey(author.value), forWhom = subject.value, by = author.value, inboxPlace(createdAt, now))
 }
 

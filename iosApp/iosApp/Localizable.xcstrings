@@ -30669,17 +30669,6 @@
         }
       }
     },
-    "inbox_your_clubs" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your clubs"
-          }
-        }
-      }
-    },
     "label_graphic_media" : {
       "extractionState" : "manual",
       "localizations" : {

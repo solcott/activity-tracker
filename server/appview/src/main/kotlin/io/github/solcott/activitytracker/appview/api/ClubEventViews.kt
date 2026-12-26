@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.appview.db.GroupPrefs
 import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.answersEvent
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.leftGroup
@@ -558,9 +559,7 @@ internal fun eventLinksShownTo(viewer: Did, event: String?): Query =
 /** Each event link joined to its event and its athlete's answer to it, which [linkShownTo] checks. */
 private fun linksWithAnswers() =
     ClubEventActivities.join(ClubEvents, JoinType.INNER, ClubEventActivities.eventUri, ClubEvents.uri).join(ClubRsvps, JoinType.INNER) {
-        (ClubRsvps.clubDid eq ClubEvents.clubDid) and
-            (ClubRsvps.eventRkey eq ClubEvents.rkey) and
-            (ClubRsvps.authorDid eq ClubEventActivities.athleteDid)
+        answersEvent() and (ClubRsvps.authorDid eq ClubEventActivities.athleteDid)
     }
 
 private fun linkShownTo(viewer: Did): Op<Boolean> =

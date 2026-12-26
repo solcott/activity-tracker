@@ -25,8 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -167,16 +165,7 @@ private fun DetailsSummaryRow(fields: VisibilityFields, expanded: Boolean, onTog
 }
 
 /** [line] with its tier set semibold, in the line's own muted colour, so the row's title stays the strongest text. */
-@Composable
-private fun summaryLine(line: DetailsSummaryLine): AnnotatedString {
-    val text = line.text.string()
-    val tier = line.tier.string()
-    val start = text.indexOf(tier)
-    return buildAnnotatedString {
-        append(text)
-        if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), start, start + tier.length)
-    }
-}
+@Composable private fun summaryLine(line: DetailsSummaryLine): AnnotatedString = line.text.string().withSemibold(line.tier.string())
 
 private const val HALF_TURN = 180f
 

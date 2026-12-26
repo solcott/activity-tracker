@@ -1,6 +1,11 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.AvatarUrls
+import io.github.solcott.activitytracker.appview.api.ClubImageUrls
+import io.github.solcott.activitytracker.appview.api.ClubViews
+import io.github.solcott.activitytracker.appview.api.InboxClubUpdates
 import io.github.solcott.activitytracker.appview.api.LabelSources
+import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.index.deleteClubEvent
 import io.github.solcott.activitytracker.appview.index.deleteClubRecord
 import io.github.solcott.activitytracker.appview.index.setConfirmation
@@ -9,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.ClientFeatures
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
+import io.github.solcott.activitytracker.lexicon.app.ClubAccess
 import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
@@ -30,7 +36,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 
 /** What an athlete's clubs tell them in their Inbox (clubs/club-updates), as it is listed and counted. */
 class InboxClubUpdatesTest : ClubEventFixture() {
@@ -217,6 +225,21 @@ class InboxClubUpdatesTest : ClubEventFixture() {
         cancel()
         block(CLUB, bob)
         assertNull(clubs(bob))
+    }
+
+    /** Each statement of the page's transaction sees what is committed by then. */
+    @Test
+    fun aClubGoneWhileThePageIsReadDoesntFailIt() {
+        ride()
+        cancel()
+        val images = ClubImageUrls("https://appview.test")
+        val views = ClubViews(db, AvatarUrls("https://appview.test"), images, Did(service))
+        transaction(db) {
+            val told = InboxClubUpdates(this, Did(bob), views, images, now)
+            assertEquals(1, told.updates.size)
+            Clubs.update({ Clubs.did eq CLUB }) { it[access] = ClubAccess.LIMITED }
+            assertEquals(listOf("Lone Peak Riders"), told.served(seen = 0)?.updates?.map { it.clubName })
+        }
     }
 
     @Test

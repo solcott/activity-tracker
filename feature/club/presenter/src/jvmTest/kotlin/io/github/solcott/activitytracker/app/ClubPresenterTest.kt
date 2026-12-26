@@ -344,6 +344,9 @@ class ClubPresenterTest {
 
     /** Whether the viewer's confirmation of a club fails to be written. */
     private var failingConfirmation = false
+
+    /** The confirmations of a club written. */
+    private val confirmations = java.util.concurrent.atomic.AtomicInteger()
     private val clubReads = java.util.concurrent.atomic.AtomicInteger()
 
     /** Each `actor.getVouched` asked, by actor, and the scope `actor.getOwnVouches` answers (clubs/delegated-verification). */
@@ -858,6 +861,7 @@ class ClubPresenterTest {
                     path.endsWith("com.atproto.space.putRecord") -> {
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                         if (Nsid.CLUB_THREAD in put) threadPuts += put
+                        if (Nsid.ATGRP_CONFIRMATION in put) confirmations.incrementAndGet()
                         if (Nsid.CALENDAR_RSVP in put || Nsid.CLUB_RSVP_DETAILS in put) rsvpPuts += put
                         if (Nsid.CLUB_TRAIL_UPDATE in put) trailPuts += put
                         respond(
@@ -4537,7 +4541,7 @@ class ClubPresenterTest {
             assertEquals(true, loaded.view?.basic?.viewer?.member)
             assertEquals(1, feedReads(), "asked for once, when it can be answered")
             assertEquals(4, clubReads.get(), "and the club no more once it counts them")
-            assertTrue(Did(lonePeak) in repository.joinedHere.value, "confirmed")
+            assertEquals(true, repository.membershipsHere.value[Did(lonePeak)], "confirmed")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -4566,7 +4570,7 @@ class ClubPresenterTest {
         presenterTestOf({ clubPage(repository) }) {
             awaitUntil { it.feed.refresh is LoadStatus.Failed }
             assertEquals(1, clubReads.get())
-            assertFalse(Did(lonePeak) in repository.joinedHere.value)
+            assertNull(repository.membershipsHere.value[Did(lonePeak)])
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -4586,6 +4590,33 @@ class ClubPresenterTest {
             assertEquals(1, feedReads())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun leavingAClubJustJoinedDoesntJoinItAgain() = runTest {
+        club = fakeClubView(policy = "open").copy(rules = emptyList())
+        joinAnswer = "admitted"
+        countedAfter = Int.MAX_VALUE
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
+            val joined = awaitUntil { it.action == ClubAction.Member && it.feed.refresh is LoadStatus.Failed }
+            assertEquals(1, confirmations.get())
+            // The AppView reads that their confirmation went before it reads that the club let them go.
+            club = approvedClub()
+            val reads = clubReads.get()
+            joined.eventSink(ClubEvent.Leave)
+            awaitUntil { it.joined == false && it.view?.basic?.viewer?.unconfirmed == true }
+            awaitSettled { clubReads.get() > reads }
+            cancelAndIgnoreRemainingEvents()
+        }
+        // The page opened anew reads the same, and doesn't join either.
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.feed.refresh is LoadStatus.Failed }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, confirmations.get())
+        assertEquals(false, repository.membershipsHere.value[Did(lonePeak)])
     }
 
     @Test

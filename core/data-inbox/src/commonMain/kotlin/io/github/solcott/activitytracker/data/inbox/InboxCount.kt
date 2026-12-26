@@ -107,8 +107,8 @@ class InboxCount(
                 }
             }
         }
-        // Joining a club that approved them, from its own page too, leaves fewer that wait.
-        launch { clubs.joinedHere.drop(1).collectLatest { attempt("what's new") { readNew() } } }
+        // Joining a club that approved them, from its own page too, leaves fewer that wait, and so does leaving one.
+        launch { clubs.membershipsHere.drop(1).collectLatest { attempt("what's new") { readNew() } } }
         // Answering one report may settle others about the same subject, so the club is asked again.
         launch { moderation.answers.drop(1).collectLatest { attempt("club reports") { note(moderation.waiting()) } } }
     }
@@ -147,6 +147,9 @@ class InboxCount(
         read.update { it.copy(approvedClubs = (it.approvedClubs - 1).coerceAtLeast(0)) }
     }
 
+    /** They came back without joining one they opened, so at least the [clubs] the Inbox lists wait; more may have been counted since. */
+    fun approvedClubsWaitAgain(clubs: Int) = read.update { it.copy(approvedClubs = maxOf(it.approvedClubs, clubs)) }
+
     private suspend fun readAll(): Unit = coroutineScope {
         launch { attempt("follow requests") { note(requests.followRequests()) } }
         launch { attempt("activity invites") { note(invites.incoming()) } }
@@ -172,14 +175,14 @@ class InboxCount(
     }
 
     /**
-     * How many of the [counted] clubs that approved the athlete still wait: the AppView counts one they joined until it has read that they
-     * did, and only the list says which it counted.
+     * How many of the [counted] clubs that approved the athlete still wait: the AppView counts one they joined, and may count one they
+     * left, until it has read that they did, and only the list says which it counted.
      */
     private suspend fun stillWaiting(counted: Int): Int {
-        val joined = clubs.joinedHere.value
-        if (counted == 0 || joined.isEmpty()) return counted
+        val answered = clubs.membershipsHere.value
+        if (counted == 0 || answered.isEmpty()) return counted
         return when (val page = inbox.page(null)) {
-            is Outcome.Data -> page.data.meta.clubs?.approved.orEmpty().count { it.did !in joined }
+            is Outcome.Data -> page.data.meta.clubs?.approved.orEmpty().count { it.did !in answered }
             else -> read.value.approvedClubs
         }
     }

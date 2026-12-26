@@ -5,16 +5,20 @@ import io.github.solcott.activitytracker.appview.db.Blocks
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
+import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.FollowPolicy
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.exists
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.notExists
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 
 // What stands between two groups of accounts, read once for all their pairs.
@@ -58,12 +62,20 @@ internal fun JdbcTransaction.acceptedBetween(ones: Collection<String>, others: C
  * someone else about the pair, where a difference would give a private block away; never for who may read what.
  */
 internal fun acceptedFollow(): Op<Boolean> =
-    notExists(Actors.select(Actors.did).where { (Actors.did eq Follows.subjectDid) and (Actors.followPolicy eq FollowPolicy.APPROVE) }) or
+    not(approvesFollowers(Follows.subjectDid)) or
         exists(
             FollowApprovals.select(FollowApprovals.uri).where {
                 (FollowApprovals.authorDid eq Follows.subjectDid) and (FollowApprovals.subjectDid eq Follows.authorDid)
             },
         )
+
+/** Whether [account] approves who follows it: its follows count only once approved. */
+internal fun approvesFollowers(account: Expression<String>): Op<Boolean> = exists(approving().andWhere { Actors.did eq account })
+
+/** Whether [account] approves who follows it, asked on its own. */
+internal fun JdbcTransaction.approvesFollowers(account: Did): Boolean = !approving().andWhere { Actors.did eq account.value }.empty()
+
+private fun approving(): Query = Actors.select(Actors.did).where { Actors.followPolicy eq FollowPolicy.APPROVE }
 
 /** What stands between each of [ones] and each of [others], in two queries per chunk of the [others]. */
 internal fun JdbcTransaction.relationsBetween(ones: Collection<String>, others: Collection<String>): Relations {

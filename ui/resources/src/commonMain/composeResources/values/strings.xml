@@ -1543,7 +1543,6 @@
     <string name="inbox_in_report">In a report on %1$s</string>
     <string name="inbox_in_unnamed_report">In a trail or site report</string>
     <string name="inbox_new_row">New. %1$s</string>
-    <string name="inbox_your_clubs">Your clubs</string>
     <string name="inbox_club_approved">Approved your request to join</string>
     <string name="inbox_club_open">Open</string>
     <string name="inbox_event_cancelled">%1$s cancelled an event</string>

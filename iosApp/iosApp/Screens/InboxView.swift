@@ -496,14 +496,8 @@ private struct InboxSentence: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if isNew { UnreadDot() }
-            Text(words)
+            Text(AttributedString(sentence, emphasizing: name, AttributeContainer().font(.body.weight(.semibold))))
         }
-    }
-
-    private var words: AttributedString {
-        var words = AttributedString(sentence)
-        if let range = words.range(of: name) { words[range].font = .body.weight(.semibold) }
-        return words
     }
 }
 

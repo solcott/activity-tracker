@@ -38,7 +38,7 @@ data class InboxClubs(
 
 /** What Your clubs says, chosen here for the shared and the native UI (dev/shared-display-text). */
 object InboxClubTexts {
-    val title: AppText = AppText.named("inbox_your_clubs")
+    val title: AppText = AppText.named("clubs_yours")
 
     /** What an approved request's card says under the club's row. */
     val approved: AppText = AppText.named("inbox_club_approved")

@@ -7,8 +7,10 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
+import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -27,6 +29,16 @@ object DateText {
 
     /** [date]'s weekday in full: "Saturday". */
     fun weekdayLong(date: LocalDate): AppText = AppText.named("weekday_long_${date.dayOfWeek.isoDayNumber}")
+
+    /** [date] by its weekday alone while it is within the week from [today], "Sat", else as [otherwise] writes it. */
+    internal fun nearDay(date: LocalDate, today: LocalDate, otherwise: AppText): AppText =
+        if (today.daysUntil(date) in 0 until DAYS_PER_WEEK) weekdayShort(date.dayOfWeek.isoDayNumber) else otherwise
+
+    /** The time of day of [at] on [zone]'s clock. */
+    internal fun clockTime(at: Instant, zone: TimeZone): AppText.Time =
+        AppText.Time(at.epochSeconds, zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE)
+
+    private const val DAYS_PER_WEEK = 7
 
     /** [date] with its weekday and no year, as an event's day reads: "Sat, Dec 6". */
     fun weekdayDate(date: LocalDate): AppText =

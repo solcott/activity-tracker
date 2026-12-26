@@ -69,11 +69,10 @@ private struct DetailsSummaryText: View {
     let line: DetailsSummaryLine
 
     var body: some View {
-        var text = AttributedString(AppStrings.string(line.text))
-        if let tier = text.range(of: AppStrings.string(line.tier)) {
-            text[tier].inlinePresentationIntent = .stronglyEmphasized
-        }
-        return Text(text).font(.subheadline).foregroundStyle(.secondary)
+        let strong = AttributeContainer().inlinePresentationIntent(.stronglyEmphasized)
+        Text(AttributedString(AppStrings.string(line.text), emphasizing: AppStrings.string(line.tier), strong))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
     }
 }
 

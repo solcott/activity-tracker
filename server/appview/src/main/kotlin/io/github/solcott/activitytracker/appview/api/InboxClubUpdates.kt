@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.InboxEventUpdates
+import io.github.solcott.activitytracker.appview.db.answersEvent
 import io.github.solcott.activitytracker.appview.index.UTC
 import io.github.solcott.activitytracker.appview.segments.EventLinker
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -26,8 +27,11 @@ import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
-/** One listed change: that of its [event], the soonest of the [dates] of a series that changed alike, placed at the latest of them. */
-internal class ToldChange(val event: ResultRow, val sortAt: Long, val dates: Int)
+/**
+ * One listed change: that of its [event], held by [club], the soonest of the [dates] of a series that changed alike, placed at the latest
+ * of them.
+ */
+internal class ToldChange(val event: ResultRow, val club: ResultRow, val sortAt: Long, val dates: Int)
 
 /**
  * What [viewer]'s clubs tell them (clubs/club-updates), which the Inbox's list and its count both read. An event's change is listed while
@@ -53,7 +57,7 @@ internal class InboxClubUpdates(
             .values
             .map { dates ->
                 val soonest = dates.minWith(compareBy({ it[ClubEvents.startsAt] }, { it[ClubEvents.rkey] }))
-                ToldChange(soonest, dates.maxOf { it[InboxEventUpdates.sortAt] }, dates.size)
+                ToldChange(soonest, clubs.getValue(soonest[ClubEvents.clubDid]), dates.maxOf { it[InboxEventUpdates.sortAt] }, dates.size)
             }
             .sortedWith(compareByDescending<ToldChange> { it.sortAt }.thenByDescending { it.event[ClubEvents.uri] })
             .take(MOST_LISTED)
@@ -76,16 +80,17 @@ internal class InboxClubUpdates(
     /** Both as they are served, a change being new when it is later than [seen]; null when there is neither. */
     fun served(seen: Long): NotificationClubs? {
         if (updates.isEmpty() && approved.isEmpty()) return null
-        val clubs = clubsOf(updates.map { it.event })
-        val names = transaction.clubNamesShown(clubs.values.map { clubIdentityOf(it) })
+        // The clubs as [updates] read them: another read may find one gone.
+        val names = transaction.clubNamesShown(updates.map { it.club }.distinctBy { it[Clubs.did] }.map { clubIdentityOf(it) })
         return NotificationClubs(
-            updates = updates.map { viewOf(it, clubs.getValue(it.event[ClubEvents.clubDid]), names, seen) },
+            updates = updates.map { viewOf(it, names, seen) },
             approved = approved.map { club -> with(clubViews) { transaction.basic(club, viewer) } },
         )
     }
 
-    private fun viewOf(told: ToldChange, club: ResultRow, names: Map<String, String>, seen: Long): ClubEventUpdate {
+    private fun viewOf(told: ToldChange, names: Map<String, String>, seen: Long): ClubEventUpdate {
         val event = told.event
+        val club = told.club
         return ClubEventUpdate(
             change = event[InboxEventUpdates.change],
             uri = AtUri(event[ClubEvents.uri]),
@@ -108,9 +113,7 @@ internal class InboxClubUpdates(
                 (ClubEvents.clubDid eq InboxEventUpdates.clubDid) and (ClubEvents.rkey eq InboxEventUpdates.eventRkey)
             }
             .join(ClubRsvps, JoinType.INNER) {
-                (ClubRsvps.clubDid eq InboxEventUpdates.clubDid) and
-                    (ClubRsvps.eventRkey eq InboxEventUpdates.eventRkey) and
-                    (ClubRsvps.authorDid eq InboxEventUpdates.did)
+                answersEvent() and (ClubRsvps.authorDid eq InboxEventUpdates.did)
             }
             .select(SHOWN)
             .where {

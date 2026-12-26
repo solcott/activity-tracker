@@ -6,7 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSeen
 import io.github.solcott.activitytracker.appview.db.Posts
-import io.github.solcott.activitytracker.appview.db.width
+import io.github.solcott.activitytracker.appview.db.isDidFor
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -46,7 +46,7 @@ internal fun inboxReasons(comment: HeldComment): Map<String, InboxReasons> {
     val owner =
         AtUri.parseOrNull(comment.subject)?.takeIf { it.collection == Nsid.FEED_ACTIVITY || it.collection == Nsid.FEED_POST }?.authority
     return (mentioned + listOfNotNull(answered, owner))
-        .filter { it != comment.author && it.startsWith("did:") && it.length <= InboxItems.did.width }
+        .filter { it != comment.author && it.isDidFor(InboxItems.did) }
         .associateWith { InboxReasons(mentions = it in mentioned, replies = it == answered, own = it == owner) }
 }
 

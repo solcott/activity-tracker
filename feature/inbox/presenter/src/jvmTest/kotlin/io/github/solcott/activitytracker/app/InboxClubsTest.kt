@@ -1,6 +1,13 @@
 package io.github.solcott.activitytracker.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withCompositionLocals
 import app.cash.turbine.ReceiveTurbine
+import com.slack.circuit.retained.LocalRetainedStateRegistry
+import com.slack.circuit.retained.RetainedStateRegistry
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
@@ -9,6 +16,7 @@ import io.github.solcott.activitytracker.app.inbox.InboxEvent
 import io.github.solcott.activitytracker.app.inbox.InboxPresenter
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.inbox.InboxState
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -29,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
 import io.github.solcott.uistate.LoadStatus
+import io.github.solcott.uistate.hasAnswer
 import io.github.solcott.uistate.hasLoaded
 import io.github.solcott.uistate.isLoading
 import kotlin.test.Test
@@ -43,6 +52,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -97,21 +107,21 @@ class InboxClubsTest {
 
     private suspend fun inbox(block: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         if (!::repos.isInitialized) repos = fixture.repos()
-        presenterTestOf({
-            InboxPresenter(
-                navigator,
-                repos.followRequests,
-                repos.invites,
-                repos.profiles,
-                repos.clubs,
-                repos.inboxCount,
-                repos.inbox,
-                repos.auth,
-            )
-        }) {
-            block()
-        }
+        presenterTestOf({ inboxPage() }) { block() }
     }
+
+    @Composable
+    private fun inboxPage() =
+        InboxPresenter(
+            navigator,
+            repos.followRequests,
+            repos.invites,
+            repos.profiles,
+            repos.clubs,
+            repos.inboxCount,
+            repos.inbox,
+            repos.auth,
+        )
 
     private suspend fun ReceiveTurbine<InboxState>.awaitListed(comments: Int = fixture.inboxServed.size, clubs: Int = 1) = awaitUntil {
         it.comments.items.size == comments &&
@@ -211,6 +221,48 @@ class InboxClubsTest {
             assertEquals(1, again.waiting)
             assertEquals(1, repos.inboxCount.counts.value.waiting)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Opens Alta's club from its card, then comes back to the Inbox once [meanwhile] is done. */
+    private suspend fun TestScope.openAndComeBack(meanwhile: suspend () -> Unit, back: suspend ReceiveTurbine<InboxState>.() -> Unit) {
+        fixture.inboxClubs = NotificationClubs(updates = emptyList(), approved = listOf(alta))
+        repos = fixture.repos()
+        backgroundScope.launch { repos.inboxCount.run(MutableStateFlow(true)) }
+        repos.inboxCount.counts.first { it.waiting == 1 }
+        val registry = RetainedStateRegistry()
+        var shown by mutableStateOf(true)
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides registry) { if (shown) inboxPage() else InboxState() }
+        }) {
+            awaitListed().eventSink(InboxEvent.OpenApprovedClub(alta.did))
+            awaitUntil { it.yourClubs.count == 0 }
+            repos.inboxCount.counts.first { it.waiting == 0 }
+            registry.saveAll()
+            shown = false
+            awaitUntil { !it.comments.hasAnswer }
+            meanwhile()
+            shown = true
+            back()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun anApprovedClubOpenedButNotJoinedWaitsAgain() = runTest {
+        openAndComeBack(meanwhile = {}) {
+            assertEquals(listOf(alta.did), awaitUntil { it.yourClubs.count == 1 }.yourClubs.approved.map { it.did })
+            repos.inboxCount.counts.first { it.waiting == 1 }
+        }
+    }
+
+    @Test
+    fun anApprovedClubJoinedMeanwhileStaysAway() = runTest {
+        // The confirmation is written; the notice to the AppView after it fails here, as this fixture serves none.
+        openAndComeBack(meanwhile = { runSuspendCatching { repos.clubs.confirm(alta.did) } }) {
+            testScheduler.runCurrent()
+            assertEquals(0, awaitUntil { it.comments.hasAnswer && it.requests.hasLoaded }.yourClubs.count)
+            assertEquals(0, repos.inboxCount.counts.value.waiting)
         }
     }
 
