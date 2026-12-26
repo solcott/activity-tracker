@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
 import io.github.solcott.activitytracker.data.activity.RejectedChanges
+import io.github.solcott.activitytracker.data.db.OutboxBlobEntity
+import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
@@ -73,6 +75,56 @@ class OutboxRejectionTest {
             outbox.rows().map { it.collection },
         )
         assertEquals(0, outbox.session.activities.pendingWrites.first(), "nothing is left to upload; the rest waits for the athlete")
+    }
+
+    /** 3,000 writes held behind 10 rejected ones, each naming a shared blob, as an import with refused tracks left them. */
+    private suspend fun Outbox.holdMany() {
+        val dao = session.db.outbox()
+        repeat(3_010) { i ->
+            val rkey = "3kheld${i % 10}"
+            val rejected = i < 10
+            dao.insert(
+                OutboxEntity(
+                    did = pds.did.value,
+                    operation = OutboxProcessor.OP_PUT,
+                    collection = if (rejected) Nsid.FEED_ACTIVITY else Nsid.FEED_ACTIVITY_SOURCE,
+                    rkey = rkey,
+                    recordJson = "{}",
+                    createdAt = 0,
+                    blobKey = "logbook",
+                    blobField = "file",
+                    rejectedAt = if (rejected) 1 else null,
+                    holdKey = rkey,
+                ),
+            )
+        }
+        // No write names it, so a run that cleans up the blobs deletes it.
+        dao.insertBlob(OutboxBlobEntity("unnamed", pds.did.value, byteArrayOf(1), "application/octet-stream"))
+    }
+
+    @Test
+    fun aRunWithOnlyHeldWritesChangesNothing() = runTest {
+        val outbox = outbox()
+        outbox.holdMany()
+        val before = outbox.rows()
+
+        assertEquals(3_010, outbox.processor.drain())
+
+        assertEquals(before, outbox.rows())
+        assertEquals(listOf("unnamed"), outbox.session.db.outbox().blobs().map { it.key }, "the run wrote nothing, cleanup included")
+        assertEquals(emptyList(), pds.writes)
+    }
+
+    @Test
+    fun aLikeIsSentPastThousandsOfHeldWrites() = runTest {
+        val outbox = outbox()
+        outbox.holdMany()
+        outbox.put(Nsid.FEED_LIKE, "3klike")
+
+        assertEquals(3_010, outbox.processor.drain(), "the held ones still count as not applied")
+
+        assertEquals(listOf("put repo ${Nsid.FEED_LIKE}/3klike"), pds.writes)
+        assertEquals(3_010, outbox.rows().size)
     }
 
     @Test

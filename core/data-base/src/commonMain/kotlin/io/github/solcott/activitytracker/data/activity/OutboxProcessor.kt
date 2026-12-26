@@ -24,7 +24,9 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
@@ -72,6 +74,9 @@ class OutboxProcessor(
      *
      * Each write is claimed before it's sent ([AccountPacing.claim]): one cancelled meanwhile is skipped, and the upload queue sees its
      * rkey as sending. A sent write's upload item counts it in the same transaction as it leaves the outbox (data/upload-queue).
+     *
+     * The writes behind a rejected one are left out before the run starts, only counted, so thousands of them don't slow the rest, and a
+     * run with nothing else to send changes nothing in the queue.
      */
     suspend fun run(only: (OutboxEntity) -> Boolean = { true }, ownOnly: Boolean = false): DrainRun =
         pacing.lock.withLock {
@@ -81,27 +86,46 @@ class OutboxProcessor(
             val held = all.filter { it.rejectedAt != null }.mapTo(mutableSetOf()) { it.holdKey }
             val bulkKeys = all.filter { it.bulk }.mapTo(mutableSetOf()) { it.holdKey }
             val selected = sendOrder(all).filter { only(it) && (!ownOnly || (!it.bulk && it.holdKey !in bulkKeys)) }
-            if (clients.mayNotSend(clock.now(), selected)) return@withLock DrainRun(selected.size)
-            var notApplied = 0
-            for ((index, item) in selected.withIndex()) {
-                // Everything left waits behind a bulk write.
-                if (waitsForBulk(item, held, bulkKeys)) return@withLock DrainRun(notApplied + selected.size - index)
-                val pending = selected.size - index
-                when (attempt(item, held, did, pending)) {
-                    null,
-                    Failure.Dropped -> Unit
-                    Failure.Held -> notApplied++
-                    Failure.Stop -> return@withLock DrainRun(notApplied + pending)
-                    Failure.StopFailed -> return@withLock DrainRun(notApplied + pending, failed = true)
-                    Failure.Rejected -> {
-                        held += item.holdKey
-                        notApplied++
-                    }
-                }
-                if (item.blobKey != null) db.outbox().deleteUnreferencedBlobs()
+            val sendable = selected.filter { it.holdKey !in held }
+            if (clients.mayNotSend(clock.now(), sendable)) return@withLock DrainRun(selected.size)
+            val blobs = SharedBlobs()
+            try {
+                val run = sendAll(sendable, held, bulkKeys, did, blobs)
+                run.copy(notApplied = run.notApplied + selected.size - sendable.size)
+            } finally {
+                if (blobs.released) withContext(NonCancellable) { db.outbox().deleteUnreferencedBlobs() }
             }
-            DrainRun(notApplied)
         }
+
+    /** Whether a run sent or dropped a write naming a shared blob, so the blob may have no write left. */
+    private class SharedBlobs(var released: Boolean = false)
+
+    /** Sends [sendable] in order, adding to [held] the hold key of each write refused on the way, until one stops the run. */
+    private suspend fun sendAll(
+        sendable: List<OutboxEntity>,
+        held: MutableSet<String>,
+        bulkKeys: Set<String>,
+        did: String,
+        blobs: SharedBlobs,
+    ): DrainRun {
+        var notApplied = 0
+        for ((index, item) in sendable.withIndex()) {
+            val pending = sendable.size - index
+            // Everything left waits behind a bulk write that may not go now.
+            when (val failure = if (waitsForBulk(item, held, bulkKeys)) Failure.Stop else attempt(item, held, did, pending)) {
+                null,
+                Failure.Dropped -> if (item.blobKey != null) blobs.released = true
+                Failure.Held -> notApplied++
+                Failure.Stop,
+                Failure.StopFailed -> return DrainRun(notApplied + pending, failed = failure == Failure.StopFailed)
+                Failure.Rejected -> {
+                    held += item.holdKey
+                    notApplied++
+                }
+            }
+        }
+        return DrainRun(notApplied)
+    }
 
     private fun waitsForBulk(item: OutboxEntity, held: Set<String>, bulkKeys: Set<String>): Boolean =
         item.holdKey !in held && (item.bulk || item.holdKey in bulkKeys) && !bulkMaySend()
