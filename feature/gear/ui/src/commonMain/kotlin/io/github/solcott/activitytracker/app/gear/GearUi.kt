@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -205,7 +206,7 @@ private fun Identity(page: GearPage, wide: Boolean = false) {
     val lines =
         @Composable { linesModifier: Modifier ->
             Column(linesModifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(gear.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                SelectableText { Text(gear.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
                 Text(
                     GearPageTexts.identityLine(gear).string(),
                     style = MaterialTheme.typography.bodyMedium,

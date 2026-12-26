@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
@@ -69,7 +70,8 @@ import kotlinx.collections.immutable.persistentListOf
  * (feed/quote-posts) the quoted post one level deep in an outlined card that opens it; then one quiet action row: Like, the comment count
  * (which opens the Comments screen), Repost and Quote, each with its count, Like and Repost only on someone else's post, amber once given,
  * and a trailing ⋯ with Report on someone else's post ([canReport]) or Delete on the viewer's own quote. A tap anywhere else opens the post
- * page (feed/post-page). Without [showActions] (the post page, whose social card holds the row) the card ends with its text and tiles.
+ * page (feed/post-page). [onItsPage], atop that page, the card itself opens nothing, its text can be selected (ui/text-selection), and it
+ * ends with its text and tiles, since the page's social card holds the row.
  */
 @Composable
 fun PostCard(
@@ -79,22 +81,19 @@ fun PostCard(
     onEvent: (PostEvent) -> Unit,
     modifier: Modifier = Modifier,
     reason: ReasonRepost? = null,
-    showActions: Boolean = true,
+    onItsPage: Boolean = false,
     /** It sits under a heading that names its day (the feed's), so it says only the time. */
     underItsDay: Boolean = false,
 ) {
     val content = remember(post, viewerDid, reason) { PostCardContent.of(post, viewerDid, reason) }
-    val openLabel = PostCardContent.open().string()
-    AppCard({ onEvent(PostEvent.OpenPost(post)) }, modifier, onClickLabel = openLabel) {
+    val body: @Composable () -> Unit = {
         Column {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 content.repostedBy()?.let { RepostedBy(content, it.string(), onEvent) }
                 Header(content, underItsDay, onEvent)
                 content.text?.let {
-                    Text(
-                        mentionString(it) { target -> onEvent(PostEvent.OpenMention(target)) },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    val open = { target: String -> onEvent(PostEvent.OpenMention(target)) }
+                    if (onItsPage) LinkedText(it, open) else Text(mentionString(it, open), style = MaterialTheme.typography.bodyMedium)
                 }
                 content.proposal?.let { Proposal(content, it, onEvent) }
                 if (content.quoted != null || content.quotedUnavailable) QuotedPost(content, onEvent)
@@ -106,9 +105,11 @@ fun PostCard(
                     )
                 }
             }
-            if (showActions) Actions(content, canReport, onEvent, Modifier.padding(top = 4.dp)) else Spacer(Modifier.height(12.dp))
+            if (onItsPage) Spacer(Modifier.height(12.dp)) else Actions(content, canReport, onEvent, Modifier.padding(top = 4.dp))
         }
     }
+    if (onItsPage) AppCard(modifier, body)
+    else AppCard({ onEvent(PostEvent.OpenPost(post)) }, modifier, onClickLabel = PostCardContent.open().string(), content = body)
 }
 
 /** "Reposted by …" above a post in the timeline through a repost (feed/reposts), opening the reposter's profile. */

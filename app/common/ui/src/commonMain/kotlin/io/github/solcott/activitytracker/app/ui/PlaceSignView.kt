@@ -67,6 +67,7 @@ import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
@@ -130,14 +131,16 @@ fun PlaceSignView(
                     Mark(sign, colors)
                     Column(Modifier.weight(1f)) {
                         Text(sign.kicker.string(), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                        Text(
-                            sign.name,
-                            Modifier.testTag(TestTags.PLACE_SIGN_NAME).semantics { heading() },
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = NAME_LINES,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        SelectableText {
+                            Text(
+                                sign.name,
+                                Modifier.testTag(TestTags.PLACE_SIGN_NAME).semantics { heading() },
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = NAME_LINES,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         // A crag's area, as part of its name (sites/crags).
                         sign.subtitle?.let { Subtitle(it.string(), colors, onSubtitleClick) }
                     }

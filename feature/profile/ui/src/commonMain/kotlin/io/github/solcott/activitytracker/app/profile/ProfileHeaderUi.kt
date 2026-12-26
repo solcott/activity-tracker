@@ -68,6 +68,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -213,20 +214,24 @@ internal fun ProfileIdentityRow(state: ProfileState, profile: ProfileView, conte
             onReveal = { state.revealed.eventSink(profile.did.value) },
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                ProfileTexts.title(profile).string(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
+            SelectableText {
+                Text(
+                    ProfileTexts.title(profile).string(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             // The handle repeats the name when there's no display name; it then says nothing new.
             LabelText.handleLine(profile.handle.value)
                 ?.takeIf { profile.displayName != null }
                 ?.let {
-                    Text(
-                        it.string(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    SelectableText {
+                        Text(
+                            it.string(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             content()
         }

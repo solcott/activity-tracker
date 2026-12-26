@@ -64,6 +64,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -158,7 +159,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
     if (event.paceGroups.isNotEmpty()) item(key = "groups") { PaceGroupsCard(state, pad) }
     state.about?.let { about ->
         item(key = "about") {
-            AppCard(pad) { Text(about, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
+            AppCard(pad) { SelectableText(Modifier.padding(16.dp)) { Text(about, style = MaterialTheme.typography.bodyMedium) } }
         }
     }
     raceResults(state, pad)
@@ -271,13 +272,15 @@ private fun Header(state: ClubEventState, page: ClubEventPage, modifier: Modifie
 private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            event.name,
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = if (event.cancelled) muted else MaterialTheme.colorScheme.onSurface,
-        )
+        SelectableText {
+            Text(
+                event.name,
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (event.cancelled) muted else MaterialTheme.colorScheme.onSurface,
+            )
+        }
         state.raceBand?.let { RaceBandUi(it) }
         state.dateLine?.let { Text(it.string(), style = MaterialTheme.typography.titleMedium) }
         ClubEventTexts.ownTime(event, LocalTimeZone.current)?.let {

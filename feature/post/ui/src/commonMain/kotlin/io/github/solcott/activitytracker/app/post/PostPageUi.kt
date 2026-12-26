@@ -81,7 +81,7 @@ private fun LazyListScope.pageItems(state: PostPageState, page: PostPage, onRetr
             viewerDid = page.viewerDid.value,
             canReport = page.reporting.available,
             onEvent = { state.eventSink(PostPageEvent.Post(it)) },
-            showActions = false,
+            onItsPage = true,
         )
     }
     errorItem(page.error)

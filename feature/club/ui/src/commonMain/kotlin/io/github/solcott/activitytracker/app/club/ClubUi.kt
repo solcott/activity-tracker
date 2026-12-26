@@ -65,6 +65,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -430,7 +431,9 @@ private fun Header(club: ClubView, state: ClubState) {
             ClubAvatar(basic, AVATAR_SIZE)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(basic.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            SelectableText {
+                Text(basic.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            }
             line?.let {
                 Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

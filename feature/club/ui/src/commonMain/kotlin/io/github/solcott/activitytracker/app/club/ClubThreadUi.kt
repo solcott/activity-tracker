@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.string
@@ -190,7 +191,9 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                         if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
                         ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
                     }
-                    Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    SelectableText {
+                        Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    }
                     page.text?.let {
                         LinkedText(
                             it,

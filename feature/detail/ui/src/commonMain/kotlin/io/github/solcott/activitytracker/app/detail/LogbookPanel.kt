@@ -37,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionText
-import io.github.solcott.activitytracker.app.mentions.mentionString
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
@@ -47,7 +47,7 @@ import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.PointerSelectable
+import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
@@ -85,12 +85,14 @@ internal fun LogbookPanel(
                     warn = ModerationDecision.warnOf(activity.labels, activity.author.labels),
                 )
                 Kicker(state, logbook)
-                Text(
-                    logbook.title.string(),
-                    Modifier.testTag(LogbookTags.TITLE).semantics { heading() }.onPlaced(onTitleLayout),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                )
+                SelectableText {
+                    Text(
+                        logbook.title.string(),
+                        Modifier.testTag(LogbookTags.TITLE).semantics { heading() }.onPlaced(onTitleLayout),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
                 AuthorLine(state, logbook)
                 ClubEventLine(state, Modifier.padding(top = 2.dp))
                 DiveSiteLine(state, Modifier.padding(top = 2.dp))
@@ -99,10 +101,11 @@ internal fun LogbookPanel(
                         state.activity.record.description?.let { MentionText.of(it, state.activity.descriptionFacets) }
                     }
                 description?.let {
-                    val words = mentionString(it) { target -> state.eventSink(ActivityDetailEvent.OpenMention(target)) }
-                    PointerSelectable(Modifier.padding(top = 4.dp)) {
-                        Text(words, style = MaterialTheme.typography.bodyMedium, color = ink)
-                    }
+                    LinkedText(
+                        it,
+                        onOpen = { target -> state.eventSink(ActivityDetailEvent.OpenMention(target)) },
+                        style = MaterialTheme.typography.bodyMedium.copy(color = ink),
+                    )
                 }
             }
             if (logbook.figures.isNotEmpty()) {
