@@ -660,6 +660,39 @@ class ImportBatchPresenterTest {
     }
 
     @Test
+    fun combiningEveryShownDuplicateSavesAnExactCopyOnce() = runTest {
+        val run = gpx("2026-09-03T07:00:00Z")
+        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+            awaitItem()
+                .eventSink(
+                    picked(
+                        "watch.gpx" to gpx("2026-09-01T09:00:00Z", minutes = 120, type = "cycling"),
+                        "edge.gpx" to gpx("2026-09-01T08:58:00Z", minutes = 123, type = "cycling"),
+                        "run.gpx" to run,
+                        "run again.gpx" to run,
+                    ),
+                )
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            assertEquals(DuplicateAction.Ignore, read.batch?.rows?.get(3)?.duplicate?.action)
+            val selected = read.batch?.selectedCount
+            read.eventSink(ImportActivityEvent.FilterChanged(BatchFilter.Duplicates))
+            awaitUntil { it.batch?.filter == BatchFilter.Duplicates }
+                .eventSink(ImportActivityEvent.ShownDuplicatesAction(DuplicateAction.Ignore))
+            awaitUntil { it.batch?.rows?.get(1)?.duplicate?.action == DuplicateAction.Ignore }
+                .eventSink(ImportActivityEvent.ShownDuplicatesAction(DuplicateAction.Combine))
+            val combined = awaitUntil { it.batch?.rows?.get(1)?.duplicate?.action == DuplicateAction.Combine }
+            assertEquals(DuplicateAction.Ignore, combined.batch?.rows?.get(3)?.duplicate?.action)
+            assertEquals(selected, combined.batch?.selectedCount, "the copy isn't counted among what's saved")
+            combined.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            awaitUntil { it.batchSaved != null }
+            cancelAndIgnoreRemainingEvents()
+        }
+        val records = saved().map { it.second }
+        assertEquals(1, records.count { it.combined != null })
+        assertEquals(4, records.size, "the two rides, their combined one and the run")
+    }
+
+    @Test
     fun anOpenedDuplicateShowsWhatItRepeats() = runTest {
         presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
             awaitItem()

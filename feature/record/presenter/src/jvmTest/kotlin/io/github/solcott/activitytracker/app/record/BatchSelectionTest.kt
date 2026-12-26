@@ -73,6 +73,26 @@ class BatchSelectionTest {
     }
 
     @Test
+    fun combineForAllLeavesExactCopiesAsTheyAre() {
+        val copy = ActivityMatch(DuplicateOf.InBatch(0), exactCopy = true)
+        val chain = listOf(null, copy, ActivityMatch(DuplicateOf.InBatch(0)), copy)
+        val shown = listOf(1, 2, 3)
+        val importing = BatchSelection(batch = true).withAction(3, DuplicateAction.ImportAnyway)
+
+        val combined = importing.withShownAction(DuplicateAction.Combine, shown, chain::getOrNull)
+        assertEquals(
+            listOf(DuplicateAction.Ignore, DuplicateAction.Combine, DuplicateAction.ImportAnyway),
+            shown.map { combined.action(it, chain[it]) },
+        )
+        // One set on its own row still combines, and the other two actions still apply to them all.
+        assertEquals(DuplicateAction.Combine, combined.withAction(1, DuplicateAction.Combine).action(1, copy))
+        for (action in listOf(DuplicateAction.Ignore, DuplicateAction.ImportAnyway)) {
+            val all = importing.withShownAction(action, shown, chain::getOrNull)
+            assertEquals(listOf(action), shown.map { all.action(it, chain[it]) }.distinct())
+        }
+    }
+
+    @Test
     fun aCopyLeftOutStandsForWhatItCopiesInAChain() {
         // B (1) is an ignored exact copy of A (0); C (2) combines with B.
         val chain = listOf(null, ActivityMatch(DuplicateOf.InBatch(0), exactCopy = true), ActivityMatch(DuplicateOf.InBatch(1)))

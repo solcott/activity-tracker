@@ -220,11 +220,13 @@ internal data class BatchSelection(
     fun withOverride(index: Int, override: ItemOverride): BatchSelection = copy(overrides = overrides + (index to override))
 
     /**
-     * Sets [action] for each of [shown] that's a duplicate (its match from [matchOf]); Combine imports anyway one that can't combine yet.
+     * Sets [action] for each of [shown] that's a duplicate (its match from [matchOf]); Combine imports anyway one that can't combine yet,
+     * and leaves an exact copy as it is, since a copy adds nothing to what it repeats.
      */
     fun withShownAction(action: DuplicateAction, shown: List<Int>, matchOf: (Int) -> ActivityMatch?): BatchSelection =
         shown.fold(this) { next, index ->
             val match = matchOf(index) ?: return@fold next
+            if (action == DuplicateAction.Combine && match.exactCopy) return@fold next
             next.withAction(index, if (action == DuplicateAction.Combine && !canCombine(match)) DuplicateAction.ImportAnyway else action)
         }
 
