@@ -39,6 +39,15 @@ class ProfileDetailVariants :
         ProfileSamples.variants.filterKeys { it in setOf("details", "followsYou", "ownDetails", "ownApproving", "goals", "ownGoals") },
     )
 
+/** The You tab's root (ui/phone-sky): the athlete's photo on the sky's edge, and beside the name in the paned layout. */
+@PreviewTest
+@PreviewScreenSizes
+@PreviewScreenVariants
+@Composable
+private fun ProfileYouTab() {
+    ScreenPreview(isNavRoot = true) { ProfileUi(ProfileSamples.variants.getValue("ownDetails")) }
+}
+
 /** The athlete's own list holding workouts other apps shared (feed/formy-adoption): the Bring in all banner, a tall phone to reach it. */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_600, device = SCREENSHOT_DEVICE)

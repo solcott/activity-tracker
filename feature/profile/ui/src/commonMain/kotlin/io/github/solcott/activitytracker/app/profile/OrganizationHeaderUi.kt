@@ -47,12 +47,18 @@ import kotlinx.collections.immutable.toImmutableList
  * entries; on its own page, the notice while its club hasn't named it back. No sports, activity count, goals or athlete details.
  */
 @Composable
-internal fun OrganizationHeader(state: ProfileState, org: ProfileOrganization, retry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun OrganizationHeader(
+    state: ProfileState,
+    org: ProfileOrganization,
+    retry: () -> Unit,
+    modifier: Modifier = Modifier,
+    photoInSky: Boolean = false,
+) {
     val profile = state.profile ?: return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
         state.error?.let { ErrorText(it) }
-        OrganizationIdentity(state, profile, org)
+        OrganizationIdentity(state, profile, org, photoInSky)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.organizationWaiting?.let { waiting ->
             AppBanner(
@@ -83,8 +89,8 @@ internal fun OrganizationHeader(state: ProfileState, org: ProfileOrganization, r
 
 /** The avatar beside the name over the handle, then the kind and verified domain as badges, then the grant line. */
 @Composable
-private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org: ProfileOrganization) {
-    ProfileIdentityRow(state, profile) {
+private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org: ProfileOrganization, photoInSky: Boolean) {
+    ProfileIdentityRow(state, profile, photoInSky) {
         FlexBox(
             Modifier.padding(top = 6.dp),
             config = {
