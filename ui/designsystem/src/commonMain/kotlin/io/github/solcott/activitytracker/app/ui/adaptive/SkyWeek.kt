@@ -38,6 +38,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -52,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeColors
+import io.github.solcott.activitytracker.data.layout.SkyPalette
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -60,9 +63,18 @@ import kotlinx.coroutines.launch
 
 /**
  * One day of the athlete's week as the web sky draws it (ui/web-shell): its weekday ([label], "Fri"), its moving time in whole [minutes],
- * the [text] its peak's label shows ("Fri · 1 h 35 m"), and whether it is still [toCome], which is flat ground with no label.
+ * the [text] its peak's label shows ("Fri · 1 h 35 m"), and whether it is still [toCome], which is flat ground with no label. On an Android
+ * tab's heading (ui/phone-sky) its [initial] stands under its peak, and [today]'s peak is white.
  */
-@Immutable data class SkyDay(val label: String, val minutes: Int, val text: String, val toCome: Boolean)
+@Immutable
+data class SkyDay(
+    val label: String,
+    val minutes: Int,
+    val text: String,
+    val toCome: Boolean,
+    val initial: String = "",
+    val today: Boolean = false,
+)
 
 /**
  * The athlete's weeks as the web sky's two ranges (ui/web-shell): [thisWeek] the near range and [lastWeek] the far one, seven days each
@@ -83,6 +95,10 @@ data class SkyWeek(val thisWeek: ImmutableList<SkyDay>, val lastWeek: ImmutableL
  * The sky's ranges drawn from the athlete's weeks: a peak a day, as tall as its time, across the content's width with low foothills beyond
  * (or the window's width when [compact]). Pointing at a day of this week, or focusing the ranges (one stop, the arrow keys moving along the
  * days), shows its label over the peak. They rise from the ground once per page visit ([rememberSkyGrowth]).
+ *
+ * With a [memory] they are an Android tab's (ui/phone-sky): the days' initials stand along a deeper foot, today's peak is white, and a
+ * finger along them shows each day with a tick. The heights last seen are kept there, so an activity saved while the page was covered grows
+ * today's peak as the athlete comes back, with its label over it for a moment.
  */
 @Composable
 internal fun WeekRanges(
@@ -92,11 +108,16 @@ internal fun WeekRanges(
     grown: Boolean,
     onGrow: () -> Unit,
     modifier: Modifier = Modifier,
+    memory: SkyMemory? = null,
 ) {
-    val growth = rememberSkyGrowth(skyShares(week), grown, onGrow)
+    val shares = skyShares(week)
+    val growth = rememberSkyGrowth(shares, grown, from = memory?.shares, onGrow = onGrow)
     val current by rememberUpdatedState(week)
     // Kept across a change to the week, which only narrows them, so a label under the pointer or keyboard stays.
-    val pointer = remember { SkyPointer() }
+    val named = memory != null
+    val pointer = remember(named) { SkyPointer(touches = named) }
+    if (memory != null) SkyLanding(memory, shares, week, pointer)
+    if (named) SkyTouches(pointer)
     val shown = pointer.shown(week)
     val background = MaterialTheme.colorScheme.background
     val interactive = if (week.thisWeek.isEmpty()) Modifier else Modifier.skyWeekInput(week, shown, compact, pointer) { current }
@@ -106,7 +127,7 @@ internal fun WeekRanges(
                 val width = size.width
                 val height = size.height
                 val span = SkySpan.of(width, compact, this)
-                val ground = height * GROUND
+                val ground = groundOf(height, named)
                 val shares = growth.shown
                 fun range(days: List<Float>, top: Float, hills: FoothillStyle): Path {
                     val foot = if (compact) Foothills.None else foothills(span, width, height, ground, hills, hills.step.toPx())
@@ -114,50 +135,71 @@ internal fun WeekRanges(
                 }
                 val far = range(shares.lastWeek, FAR_TOP, FoothillStyle.Far)
                 val near = range(shares.thisWeek, NEAR_TOP, FoothillStyle.Near)
+                val today = if (named) todayPeak(week, shares.thisWeek, span, height, ground) else null
                 val strip = GROUND_STRIP.toPx()
                 onDrawBehind {
                     drawRect(colors.sky)
                     drawPath(far, colors.farRange)
                     drawPath(near, colors.nearRange)
-                    drawRect(background, topLeft = Offset(0f, height - strip))
+                    today?.let { drawPath(it, Color(SkyPalette.Light.today)) }
+                    if (!named) drawRect(background, topLeft = Offset(0f, height - strip))
                 }
             },
         )
-        shown?.let { DayLabel(week.thisWeek[it].text, it, growth, compact, colors.sky) }
+        if (named) DayInitials(week, compact)
+        shown?.let { DayLabel(week.thisWeek[it].text, it, growth, compact, named, colors.sky) }
     }
 }
 
-/** The day the pointer is over and the day the keyboard is on, either of which shows its label. */
+/**
+ * The day the pointer is over and the day the keyboard is on, either of which shows its label. With [touches] a finger reads days too
+ * ([skyTouch]).
+ */
 @Stable
-private class SkyPointer {
+internal class SkyPointer(val touches: Boolean = false) {
     var hovered by mutableStateOf<Int?>(null)
     var keyed by mutableStateOf<Int?>(null)
+
+    /** Today, for a moment after an activity grew its peak ([SkyLanding]). */
+    var landed by mutableStateOf<Int?>(null)
+
+    /** Whether the finger that chose [hovered] has lifted, so its label goes after a moment ([SkyTouches]). */
+    var lifted by mutableStateOf(false)
 
     /** The day whose label shows: one of this week's days so far, never while the week is pending. */
     fun shown(week: SkyWeek): Int? {
         val today = week.today
-        return (hovered ?: keyed)?.takeIf { week.thisWeek.isNotEmpty() && it <= today && !week.thisWeek[it].toCome }
+        return (hovered ?: keyed ?: landed)?.takeIf { week.thisWeek.isNotEmpty() && it <= today && !week.thisWeek[it].toCome }
     }
 }
 
 /** The last of this week's days that isn't to come. */
-private val SkyWeek.today: Int
+internal val SkyWeek.today: Int
     get() = thisWeek.indexOfLast { !it.toCome }.coerceAtLeast(0)
 
 /**
  * The ranges as one stop for the pointer, the keyboard and a screen reader: [week]'s description, the [shown] day's text as its state, the
- * day under the pointer, and the arrow keys along the days so far. [current] is the latest week, read as the pointer moves.
+ * day under the pointer (with [SkyPointer.touches] a finger's too, [skyTouch]), and the arrow keys along the days so far. [current] is the
+ * latest week, read as the pointer moves.
  */
-private fun Modifier.skyWeekInput(week: SkyWeek, shown: Int?, compact: Boolean, pointer: SkyPointer, current: () -> SkyWeek): Modifier =
+private fun Modifier.skyWeekInput(
+    week: SkyWeek,
+    shown: Int?,
+    compact: Boolean,
+    pointer: SkyPointer,
+    current: () -> SkyWeek,
+): Modifier =
     testTag(TestTags.SKY_WEEK)
         .semantics {
             contentDescription = week.description
             shown?.let { stateDescription = week.thisWeek[it].text }
         }
-        .pointerInput(compact) {
+        .then(if (pointer.touches) Modifier.skyTouch(compact, pointer, current) else Modifier)
+        .pointerInput(compact, pointer) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent()
+                    if (pointer.touches && event.changes.first().type == PointerType.Touch) continue
                     pointer.hovered =
                         if (event.type == PointerEventType.Exit) {
                             null
@@ -190,7 +232,7 @@ private fun Modifier.skyWeekInput(week: SkyWeek, shown: Int?, compact: Boolean, 
  * margins.
  */
 @Composable
-private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean, ink: Color) {
+private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean, named: Boolean, ink: Color) {
     Layout(
         content = {
             Text(
@@ -219,7 +261,7 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
         val hi = minOf(span.end, width - margin)
         layout(constraints.maxWidth, constraints.maxHeight) {
             // Read while placing, so the grow-in moves the label without measuring it again.
-            val peak = summitY(growth.shown.thisWeek[day], NEAR_TOP, height, height * GROUND)
+            val peak = summitY(growth.shown.thisWeek[day], NEAR_TOP, height, groundOf(height, named))
             val x = span.dayX(day)
             dot.place((x - dot.width / 2f).roundToInt(), (peak - dot.height / 2f).roundToInt())
             val gap = LABEL_GAP.toPx()
@@ -246,12 +288,11 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
 
 /**
  * Each day's height as a share of the tallest a peak can be: its time over the busiest day of either week, never over less than an hour
- * ([MIN_SCALE_MINUTES]). A day to come is ground.
+ * ([SkyRanges.share]). A day to come is ground.
  */
 internal fun skyShares(week: SkyWeek): SkyShares {
     val busiest = (week.thisWeek + week.lastWeek).filterNot { it.toCome }.maxOfOrNull { it.minutes } ?: 0
-    val scale = maxOf(MIN_SCALE_MINUTES, busiest).toFloat()
-    fun shares(days: List<SkyDay>) = days.map { if (it.toCome) 0f else (it.minutes / scale).coerceIn(0f, 1f) }
+    fun shares(days: List<SkyDay>) = days.map { if (it.toCome) 0f else SkyRanges.share(it.minutes, busiest) }
     return SkyShares(shares(week.thisWeek), shares(week.lastWeek))
 }
 
@@ -381,12 +422,13 @@ internal class SkyGrowth(initial: SkyShares, grown: Boolean) {
 
 /**
  * The days' heights for [target]: grown in once per page visit ([grown] until [onGrow], kept in the page's saved state above the choice of
- * ranges), never under reduced motion, and not while the week is still [SkyWeek.Pending], which stays ground.
+ * ranges), starting at [from] when the page has shown a week before, never under reduced motion, and not while the week is still
+ * [SkyWeek.Pending], which stays ground.
  */
 @Composable
-internal fun rememberSkyGrowth(target: SkyShares, grown: Boolean, onGrow: () -> Unit): SkyGrowth {
+internal fun rememberSkyGrowth(target: SkyShares, grown: Boolean, from: SkyShares? = null, onGrow: () -> Unit): SkyGrowth {
     val reduced = reducesMotion()
-    val growth = remember { SkyGrowth(target, grown = grown || reduced) }
+    val growth = remember { SkyGrowth(from?.takeUnless { reduced } ?: target, grown = grown || reduced) }
     val hasGrown by rememberUpdatedState(grown)
     val markGrow by rememberUpdatedState(onGrow)
     LaunchedEffect(growth, target, reduced) {
@@ -413,16 +455,14 @@ private const val DAYS = 7
 private const val HALF = 0.5f
 
 /** The tallest a near peak and a far peak can be, as a share of the ranges' height. */
-internal const val NEAR_TOP = 0.82f
-internal const val FAR_TOP = 0.78f
+internal const val NEAR_TOP = SkyRanges.NEAR_TOP
+internal const val FAR_TOP = SkyRanges.FAR_TOP
+
 /** How much lower the outermost foothill is than one beside the week. */
 private const val FOOTHILL_TAPER = 0.5f
 
 /** Where the ranges' ground is, as a share of their height from the top: the default near range's valleys. */
 internal const val GROUND = 0.89f
-
-/** A day is measured against the busiest day, or an hour when every day is shorter. */
-private const val MIN_SCALE_MINUTES = 60
 
 internal const val GROW_MILLIS = 600
 

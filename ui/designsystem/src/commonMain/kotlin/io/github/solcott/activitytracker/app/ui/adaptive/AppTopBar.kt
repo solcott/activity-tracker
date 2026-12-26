@@ -66,14 +66,20 @@ val LocalIsPaneRoot = compositionLocalOf { false }
 
 /**
  * How a screen's [AppTopBar] follows its content's scrolling. Pass it to the bar and put its `nestedScrollConnection` on the screen (or,
- * under pull to refresh, on the list inside it).
+ * under pull to refresh, on the list inside it). A page that gives its bar a [TabSky] says so with [tabSky].
  */
 @Composable
-fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
+fun rememberAppTopBarScrollBehavior(tabSky: Boolean = false): TopAppBarScrollBehavior {
+    val inSky = tabSky && showsTabSky()
     // In the web shell the page's heading and ranges scroll away under the shell's bar, and come back at the top (ui/web-shell); in
-    // desktop's, its large title scrolls away under the toolbar (ui/app-shell).
-    if (LocalWebChrome.current != null || LocalDesktopChrome.current != null) TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    else TopAppBarDefaults.pinnedScrollBehavior()
+    // desktop's, its large title scrolls away under the toolbar (ui/app-shell). An Android tab's sky does the same under its title
+    // (ui/phone-sky).
+    return if (inSky || LocalWebChrome.current != null || LocalDesktopChrome.current != null) {
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    } else {
+        TopAppBarDefaults.pinnedScrollBehavior()
+    }
+}
 
 /**
  * A screen's title bar: Material 3's top app bar.
@@ -92,6 +98,8 @@ fun rememberAppTopBarScrollBehavior(): TopAppBarScrollBehavior =
  * In the web shell ([LocalWebChrome]) the bar is the page's heading in the violet sky instead, over the two ranges ([SkyTopBar]); it shows
  * the title unless the page's own headline names it, and the shell's bar takes it over once the heading has scrolled away. With a [skyWeek]
  * (the feed and the athlete's own profile) the ranges are the athlete's weeks ([WeekRanges]); it's ignored outside the web shell.
+ *
+ * On Android the first page of a tab opens in the sky too, with a [tabSky] ([TabSkyTopBar], ui/phone-sky); it's ignored elsewhere.
  *
  * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
  * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
@@ -113,11 +121,14 @@ fun AppTopBar(
     titleShown: Boolean = true,
     titleIcon: (@Composable () -> Unit)? = null,
     skyWeek: SkyWeek? = null,
+    tabSky: TabSky? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     BackOnEscape(back)
     when (LocalPaneHeader.current) {
+        PaneHeader.None if tabSky != null && showsTabSky() ->
+            TabSkyTopBar(title, subtitle, titleMenu, scrollBehavior?.state, tabSky, actions, modifier)
         PaneHeader.None -> ScreenTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, actions, modifier)
         // The heading over the split names the list and runs its back (ui/settings-layout), handed over once this composition applies
         // rather than written while composing.
