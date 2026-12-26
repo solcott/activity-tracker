@@ -57,6 +57,54 @@ Each title is wrapped on its own at its own call site, inside its heading semant
 - **[A place's name cut to its line limit]** → Copying may give the whole name or only what shows. Either is accepted.
 - **[Pages with many comments]** → Each comment gets its own `SelectionContainer` on Android, as on desktop and web today. Scrolling is compared before and after.
 
+## What the first tests found
+
+Tested Dec 25, 2026 with a small SwiftUI app drawing mentions as `MentionedText` does, in and out of a `List`.
+
+| | iOS 18.4 | iOS 26.0 | iOS 27.1 |
+|---|---|---|---|
+| Tap on a mention | opens it | opens it | opens it |
+| Long press on a mention | offers Copy, opens nothing | offers Copy, opens nothing | selects a word of it, opens nothing |
+| Long press on other words, in a `List` | offers Copy | offers Copy | selects a word, with handles |
+| Copy | clipboard is left empty | whole text | not tried in the small app |
+
+On the 18.4 simulator the system fails to save what SwiftUI copies ("Cannot load representation of type com.apple.uikit.attributedstring"), for plain text without a mention too, while a string the app puts there itself is kept. Whether an iPhone on iOS 18 does the same isn't known: there was none to try.
+
 ## Migration Plan
 
 Client only, with nothing stored. Reverting the commits undoes it.
+
+### Android (task 1.2)
+
+Tested Dec 25, 2026 on an Android emulator (API 37) with the comments, activity, post and route pages drawn from sample data by a temporary debug activity.
+
+| | Before | After |
+|---|---|---|
+| Tap on a mention | opens it | opens it |
+| Long press on a mention | opens it when the finger lifts | opens nothing, selects nothing |
+| Tap or long press on words beside a mention that wraps onto a second line | opens the mention | the words' own: a long press selects the word |
+| Long press on a word | selects it, with Copy | the same |
+| Drag from inside a long description | scrolls the page | the same |
+
+Compose caused both faults, and `LinkedText` holds both remedies, so written text with mentions must be drawn with it:
+
+- Compose's links have no long press, so the click fires however long the finger was down. `LinkedText` watches for a held touch and ignores the open that ends it. A mouse is left alone.
+- Compose widens a link's touch area by its bounding box, which for a wrapped link covers other words (b/522377028, off by default behind `isLinkMinimumTouchTargetSizeZeroEnabled`). `LinkedText` gives its links no extra touch area.
+
+### Screenshots (task 3.4)
+
+18 Compose references of the post page changed, only in the card's four rounded corners: a card that opens clips them twice, and the post is no longer one. On desktop and web an activity's description sits 4dp higher, as it already did on a phone.
+
+### By hand (tasks 6.1 and 6.2)
+
+Finished Dec 26, 2026, on the local stack.
+
+- iOS 26 on the local stack, signed in: a handle, a comment with mentions, a trail's name and a post each copied exactly, and the post pasted into Explore's search. A wrapped mention opened its trail.
+- iOS 27.1 on the local stack, signed in: part of a post, an activity's title and a handle copied exactly; a trail's name copied and pasted into Explore's search; a comment's selection dragged across two mentions copied as "noa.test try Willow Creek". A long press on a mention selected it, and a tap opened its profile.
+- iOS 27.1 found a bug: under a `safeAreaBar` no text in a `List` can be selected (shown with a list of plain selectable texts in an app of its own), so comments weren't, and a long press between mentions opened one. The composer's bar is now `pageBar(overSelectable: true)`: the bar material in a `safeAreaInset` on iOS 27, as before iOS 26. Club threads use the same composer; they weren't opened by hand.
+- Android on the local stack, signed in: a comment's selection across two mentions, part of a post, a trail's name and a handle each copied and pasted into the comment field, nothing opened. A long press on a handle selects it without its @.
+- Web in Chrome, signed in: part of a comment across two mentions, a trail's name and a handle each copied and pasted into the comment field; a click on the trail's mention opened it. Signed out: a whole post copied and pasted into the sign-in field.
+- Desktop (macOS), signed in: a handle, part of a comment across two mentions, a trail's name and a post each copied with the keyboard and pasted into a field. A click on a mention opened its trail, one on a post's author opened their profile, and one on a feed card's text opened the post.
+- TalkBack: a comment read as one item with its links; an activity's title once, as "Ride, Heading"; a post's text on its page with no offer to open it.
+- VoiceOver on iOS 27.1, read from its caption panel: a comment as one item with its links; an activity's title once, as "Ride, Heading"; a post's text on its page with no "Button" and no offer to open it. The simulator has VoiceOver, though its settings don't turn it on: `_AXSVoiceOverTouchSetEnabled` in `libAccessibility`, called through `simctl spawn`, does.
+- Not by hand: VoiceOver on iOS 26, where only the elements it is given were checked; pasting every text on iOS, where one was pasted on each version and the others' copies were read from the clipboard; and club threads on iOS 27.
