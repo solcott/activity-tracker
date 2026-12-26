@@ -7,9 +7,11 @@ import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.outcomeOf
+import io.github.solcott.activitytracker.lexicon.app.ClubEventChange
 import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.Page
@@ -18,8 +20,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The comments, replies and mentions that reached the athlete (graph/inbox-updates), as the AppView lists them for them now, and how far
- * they've read: kept on this device, and in their `notification.seen` record for their other ones ([InboxSeenSaves]).
+ * What reached the athlete, from comments and mentions to likes and follows (graph/inbox-updates, graph/inbox-reactions), as the AppView
+ * lists them for them now, and how far they've read: kept on this device, and in their `notification.seen` record for their other ones
+ * ([InboxSeenSaves]).
  *
  * A session signed in before these queries existed is refused them by its PDS. That is a missing permission, not a failure: [mayList] turns
  * false, and stays so until the athlete signs in again.
@@ -42,22 +45,28 @@ class InboxRepository(private val db: AppDatabase, private val clients: SessionC
         get() = !mayList.value || clients.canUseSpaces && !saves.canSave
 
     /**
-     * A page of the list, newest first, with how far the athlete had read when it was asked for: what is later was new. None, and no time,
-     * once [mayList] is false.
+     * A page of the list, newest first, with how far the athlete had read when it was asked for: what is later was new. The first page says
+     * what their clubs tell them too. What this app can't show is left out ([isShown]). None, and an empty head, once [mayList] is false.
      */
-    suspend fun page(cursor: String?): Outcome<Page<NotificationItem, Instant?>> = outcomeOf {
+    suspend fun page(cursor: String?): Outcome<Page<NotificationItem, InboxHead>> = outcomeOf {
         val params = ListNotifications.Params(limit = PAGE_SIZE, cursor = cursor, seenAt = seenAt())
         var output = ifAllowed { clients.appView.query(ListNotifications.method, params) }
-        // An empty page with a cursor only met comments they may not read, so what's after it is the page.
+        // Only the first answer has them, whichever answer's items the page is.
+        val clubs = output?.clubs?.let { told -> told.copy(updates = told.updates.filter { it.change in ClubEventChange.all }) }
+        // An empty page with a cursor only met what they may not read, or this app can't show, so what's after it is the page.
         var skipped = 0
         while (output?.goesOn() == true && skipped++ < MOST_SKIPPED) {
             output = clients.appView.query(ListNotifications.method, params.copy(cursor = output.cursor))
         }
-        Page(output?.items.orEmpty(), output?.seenAt, output?.cursor)
+        Page(output?.items.orEmpty().filter { it.isShown }, InboxHead(output?.seenAt, clubs), output?.cursor)
     }
 
     /** Whether it lists nothing, but not because there is nothing more. */
-    private fun ListNotifications.Output.goesOn(): Boolean = items.isEmpty() && cursor != null
+    private fun ListNotifications.Output.goesOn(): Boolean = items.none { it.isShown } && cursor != null
+
+    /** Whether a row can say it: it has a comment, or is for a reason this app knows with someone to name. */
+    private val NotificationItem.isShown: Boolean
+        get() = comment != null || reason in NotificationReason.all && (text != null || people?.accounts?.isNotEmpty() == true)
 
     /** How many items are new; null for a session that may not ask. Throws when it can't be read now. */
     suspend fun unread(): GetUnreadCount.Output? = ifAllowed {

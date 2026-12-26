@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.lexicon
 
+import io.github.solcott.activitytracker.lexicon.app.ClubEventChange
 import io.github.solcott.activitytracker.lexicon.app.CommentView
+import io.github.solcott.activitytracker.lexicon.app.GetUnreadCount
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
@@ -54,6 +56,49 @@ class NotificationSerializationTest {
     }
 
     @Test
+    fun readsWhoDidSomething() {
+        val post = """{"${'$'}type":"${Nsid.NOTIFICATION_LIST_NOTIFICATIONS}#postSubject","uri":"at://did:plc:a/p/1","author":$ERIN}"""
+        val json =
+            """{"items":[{"reason":"repost","at":"2026-12-23T09:20:00Z","subject":$post,"people":{"accounts":[$ERIN],"count":2}}],""" +
+                """"seenAt":"2026-12-22T00:00:00Z"}"""
+        val output = AtJson.decodeFromString(ListNotifications.Output.serializer(), json)
+        val item = output.items.single()
+        assertEquals(NotificationReason.REPOST, item.reason)
+        assertNull(item.comment)
+        assertNull(item.text)
+        assertEquals(2, item.people?.count)
+        assertEquals("did:plc:erin", item.people?.accounts?.single()?.did?.value)
+        assertEquals(
+            output,
+            AtJson.decodeFromJsonElement(
+                ListNotifications.Output.serializer(),
+                AtJson.encodeToJsonElement(ListNotifications.Output.serializer(), output),
+            ),
+        )
+    }
+
+    @Test
+    fun readsWhatClubsTell() {
+        val json =
+            """{"items":[],"seenAt":"2026-12-22T00:00:00Z","clubs":{"updates":[{"change":"cancelled",""" +
+                """"uri":"at://did:plc:c/${Nsid.CALENDAR_EVENT}/3ke","club":"did:plc:c","clubName":"LPR","name":"Dawn patrol",""" +
+                """"startsAt":"2026-12-26T13:30:00Z","endsAt":"2026-12-26T15:30:00Z","timeZone":"America/Denver",""" +
+                """"at":"2026-12-23T09:20:00Z","moreDates":4,"isNew":true}],"approved":[{"did":"did:plc:c","handle":"c.test",""" +
+                """"displayName":"LPR","sports":[],"kind":"club","joinPolicy":"approval","visibility":"public","memberCount":3,""" +
+                """"access":"full"}]}}"""
+        val output = AtJson.decodeFromString(ListNotifications.Output.serializer(), json)
+        val update = output.clubs?.updates?.single()
+        assertEquals(ClubEventChange.CANCELLED, update?.change)
+        assertEquals(4, update?.moreDates)
+        assertEquals(listOf("did:plc:c"), output.clubs?.approved?.map { it.did.value })
+        assertEquals(AtJson.parseToJsonElement(json), AtJson.encodeToJsonElement(ListNotifications.Output.serializer(), output))
+        val unread = """{"count":1,"any":true,"waitingClubs":2}"""
+        val counted = AtJson.decodeFromString(GetUnreadCount.Output.serializer(), unread)
+        assertEquals(2, counted.waitingClubs)
+        assertEquals(AtJson.parseToJsonElement(unread), AtJson.encodeToJsonElement(GetUnreadCount.Output.serializer(), counted))
+    }
+
+    @Test
     fun readsATextThatMentions() {
         val defs = Nsid.NOTIFICATION_LIST_NOTIFICATIONS
         val erin = """{"did":"did:plc:erin","handle":"erin.test"}"""
@@ -94,5 +139,9 @@ class NotificationSerializationTest {
         val later = item("reaction", """{"${'$'}type":"app.activitytracker.notification.later#reportSubject","uri":"at://x/y/z"}""")
         assertEquals("reaction", later.reason)
         assertIs<NotificationSubject.Unknown>(later.subject)
+    }
+
+    private companion object {
+        const val ERIN = """{"did":"did:plc:erin","handle":"erin.test"}"""
     }
 }

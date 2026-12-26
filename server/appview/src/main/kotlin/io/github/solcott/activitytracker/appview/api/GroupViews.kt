@@ -138,7 +138,7 @@ internal fun pairRuleHolds(): Op<Boolean> {
  * True while an invite pair row still stands (feed/activity-invites): its invite is indexed, the copy still names the original in `copyOf`,
  * neither athlete blocks the other, and the original hasn't left its group. Follows and grouping choices don't matter.
  */
-private fun invitePairRuleHolds(): Op<Boolean> {
+internal fun invitePairRuleHolds(): Op<Boolean> {
     val p = ActivityInvitePairs
     val invite =
         exists(

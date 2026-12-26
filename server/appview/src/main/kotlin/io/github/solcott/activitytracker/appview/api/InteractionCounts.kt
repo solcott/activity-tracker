@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.lexicon.Did
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.inList
@@ -64,13 +65,14 @@ internal fun JdbcTransaction.commentLikeCounts(subject: Subject, uris: List<Stri
         .join(Likes, JoinType.INNER, Comments.uri, Likes.subjectUri)
         .select(Comments.uri, giver)
         .where {
-            (Comments.uri inList uris) and
-                commentsVisibleTo(giver, subject) and
-                accountShownTo(viewer, giver) and
-                fromThreadSpace(subject, Likes.origin)
+            (Comments.uri inList uris) and commentLikesShownTo(viewer, subject)
         }
         .withDistinct()
         .toList()
         .groupBy({ it[Comments.uri] }) { it[giver] }
         .mapValues { (_, givers) -> givers.toSet().size.toLong() }
 }
+
+/** The likes of comments on [subject], comments [viewer] is already shown, that they are shown too: [commentLikeCounts]' rule. */
+internal fun commentLikesShownTo(viewer: Did?, subject: Subject): Op<Boolean> =
+    commentsVisibleTo(Likes.authorDid, subject) and accountShownTo(viewer, Likes.authorDid) and fromThreadSpace(subject, Likes.origin)

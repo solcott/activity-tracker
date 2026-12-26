@@ -9,17 +9,22 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationPeople
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.NotificationSubject
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 
@@ -42,6 +47,57 @@ class InboxTextsTest {
         assertEquals(AppText.named("inbox_replied", carol), InboxTexts.why(mention.copy(reason = NotificationReason.REPLY)))
         assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = NotificationReason.COMMENT)))
         assertEquals(AppText.named("inbox_commented", carol), InboxTexts.why(mention.copy(reason = "reaction")), "a newer app's reason")
+    }
+
+    private fun liked(count: Int, by: ProfileViewBasic = InboxTexts.author(mention)) =
+        NotificationItem(
+            NotificationReason.LIKE,
+            subject = ride,
+            at = mention.at,
+            people = NotificationPeople(accounts = listOf(by), count = count),
+        )
+
+    private fun plural(name: String, others: Int, text: String) =
+        AppText.Plural(name, others, persistentListOf(LabelText.shownName(InboxTexts.author(mention)), AppText.written(text)))
+
+    @Test
+    fun aGroupNamesItsLatestAndCountsTheOthers() {
+        val carol = LabelText.shownName(InboxTexts.author(mention))
+        assertEquals(AppText.named("inbox_liked_activity", carol), InboxTexts.why(liked(1)))
+        assertEquals(plural("inbox_liked_activity_others", 1, "1"), InboxTexts.why(liked(2)))
+        assertEquals(plural("inbox_liked_activity_others", 99, "99"), InboxTexts.why(liked(100)))
+        assertEquals(plural("inbox_reposted_post_others", 1, "1"), InboxTexts.why(liked(2).copy(reason = NotificationReason.REPOST)))
+        val many = liked(500).copy(people = liked(500).people?.copy(more = true))
+        val said = AppText.named("inbox_more_than", AppText.written("499"))
+        assertEquals(AppText.Plural("inbox_liked_activity_others", 499, persistentListOf(carol, said)), InboxTexts.why(many))
+        val unnamed = ProfileViewBasic(Did("did:plc:nameless"), handle = Handle.INVALID)
+        assertEquals(AppText.named("inbox_liked_activity", LabelText.unknownAccount), InboxTexts.why(liked(1, unnamed)))
+    }
+
+    @Test
+    fun whatPeopleDidIsListedOnceForEachReasonAndThing() {
+        val like = liked(3)
+        assertEquals(InboxTexts.id(like), InboxTexts.id(liked(2, ProfileViewBasic(Fixed.BOB, handle = Handle("bob.test")))))
+        assertNotEquals(InboxTexts.id(like), InboxTexts.id(like.copy(reason = NotificationReason.REPOST)))
+        val joined = like.copy(reason = NotificationReason.JOIN)
+        val bobs = joined.copy(people = NotificationPeople(listOf(ProfileViewBasic(Fixed.BOB, handle = Handle("bob.test"))), count = 1))
+        assertNotEquals(InboxTexts.id(joined), InboxTexts.id(bobs), "each who joined has a row")
+        assertEquals(InboxSamples.people.size, InboxSamples.people.map(InboxTexts::id).distinct().size)
+        val onComment = mention.copy(reason = NotificationReason.LIKE, people = like.people)
+        assertNotEquals(InboxTexts.id(mention), InboxTexts.id(onComment))
+    }
+
+    @Test
+    fun onlyLikesAndRepostsDontCallForAttention() {
+        val quiet = NotificationReason.all.filterNot { InboxTexts.callsForAttention(mention.copy(reason = it)) }
+        assertEquals(listOf(NotificationReason.LIKE, NotificationReason.REPOST), quiet)
+    }
+
+    @Test
+    fun aLikedCommentIsJudgedByWhoLikedItNotByItsOwnLabels() {
+        val spam = listOf(LabelView(Fixed.ALICE, value = "spam"))
+        val mine = InboxSamples.people.first { it.comment != null }
+        assertTrue(InboxTexts.notices(mine.copy(comment = mine.comment?.copy(labels = spam))).isEmpty())
     }
 
     @Test
@@ -174,6 +230,10 @@ class InboxTextsTest {
         }
         val placed =
             (InboxSamples.texts +
+                    InboxSamples.people +
+                    InboxSamples.people.map { it.copy(people = it.people?.copy(count = 5)) } +
+                    liked(1).copy(subject = NotificationSubject.Unknown(JsonObject(emptyMap()))) +
+                    liked(5).copy(subject = NotificationSubject.Unknown(JsonObject(emptyMap()))) +
                     inReport.on((inReport.subject as NotificationSubject.Report).copy(placeName = null)) +
                     inBio.on(inDiscussion.subject) +
                     inBio.on(NotificationSubject.Club(Did("did:plc:lonepeak"), clubName = "Lone Peak Riders")))

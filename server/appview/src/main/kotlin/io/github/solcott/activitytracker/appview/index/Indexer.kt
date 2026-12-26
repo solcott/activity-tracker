@@ -57,6 +57,7 @@ import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
+import io.github.solcott.activitytracker.appview.db.InboxEventUpdates
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.Likes
@@ -379,6 +380,7 @@ class Indexer(
         cid: String,
         record: JsonObject,
         guard: (() -> Boolean)?,
+        placement: Placement = Placement.REPO,
     ): RepoWriteResult =
         if (collection == Nsid.ATGRP_DECLARATION) {
             if (guard?.invoke() == false) RepoWriteResult.HELD
@@ -415,7 +417,7 @@ class Indexer(
                 }
             }
         } else {
-            index(author, collection, uri, cid, record, Placement.REPO, guard = guard)
+            index(author, collection, uri, cid, record, placement, guard = guard)
         }
 
     /** A delete from the repo, applied only if [guard] (checked under the URI lock) allows it. Returns whether it was. */
@@ -454,7 +456,7 @@ class Indexer(
                 repoDelete(collection, uri, guard)
                 RepoWriteResult.INVALID
             }
-            else -> repoWrite(author, collection, uri, cid, record, guard)
+            else -> repoWrite(author, collection, uri, cid, record, guard, Placement.SNAPSHOT)
         }
     }
 
@@ -674,6 +676,7 @@ class Indexer(
                     it[indexedAt] = now
                     it[origin] = placement.origin
                 }
+                indexLikeForInbox(uri, author, record.subject.uri, record.createdAt.toEpochMilliseconds(), now)
             }
 
             Nsid.FEED_REPOST -> upsertRepost(AtJson.decodeFromJsonElement(RepostRecord.serializer(), json), author, uri, placement, now)
@@ -689,12 +692,13 @@ class Indexer(
             Nsid.GRAPH_FOLLOW -> {
                 val record = AtJson.decodeFromJsonElement(FollowRecord.serializer(), json)
                 putEdge(Follows, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
+                indexFollowForInbox(author, record.subject, record.createdAt.toEpochMilliseconds(), now)
                 regroupRecent(author, record.subject, segmentJobs, now)
             }
 
             Nsid.GRAPH_FOLLOW_APPROVAL -> {
                 val record = AtJson.decodeFromJsonElement(FollowApprovalRecord.serializer(), json)
-                upsertApproval(record, author, uri, now)
+                upsertApproval(record, author, uri, placement, now)
                 regroupRecent(author, record.subject, segmentJobs, now)
             }
 
@@ -1023,6 +1027,7 @@ class Indexer(
         SpaceSync.deleteWhere { authorityDid eq did.value }
         val streamBlobs = streamBlobs { ActivityStreams.authorDid eq did.value }
         dropTextMentionsBy(did)
+        dropFollowsFromInboxes(did)
         for (rows in ACCOUNT_ROWS) rows.table.deleteWhere { rows.account eq did.value }
         dropOrphanedStreamData(streamBlobs)
         for (held in HELD_ROWS) held.delete(this, held.author eq did.value)
@@ -1038,7 +1043,7 @@ class Indexer(
         deleteSitesBy(did, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
         deletePathsBy(did)
         deleteRoutesBy(did, segmentImporter)
-        deleteClubRowsOf(did)
+        deleteClubRowsOf(did, clock.now().toEpochMilliseconds())
         // A DID may hold LIKE's wildcards (a did:web's percent-encoded port), so the prefix is matched literally.
         val records = likeStartsWith("at://${did.value}/")
         RecordShadows.deleteWhere { uri like records }
@@ -1084,9 +1089,9 @@ class Indexer(
 
         internal val HELD_ROWS =
             listOf(
-                HeldRows(Likes, Likes.authorDid, Likes.origin, Nsid.FEED_LIKE, Likes.uri),
+                HeldRows(Likes, Likes.authorDid, Likes.origin, Nsid.FEED_LIKE, Likes.uri, delete = { deleteLikes(it) }),
                 HeldRows(Comments, Comments.authorDid, Comments.origin, Nsid.FEED_COMMENT, Comments.uri, delete = { deleteComments(it) }),
-                HeldRows(Reposts, Reposts.authorDid, Reposts.origin, Nsid.FEED_REPOST, Reposts.uri),
+                HeldRows(Reposts, Reposts.authorDid, Reposts.origin, Nsid.FEED_REPOST, Reposts.uri, delete = { deleteReposts(it) }),
                 HeldRows(CommentHides, CommentHides.authorDid, CommentHides.origin, Nsid.FEED_COMMENT_HIDE, CommentHides.uri),
                 HeldRows(Follows, Follows.authorDid, origin = null, Nsid.GRAPH_FOLLOW, Follows.uri),
                 HeldRows(FollowApprovals, FollowApprovals.authorDid, origin = null, Nsid.GRAPH_FOLLOW_APPROVAL, FollowApprovals.uri),
@@ -1213,6 +1218,7 @@ class Indexer(
                 ClubEventRaces to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf)",
                 CourseGrants to "deleteClubRowsOf (deleteClubEventRowsOf, dropRacesOf, dropCourseGrant)",
                 ClubRsvps to "deleteClubRowsOf (deleteClubEventRowsOf)",
+                InboxEventUpdates to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventActivities to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubEventWriters to "deleteClubRowsOf (deleteClubEventRowsOf)",
                 ClubLabels to "deleteClubRowsOf",
@@ -1376,8 +1382,10 @@ private fun JdbcTransaction.upsertMute(uri: AtUri, placement: Placement, author:
 }
 
 /** One approval per pair: only the one at rkey = its subject counts, so deleting that record really removes the follower. */
-private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, now: Long) =
+private fun JdbcTransaction.upsertApproval(record: FollowApprovalRecord, author: Did, uri: AtUri, placement: Placement, now: Long) =
     keptAtRkey(FollowApprovals, uri, FollowApprovalRecord.rkey(record.subject)) {
+        // Whether it answered a request is told by what came first, the approval or the policy, which a whole repo doesn't say.
+        if (!placement.snapshot) indexApprovalForInbox(author, uri, record.subject, record.createdAt.toEpochMilliseconds(), now)
         putEdge(FollowApprovals, uri, author, record.subject, record.createdAt.toEpochMilliseconds(), now)
     }
 

@@ -76,6 +76,7 @@ import io.github.solcott.activitytracker.app.club.CreateClubTexts
 import io.github.solcott.activitytracker.app.club.EditClubProfilePresenter
 import io.github.solcott.activitytracker.app.club.EditClubProfileScreen
 import io.github.solcott.activitytracker.app.club.HomeMode
+import io.github.solcott.activitytracker.app.club.MAX_MEMBER_WAITS
 import io.github.solcott.activitytracker.app.club.PlaceSearchEvent
 import io.github.solcott.activitytracker.app.club.RaceBoardEvent
 import io.github.solcott.activitytracker.app.club.RaceBoardPresenter
@@ -206,6 +207,7 @@ import io.github.solcott.activitytracker.lexicon.app.FacetFeature
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClub
+import io.github.solcott.activitytracker.lexicon.app.GetClubFeed
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetClubStats
@@ -271,6 +273,7 @@ import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.errorOrNull
+import io.github.solcott.uistate.hasAnswer
 import io.github.solcott.uistate.hasLoaded
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -333,6 +336,15 @@ class ClubPresenterTest {
 
     /** The club `getClub` serves. */
     private var club = fakeClubView()
+
+    /**
+     * After how many reads of the club the AppView counts the viewer as its member, refusing its feed until then; null serves [club] as is.
+     */
+    private var countedAfter: Int? = null
+
+    /** Whether the viewer's confirmation of a club fails to be written. */
+    private var failingConfirmation = false
+    private val clubReads = java.util.concurrent.atomic.AtomicInteger()
 
     /** Each `actor.getVouched` asked, by actor, and the scope `actor.getOwnVouches` answers (clubs/delegated-verification). */
     private val vouchedAsked = java.util.concurrent.CopyOnWriteArrayList<String>()
@@ -569,8 +581,15 @@ class ClubPresenterTest {
                     path.endsWith(GetClub.method.nsid) && request.url.parameters["club"] == UNKNOWN_CLUB ->
                         respond("""{"error":"${GetClub.CLUB_NOT_FOUND}"}""", HttpStatusCode.BadRequest, json)
                     path.endsWith(GetClub.method.nsid) && failingClub -> respond("", HttpStatusCode.BadGateway)
-                    path.endsWith(GetClub.method.nsid) ->
-                        respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(club)), HttpStatusCode.OK, json)
+                    path.endsWith(GetClub.method.nsid) -> {
+                        val counted = countedAfter?.let { reads -> clubReads.incrementAndGet() > reads } == true
+                        val served = if (counted) fakeClubView(roles = listOf("member")) else club
+                        respond(AtJson.encodeToString(GetClub.Output.serializer(), GetClub.Output(served)), HttpStatusCode.OK, json)
+                    }
+                    path.endsWith(GetClubFeed.method.nsid) && countedAfter?.let { reads -> clubReads.get() <= reads } == true ->
+                        respond("""{"error":"NotAMember"}""", HttpStatusCode.Forbidden, json)
+                    path.endsWith(GetClubFeed.method.nsid) && countedAfter != null ->
+                        respond("""{"activities":[]}""", HttpStatusCode.OK, json)
                     path.endsWith(GetCourseCrossings.method.nsid) -> {
                         crossingsAsked += request.url.parameters.getAll("course").orEmpty()
                         respond(
@@ -831,6 +850,10 @@ class ClubPresenterTest {
                     path.endsWith("com.atproto.space.putRecord") &&
                         failingRsvp &&
                         Nsid.CALENDAR_RSVP in (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    path.endsWith("com.atproto.space.putRecord") &&
+                        failingConfirmation &&
+                        Nsid.ATGRP_CONFIRMATION in (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString() ->
                         respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith("com.atproto.space.putRecord") -> {
                         val put = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
@@ -4487,6 +4510,80 @@ class ClubPresenterTest {
             val settled = mostRecentItemOr(loaded)
             assertEquals(0, settled.reportsWaiting)
             assertFalse(settled.showsReportsBanner)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A club that approved the viewer's request, which they haven't confirmed. */
+    private fun approvedClub() =
+        fakeClubView().let {
+            it.copy(basic = it.basic.copy(viewer = ClubViewerState(member = false, roles = emptyList(), unconfirmed = true)))
+        }
+
+    private fun feedReads() = queries.count { GetClubFeed.method.nsid in it }
+
+    @Test
+    fun anApprovedClubsFeedWaitsUntilTheAppViewCountsTheViewer() = runTest {
+        club = approvedClub()
+        countedAfter = 3
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val opened = awaitUntil { it.view != null && it.feed.refresh == LoadStatus.Loading }
+            assertEquals(ClubAction.Member, opened.action)
+            val loaded = awaitUntil { state ->
+                assertFalse(state.feed.refresh is LoadStatus.Failed, "the feed never fails while the AppView catches up")
+                state.feed.hasAnswer
+            }
+            assertEquals(true, loaded.view?.basic?.viewer?.member)
+            assertEquals(1, feedReads(), "asked for once, when it can be answered")
+            assertEquals(4, clubReads.get(), "and the club no more once it counts them")
+            assertTrue(Did(lonePeak) in repository.joinedHere.value, "confirmed")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aViewerTheAppViewNeverCountsSeesTheFeedFailAndMayRetry() = runTest {
+        club = approvedClub()
+        countedAfter = Int.MAX_VALUE
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val failed = awaitUntil { it.feed.refresh is LoadStatus.Failed }
+            assertEquals(1 + MAX_MEMBER_WAITS, clubReads.get(), "it stops asking")
+            countedAfter = 0
+            failed.eventSink(ClubEvent.RetryFeed)
+            assertEquals(LoadStatus.Idle, awaitUntil { it.feed.hasAnswer }.feed.refresh)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedConfirmationDoesntWait() = runTest {
+        club = approvedClub()
+        countedAfter = Int.MAX_VALUE
+        failingConfirmation = true
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.feed.refresh is LoadStatus.Failed }
+            assertEquals(1, clubReads.get())
+            assertFalse(Did(lonePeak) in repository.joinedHere.value)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun joiningFromThePageWaitsForTheAppViewToo() = runTest {
+        club = fakeClubView(policy = "open").copy(rules = emptyList())
+        joinAnswer = "admitted"
+        countedAfter = 3
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.Join)
+            awaitUntil { state ->
+                assertFalse(state.feed.refresh is LoadStatus.Failed, "the feed never fails while the AppView catches up")
+                state.action == ClubAction.Member && state.feed.hasAnswer
+            }
+            assertEquals(1, feedReads())
             cancelAndIgnoreRemainingEvents()
         }
     }

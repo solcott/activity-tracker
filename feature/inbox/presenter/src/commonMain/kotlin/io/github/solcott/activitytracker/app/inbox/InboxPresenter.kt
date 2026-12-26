@@ -9,6 +9,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.retained.rememberRetained
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.club.ClubEventScreen
 import io.github.solcott.activitytracker.app.club.ClubReviewScreen
 import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.invites.AcceptInviteScreen
@@ -54,8 +55,9 @@ private data class ClubInviteKey(val uri: String)
  * The Inbox (graph/people-inbox): the follow requests, the activity invites and the club invites, each loaded and retried on its own,
  * answered through the same writes their old pages used ([FollowRequestsRepository.approve] and `decline`,
  * [ActivityInvitesRepository.decline], [ClubRepository.acceptInvite] and `declineInvite`). Accepting a club invite opens the club. Then the
- * comments, replies and mentions that reached the athlete (graph/inbox-updates), seen once they have loaded here. The sections load through
- * [InboxCount], so what the profile and You count is what this page lists.
+ * comments, replies and mentions that reached the athlete (graph/inbox-updates), what others did (graph/inbox-reactions) and what their
+ * clubs tell them (clubs/club-updates), seen once they have loaded here. The sections load through [InboxCount], so what the profile and
+ * You count is what this page lists.
  */
 @CircuitInject(InboxScreen::class, SessionScope::class)
 @Composable
@@ -82,7 +84,7 @@ fun InboxPresenter(
         produceRetainedContentState(persistentListOf<ClubReportsWaiting>(), clubReportsReload.key) {
             count.clubReports().map { outcome -> outcome.mapData { it.toImmutableList() } }
         }
-    val comments = rememberInboxComments(count, inbox)
+    val comments = rememberInboxComments(count, inbox, clubs)
     val approves = rememberApprovesFollowers(profiles)
     // Answers given here, laid over every load for as long as the screen lives: the AppView lists a request as pending until it catches
     // up. The invites and clubs repositories lay their own answers over each load.
@@ -108,6 +110,7 @@ fun InboxPresenter(
             },
         clubReports = clubReports,
         comments = comments.listed,
+        yourClubs = comments.clubs,
         listsComments = comments.mayList,
         new = comments.new,
         moreNew = comments.moreNew,
@@ -209,6 +212,15 @@ fun InboxPresenter(
 
             is InboxEvent.OpenComment -> {
                 screenOf(event.item)?.let(navigator::goTo)
+            }
+
+            is InboxEvent.OpenApprovedClub -> {
+                comments.openedClub(event.did)
+                navigator.goTo(ClubScreen(event.did.value))
+            }
+
+            is InboxEvent.OpenEvent -> {
+                ClubEventScreen.of(event.update.uri.value)?.let(navigator::goTo)
             }
 
             InboxEvent.LoadMoreComments -> {

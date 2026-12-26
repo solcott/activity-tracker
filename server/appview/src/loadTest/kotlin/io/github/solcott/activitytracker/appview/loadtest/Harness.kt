@@ -94,7 +94,10 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
         val results = runBlocking {
             app.start()
             val client = app.client
-            val reads = reads(subjects, client).filter { read -> config.only?.let(read.name::startsWith) ?: true }
+            val reads =
+                reads(subjects, client).filter { read ->
+                    config.only?.let(read.name::startsWith) != false && config.viewers?.contains(read.viewer) != false
+                }
             reads.map { read -> measure(client, read).also { println(line(it)) } }.also { app.stop() }
         }
         report(subjects, results)
@@ -216,13 +219,14 @@ class Harness(private val config: LoadTestConfig, private val dataSource: DataSo
             add(Read("getThreads", "member", GetThreads.method.nsid, club, s.clubMember))
             add(Read("getComments thread of 50", "member", comments, mapOf("uri" to s.clubThread), s.clubMember))
             // An Inbox of 50,000 rows, nearly all left out by the policy or by the activity they're on, one with as many in comments and
-            // other texts, and an ordinary one.
+            // other texts, one of clubs' threads, one of likes, and an ordinary one.
             for ((kind, did) in
                 listOf(
                     "refused" to Seeder.INBOX_REFUSED,
                     "unreadable" to Seeder.INBOX_UNREADABLE,
                     "texts" to Seeder.INBOX_TEXTS,
                     "clubs" to Seeder.INBOX_CLUBS,
+                    "liked" to Seeder.INBOX_LIKED,
                     "average" to s.average,
                     "popular" to p,
                 )) {

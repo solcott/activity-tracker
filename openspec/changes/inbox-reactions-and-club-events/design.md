@@ -45,7 +45,7 @@ So a blocked athlete's like can't move a row, a like taken back lowers the count
 
 The "none later" condition belongs in the statement that picks candidates. A ride with 3,000 likes then takes one of the 300 places and not all of them. A re-like is a new like and does return the row to the top. It never marks You, so it isn't worth keeping deleted likes for.
 
-A row can move up between two pages. The client lists each group once, by reason and subject, and keeps the first it was given.
+A row can move up between two pages. The client lists each group once, by reason and the thing liked or reposted (the comment, for a liked comment, else the subject), and keeps the first it was given.
 
 ### D3. A follow or an approval is listed once for each pair
 
@@ -107,11 +107,11 @@ Likes are left out where candidates are picked, so a popular ride can't use up t
 
 ### D11. Existing records
 
-The migration adds the columns and the table. A start-up backfill in batches, as `inbox_items` had, writes rows for likes, reposts, quotes, follows (the earliest for each pair) and joins. Places follow D1, so for someone who uses the Inbox only what came after their last visit is new, and for anyone else the last 30 days.
+The migration adds the columns and the table. A start-up backfill in one transaction, as `inbox_items` had (stopped midway, it starts again from nothing), writes rows for likes, reposts, quotes, follows (the earliest for each pair) and joins. Places follow D1, so for someone who uses the Inbox only what came after their last visit is new, and for anyone else the last 30 days.
 
 ## Risks / Trade-offs
 
-- [The "none later" condition over many likes is slow] → Measure on Postgres with 50,000 likes, 3,000 of them on one ride, before the clients are built. If it passes 100 ms, limit the givers it looks at for each subject and note what that costs.
+- [The "none later" condition over many likes is slow] → Measure on Postgres with 50,000 likes, 3,000 of them on one ride, before the clients are built. If it passes 100 ms, limit the givers it looks at for each subject and note what that costs. Measured on December 25, 2026: 457 ms, so the newest 500 of each thing are judged and the row says "499+ others" past that; now 152 ms, and 66 for the count (docs/perf/appview-read-path.md).
 - [`inbox_items` grows by a row for every like] → The table is narrow and its index leads with the athlete. Measure the backfill on a copy of 100,000 likes.
 - [The AppView keeps that someone once followed after they unfollow] → D3's limits: never served, one use, gone with either account.
 - [A club could write memberships for athletes who never asked, and each would get a card] → The card names the club and does nothing until Open. A club that is taken down, or that bans the athlete, gives none. Invites carry the same risk today.

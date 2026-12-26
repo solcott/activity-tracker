@@ -29,4 +29,5 @@ internal fun JdbcTransaction.upsertRepost(record: RepostRecord, author: Did, uri
         it[indexedAt] = now
         it[origin] = placement.origin
     }
+    indexRepostForInbox(uri, author, subject, record.createdAt.toEpochMilliseconds(), now)
 }

@@ -119,7 +119,9 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.InviteeView
 import io.github.solcott.activitytracker.lexicon.app.ListNotifications
+import io.github.solcott.activitytracker.lexicon.app.NotificationClubs
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
+import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -174,6 +176,9 @@ class SessionTestFixture {
     var inboxServed: List<NotificationItem> = emptyList()
     var inboxPageSize = 50
 
+    /** What Alice's clubs tell her, as `listNotifications` gives with its first page (clubs/club-updates); null for nothing. */
+    var inboxClubs: NotificationClubs? = null
+
     /** How far the AppView has Alice having read her Inbox; the later of this and what a request says decides what's new. */
     var inboxSeen: Instant = Instant.fromEpochMilliseconds(0)
 
@@ -195,21 +200,31 @@ class SessionTestFixture {
         val from = request.url.parameters["cursor"]?.toInt() ?: 0
         val items = inboxServed.drop(from).take(inboxPageSize).map { it.copy(isNew = true.takeIf { _ -> it.at > seen }) }
         val next = (from + inboxPageSize).takeIf { it < inboxServed.size }
+        val clubs = inboxClubs?.takeIf { from == 0 }
         return AtJson.encodeToString(
             ListNotifications.Output.serializer(),
-            ListNotifications.Output(items, seenAt = seen, cursor = next?.toString()),
+            ListNotifications.Output(
+                items,
+                seenAt = seen,
+                cursor = next?.toString(),
+                clubs = clubs?.copy(updates = clubs.updates.map { it.copy(isNew = true.takeIf { _ -> it.at > seen }) }),
+            ),
         )
     }
 
     /** `getUnreadCount`'s answer to [request], over the same items. */
     private fun inboxUnread(request: HttpRequestData): String {
         val seen = maxOf(inboxSeen, request.url.parameters["seenAt"]?.let(Instant::parse) ?: inboxSeen)
-        val new = inboxServed.count { it.at > seen }
+        val updates = inboxClubs?.updates.orEmpty()
+        val new =
+            inboxServed.count { it.at > seen && it.reason != NotificationReason.LIKE && it.reason != NotificationReason.REPOST } +
+                updates.count { it.at > seen }
         val output =
             GetUnreadCount.Output(
                 count = new.coerceAtMost(MOST_UNREAD),
                 more = true.takeIf { new > MOST_UNREAD },
-                any = true.takeIf { inboxServed.isNotEmpty() },
+                any = true.takeIf { inboxServed.isNotEmpty() || inboxClubs != null },
+                waitingClubs = inboxClubs?.approved?.size?.takeIf { it > 0 },
             )
         return AtJson.encodeToString(GetUnreadCount.Output.serializer(), output)
     }

@@ -16,8 +16,14 @@ object ClientFeatures {
     /** Mentions in a club's threads and its description: Inbox items whose `text` is a club's (graph/inbox-updates). */
     const val CLUB_MENTIONS = "club-mentions"
 
+    /** What people did: Inbox items with `people`, and quotes (graph/inbox-reactions). */
+    const val INBOX_REACTIONS = "inbox-reactions"
+
+    /** What the athlete's clubs tell them: `clubs` beside the Inbox's items, and `waitingClubs` in the count (clubs/club-updates). */
+    const val INBOX_CLUBS = "inbox-clubs"
+
     /** Every feature this build of the client can show. */
-    val supported: List<String> = listOf(SHARED_ACTIVITIES, TEXT_MENTIONS, CLUB_MENTIONS)
+    val supported: List<String> = listOf(SHARED_ACTIVITIES, TEXT_MENTIONS, CLUB_MENTIONS, INBOX_REACTIONS, INBOX_CLUBS)
 
     /** The tokens in a [HEADER] value; a missing header names none. */
     fun parse(header: String?): Set<String> =

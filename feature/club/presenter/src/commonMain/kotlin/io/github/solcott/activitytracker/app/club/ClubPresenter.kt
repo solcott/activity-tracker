@@ -96,12 +96,15 @@ fun ClubPresenter(
     photoReminder: PhotoReminderSetting,
 ): ClubState {
     val reload = rememberReload()
-    val content = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
+    var joined by rememberRetained { mutableStateOf<Boolean?>(null) }
+    // Read again once the AppView counts a viewer who is joining; settled when that wait is over for this read.
+    val load = ClubLoad(reload.key, joined == true)
+    var settled by rememberRetained { mutableStateOf<ClubLoad?>(null) }
+    val content = produceRetainedContentState<ClubView?>(null, load) { clubs.clubOnceCounted(screen.club, load.joined) { settled = load } }
     val club = content.data
     var members by rememberRetained { mutableStateOf<List<ClubMemberView>>(emptyList()) }
     var requested by rememberRetained { mutableStateOf(false) }
     var invite by rememberRetained { mutableStateOf<ClubInvite?>(null) }
-    var joined by rememberRetained { mutableStateOf<Boolean?>(null) }
     var error by rememberRetained { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     var chosenTab by rememberRetained { mutableStateOf(screen.tab) }
@@ -124,7 +127,6 @@ fun ClubPresenter(
     LaunchedEffect(club?.basic?.did, reload.key) {
         val basic = club?.basic ?: return@LaunchedEffect
         val viewer = basic.viewer
-        if (viewer?.member == false && viewer.unconfirmed == true) runSuspendCatching { clubs.confirm(basic.did) }
         // Holding no role that acts as the club any more (changed elsewhere), this device forgets its session as it.
         runSuspendCatching { clubs.dropSessionIfSteppedDown(basic.did, viewer?.roles.orEmpty()) }
         if (viewer?.member != true && viewer?.unconfirmed != true) {
@@ -132,12 +134,6 @@ fun ClubPresenter(
             if (basic.joinPolicy != JoinPolicy.OPEN) invite = runSuspendCatching { clubs.inviteFrom(basic.did) }.getOrNull()
         }
     }
-    // About's members: the first eight, or once asked for, every one the club shows the viewer.
-    LaunchedEffect(club?.basic?.did, reload.key, allMembersShown) {
-        val did = club?.basic?.did ?: return@LaunchedEffect
-        runSuspendCatching { if (allMembersShown) clubs.allMembers(did) else clubs.members(did, FIRST_MEMBERS) }.onSuccess { members = it }
-    }
-
     val shell =
         ClubState(
             club = screen.club,
@@ -145,11 +141,20 @@ fun ClubPresenter(
             joined = joined,
             chosenTab = chosenTab,
         )
+    // Until the AppView counts a viewer who is joining, the page reads what it would for a visitor, and what only members may read waits.
+    val joining = shell.isMember && club?.basic?.viewer?.member != true && settled != load
+    val reader = if (joining) ClubState(club = screen.club, content = content, joined = false, chosenTab = chosenTab) else shell
+    val held = joining && !reader.canReadFeed
+    // About's members: the first eight, or once asked for, every one the club shows the viewer.
+    LaunchedEffect(club?.basic?.did, reload.key, allMembersShown, held) {
+        val did = club?.basic?.did?.takeIf { !held } ?: return@LaunchedEffect
+        runSuspendCatching { if (allMembersShown) clubs.allMembers(did) else clubs.members(did, FIRST_MEMBERS) }.onSuccess { members = it }
+    }
     // The feed loads only while Feed is shown, so a non-member on About asks for nothing.
     val feedFor = club?.basic?.did?.takeIf { shell.tab == ClubTab.Feed }
     val page =
-        rememberRetainedPaging(screen, reload.key, idOf = ActivityView::uri, enabled = feedFor != null) { cursor ->
-            flow { feedFor?.let { emit(feed.clubFeedPage(it, cursor)) } }
+        rememberRetainedPaging(screen, reload.key, held, idOf = ActivityView::uri, enabled = feedFor != null) { cursor ->
+            if (held) heldLoad() else flow { feedFor?.let { emit(feed.clubFeedPage(it, cursor)) } }
         }
     // A club organization's vouches load only while its members tab is shown (clubs/delegated-verification).
     val organizationsOf = club?.basic?.did?.takeIf { shell.tab == ClubTab.Members }
@@ -160,9 +165,12 @@ fun ClubPresenter(
     // Stats and the board load only while Stats is shown; a new choice keeps the old ones on screen until the new ones arrive.
     val statsFor = club?.basic?.did?.takeIf { shell.tab == ClubTab.Stats }
     val stats =
-        produceRetainedContentState<ClubStatsContent?>(null, statsFor, statsSport, statsPeriod, reload.key, statsReload.key) {
-            statsFor?.let { did -> statsRepo.clubStats(did, statsSport, statsPeriod).map { outcome -> outcome.mapData { it.toContent() } } }
-                ?: emptyFlow()
+        produceRetainedContentState<ClubStatsContent?>(null, statsFor, statsSport, statsPeriod, reload.key, statsReload.key, held) {
+            when {
+                statsFor == null -> emptyFlow()
+                held -> heldLoad()
+                else -> statsRepo.clubStats(statsFor, statsSport, statsPeriod).map { outcome -> outcome.mapData { it.toContent() } }
+            }
         }
     val boardSport = statsSport ?: stats.data?.sport
     val rankings = ClubStatSport.rankings(boardSport ?: ClubStatSport.RIDE)
@@ -177,7 +185,7 @@ fun ClubPresenter(
             reload.key,
             statsReload.key,
             idOf = { entry: ClubLeaderEntry -> entry.actor.did.value },
-            enabled = statsFor != null && boardSport != null,
+            enabled = statsFor != null && boardSport != null && !held,
         ) { cursor ->
             flow {
                 if (statsFor != null && boardSport != null) {
@@ -191,7 +199,7 @@ fun ClubPresenter(
     val discussions =
         rememberClubDiscussions(
             screen,
-            club?.basic?.did?.takeIf { shell.canReadDiscussions },
+            club?.basic?.did?.takeIf { reader.canReadDiscussions },
             clubName = club?.basic?.displayName.orEmpty(),
             shown = shell.tab == ClubTab.Discussions,
             reloadKey = reload.key,
@@ -212,7 +220,7 @@ fun ClubPresenter(
     val events =
         rememberClubEvents(
             screen,
-            club?.basic?.did?.takeIf { shell.canReadEvents },
+            club?.basic?.did?.takeIf { reader.canReadEvents },
             shown = shell.tab == ClubTab.Events,
             organiser = organiser,
             reloadKey = reload.key,
@@ -238,10 +246,10 @@ fun ClubPresenter(
             clock = clock,
             reminder = reminder,
         )
-    val goalsHere = rememberClubGoals(club, shell.isMember, reload.key, clubGoals, goalsRepo, navigator, flights) { error = it }
+    val goalsHere = rememberClubGoals(club, reader.isMember, reload.key, clubGoals, goalsRepo, navigator, flights) { error = it }
     val ownerOrAdmin = shell.isMember && club?.basic?.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
     val week =
-        rememberClubWeek(club?.basic?.did?.takeIf { shell.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
+        rememberClubWeek(club?.basic?.did?.takeIf { reader.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
             ?.copy(goals = goalsHere.goals.toImmutableList(), offersSetGoal = ownerOrAdmin && goalsHere.goals.isEmpty())
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }

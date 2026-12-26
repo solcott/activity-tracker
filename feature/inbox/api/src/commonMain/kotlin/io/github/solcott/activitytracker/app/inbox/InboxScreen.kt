@@ -23,11 +23,13 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.inbox.InboxHead
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
@@ -50,8 +52,9 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 // The Inbox (graph/people-inbox, graph/inbox-updates): everything someone asks of the athlete, follow requests, activity invites and club
-// invites, answered as decision cards, then what was said to them: comments, replies and mentions, as rows that open where they were
-// written. Reached from one entry on their own profile (and, for club invites, from the Clubs tab).
+// invites, answered as decision cards, what their clubs tell them (InboxClubs.kt), then Latest: comments, replies and mentions, and what
+// others did (graph/inbox-reactions), as rows
+// that open what they are about. Reached from one entry on their own profile (and, for club invites, from the Clubs tab).
 
 /** The signed-in athlete's Inbox. */
 @CircuitSerializable(SessionScope::class) data object InboxScreen : Screen
@@ -93,13 +96,18 @@ data class InboxState(
     /** The clubs the athlete moderates with open reports (clubs/club-moderation), one card each, loaded on their own. */
     val clubReports: ContentState<ImmutableList<ClubReportsWaiting>> = ContentState(persistentListOf()),
     /**
-     * The comments, replies and mentions that reached the athlete, newest first, a page at a time. An item's `isNew` is as the page opened,
-     * and stays so until they leave it.
+     * What reached the athlete, newest first, a page at a time: comments, replies, mentions, likes, reposts, quotes, follows, approvals and
+     * joined activities. An item's `isNew` is as the page opened, and stays so until they leave it.
      */
-    val comments: PagedState<NotificationItem, Instant?> = pagedStateOf(),
+    val comments: PagedState<NotificationItem, InboxHead> = pagedStateOf(),
+    /** What the athlete's clubs tell them (clubs/club-updates), which loads, and fails, with [comments]. */
+    val yourClubs: InboxClubs = InboxClubs(),
     /** Whether this session may read [comments]: one signed in before they existed shows no section for them. */
     val listsComments: Boolean = true,
-    /** How many of [comments] are new, those not yet loaded included. */
+    /**
+     * How many of [comments] and of [yourClubs]' updates are new, those not yet loaded included and likes and reposts left out
+     * ([InboxTexts.callsForAttention]).
+     */
     val new: Int = 0,
     /** There are more new ones than [new]. */
     val moreNew: Boolean = false,
@@ -148,7 +156,7 @@ data class InboxState(
     val waitingClubReports: ImmutableList<ClubReportsWaiting>
         get() = clubReports.data
 
-    /** The comments, replies and mentions loaded so far. */
+    /** What of Latest has loaded so far. */
     val listedComments: List<NotificationItem>
         get() = comments.items.toList()
 
@@ -156,9 +164,14 @@ data class InboxState(
     val lead: InboxLead
         get() = InboxTexts.lead(waiting, new, moreNew)
 
-    /** How many requests and invites wait for an answer, and reports for review, among those loaded. */
+    /** How many requests and invites wait for an answer, reports for review and approved clubs to be opened, among those loaded. */
     val waiting: Int
-        get() = pendingRequests.size + pendingInvites.size + pendingClubInvites.size + waitingClubReports.sumOf { it.open }
+        get() =
+            pendingRequests.size +
+                pendingInvites.size +
+                pendingClubInvites.size +
+                waitingClubReports.sumOf { it.open } +
+                yourClubs.approved.size
 
     /** How many the Declined fold holds. */
     val declinedCount: Int
@@ -179,6 +192,10 @@ data class InboxState(
     /** Whether Club reports shows: while a club the athlete moderates has open reports, or they failed to load. */
     val showsClubReports: Boolean
         get() = waitingClubReports.isNotEmpty() || !clubReports.isLoadedOrLoading
+
+    /** Whether Your clubs shows: while it holds anything. Its failure is Latest's, which loads with it, and is said there. */
+    val showsYourClubs: Boolean
+        get() = listsComments && yourClubs.count > 0
 
     /** Whether the Declined fold shows: while it holds anything. */
     val showsDeclined: Boolean
@@ -218,7 +235,7 @@ data class InboxState(
     val clubReportsShown: ContentShown
         get() = ContentShown.of(clubReports, UiError.Kind.LoadClubReports)
 
-    /** What shows around the comments, replies and mentions, on their own. */
+    /** What shows around Latest, on its own. */
     val commentsShown: PagedShown
         get() = PagedShown.of(comments, UiError.Kind.LoadInboxComments)
 
@@ -351,20 +368,32 @@ object InboxTexts {
     /** Shows all of a folded section's cards: "Show all 8". */
     fun showAll(count: Int): AppText = AppText.named("inbox_show_all", AppText.whole(count))
 
-    /** The section of what was said to the athlete, last on the page. */
+    /** Latest, the section of what reached the athlete, last on the page. */
     val comments: AppText = AppText.named("inbox_comments")
 
     /** What that section says while nothing has reached the athlete. */
     val noComments: AppText = AppText.named("inbox_comments_none")
 
-    /** Who wrote it, as [why] names them, which a row sets in semibold. */
+    /** Who wrote it or did it last, as [why] names them, which a row sets in semibold. */
     fun writer(item: NotificationItem): AppText = LabelText.shownName(author(item))
 
-    /** Whose words [item] holds: its comment's writer, or its text's. */
-    fun author(item: NotificationItem): ProfileViewBasic = requireNotNull(item.comment?.author ?: item.text?.author)
+    /** Whom [item]'s row shows: the latest of the people who did it, or whose words it holds, its comment's writer or its text's. */
+    fun author(item: NotificationItem): ProfileViewBasic =
+        requireNotNull(item.people?.accounts?.firstOrNull() ?: item.comment?.author ?: item.text?.author)
 
-    /** What [item] is listed by, each once: its comment's address, or that of the record its text is in. */
+    /**
+     * What [item] is listed by, each once: its comment's address, or that of the record its text is in; for what people did, with the
+     * reason, since one post is both liked and reposted, and for a joined activity with who joined it, since each has a row.
+     */
     fun id(item: NotificationItem): String =
+        when {
+            item.people == null -> about(item)
+            item.reason == NotificationReason.JOIN -> "${item.reason} ${about(item)} ${author(item).did.value}"
+            else -> "${item.reason} ${about(item)}"
+        }
+
+    /** The address of the comment or the record [item] is about. */
+    private fun about(item: NotificationItem): String =
         item.comment?.uri?.value
             ?: when (val on = item.subject) {
                 is NotificationSubject.Activity -> on.uri.value
@@ -377,17 +406,43 @@ object InboxTexts {
             }
 
     /**
-     * Why [item] is listed: "Carol mentioned you", "Carol replied to you" or "Carol commented"; a reason of a newer app reads as the last.
+     * Why [item] is listed: "Carol mentioned you", "Bob and 6 others liked your activity", "Fay followed you"; a reason of a newer app
+     * reads as "Carol commented".
      */
     fun why(item: NotificationItem): AppText =
-        AppText.named(
-            when (item.reason) {
-                NotificationReason.MENTION -> "inbox_mentioned"
-                NotificationReason.REPLY -> "inbox_replied"
-                else -> "inbox_commented"
-            },
-            writer(item),
-        )
+        when (item.reason) {
+            NotificationReason.LIKE -> reacted("inbox_liked_${liked(item)}", item)
+            NotificationReason.REPOST -> reacted("inbox_reposted_post", item)
+            NotificationReason.MENTION -> AppText.named("inbox_mentioned", writer(item))
+            NotificationReason.REPLY -> AppText.named("inbox_replied", writer(item))
+            NotificationReason.QUOTE -> AppText.named("inbox_quoted", writer(item))
+            NotificationReason.FOLLOW -> AppText.named("inbox_followed", writer(item))
+            NotificationReason.APPROVAL -> AppText.named("inbox_approved", writer(item))
+            NotificationReason.JOIN -> AppText.named("inbox_joined", writer(item))
+            else -> AppText.named("inbox_commented", writer(item))
+        }
+
+    /** The string [name] for one person, or its plural for the latest of them "and 6 others"; "499+" when not all were counted. */
+    private fun reacted(name: String, item: NotificationItem): AppText {
+        val others = (item.people?.count ?: 1) - 1
+        val said = AppText.whole(others).let { if (item.people?.more == true) AppText.named("inbox_more_than", it) else it }
+        return if (others < 1) AppText.named(name, writer(item))
+        else AppText.Plural("${name}_others", others, persistentListOf(writer(item), said))
+    }
+
+    /** What of the athlete's was liked, as its strings name it. */
+    private fun liked(item: NotificationItem): String =
+        when {
+            item.comment != null -> "comment"
+            item.subject is NotificationSubject.Activity -> "activity"
+            item.subject is NotificationSubject.Post -> "post"
+            item.subject is NotificationSubject.Discussion -> "thread"
+            else -> "something"
+        }
+
+    /** Whether [item], when new, counts as new in the lead and on You: likes and reposts only carry the dot (graph/inbox-reactions). */
+    fun callsForAttention(item: NotificationItem): Boolean =
+        item.reason != NotificationReason.LIKE && item.reason != NotificationReason.REPOST
 
     /**
      * [item]'s words with its mentions, coloured and never links, since the whole row opens where they are: a comment's from its start, any
@@ -401,19 +456,40 @@ object InboxTexts {
     fun notices(item: NotificationItem): ImmutableList<NoticeText> =
         ModerationTexts.notices(moderation(item), isOwn = false).toImmutableList()
 
-    /** What the labels on [item]'s record, whichever text it is, and on its writer call for. */
-    fun moderation(item: NotificationItem): ModerationDecision =
-        ModerationDecision.of(item.comment?.labels ?: item.text?.labels, author(item).labels, isOwn = false)
+    /**
+     * What the labels on [item]'s record, whichever text it is, and on its writer call for; for what people did, those on the one named
+     * alone, since a liked comment is the athlete's own.
+     */
+    fun moderation(item: NotificationItem): ModerationDecision {
+        val onWords = if (item.people == null) item.comment?.labels ?: item.text?.labels else null
+        return ModerationDecision.of(onWords, author(item).labels, isOwn = false)
+    }
 
     /**
      * Where [item] was written: "On your Ridge loop", "On Dan's post", "On Saturday's route" for a comment on a thread, whose club follows
      * ([club]), or for a text of its writer's own, "In Carol's Tuesday lap", "In a report on Wiggly Woods", "In Saturday's route"; null for
-     * a place of a newer app.
+     * a place of a newer app. What people did to something of the athlete's own names it alone ("Ridge loop"), and null where [why] has
+     * said it all: a post, a quote, a follow or an approval.
      */
     fun place(item: NotificationItem, viewer: Did): AppText? =
+        if (item.reason == NotificationReason.QUOTE || item.people != null && item.comment == null) named(item.subject)
+        else written(item, viewer)
+
+    /** What [on] is called, for a row that has said whose it is; null for what has no name of its own there. */
+    private fun named(on: NotificationSubject): AppText? =
+        when (on) {
+            is NotificationSubject.Activity -> title(on)
+            is NotificationSubject.Discussion -> on.title?.let(AppText::written) ?: AppText.named("inbox_in_a_thread")
+            else -> null
+        }
+
+    private fun title(on: NotificationSubject.Activity): AppText =
+        on.title?.let(AppText::written) ?: LabelText.activityType(ActivityType(on.sport, on.subSport))
+
+    private fun written(item: NotificationItem, viewer: Did): AppText? =
         when (val on = item.subject) {
             is NotificationSubject.Activity -> {
-                val title = on.title?.let(AppText::written) ?: LabelText.activityType(ActivityType(on.sport, on.subSport))
+                val title = title(on)
                 if (item.text != null) AppText.named("inbox_in_theirs", LabelText.shownName(on.author), title)
                 else if (on.author.did == viewer) AppText.named("inbox_on_yours", title)
                 else AppText.named("inbox_on_theirs", LabelText.shownName(on.author), title)
@@ -438,9 +514,9 @@ object InboxTexts {
     /** Whether [item] is a club's own words, so its picture is the club's square one. */
     fun isClubs(item: NotificationItem): Boolean = item.subject is NotificationSubject.Club
 
-    /** When [item] was said: when its comment was written, or for any other text, when it took its place here. */
+    /** When [item] was said or done: when its comment was written, or for anything else, when it took its place here. */
     private fun posted(item: NotificationItem, now: Instant, zone: TimeZone): AppText =
-        CommentsTexts.posted(item.comment?.createdAt ?: item.at, now, zone)
+        CommentsTexts.posted(item.comment?.createdAt?.takeIf { item.people == null } ?: item.at, now, zone)
 
     /** The muted line under the words: "On your Ridge loop · 5 minutes ago", "In Saturday's route · Lone Peak Riders · 1 hour ago". */
     fun line(item: NotificationItem, viewer: Did, now: Instant, zone: TimeZone): AppText {
@@ -570,8 +646,14 @@ sealed interface InboxEvent {
     /** Loads the club invites again after they failed. */
     data object RetryClubInvites : InboxEvent
 
-    /** Opens the comment of [item] where it was written, scrolled to it. */
+    /** Opens what [item] is about: its comment where it was written, scrolled to it, or its subject's page. */
     data class OpenComment(val item: NotificationItem) : InboxEvent
+
+    /** Opens [did]'s club, which approved the athlete's request: opening it finishes joining, so its card goes. */
+    data class OpenApprovedClub(val did: Did) : InboxEvent
+
+    /** Opens the event [update] is about, of several dates the soonest. */
+    data class OpenEvent(val update: ClubEventUpdate) : InboxEvent
 
     /** Loads the next page of comments. */
     data object LoadMoreComments : InboxEvent

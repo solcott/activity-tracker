@@ -167,7 +167,7 @@ internal fun JdbcTransaction.dropTracks(uris: List<String>) {
     dropPairsOfActivities(activitiesOfTracks(uris))
     activitiesOfTracks(uris, also = leftGroup())
         .takeIf { it.isNotEmpty() }
-        ?.let { left -> ActivityInvitePairs.deleteWhere { originalUri inList left } }
+        ?.let { left -> deleteInvitePairs(ActivityInvitePairs.originalUri inList left) }
     dropSegmentUseOfTracks(uris)
     SegmentTrackCells.deleteWhere { trackUri inList uris }
     SegmentTracks.deleteWhere { SegmentTracks.uri inList uris }

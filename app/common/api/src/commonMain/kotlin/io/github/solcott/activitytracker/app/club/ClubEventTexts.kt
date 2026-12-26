@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.community.of
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.number
 import kotlinx.datetime.offsetAt
@@ -47,6 +48,21 @@ object ClubEventTexts {
     fun zone(event: ClubEventView): TimeZone = ClubEventTimes.zoneOf(event.timeZone)
 
     private fun local(event: ClubEventView): LocalDateTime = event.startsAt.toLocalDateTime(zone(event))
+
+    /**
+     * When something starts at [startsAt] on [zone]'s clock, on one line: "Sat, 6:30 AM", with its date when that isn't within the week
+     * from [now] ("Sat, Dec 6, 6:30 AM"), and with its zone when [viewerZone]'s clock says another time ("Sat, 6:30 AM MST").
+     */
+    fun startLine(startsAt: Instant, zone: TimeZone, now: Instant, viewerZone: TimeZone): AppText {
+        val date = startsAt.toLocalDateTime(zone).date
+        val near = now.toLocalDateTime(zone).date.daysUntil(date) in 0 until DAYS_PER_WEEK
+        val day = if (near) DateText.weekdayShort(date.dayOfWeek.isoDayNumber) else DateText.weekdayDate(date)
+        val clock = AppText.Time(startsAt.epochSeconds, offsetMinutes(zone, startsAt))
+        val time =
+            if (viewerZone.offsetAt(startsAt) == zone.offsetAt(startsAt)) clock
+            else AppText.named("club_event_time_zone", clock, AppText.Zone(zone.id, startsAt.epochSeconds))
+        return AppText.named("text_list_pair", day, time)
+    }
 
     private fun offsetMinutes(zone: TimeZone, at: Instant): Int = zone.offsetAt(at).totalSeconds / SECONDS_PER_MINUTE
 
@@ -102,8 +118,8 @@ object ClubEventTexts {
 
     /** The badges under an event's name, in order: Cancelled, Time changed and Full; neutral, never violet or amber. */
     fun badges(event: ClubEventView): List<StatusMark> = buildList {
-        if (event.cancelled) add(StatusMark(cancelled, StatusKind.Cancelled))
-        if (event.rescheduled && !event.cancelled) add(StatusMark(AppText.named("club_event_time_changed"), StatusKind.TimeChanged))
+        if (event.cancelled) add(cancelledMark)
+        if (event.rescheduled && !event.cancelled) add(timeChangedMark)
         if (event.full && !event.cancelled) add(StatusMark(AppText.named("club_event_full"), StatusKind.Full))
     }
 
@@ -136,6 +152,14 @@ object ClubEventTexts {
     /** "Cancelled", the badge and a series date's mark. */
     val cancelled: AppText = AppText.named("club_event_cancelled")
 
+    /** The Cancelled badge, and the Time changed one. */
+    val cancelledMark: StatusMark = StatusMark(cancelled, StatusKind.Cancelled)
+
+    val timeChangedMark: StatusMark = StatusMark(AppText.named("club_event_time_changed"), StatusKind.TimeChanged)
+
+    /** "You're going", the viewer's answer while they have a place. */
+    val youreGoing: AppText = AppText.named("club_event_answer_going")
+
     /**
      * The viewer's own answer as a small badge ("You're going", "Maybe", "Waitlist · #2"); null when they haven't answered Going or Maybe.
      */
@@ -147,7 +171,7 @@ object ClubEventTexts {
             viewer?.rsvp == null -> null
             else ->
                 when (CalendarRsvpStatus.of(viewer.rsvp)) {
-                    CalendarRsvpStatus.GOING -> AppText.named("club_event_answer_going")
+                    CalendarRsvpStatus.GOING -> youreGoing
                     CalendarRsvpStatus.INTERESTED -> AppText.named("club_event_answer_maybe")
                     else -> null
                 }
@@ -247,5 +271,6 @@ object ClubEventTexts {
     val comingUp: AppText = AppText.named("club_event_coming_up")
 
     private const val SECONDS_PER_MINUTE = 60
+    private const val DAYS_PER_WEEK = 7
     private const val MM_PER_M = 1000.0
 }

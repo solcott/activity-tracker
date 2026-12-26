@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.appview.loadtest
 import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.InboxItemsBackfill
+import io.github.solcott.activitytracker.appview.db.InboxReactionsBackfill
 import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
@@ -38,6 +39,7 @@ import kotlinx.serialization.json.put
 import org.flywaydb.core.Flyway
 import org.flywaydb.core.api.configuration.Configuration
 import org.flywaydb.core.api.migration.Context
+import org.flywaydb.core.api.migration.JavaMigration
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
@@ -71,15 +73,20 @@ class Seeder(
                 LabelSources.trusted = listOf(LABELER)
                 transaction(db) { rebuildBoardEfforts() }
             }
-            step("inbox items (backfill)") { backfillInbox(connection) }
+            step("inbox items (backfill)") { backfill(InboxItemsBackfill, connection) }
+            runSql(connection, "seed-liked.sql")
+            step("inbox reactions (backfill)") { backfill(InboxReactionsBackfill, connection) }
             runSql(connection, "seed-final.sql")
         }
         println("Seeded in %.1f s".format(Locale.ROOT, (System.nanoTime() - started) / NANOS_PER_SECOND))
     }
 
-    /** The rows of every comment above, as V140 writes them over an index from before the table; its time is what a deploy waits for. */
-    private fun backfillInbox(connection: Connection) =
-        InboxItemsBackfill.migrate(
+    /**
+     * The Inbox rows of every comment above, as V140 writes them over an index from before the table, or of every like, quote and follow,
+     * as V145 does; its time is what a deploy waits for.
+     */
+    private fun backfill(migration: JavaMigration, connection: Connection) =
+        migration.migrate(
             object : Context {
                 override fun getConfiguration(): Configuration = Flyway.configure()
 
@@ -105,6 +112,7 @@ class Seeder(
                 "INBOX_UNREADABLE" to INBOX_UNREADABLE,
                 "INBOX_TEXTS" to INBOX_TEXTS,
                 "INBOX_CLUBS" to INBOX_CLUBS,
+                "INBOX_LIKED" to INBOX_LIKED,
             )
         val filled = values.entries.fold(text) { sql, (key, value) -> sql.replace("{{$key}}", value) }
         for (part in filled.split(STEP_MARKER).drop(1)) {
@@ -226,6 +234,9 @@ class Seeder(
 
         /** An athlete in twenty clubs whose threads mention them 50,000 times. */
         val INBOX_CLUBS = didOf(4_004)
+
+        /** An athlete with 50,000 likes on 501 public rides, 3,000 of them on one. */
+        val INBOX_LIKED = didOf(4_005)
 
         /** The labeler the harness trusts, as production trusts its configured one. */
         const val LABELER = "did:plc:ltlabeler"

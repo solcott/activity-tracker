@@ -64,6 +64,30 @@ struct InviteListsTextTests {
         #expect(state.listedComments.allSatisfy { InboxTexts.shared.opens(item: $0) })
     }
 
+    /// What others did reads as one sentence, and opens what it is about (graph/inbox-reactions).
+    @Test func whatOthersDidReadsAsOneSentence() throws {
+        let state = try #require(Samples.inboxVariants["people"])
+        let texts = InboxTexts.shared
+        let spoken = state.listedComments.map {
+            read(texts.spoken(item: $0, viewer: state.viewer, now: Samples.clock.now, zone: Samples.clock.kotlinZone))
+        }
+        // A day and a time follow those of days before.
+        let starts = [
+            "New. Bob and 6 others liked your activity, Ridge loop, 5 minutes ago",
+            "New. Fay followed you, 40 minutes ago",
+            "Fay liked your comment, That last climb is a proper wall., On Dave's Dusk loop, 4 hours ago",
+            "Erin and 1 other reposted your post, 6 hours ago",
+            "Dave quoted your post, This is the line to ride., 9 hours ago",
+            "Carol liked your thread, Spare pumps, Lone Peak Riders, ",
+            "Gus approved your request to follow, ",
+            "Carol joined your activity, Ridge loop, ",
+        ]
+        #expect(spoken.count == starts.count)
+        for (said, start) in zip(spoken, starts) { #expect(said?.hasPrefix(start) == true, "\(start) in \(said ?? "")") }
+        #expect(state.listedComments.allSatisfy { texts.opens(item: $0) })
+        #expect(read(state.lead.spoken) == "1 new")
+    }
+
     /// A club's thread and its club apart, so the title alone is cut, and a description's mention as the club's (graph/inbox-updates).
     @Test func aClubsWordsSayWhichClub() throws {
         let state = try #require(Samples.inboxVariants["clubs"])
@@ -76,6 +100,27 @@ struct InviteListsTextTests {
         let description = try #require(items.last)
         #expect(read(texts.why(item: description)) == "Lone Peak Riders mentioned you" && texts.isClubs(item: description))
         #expect(texts.threadLine(item: description, viewer: state.viewer, now: Samples.clock.now, zone: zone) == nil)
+    }
+
+    /// What her clubs tell her: a card to open and rows that read as one phrase (clubs/club-updates).
+    @Test func yourClubsSaysWhatChanged() throws {
+        let state = try #require(Samples.inboxVariants["yourClubs"])
+        let texts = InboxClubTexts.shared
+        #expect(state.showsYourClubs && read(texts.title) == "Your clubs")
+        #expect(read(state.lead.spoken) == "1 waiting, 3 new")
+        #expect(state.yourClubs.approvedShown(open: false).elements(as: ClubViewBasic.self).count == 1)
+        #expect(read(texts.approved) == "Approved your request to join" && read(texts.open) == "Open")
+        let updates = state.yourClubs.updatesShown(open: false).elements(as: ClubEventUpdate.self)
+        let spoken = updates.map { read(texts.spoken(update: $0, now: Samples.clock.now, zone: Samples.clock.kotlinZone)) }
+        #expect(spoken.first??.hasPrefix("New. Lone Peak Riders cancelled an event, Tuesday night ride, Tue, ") == true)
+        #expect(spoken.first??.hasSuffix(" and 4 more dates") == true)
+        #expect(spoken.last??.hasPrefix("Lone Peak Riders changed an event's time, Saturday dawn patrol, Sat, ") == true)
+        #expect(updates.map { read(texts.status(update: $0)?.text) } == ["Cancelled", "Time changed"])
+        let folded = try #require(Samples.inboxVariants["yourClubsFolded"]).yourClubs
+        #expect(folded.updatesShown(open: false).elements(as: ClubEventUpdate.self).count == 2)
+        #expect(folded.updatesShown(open: true).elements(as: ClubEventUpdate.self).count == 3)
+        let first = try #require(folded.updatesShown(open: true).elements(as: ClubEventUpdate.self).first)
+        #expect(texts.status(update: first) == nil && read(texts.answer(update: first)) == "You're going")
     }
 
     @Test func aLongSectionFoldsToThree() {

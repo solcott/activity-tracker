@@ -1230,22 +1230,40 @@ enum class InboxSource(val token: String, val collection: String) {
     }
 }
 
+/** What people did that an Inbox lists (graph/inbox-reactions), by the [token] [InboxItems.textKind] keeps for each. */
+enum class InboxDeed(val token: String) {
+    LIKE("like"),
+    REPOST("repost"),
+
+    /** [InboxItems.writerDid] followed the athlete, by a row for the pair that outlives the record. */
+    FOLLOW("follow"),
+
+    /** [InboxItems.writerDid] approved the athlete's follow; likewise one row for the pair. */
+    APPROVAL("approval"),
+
+    /** [InboxItems.writerDid] joined the athlete's activity from their invite, by the invite's address. */
+    JOIN("join"),
+}
+
 /**
  * That a comment or another text is for [did] (graph/inbox-updates): one row per account a comment mentions, answers or is on the activity
  * or post of, or that a description, post, bio, report's note, club thread or club's description mentions, except its writer, written with
- * the text (`index/InboxIndex.kt`) and deleted with it. A row is only a candidate: whether [did] may read the text, and which of its
- * reasons holds, is judged each time it's read (`api/Inbox.kt`).
+ * the text (`index/InboxIndex.kt`) and deleted with it; and what others did ([InboxDeed], `index/ReactionInboxIndex.kt`). A row is only a
+ * candidate: whether [did] may read the text, and which of its reasons holds, is judged each time it's read (`api/Inbox.kt`).
  */
 object InboxItems : Table("inbox_items") {
     val did = varchar("did", 255)
 
-    /** The comment ([Comments.uri]), or the record whose text it is. */
+    /** The comment ([Comments.uri]), the record whose text it is, the like or repost, or an [InboxDeed]'s own key. */
     val uri = varchar("uri", 512)
 
-    /** What the text is: [InboxSource.token]. */
+    /** What the text is ([InboxSource.token]), or what was done ([InboxDeed.token]). */
     val textKind = varchar("text_kind", 16).default(InboxSource.COMMENT.token)
 
-    /** The text's writer, held here so an Inbox full of mentions its athlete's policy refuses is read without their texts. */
+    /**
+     * The text's writer, or whoever did it, held here so an Inbox full of mentions its athlete's policy refuses is read without their
+     * texts.
+     */
     val writerDid = varchar("writer_did", 255)
 
     /** The club whose thread, comment on a thread, or description it is, for the mentions clubmates may make; null for any other text. */
@@ -1257,7 +1275,10 @@ object InboxItems : Table("inbox_items") {
      */
     val sortAt = long("sort_at")
 
-    /** One of the text's facets names [did]; always so for one that isn't a comment. */
+    /** What was liked or reposted, or the activity that was joined; null for any other row. */
+    val subjectUri = varchar("subject_uri", 512).nullable()
+
+    /** One of the text's facets names [did]; always so for a text that is neither a comment nor a quote of theirs. */
     val mentions = bool("mentions").default(false)
 
     /** The comment answers one of [did]'s, by the URI of its parent. */
@@ -1265,6 +1286,9 @@ object InboxItems : Table("inbox_items") {
 
     /** The comment is on an activity or a post of [did]'s, by the URI of its subject. */
     val own = bool("own").default(false)
+
+    /** The post quotes one of [did]'s, by the URI it quotes. */
+    val quotes = bool("quotes").default(false)
     override val primaryKey = PrimaryKey(did, uri)
 }
 

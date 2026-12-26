@@ -99,6 +99,7 @@ import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -265,6 +266,10 @@ class ClubRepository(
         get() = inviteAnswers.map { it.accepted + it.declined }.distinctUntilChanged()
 
     private val inviteAnswers = MutableStateFlow(InviteAnswers())
+
+    /** The clubs the athlete finished joining in this session, which the AppView may still say wait for that (clubs/club-updates). */
+    val joinedHere: StateFlow<Set<Did>>
+        field = MutableStateFlow(emptySet<Did>())
 
     /** The athlete's own clubs, from the AppView, most recently joined first (clubs/club-page). */
     fun myClubsOutcome(): Flow<Outcome<List<ClubViewBasic>>> = outcomeFlow { myClubs() }
@@ -622,10 +627,14 @@ class ClubRepository(
     suspend fun confirm(club: Did) {
         val record = AtJson.encodeToJsonElement(ConfirmationRecord.serializer(), ConfirmationRecord(clock.now()))
         clients.spaces.putRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF, record)
+        joinedHere.update { it + club }
         notifyAppView(club)
     }
 
-    suspend fun unconfirm(club: Did) = clients.spaces.deleteRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF)
+    suspend fun unconfirm(club: Did) {
+        clients.spaces.deleteRecord(spaceOf(club, Nsid.ATGRP_MEMBERS), Nsid.ATGRP_CONFIRMATION, SELF)
+        joinedHere.update { it - club }
+    }
 
     // As the club.
 

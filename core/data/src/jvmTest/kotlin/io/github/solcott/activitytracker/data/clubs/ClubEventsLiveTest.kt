@@ -315,7 +315,7 @@ class ClubEventsLiveTest {
 
     /** One signed-in account and the app's repositories over it. */
     @Suppress("LongParameterList") // Each repository the steps call.
-    private class Live(
+    internal class Live(
         val did: Did,
         /** The scope the PDS granted at sign-in. */
         val scope: String,
@@ -543,7 +543,7 @@ class ClubEventsLiveTest {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val PDS = "http://localhost:2583"
         const val PLC = "http://localhost:2582"
         const val HOST = "http://localhost:2600"

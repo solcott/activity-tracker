@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.InboxItems
 import io.github.solcott.activitytracker.appview.db.InboxSource
+import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -44,6 +45,10 @@ import org.jetbrains.exposed.v1.jdbc.select
 // Whom the descriptions, posts, bios and reports that mention someone are for (graph/inbox-updates), written with each from its record
 // alone. As for comments (`InboxIndex.kt`), nothing here decides who may read one: `api/InboxTexts.kt` does, on every read.
 
+/** Whether [json], a post, quotes another. */
+private fun InboxSource.quotesIn(json: JsonObject): Boolean =
+    this == InboxSource.POST && "subject" in (json["embed"] as? JsonObject).orEmpty()
+
 /** Whether [json], a record of [source]'s kind, says anything about mentions: most don't, so indexing them costs nothing here. */
 private fun InboxSource.mentionsIn(json: JsonObject): Boolean =
     when (this) {
@@ -69,11 +74,11 @@ internal fun JdbcTransaction.indexingTextMentions(
     write: JdbcTransaction.() -> Unit,
 ) {
     val source = uri.collection?.let(InboxSource::textIn) ?: return write()
-    val mentions = source.mentionsIn(json)
-    val before = held || (mentions && heldText(source, uri) != null)
+    val names = source.mentionsIn(json) || source.quotesIn(json)
+    val before = held || (names && heldText(source, uri) != null)
     write()
     val places = inboxPlaces(uri.value)
-    if (!mentions && places.isEmpty()) return
+    if (!names && places.isEmpty()) return
     val place = if (before) now else inboxPlace(writtenAt = writtenAt(json) ?: now, heldAt = now)
     indexTextMentions(source, uri, places, place)
 }
@@ -88,25 +93,37 @@ private fun writtenAt(json: JsonObject): Long? =
     (json["createdAt"] as? JsonPrimitive)?.contentOrNull?.let(Instant::parseOrNull)?.toEpochMilliseconds()
 
 /**
- * Replaces the rows of the text at [uri] with those its stored row gives now: one for each account it mentions, except its writer. An
- * account it already mentioned keeps its place ([places]), one a combined activity takes over from a member keeps the member's, and any
- * other is listed at [place].
+ * Replaces the rows of the text at [uri] with those its stored row gives now: one for each account it mentions, and for a quote the quoted
+ * post's author, except its writer. An account it was already for keeps its place ([places]), one a combined activity takes over from a
+ * member keeps the member's, and any other is listed at [place].
  */
 private fun JdbcTransaction.indexTextMentions(source: InboxSource, uri: AtUri, places: Map<String, Long>, place: Long) {
     val text = heldText(source, uri)
     val mentioned = text?.let(::mentionedIn).orEmpty().filter { it != text?.author && it.length <= InboxItems.did.width }
+    val quoted = if (source == InboxSource.POST) quotedAuthor(uri)?.takeIf { it != text?.author } else null
     val fromMembers = if (source == InboxSource.ACTIVITY) memberPlaces(uri, mentioned - places.keys) else emptyMap()
     if (places.isNotEmpty()) InboxItems.deleteWhere { InboxItems.uri eq uri.value }
-    InboxItems.batchInsert(mentioned) { did ->
+    InboxItems.batchInsert((mentioned + listOfNotNull(quoted)).distinct()) { did ->
         this[InboxItems.did] = did
         this[InboxItems.uri] = uri.value
         this[InboxItems.textKind] = source.token
         this[InboxItems.writerDid] = requireNotNull(text).author
         this[InboxItems.clubDid] = text.club
         this[InboxItems.sortAt] = places[did] ?: fromMembers[did] ?: place
-        this[InboxItems.mentions] = true
+        this[InboxItems.mentions] = did in mentioned
+        this[InboxItems.quotes] = did == quoted
     }
 }
+
+/** Whose post the post [uri] quotes, by the address it names. */
+private fun JdbcTransaction.quotedAuthor(uri: AtUri): String? =
+    Posts.select(Posts.quotedUri)
+        .where { Posts.uri eq uri.value }
+        .firstOrNull()
+        ?.get(Posts.quotedUri)
+        ?.let(AtUri::parseOrNull)
+        ?.authority
+        ?.takeIf { it.startsWith("did:") && it.length <= InboxItems.did.width }
 
 /** For each of [accounts] a member of the combined activity [uri] mentions, the latest place such a mention has. */
 private fun JdbcTransaction.memberPlaces(uri: AtUri, accounts: List<String>): Map<String, Long> {

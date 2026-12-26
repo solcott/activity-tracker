@@ -74,6 +74,7 @@ import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
 import io.github.solcott.activitytracker.appview.index.backfillStatTotals
+import io.github.solcott.activitytracker.appview.index.fillWaitlists
 import io.github.solcott.activitytracker.appview.index.repathPending
 import io.github.solcott.activitytracker.appview.labels.LabelStore
 import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
@@ -409,6 +410,12 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
             if (built > 0) log.info("Built club stats totals for {} athletes", built)
             it.success()
         }
+        // Who waits at the events ahead, for answers indexed before it was kept (clubs/club-updates); each change keeps it true after.
+        supervisor.oneOff(WorkerNames.CLUB_WAITLISTS_FILL) {
+            val events = fillWaitlists(db)
+            if (events > 0) log.info("Worked out the waitlists of {} club events", events)
+            it.success()
+        }
         if (syncer != null) supervisor.loop(WorkerNames.SPACE_SYNCER) { syncer.run(supervisor.scope, it) }
         else registry.disabled(WorkerNames.SPACE_SYNCER, WorkerKind.LOOP, NO_SIGNING_KEY)
         // Segment tracks live in athletes' `self` spaces, so matching needs the AppView's member credential, as syncing does.
@@ -620,12 +627,14 @@ private fun Route.publicRoutes(
     boundaryCandidateRoutes(BoundaryCandidateStore(db, config.segmentImporter), verifier)
     val amenityCache = PlaceAmenityCache(clock)
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
+    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     siteAndMentionRoutes(
         siteViewsOf(db, avatars, config, stewards),
         segmentViews,
         db,
         avatars,
         ClubImageUrls(config.publicUrl),
+        clubViews,
         clock,
         verifier,
     )
@@ -634,7 +643,6 @@ private fun Route.publicRoutes(
     spaceSyncRoutes(syncer, registrations, verifier, clubs)
     avatarRoutes(db, pds, thumbnails)
     mediaRoutes(db, pds, spaceBlobs, mediaTokens, thumbnails)
-    val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     val discussions = ClubDiscussionViews(db, views, avatars, MediaUrls(config.publicUrl, mediaTokens))
     val events =
         ClubEventViews(

@@ -59,11 +59,13 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ClubArea
       - io.github.solcott.activitytracker.lexicon.app.ClubDiscussionSpaceType
       - io.github.solcott.activitytracker.lexicon.app.ClubEventAttendee
+      - io.github.solcott.activitytracker.lexicon.app.ClubEventChange
       - io.github.solcott.activitytracker.lexicon.app.ClubEventDetailsRecord
       - io.github.solcott.activitytracker.lexicon.app.ClubEventKind
       - io.github.solcott.activitytracker.lexicon.app.ClubEventMeetingPoint
       - io.github.solcott.activitytracker.lexicon.app.ClubEventRoute
       - io.github.solcott.activitytracker.lexicon.app.ClubEventRouteKind
+      - io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
       - io.github.solcott.activitytracker.lexicon.app.ClubEventView
       - io.github.solcott.activitytracker.lexicon.app.ClubEventViewerState
       - io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
@@ -309,7 +311,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.MentioningText
       - io.github.solcott.activitytracker.lexicon.app.MuteRecord
       - io.github.solcott.activitytracker.lexicon.app.NotRanked
+      - io.github.solcott.activitytracker.lexicon.app.NotificationClubs
       - io.github.solcott.activitytracker.lexicon.app.NotificationItem
+      - io.github.solcott.activitytracker.lexicon.app.NotificationPeople
       - io.github.solcott.activitytracker.lexicon.app.NotificationReason
       - io.github.solcott.activitytracker.lexicon.app.NotificationSubject
       - io.github.solcott.activitytracker.lexicon.app.NotifyClub

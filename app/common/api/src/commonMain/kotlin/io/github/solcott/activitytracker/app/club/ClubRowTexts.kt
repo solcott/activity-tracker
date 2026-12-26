@@ -20,7 +20,7 @@ enum class ClubRowKind {
     /** A search result or a club near them: its sports, distance, member count and how to join; no badge. */
     Result,
 
-    /** A club inviting the athlete: its sports and member count; no badge. */
+    /** A club inviting the athlete, or one that approved their request: its sports and member count; no badge. */
     Invite,
 }
 

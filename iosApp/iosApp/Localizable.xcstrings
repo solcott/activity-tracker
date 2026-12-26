@@ -18366,7 +18366,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load comments and mentions"
+            "value" : "Couldn't load the latest"
           }
         }
       }
@@ -29822,6 +29822,28 @@
         }
       }
     },
+    "inbox_approved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ approved your request to follow"
+          }
+        }
+      }
+    },
+    "inbox_club_approved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved your request to join"
+          }
+        }
+      }
+    },
     "inbox_club_invites" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29855,6 +29877,17 @@
         }
       }
     },
+    "inbox_club_open" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
     "inbox_commented" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29872,7 +29905,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comments and mentions"
+            "value" : "Latest"
           }
         }
       }
@@ -29883,7 +29916,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comments on your activities, replies to you and mentions of you show here."
+            "value" : "Comments, mentions, likes and new followers show here."
           }
         }
       }
@@ -29899,6 +29932,72 @@
         }
       }
     },
+    "inbox_event_cancelled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ cancelled an event"
+          }
+        }
+      }
+    },
+    "inbox_event_more_dates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more date"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ more dates"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_event_off_waitlist" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: you're off the waitlist"
+          }
+        }
+      }
+    },
+    "inbox_event_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ changed an event's time"
+          }
+        }
+      }
+    },
     "inbox_follow_requests" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29906,6 +30005,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Follow requests"
+          }
+        }
+      }
+    },
+    "inbox_followed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ followed you"
           }
         }
       }
@@ -29994,6 +30104,237 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In a trail or site report"
+          }
+        }
+      }
+    },
+    "inbox_joined" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ joined your activity"
+          }
+        }
+      }
+    },
+    "inbox_liked_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ liked your activity"
+          }
+        }
+      }
+    },
+    "inbox_liked_activity_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other liked your activity"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others liked your activity"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_liked_comment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ liked your comment"
+          }
+        }
+      }
+    },
+    "inbox_liked_comment_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other liked your comment"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others liked your comment"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_liked_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ liked your post"
+          }
+        }
+      }
+    },
+    "inbox_liked_post_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other liked your post"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others liked your post"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_liked_something" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ liked something of yours"
+          }
+        }
+      }
+    },
+    "inbox_liked_something_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other liked something of yours"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others liked something of yours"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inbox_liked_thread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ liked your thread"
+          }
+        }
+      }
+    },
+    "inbox_liked_thread_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other liked your thread"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others liked your thread"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -30163,6 +30504,17 @@
         }
       }
     },
+    "inbox_quoted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ quoted your post"
+          }
+        }
+      }
+    },
     "inbox_replied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30170,6 +30522,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ replied to you"
+          }
+        }
+      }
+    },
+    "inbox_reposted_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ reposted your post"
+          }
+        }
+      }
+    },
+    "inbox_reposted_post_others" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ other reposted your post"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ and %3$@ others reposted your post"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -30269,6 +30665,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wants to follow you"
+          }
+        }
+      }
+    },
+    "inbox_your_clubs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your clubs"
           }
         }
       }

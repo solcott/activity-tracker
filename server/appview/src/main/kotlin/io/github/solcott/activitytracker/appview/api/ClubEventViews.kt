@@ -427,7 +427,7 @@ class ClubEventViews(
             val rkey = row[ClubEvents.rkey]
             val cap = row[ClubEvents.cap]
             val all = answers[rkey].orEmpty()
-            val waiting = goingAndWaiting(all, cap).second
+            val waiting = goingAndWaiting(all, cap).waiting
             val shownGoing = shown[rkey].orEmpty()
             val status = CalendarEventStatus.of(row[ClubEvents.status])
             val groups = row[ClubEvents.paceGroups]?.let { AtJson.decodeFromString(PACE_GROUPS, it) }.orEmpty()
@@ -612,6 +612,9 @@ internal fun JdbcTransaction.clubEventsOf(activities: Collection<String>, viewer
 /** An answer to a club event: [rkey] the event's, [author] who answered. */
 internal data class EventAnswer(val rkey: String, val author: String, val status: String, val paceGroup: String?, val firstGoingAt: Long?)
 
+/** Whether this [ClubEvents] row's event is cancelled. */
+internal fun ResultRow.eventCancelled(): Boolean = CalendarEventStatus.of(this[ClubEvents.status]) == CalendarEventStatus.CANCELLED
+
 /** The outer query's [ClubEvents] row is served: indexed, not cancelled and not taken down. */
 internal fun eventServed(): Op<Boolean> = ClubEvents.cid.isNotNull() and notCancelled() and eventNotTakenDown()
 
@@ -640,10 +643,13 @@ internal fun answersOf(club: String, rkeys: Collection<String>): Map<String, Lis
         .groupBy { it.rkey }
         .mapValues { (_, answers) -> answers.sortedWith(compareBy({ it.firstGoingAt ?: Long.MAX_VALUE }, { it.author })) }
 
+/** The Going answers to an event: [going] has a place, and [waiting] waits for one. */
+internal data class EventPlaces(val going: List<EventAnswer>, val waiting: List<EventAnswer>)
+
 /** Who of [answers] is Going within [cap] and who waits, in order. */
-private fun goingAndWaiting(answers: List<EventAnswer>, cap: Int?): Pair<List<EventAnswer>, List<EventAnswer>> {
+internal fun goingAndWaiting(answers: List<EventAnswer>, cap: Int?): EventPlaces {
     val going = answers.filter { it.status == CalendarRsvpStatus.GOING }
-    return if (cap == null) going to emptyList() else going.take(cap) to going.drop(cap)
+    return if (cap == null) EventPlaces(going, emptyList()) else EventPlaces(going.take(cap), going.drop(cap))
 }
 
 /**
@@ -657,7 +663,7 @@ internal fun JdbcTransaction.shownGoing(
     caps: Map<String, Int?>,
     viewer: Did?,
 ): Map<String, List<EventAnswer>> {
-    val going = caps.mapValues { (rkey, cap) -> goingAndWaiting(answers[rkey].orEmpty(), cap).first }
+    val going = caps.mapValues { (rkey, cap) -> goingAndWaiting(answers[rkey].orEmpty(), cap).going }
     val authors = going.values.flatten().map { it.author }
     val hidden = clubHiddenFrom(viewer, club, authors)
     return going.mapValues { (_, inCap) -> inCap.filter { it.author !in hidden || it.author == viewer?.value } }

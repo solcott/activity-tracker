@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.ClubEvents
 import io.github.solcott.activitytracker.appview.db.ClubMembers
 import io.github.solcott.activitytracker.appview.db.ClubRsvps
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.InboxEventUpdates
 import io.github.solcott.activitytracker.appview.db.width
 import io.github.solcott.activitytracker.appview.segments.EventLinker
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
@@ -72,6 +73,7 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
     val valid = start != null && end != null && end >= start && eventNameValid(event.name) && eventDescriptionValid(event.description)
     ensureEventRow(club, rkey, now)
     val row = eventRow(club, rkey)
+    val before = lockEvent(club.value, rkey)
     if (!valid) {
         ClubEvents.update({ row }) { clearEvent(it) }
         dropEmptyEvent(club, rkey)
@@ -92,6 +94,9 @@ internal fun JdbcTransaction.upsertClubEvent(club: Did, rkey: String, cid: Strin
         it[meetingName] = point?.name?.take(MAX_PLACE_NAME_CHARS)
         it[meetingPlace] = event.placeLine?.take(MAX_PLACE_LINE_CHARS)
     }
+    tellOfEventChange(club, rkey, before, now)
+    // Nobody gets a place by this: it only catches up with what changed while the event was over or its record broken.
+    settleWaitlist(club.value, rkey, now, tell = false)
     // A cancellation, or its end, changes what the race's course grant holds on the boards.
     refreshCourseHolds(clubEventUri(club, rkey), now)
     jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
@@ -104,6 +109,7 @@ internal fun JdbcTransaction.deleteClubEvent(club: Did, rkey: String) {
     dropCourseGrant(clubEventUri(club, rkey))
     dropEmptyEvent(club, rkey)
     ClubRsvps.deleteWhere { (clubDid eq club.value) and (eventRkey eq rkey) }
+    InboxEventUpdates.deleteWhere { (clubDid eq club.value) and (eventRkey eq rkey) }
     ClubEventActivities.deleteWhere { eventUri eq clubEventUri(club, rkey) }
 }
 
@@ -138,6 +144,7 @@ internal fun JdbcTransaction.upsertClubEventDetails(club: Did, rkey: String, rec
         it[timeZone] = zoneOrUtc(details.timeZone)
         it[seriesId] = details.seriesId
     }
+    settleWaitlist(club.value, rkey, now)
     replaceRace(club, rkey, details.race)
     indexCourseGrant(club, rkey, details.race?.courseGrant, now)
     jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
@@ -155,6 +162,7 @@ internal fun JdbcTransaction.deleteClubEventDetails(club: Did, rkey: String, job
         it[timeZone] = null
         it[seriesId] = null
     }
+    settleWaitlist(club.value, rkey, now)
     dropRace(clubEventUri(club, rkey))
     dropCourseGrant(clubEventUri(club, rkey), now)
     if (!dropEmptyEvent(club, rkey)) jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
@@ -186,12 +194,14 @@ internal fun JdbcTransaction.upsertClubRsvp(space: SpaceUri, author: Did, rkey: 
         return
     }
     val row = rsvpRow(club, rkey, author)
+    lockEvent(club.value, rkey)
     ensureRsvpRow(club, rkey, author, now)
     val firstGoing = ClubRsvps.select(ClubRsvps.firstGoingAt).where { row }.single()[ClubRsvps.firstGoingAt]
     ClubRsvps.update({ row }) {
         it[ClubRsvps.status] = status
         if (status == CalendarRsvpStatus.GOING && firstGoing == null) it[firstGoingAt] = now
     }
+    settleWaitlist(club.value, rkey, now)
     if (status !in EventLinker.ATTENDING) {
         ClubEventActivities.deleteWhere { (eventUri eq clubEventUri(club, rkey)) and (athleteDid eq author.value) }
     }
@@ -201,8 +211,10 @@ internal fun JdbcTransaction.upsertClubRsvp(space: SpaceUri, author: Did, rkey: 
 /** [author]'s RSVP [rkey] in [club]'s events space deleted: they haven't answered; a pace group they chose stays with its own record. */
 internal fun JdbcTransaction.deleteClubRsvp(club: Did, author: Did, rkey: String, jobs: SegmentJobs, now: Long) {
     val row = rsvpRow(club, rkey, author)
+    lockEvent(club.value, rkey)
     val updated = ClubRsvps.update({ row }) { it[status] = null }
     ClubRsvps.deleteWhere { row and paceGroup.isNull() }
+    settleWaitlist(club.value, rkey, now)
     if (updated > 0) {
         ClubEventActivities.deleteWhere { (eventUri eq clubEventUri(club, rkey)) and (athleteDid eq author.value) }
         jobs.enqueueEventLinks(clubEventUri(club, rkey), now)
@@ -244,31 +256,44 @@ internal fun JdbcTransaction.clubRsvpRkeys(club: Did, author: Did, details: Bool
 internal fun JdbcTransaction.dropClubEvents(space: SpaceUri) {
     val club = space.authority.value
     ClubEventActivities.deleteWhere { clubDid eq club }
-    ClubRsvps.deleteWhere { clubDid eq club }
     dropRacesOf(club)
+    // Before the answers, as [settleWaitlist] takes them, so the two can't wait for each other.
     ClubEvents.deleteWhere { clubDid eq club }
+    ClubRsvps.deleteWhere { clubDid eq club }
+    InboxEventUpdates.deleteWhere { clubDid eq club }
     ClubEventWriters.deleteWhere { clubDid eq club }
     Clubs.update({ Clubs.did eq club }) { it[eventsWritersCursor] = null }
 }
 
-/** Every event row naming [did] as a club or a member, when its account goes. */
-internal fun JdbcTransaction.deleteClubEventRowsOf(did: Did) {
+/** Every event row naming [did] as a club or a member, when its account goes; a place it held at an event goes to who waits for it. */
+internal fun JdbcTransaction.deleteClubEventRowsOf(did: Did, now: Long) {
+    val answered = answeredWithCap(did.value, now).filter { it.club != did.value }
+    answered.forEach { (club, rkey) -> lockEvent(club, rkey) }
     ClubEventActivities.deleteWhere { (clubDid eq did.value) or (athleteDid eq did.value) }
     ClubRsvps.deleteWhere { (clubDid eq did.value) or (authorDid eq did.value) }
     dropRacesOf(did.value)
     ClubEvents.deleteWhere { clubDid eq did.value }
     ClubEventWriters.deleteWhere { (clubDid eq did.value) or (writerDid eq did.value) }
     ClubCalendarTokens.deleteWhere { (clubDid eq did.value) or (memberDid eq did.value) }
+    InboxEventUpdates.deleteWhere { (clubDid eq did.value) or (InboxEventUpdates.did eq did.value) }
+    answered.forEach { (club, rkey) -> settleWaitlist(club, rkey, now) }
 }
 
-/** [member] is no longer a confirmed member of [club]: their calendar feed token and their activities' links to its events go. */
+/**
+ * [member] is no longer a confirmed member of [club]: their calendar feed token, what they were told of its events and their activities'
+ * links to them go.
+ */
 internal fun JdbcTransaction.leftClubEvents(club: Did, member: Did) {
+    InboxEventUpdates.deleteWhere { (clubDid eq club.value) and (did eq member.value) }
     ClubCalendarTokens.deleteWhere { (clubDid eq club.value) and (memberDid eq member.value) }
     ClubEventActivities.deleteWhere { (clubDid eq club.value) and (athleteDid eq member.value) }
 }
 
-/** [club]'s members are gone with its members space: every calendar feed token and event link of theirs goes. */
+/** [club]'s members are gone with its members space: every calendar feed token, event update and event link of theirs goes. */
 internal fun JdbcTransaction.dropMembersEventRows(club: Did) {
+    InboxEventUpdates.deleteWhere { clubDid eq club.value }
+    // Nobody waits while there are no members, so one read again isn't told of a place they only just asked for.
+    ClubRsvps.update({ ClubRsvps.clubDid eq club.value }) { it[waiting] = false }
     ClubCalendarTokens.deleteWhere { clubDid eq club.value }
     ClubEventActivities.deleteWhere { clubDid eq club.value }
 }
@@ -284,7 +309,7 @@ internal fun JdbcTransaction.dropEventLinksOf(author: Did) {
     ClubEventActivities.deleteWhere { athleteDid eq author.value }
 }
 
-private fun eventRow(club: Did, rkey: String) = (ClubEvents.clubDid eq club.value) and (ClubEvents.rkey eq rkey)
+internal fun eventRow(club: Did, rkey: String) = (ClubEvents.clubDid eq club.value) and (ClubEvents.rkey eq rkey)
 
 private fun rsvpRow(club: Did, rkey: String, author: Did) =
     (ClubRsvps.clubDid eq club.value) and (ClubRsvps.eventRkey eq rkey) and (ClubRsvps.authorDid eq author.value)

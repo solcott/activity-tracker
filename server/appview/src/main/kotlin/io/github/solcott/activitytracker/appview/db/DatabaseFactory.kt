@@ -58,7 +58,7 @@ object DatabaseFactory {
         return Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/migration", "classpath:db/vendor/$vendor")
-            .javaMigrations(ActivitySummaryBackfill, RouteNameKeyRekey, InboxItemsBackfill)
+            .javaMigrations(ActivitySummaryBackfill, RouteNameKeyRekey, InboxItemsBackfill, InboxReactionsBackfill)
             .apply {
                 if (sharedDev) {
                     ignoreMigrationPatterns("*:missing", "*:future")

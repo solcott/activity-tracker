@@ -413,7 +413,7 @@ The task fails unless `LOADTEST_JDBC_URL` names a `jdbc:postgresql:` database, a
 drops and recreates schema `public`, so the database must be a throwaway one. Seed sizes can be changed with `LOADTEST_ATHLETES`,
 `_ACTIVITIES`, `_LIKES`, `_COMMENTS`, `_SEGMENTS`, `_EFFORTS`, `_POSTS`, `_BLOCKS` and `_MUTES`. Run counts are set with `LOADTEST_RUNS`
 (default 30) and `LOADTEST_WARMUP` (default 5). `LOADTEST_ONLY` times only the reads whose name starts with it (such as
-`getTimeline`). A `LOADTEST_SKIP_SEED` run must repeat the seed's size variables: the harness picks its heavy and sparse viewers from
+`getTimeline`) and `LOADTEST_VIEWERS` only those viewers' (such as `liked,average`). A `LOADTEST_SKIP_SEED` run must repeat the seed's size variables: the harness picks its heavy and sparse viewers from
 `LOADTEST_ATHLETES`, so without it a 100,000-athlete database is timed with viewers of 38 and 7 follows.
 
 - **Seeder** (`Seeder.kt` and `resources/loadtest/*.sql`). It applies the real Flyway migrations (`DatabaseFactory.migrate`, including
@@ -985,6 +985,31 @@ Inbox of comments and other texts alone. Medians after 25 calls to warm up (40 f
 - **A page of a thread with mentions**: `getComments` takes 49 ms for 50 comments and `getThreads` 56 ms, 20 statements each.
 - **Rolling back is safe.** The earlier AppView, run against this database (V143, 50,000 thread and 20 description rows), answers the list
   and the count and shows none of them.
+
+**With what others did** (`inbox-reactions`: likes, reposts, quotes, follows, approvals and joins), measured on 2026-12-25 on the reduced seed
+(316,417 likes, 748,725 follows) with a `liked` Inbox: 50,000 likes, 3,000 on the newest of its athlete's 501 rides and 94 on each other.
+`LOADTEST_VIEWERS=liked`, medians after 15 calls to warm up; "First" is the first version, and `average` was measured on it alone:
+
+| Read | p50 ms (liked) | First (liked / average) | Comments alone (liked) |
+|---|---:|---:|---:|
+| `listNotifications` | 152 | 457 / 34 | 24 |
+| `listNotifications`, 100 at a time | 300 | 1,418 / 36 | 21 |
+| `getUnreadCount` since they last looked | 66 | 126 / 35 | 27 |
+| `getUnreadCount` of everything | 67 | 139 / 39 | 17 |
+
+- **The things come first, then who.** Grouping 50,000 likes by what they are on is an index-only read of 13 ms. The newest things' latest
+  shown like takes 3 ms, since each is found from its newest down.
+- **A plan kept for any things read the whole Inbox.** Who liked a page's things took 331 ms on the generic plan and 98 on its own, so it is
+  `customPlanned`. The statement for each thing's latest like is not: planning it takes 20 ms and running it 4.
+- **Everything else walked past the likes.** The candidates for comments, texts and follows are read newest first, through all 50,000 likes,
+  up to three times a request. V146's partial index leaves likes and reposts out, and the query says so in words PostgreSQL can match
+  (`NOT_GROUPED`): the judging statement went from 42 to 8 ms.
+- **No more than 500 of a thing's likes are judged** (`MOST_JUDGED`), at some 18 µs each, and the row says "499+ others" past that. That
+  bounds what one very liked ride costs. Of a page's 152 ms, 92 still go to judging some 3,100 likes, so an Inbox with about a hundred on
+  every row stays over the 100 ms we aimed for. A lower limit would make ordinary rows inexact, and a stored count can't be used, since who
+  is counted depends on blocks, mutes and tiers when it is read.
+- **The backfill** (V145) of those likes, follows and the rest took 54 s, on a machine busy with other builds; about 1.1 million rows, two
+  thirds of them follows. It is one transaction, so stopped midway it starts again from nothing.
 
 ## Tools
 
