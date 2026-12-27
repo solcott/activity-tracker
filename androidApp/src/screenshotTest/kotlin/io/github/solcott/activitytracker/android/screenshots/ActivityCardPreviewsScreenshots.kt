@@ -216,3 +216,35 @@ private fun ActivityCardPictureRunsNoMap() {
 private fun ActivityCardPictureTimeOnly() {
     PreviewCard(ActivityCardSamples.timeOnly)
 }
+
+/** PRs over distances and on segments (feed/activity-highlights): the longest leads the line, over a met goal and the splits. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardHighlightDistancePr() {
+    PreviewCard(ActivityCardSamples.distancePr)
+}
+
+/** One segment PR, named, its long name whole. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardHighlightSegmentPr() {
+    PreviewCard(ActivityCardSamples.segmentPr)
+}
+
+/** A first time on a summit: its icon and words, with no badge. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardHighlightFirstSummit() {
+    PreviewCard(ActivityCardSamples.firstSummit)
+}
+
+/** A new hardest send under a climb's effort picture and figures. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardHighlightHardestSend() {
+    PreviewCard(ActivityCardSamples.hardestSend)
+}

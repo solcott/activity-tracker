@@ -86,6 +86,30 @@ private fun ActivityDetailMetGoal() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) }
 }
 
+/** A run whose story starts with its PRs over distances (feed/activity-highlights). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailDistancePrs() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("distancePrs")) }
+}
+
+/** A first summit in the story, and "First time" on its row (sites/summits). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailFirstSummit() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("firstSummit")) }
+}
+
+/** A new hardest send in the story, and its badge on the Routes card (climbing/route-ticks). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailHardestSend() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("hardestSend")) }
+}
+
 /** A hike that reached two summits and crossed a pass: the Summits and passes card's rows (sites/summits). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
