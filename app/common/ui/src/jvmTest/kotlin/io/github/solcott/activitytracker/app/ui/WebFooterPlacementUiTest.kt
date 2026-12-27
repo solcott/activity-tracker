@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -90,6 +91,41 @@ class WebFooterPlacementUiTest {
         val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot()
         val page = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot()
         assertTrue(abs((band.left - page.left).value) < 1f && abs((band.right - page.right).value) < 1f, "footer spans $page, was $band")
+    }
+
+    /** A list's side pane shares the shell's row: the list from the heading's edge, the pane ending at the row's, the footer under both. */
+    @Test
+    fun aSidePaneStandsInTheShellsRowBesideTheList() = runComposeUiTest {
+        setContent {
+            AppPreview(platform = UiPlatform.Web, width = null) {
+                CompositionLocalProvider(
+                    LocalWebChrome provides WebChrome(footer = { Text(FOOTER) }),
+                    LocalContentAlignment provides ContentAlignment.Start(32.dp),
+                ) {
+                    Box(Modifier.requiredSize(1600.dp, window).testTag(WINDOW)) {
+                        ListScreen(
+                            title = "Imported activities",
+                            onBack = {},
+                            sidePane = { Box(Modifier.fillMaxWidth().height(400.dp).testTag("pane")) },
+                        ) {
+                            item { Box(Modifier.fillMaxWidth().height(40.dp).testTag("row")) }
+                        }
+                    }
+                }
+            }
+        }
+        val page = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot()
+        val row = onNodeWithTag("row").getUnclippedBoundsInRoot()
+        val pane = onNodeWithTag("pane").getUnclippedBoundsInRoot()
+        val band = onNodeWithTag(TestTags.WEB_FOOTER).getUnclippedBoundsInRoot()
+        // The 1040dp row starts (1600 - 1104) / 2 + 32 = 280dp in.
+        val edges = listOf(row.left, row.right, pane.left, pane.right, band.left, band.right).map { (it - page.left).value }
+        listOf(280f, 1000f, 1024f, 1320f, 0f, 1600f).zip(edges).forEach { (expected, actual) ->
+            assertTrue(abs(expected - actual) < 1.5f, "row, pane and footer edges were $edges")
+        }
+        assertTrue(abs((row.top - pane.top).value) < 1.5f, "the pane starts level with the list: ${row.top}, ${pane.top}")
+        // Taller than the room above the footer at the window's foot: the footer waits below it.
+        assertTrue(band.top >= pane.bottom, "the footer clears the pane: ${pane.bottom}, ${band.top}")
     }
 
     @Test

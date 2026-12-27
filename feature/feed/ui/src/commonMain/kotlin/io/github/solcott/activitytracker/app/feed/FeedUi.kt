@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ReportDrawnWhen
 import io.github.solcott.activitytracker.app.ui.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.SidePlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -137,6 +138,7 @@ internal fun FeedList(
     padding: FeedListPadding,
     filterWidth: Dp,
     reserve: Dp,
+    side: SidePlacement?,
     listModifier: Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -170,10 +172,10 @@ internal fun FeedList(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = listPadding,
                 ) {
-                    Timeline(state, listState, listPadding, showRefreshProgress = false, listModifier, reserve)
+                    Timeline(state, listState, listPadding, showRefreshProgress = false, listModifier, reserve, side)
                 }
             } else {
-                Timeline(state, listState, listPadding, showRefreshProgress = true, listModifier, reserve)
+                Timeline(state, listState, listPadding, showRefreshProgress = true, listModifier, reserve, side)
             }
         }
     }
@@ -187,6 +189,7 @@ private fun Timeline(
     showRefreshProgress: Boolean,
     modifier: Modifier = Modifier,
     reserve: Dp = 0.dp,
+    side: SidePlacement? = null,
 ) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
@@ -229,7 +232,7 @@ private fun Timeline(
                     state.askGroups
             timelineItems(state, days, leading)
             emptyFeed(state)
-            if (footer) webFooterItem(listState, 4.dp, listPadding)
+            if (footer) webFooterItem(listState, 4.dp, listPadding, side)
         }
     }
 }
