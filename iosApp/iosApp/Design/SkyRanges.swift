@@ -107,14 +107,13 @@ nonisolated struct WeekFrame {
 
     func x(_ index: Int) -> CGFloat { (CGFloat(index) + 0.5) * day }
 
-    func peak(_ share: Double, top: Float) -> CGPoint {
-        CGPoint(x: 0, y: ground - CGFloat(share) * (ground - (1 - CGFloat(top)) * size.height))
+    /// The curve's control point at a day's peak, and where the summit drawn under it is, as Kotlin places them.
+    func peak(_ share: Double, top: Float) -> CGFloat {
+        CGFloat(SkyWeekTexts.shared.ranges().peakY(share: Float(share), top: top, height: Float(size.height), ground: Float(ground)))
     }
 
-    /// Where the drawn summit is: the round passes half of `EASE` below its control point.
     func summit(_ share: Double, top: Float) -> CGFloat {
-        let peak = peak(share, top: top).y
-        return peak + (ground - peak) * RangePath.ease / 2
+        CGFloat(SkyWeekTexts.shared.ranges().summitY(share: Float(share), top: top, height: Float(size.height), ground: Float(ground)))
     }
 
     func index(at x: CGFloat) -> Int { min(6, max(0, Int(x / day))) }
@@ -134,7 +133,7 @@ nonisolated struct WeekRange: Shape {
         let frame = WeekFrame(size: rect.size)
         var points = [CGPoint(x: 0, y: frame.ground)]
         for (index, share) in shares.days.enumerated() {
-            points.append(CGPoint(x: frame.x(index), y: frame.peak(share, top: top).y))
+            points.append(CGPoint(x: frame.x(index), y: frame.peak(share, top: top)))
             points.append(CGPoint(x: CGFloat(index + 1) * frame.day, y: frame.ground))
         }
         if shares.days.isEmpty { points.append(CGPoint(x: rect.width, y: frame.ground)) }
@@ -157,7 +156,7 @@ nonisolated struct TodayPeak: Shape {
         guard day < shares.days.count, shares.days[day] > 0 else { return Path() }
         let frame = WeekFrame(size: rect.size)
         let ease = RangePath.ease
-        let summit = CGPoint(x: frame.x(day), y: frame.peak(shares.days[day], top: top).y)
+        let summit = CGPoint(x: frame.x(day), y: frame.peak(shares.days[day], top: top))
         let left = CGPoint(x: CGFloat(day) * frame.day, y: frame.ground)
         let right = CGPoint(x: CGFloat(day + 1) * frame.day, y: frame.ground)
         return Path { path in

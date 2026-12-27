@@ -25,6 +25,18 @@ object SkyRanges {
     fun share(minutes: Int, busiest: Int): Float = (minutes / maxOf(MIN_SCALE_MINUTES, busiest).toFloat()).coerceIn(0f, 1f)
 
     /**
+     * Where a day's peak stands, down from the top of ranges [height] tall whose foot is at [ground]: its [share] of the way up to the
+     * tallest a peak can be, [top] of the height. The curve's control point: the drawn summit is [summitY].
+     */
+    fun peakY(share: Float, top: Float, height: Float, ground: Float): Float = ground - share * (ground - (1 - top) * height)
+
+    /** Where the drawn summit of a day's peak is: the round between its two slopes passes [EASE] / 2 of the way down from [peakY]. */
+    fun summitY(share: Float, top: Float, height: Float, ground: Float): Float {
+        val peak = peakY(share, top, height, ground)
+        return peak + (ground - peak) * EASE / 2
+    }
+
+    /**
      * The far range's colour under the light sky (ARGB); the sky itself is [ShellPalette.Light]'s `selected`, the near range its
      * `nearRange`.
      */

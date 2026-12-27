@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.data.layout.SkyPalette
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
@@ -137,7 +138,7 @@ internal fun todayPeak(week: SkyWeek, shares: List<Float>, span: SkySpan, height
     val today = week.thisWeek.indexOfFirst { it.today }
     val share = shares.getOrNull(today)?.takeIf { it > 0f } ?: return null
     val left = Offset(span.start + today * span.dayWidth, ground)
-    val top = Offset(span.dayX(today), peakY(share, NEAR_TOP, height, ground))
+    val top = Offset(span.dayX(today), SkyRanges.peakY(share, NEAR_TOP, height, ground))
     val right = Offset(left.x + span.dayWidth, ground)
     val up = top + (left - top) * EASE
     val down = top + (right - top) * EASE

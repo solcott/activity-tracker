@@ -261,7 +261,7 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
         val hi = minOf(span.end, width - margin)
         layout(constraints.maxWidth, constraints.maxHeight) {
             // Read while placing, so the grow-in moves the label without measuring it again.
-            val peak = summitY(growth.shown.thisWeek[day], NEAR_TOP, height, groundOf(height, named))
+            val peak = SkyRanges.summitY(growth.shown.thisWeek[day], NEAR_TOP, height, groundOf(height, named))
             val x = span.dayX(day)
             dot.place((x - dot.width / 2f).roundToInt(), (peak - dot.height / 2f).roundToInt())
             val gap = LABEL_GAP.toPx()
@@ -321,18 +321,6 @@ internal class SkySpan(val start: Float, val end: Float) {
     }
 }
 
-/** The summit's height for a day's [share] on a range whose tallest peak reaches [top] of [height] above its foot. */
-internal fun peakY(share: Float, top: Float, height: Float, ground: Float): Float = ground - share * (ground - (1 - top) * height)
-
-/**
- * Where the drawn range's summit is for a day's [share]: [peakY] is the round's control point, and the curve between two valleys passes
- * [EASE] / 2 of the way down from it.
- */
-internal fun summitY(share: Float, top: Float, height: Float, ground: Float): Float {
-    val peak = peakY(share, top, height, ground)
-    return peak + (ground - peak) * EASE / 2
-}
-
 /**
  * A week's range through [span]: ground at each day's edge, a summit at each day's middle, with the [foothills] either side of it (their
  * first slope starting at the week's edge).
@@ -351,7 +339,7 @@ internal fun weekRange(
         add(Offset(span.start, ground))
         if (shares.isEmpty()) add(Offset(span.end, ground))
         shares.forEachIndexed { day, share ->
-            add(Offset(span.dayX(day), peakY(share, top, height, ground)))
+            add(Offset(span.dayX(day), SkyRanges.peakY(share, top, height, ground)))
             add(Offset(span.start + (day + 1) * span.dayWidth, ground))
         }
     }

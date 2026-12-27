@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.LocalReducedMotion
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
+import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -85,8 +86,8 @@ class SkyWeekTest {
         assertEquals(1f / 3, shares.thisWeek[0], 0.001f)
         val height = 120f
         val ground = height * GROUND
-        val tallest = ground - peakY(1f, NEAR_TOP, height, ground)
-        assertEquals(tallest / 3, ground - peakY(shares.thisWeek[0], NEAR_TOP, height, ground), 0.01f)
+        val tallest = ground - SkyRanges.peakY(1f, NEAR_TOP, height, ground)
+        assertEquals(tallest / 3, ground - SkyRanges.peakY(shares.thisWeek[0], NEAR_TOP, height, ground), 0.01f)
     }
 
     @Test
@@ -125,10 +126,10 @@ class SkyWeekTest {
     fun theDotSitsOnTheDrawnSummit() {
         val height = 120f
         val ground = height * GROUND
-        val peak = peakY(1f, NEAR_TOP, height, ground)
+        val peak = SkyRanges.peakY(1f, NEAR_TOP, height, ground)
         // The round's midpoint between two valleys: a quarter of the way to each neighbour from the control point, eased.
         val start = peak + (ground - peak) * EASE
-        assertEquals(0.25f * start + 0.5f * peak + 0.25f * start, summitY(1f, NEAR_TOP, height, ground), 0.01f)
+        assertEquals(0.25f * start + 0.5f * peak + 0.25f * start, SkyRanges.summitY(1f, NEAR_TOP, height, ground), 0.01f)
     }
 
     /** The week the ranges show, which a test may change. */
