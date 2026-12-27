@@ -67,6 +67,9 @@ struct ActivityCardView: View {
             } else {
                 FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
             }
+            if let line = content.highlights() {
+                HighlightLineView(line: line)
+            }
             if let met = content.goalsMet() {
                 // The goals it met, in ink with the flag, never the like colour (goals/goal-met-marks).
                 HStack(spacing: 6) {
@@ -214,6 +217,33 @@ extension View {
             .cardRow(open: open)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
+    }
+}
+
+/// What the activity was to its athlete (feed/feed-cards), as the shared card draws it: a record's solid badge and trophy, then its words,
+/// or a first visit's summit icon and words, then how many more, muted. The parts wrap when they don't fit; VoiceOver reads one phrase.
+struct HighlightLineView: View {
+    let line: HighlightLine
+
+    var body: some View {
+        FlowRow(spacing: 8, lineSpacing: 4) {
+            if let badge = line.badge {
+                MarkBadge(text: badge, icon: .trophy, solid: true)
+            }
+            if let words = line.words {
+                HStack(spacing: 6) {
+                    if line.badge == nil { SummitIcon() }
+                    Text(words)
+                }
+                .foregroundStyle(Color(.label))
+            }
+            if let more = line.more {
+                Text(more).foregroundStyle(.secondary)
+            }
+        }
+        .font(.footnote.weight(.medium))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(line.spoken))
     }
 }
 

@@ -112,17 +112,20 @@ struct PlaceRow<Control: View>: View {
     private let name: Text
     private let line: Text?
     private let value: ValueParts?
+    private let note: (any AppText)?
     private let opens: (() -> Void)?
     private let control: Control
     private var showsUnrated = false
 
     init(
-        mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, opens: (() -> Void)?, @ViewBuilder control: () -> Control
+        mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, note: (any AppText)? = nil, opens: (() -> Void)?,
+        @ViewBuilder control: () -> Control
     ) {
         self.mark = mark
         self.name = name
         self.line = line
         self.value = value
+        self.note = note
         self.opens = opens
         self.control = control()
     }
@@ -134,6 +137,7 @@ struct PlaceRow<Control: View>: View {
         } trailing: {
             control
         }
+        .note(note.map { Text($0) })
         .figure(value.map { AppItemFigure(value: Text($0.value), caption: Text($0.unit)) })
     }
 
@@ -147,8 +151,8 @@ struct PlaceRow<Control: View>: View {
 }
 
 extension PlaceRow where Control == EmptyView {
-    init(mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, opens: (() -> Void)?) {
-        self.init(mark: mark, name: name, line: line, value: value, opens: opens) { EmptyView() }
+    init(mark: PlaceMark, name: Text, line: Text?, value: ValueParts?, note: (any AppText)? = nil, opens: (() -> Void)?) {
+        self.init(mark: mark, name: name, line: line, value: value, note: note, opens: opens) { EmptyView() }
     }
 }
 

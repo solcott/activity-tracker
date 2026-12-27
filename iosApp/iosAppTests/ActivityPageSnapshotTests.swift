@@ -13,6 +13,7 @@ struct ActivityPageSnapshotTests {
     nonisolated private static let samples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let variants = [
         "ownRide", "run", "missingZones", "likesShown", "combineSuggestion", "hidden", "segments", "summits", "shared", "ownShared",
+        "distancePrs", "firstSummit", "hardestSend",
         "metGoal", "crag", "cragHidden", "surfSession", "surfNoSpot", "venueOwn", "venueOther", "venueHidden",
         "postToBluesky", "stillPosted", "stillPostedSignIn", "mentions",
     ]

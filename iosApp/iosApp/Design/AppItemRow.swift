@@ -14,6 +14,8 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     private var firstLine = false
     private var linesWarn = false
     private var lineMark: (any AppText)?
+    private var note: Text?
+    private var solidBadge: (any AppText)?
     private var markAfterTrailing = false
     private let leading: Leading
     private let opens: (() -> Void)?
@@ -106,6 +108,10 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
                     styled
                 }
             }
+            note?.font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+            if let solidBadge {
+                MarkBadge(text: solidBadge, icon: .trophy, solid: true).padding(.top, 2)
+            }
         }
         // The summary or figure keeps its width, and the title and its lines wrap in what is left, as the shared row lays them out.
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,6 +129,20 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
     func lineMark(_ mark: (any AppText)?) -> Self {
         var row = self
         row.lineMark = mark
+        return row
+    }
+
+    /// This row with a muted `note` under its lines ("First time" on a summit's row), or as it is when `note` is nil.
+    func note(_ note: Text?) -> Self {
+        var row = self
+        row.note = note
+        return row
+    }
+
+    /// This row with a solid badge and trophy under its lines ("New hardest send" on a route's row), or as it is when `badge` is nil.
+    func solidBadge(_ badge: (any AppText)?) -> Self {
+        var row = self
+        row.solidBadge = badge
         return row
     }
 
