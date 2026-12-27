@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.inbox.InboxPresenter
 import io.github.solcott.activitytracker.app.inbox.InboxScreen
 import io.github.solcott.activitytracker.app.inbox.InboxState
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.inbox.InboxCount
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -207,8 +208,7 @@ class InboxClubsTest {
     fun openingAnApprovedClubTakesItsCardAndItsCountAtOnce() = runTest {
         fixture.inboxClubs = NotificationClubs(updates = emptyList(), approved = listOf(alta, club("bird")))
         repos = fixture.repos()
-        backgroundScope.launch { repos.inboxCount.run(MutableStateFlow(true)) }
-        repos.inboxCount.counts.first { it.waiting == 2 }
+        countWaitingOnce(2)
         inbox {
             val listed = awaitListed(clubs = 2)
             listed.eventSink(InboxEvent.OpenApprovedClub(alta.did))
@@ -228,12 +228,22 @@ class InboxClubsTest {
         }
     }
 
+    /**
+     * Counts the Inbox until [waiting] things wait there, then as in the background, where it isn't read again every [InboxCount.EVERY]:
+     * the test clock passes that while it waits for a load, and this fixture's AppView never learns that a club was opened.
+     */
+    private suspend fun TestScope.countWaitingOnce(waiting: Int) {
+        val foreground = MutableStateFlow(true)
+        backgroundScope.launch { repos.inboxCount.run(foreground) }
+        repos.inboxCount.counts.first { it.waiting == waiting }
+        foreground.value = false
+    }
+
     /** Opens Alta's club from its card, then comes back to the Inbox once [meanwhile] is done. */
     private suspend fun TestScope.openAndComeBack(meanwhile: suspend () -> Unit, back: suspend ReceiveTurbine<InboxState>.() -> Unit) {
         fixture.inboxClubs = NotificationClubs(updates = emptyList(), approved = listOf(alta))
         repos = fixture.repos()
-        backgroundScope.launch { repos.inboxCount.run(MutableStateFlow(true)) }
-        repos.inboxCount.counts.first { it.waiting == 1 }
+        countWaitingOnce(1)
         val registry = RetainedStateRegistry()
         var shown by mutableStateOf(true)
         presenterTestOf({
