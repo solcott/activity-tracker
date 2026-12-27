@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /** Sensors connect only for recording, and a lost one is tried again until it's back (record/sensors). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SensorSessionTest {
     private val strap = SensorDevice(SensorKind.HeartRate, "AA:BB", "Polar H10")
     private val start = Instant.parse("2026-12-04T15:00:00Z")

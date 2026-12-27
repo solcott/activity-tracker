@@ -49,11 +49,11 @@ internal fun rememberEditCrag(shown: ActivityView?, type: ActivityType, sites: S
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
     val results = rememberSearchResults(trimmed.takeIf { offered }.orEmpty()) { sites.searchCrags(it) }
-    if (!offered || shown == null) return remember { EditCrag(null, null) }
+    if (!offered) return remember { EditCrag(null, null) }
 
     val nearbyOptions = nearby.orEmpty().map { it.option() }
     val resultOptions = results.orEmpty().map { it.option(distance = null, fromTrack = false) }
-    shown.site?.takeIf { it.kind == SiteKind.CRAG }?.let { known.getOrPut(it.uri.value) { it.option() } }
+    shown.site?.takeIf { it.kind == SiteKind.CRAG }?.let { if (it.uri.value !in known) known[it.uri.value] = it.option() }
     (nearbyOptions + resultOptions).forEach { known[it.uri] = it }
 
     val seeded = shown.effectiveRecord().crag?.let { CragChange(it.site?.value) }

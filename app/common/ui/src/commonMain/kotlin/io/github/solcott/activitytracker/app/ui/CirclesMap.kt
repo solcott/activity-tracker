@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.UiComposable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -47,6 +48,7 @@ import org.maplibre.compose.source.rememberGeoJsonSource
  * [description] is what a screen reader calls the map.
  */
 @Composable
+@UiComposable // Named, since the compiler reads MapLibre's from the layers declared in it.
 fun CirclesMap(
     circles: ImmutableList<MapCircle>,
     bounds: MapBounds,
@@ -86,9 +88,8 @@ fun CirclesMap(
             gestureOptions = GestureOptions.None,
             overlay = { RouteMapOverlay(mapState) },
         )
-        val shown = size
-        if (frame != null && shown != null) {
-            CircleLabels(circles, frame, shown.width.value.toDouble(), shown.height.value.toDouble(), ink)
+        if (frame != null) {
+            CircleLabels(circles, frame, size.width.value.toDouble(), size.height.value.toDouble(), ink)
         }
     }
 }

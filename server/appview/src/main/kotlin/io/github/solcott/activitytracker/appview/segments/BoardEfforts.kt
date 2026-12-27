@@ -94,7 +94,7 @@ internal fun effortSources() = visibleEfforts().join(SegmentTracks, JoinType.INN
 internal fun JdbcTransaction.lockBoardAuthors(authors: Collection<String>?) {
     if (authors != null && authors.isEmpty()) return
     val rows = if (authors == null) Actors.select(Actors.did) else Actors.select(Actors.did).where { Actors.did inList authors.distinct() }
-    rows.orderBy(Actors.did).forUpdate().toList()
+    val _ = rows.orderBy(Actors.did).forUpdate().toList()
 }
 
 /**
@@ -198,7 +198,7 @@ private val BOARD_OF_EFFORT: Expression<String> =
  * 1000, so a run's order is its elapsed time's. A track effort with no best lap never ranks ([plausibleEffort]), so its value only fills
  * the column.
  */
-private val RANK_MS_OF_EFFORT: Expression<Long> = run {
+internal val RANK_MS_OF_EFFORT: Expression<Long> = run {
     val tenths = SegmentEfforts.bestLapMs.div(MS_PER_TENTH).times(MS_PER_TENTH)
     // Exposed types a CASE by its branches' type, which doesn't admit a nullable one; the SQL is the same either way.
     @Suppress("UNCHECKED_CAST")

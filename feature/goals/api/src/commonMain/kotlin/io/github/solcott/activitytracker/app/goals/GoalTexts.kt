@@ -346,7 +346,7 @@ object GoalTexts {
 
     /** A repeating goal's history headline, "Met 7 of 9 counted"; null before any period has an outcome. */
     fun historyHeadline(summary: GoalHistorySummary?): AppText? {
-        summary?.takeUnless { it.counted == 0 && it.skipped == 0 && it.paused == 0 } ?: return null
+        if (summary == null || listOf(summary.counted, summary.skipped, summary.paused).all { it == 0 }) return null
         return AppText.named("goal_history_met", AppText.whole(summary.met), AppText.whole(summary.counted))
     }
 

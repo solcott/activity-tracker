@@ -143,11 +143,11 @@ A track sign's kicker SHALL be the track's kind, then its sport group: "Running 
 - **THEN** the sign has the kerb band and reads "Circuit · Motor", "3.60 km Lap" and "14 m Gain"
 
 ### Requirement: A ranked track lists the viewer's best laps
-On a ranked track, the efforts part SHALL list the viewer's own sessions by best lap, fastest first, each with its date, its best lap to the tenth, its lap count, PR on the fastest and its rank when in the top 10.
+On a ranked track, the efforts part SHALL list the viewer's own sessions by best lap, fastest first, each with its date, its best lap to the tenth, its lap count, Best on the fastest, PR on any other that was one (`segments/personal-marks`), badged as a segment's page badges them (`segments/segment-efforts`), and its rank when in the top 10.
 
 #### Scenario: Two sessions on a cycle circuit
 - **WHEN** an athlete with best laps of 2:58.1 (18 laps) and 3:02.4 (12 laps) opens a ranked cycle circuit
-- **THEN** the efforts part lists 2:58.1 with PR first, then 3:02.4, each with its date and laps
+- **THEN** the efforts part lists 2:58.1 with Best first, then 3:02.4, each with its date and laps
 
 ### Requirement: An unranked track lists the viewer's sessions
 On an unranked track, the efforts part SHALL be headed "Your sessions" and list the viewer's own sessions newest first, each with its date, its lap count (none on a `pump` or `bmx` track) and its time on the track, with the best lap on a `circuit`, and no PR or rank.
@@ -175,7 +175,7 @@ The activity page SHALL show the activity's track efforts that the viewer is giv
 - **THEN** the segments section lists the canal path, and the Tracks card lists the running track
 
 ### Requirement: A track's row on the activity page
-A Tracks card row SHALL show the track's swatch, its name, and its kind with its lap count (time on the track instead for a `pump` or `bmx` track). It SHALL trail the best lap to the tenth over "best lap", with PR and its rank when it has them, on a ranked track or a circuit, and the time on the track over "on track" otherwise.
+A Tracks card row SHALL show the track's swatch, its name, and its kind with its lap count (time on the track instead for a `pump` or `bmx` track). It SHALL trail the best lap to the tenth over "best lap", on a ranked track or a circuit, and the time on the track over "on track" otherwise. A ranked track's personal mark, time gained and rank SHALL show under its name as an effort row's do (`segments/segment-efforts`).
 
 #### Scenario: Kart session
 - **WHEN** a viewer opens a karting activity with 15 laps of Thunder Kart Circuit, best 56.2

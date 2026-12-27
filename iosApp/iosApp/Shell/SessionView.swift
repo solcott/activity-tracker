@@ -117,7 +117,7 @@ struct ShellTabs<Content: View>: View {
 
     var body: some View {
         let recording = accessory.recording != nil
-        TabView(selection: Binding(get: { ShellTab.destination(chosen) }, set: choose)) {
+        TabView(selection: Binding(get: { ShellTab.destination(chosen) }, set: { choose($0) })) {
             // In Kotlin's order. No section: a section without a header shows an empty row with a collapse chevron in the sidebar.
             ForEach(destinations, id: \.self) { destination in
                 Tab(value: ShellTab.destination(destination)) {

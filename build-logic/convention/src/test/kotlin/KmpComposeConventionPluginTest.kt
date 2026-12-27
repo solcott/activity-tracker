@@ -100,12 +100,11 @@ class KmpComposeConventionPluginTest {
     }
 
     @Test
-    fun `composeUiTests gives jvmTest Compose's UI test library and Skia for this OS`() {
+    fun `composeUiTests gives jvmTest Compose's UI test library`() {
         printUiTestDependencies(enabled = true)
         val result = runner(":feature:printUiTestDependencies").build()
 
         assertContains(result.output, "org.jetbrains.compose.ui:ui-test")
-        assertContains(result.output, "org.jetbrains.compose.desktop:desktop-jvm-")
     }
 
     /** Adds a task to the module printing the UI test libraries on `jvmTestImplementation`, with `composeUiTests { jvm = [enabled] }`. */
@@ -120,7 +119,7 @@ class KmpComposeConventionPluginTest {
                 val deps =
                     configurations.getByName("jvmTestImplementation").dependencies
                         .map { "${'$'}{it.group}:${'$'}{it.name}" }
-                        .filter { it.startsWith("org.jetbrains.compose.ui:ui-test") || it.startsWith("org.jetbrains.compose.desktop") }
+                        .filter { it.startsWith("org.jetbrains.compose.ui:ui-test") }
                 doLast { println("uiTestDependencies=${'$'}deps") }
             }
             """

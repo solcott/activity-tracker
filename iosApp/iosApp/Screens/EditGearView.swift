@@ -232,7 +232,8 @@ struct EditGearView: View {
                 .photoAltChip(state.photo == nil ? nil : state.descriptions, index: 0)
             VStack(alignment: .leading, spacing: 8) {
                 PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .current) {
-                    Text(state.photoAction)
+                    [action = Text(state.photoAction)] in
+                    action
                 }
                 if state.photo != nil {
                     Button(.gearPhotoRemove, role: .destructive) { send(EditGearEvent.RemovePhoto.shared) }

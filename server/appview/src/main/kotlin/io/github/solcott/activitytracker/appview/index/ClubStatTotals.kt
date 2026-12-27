@@ -104,7 +104,7 @@ internal fun JdbcTransaction.statDaysOf(activity: String): Set<Long> {
  */
 internal fun JdbcTransaction.recomputeStatTotals(author: String, days: Set<Long>?) {
     if (days != null && days.isEmpty()) return
-    Actors.select(Actors.did).where { Actors.did eq author }.forUpdate().toList()
+    val _ = Actors.select(Actors.did).where { Actors.did eq author }.forUpdate().toList()
     val dayRows =
         Activities.select(listOf(Activities.statSport, Activities.startedOn) + Totals.ACTIVITY_COLUMNS)
             .where { (Activities.authorDid eq author) and countsInStats() }

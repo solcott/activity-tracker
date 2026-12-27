@@ -188,7 +188,7 @@ object ActivityTrimmer {
         return lap.copy(
             moving = moving,
             distance = distance,
-            avgSpeed = if (distance != null && moving != null && moving > 0) (distance * MM_PER_M / moving).toInt() else original.avgSpeed,
+            avgSpeed = if (distance != null && moving != null && moving > 0) distance * MM_PER_M / moving else original.avgSpeed,
             maxSpeed = stats.maxSpeed ?: original.maxSpeed,
             avgHeartRate = stats.avgHeartRate ?: original.avgHeartRate,
             maxHeartRate = stats.maxHeartRate ?: original.maxHeartRate,

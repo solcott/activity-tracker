@@ -636,7 +636,7 @@ class KotlinClasses(val all: List<KClass<*>>) {
                     .flatMap { pkg -> ClasspathScan.classNames(pkg, loader) }
                     .distinct()
                     .sorted()
-                    .mapNotNull { name -> runCatching { Class.forName(name, false, loader).kotlin.also { it.qualifiedName } }.getOrNull() }
+                    .mapNotNull { name -> runCatching { Class.forName(name, false, loader).kotlin }.getOrNull() }
                     .filter { runCatching { it.qualifiedName != null }.getOrDefault(false) },
             )
     }

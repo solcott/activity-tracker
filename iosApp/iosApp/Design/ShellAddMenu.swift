@@ -33,7 +33,6 @@ struct ShellAddMenu<Label: View>: View {
         case .Record: .record
         case .Manual: .manualEntry
         case .Import: .import
-        default: .add
         }
     }
 }

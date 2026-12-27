@@ -169,8 +169,9 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
         boundarySource: String? = null,
     ): StewardshipDecision = db.tx {
         val now = clock.now().toEpochMilliseconds()
-        Clubs.select(Clubs.did).where { Clubs.did eq club }.singleOrNull()
-            ?: return@tx StewardshipDecision.Refused("not-found", "No indexed club $club.")
+        if (Clubs.select(Clubs.did).where { Clubs.did eq club }.singleOrNull() == null) {
+            return@tx StewardshipDecision.Refused("not-found", "No indexed club $club.")
+        }
         val org = orgsActedForBy(listOf(club))[club]
         val identity =
             org?.let { orgIdentitiesOf(listOf(it))[it] }
@@ -261,7 +262,9 @@ class StewardshipDecisions(private val db: Database, private val domains: ClubDo
      * clears it, so its domain's own class applies again. Refused for an unknown class or a DID that is no organization.
      */
     suspend fun setOrgClass(org: String, orgClass: String?, operator: String): StewardshipDecision = db.tx {
-        orgIdentitiesOf(listOf(org))[org] ?: return@tx StewardshipDecision.Refused("not-organization", "$org isn't an organization.")
+        if (org !in orgIdentitiesOf(listOf(org))) {
+            return@tx StewardshipDecision.Refused("not-organization", "$org isn't an organization.")
+        }
         if (orgClass == null) {
             OrgClasses.deleteWhere { did eq org }
             return@tx StewardshipDecision.Done

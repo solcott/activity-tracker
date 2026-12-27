@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
@@ -37,8 +36,7 @@ class CardMentionsUiTest {
     private fun ComposeUiTest.words(part: String): AnnotatedString =
         onNodeWithText(part, substring = true, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Text].single()
 
-    private fun AnnotatedString.links() =
-        getLinkAnnotations(0, length).filter { it.item is LinkAnnotation }.map { text.substring(it.start, it.end) }
+    private fun AnnotatedString.links() = getLinkAnnotations(0, length).map { text.substring(it.start, it.end) }
 
     private fun AnnotatedString.colored() = spanStyles.map { text.substring(it.start, it.end) }
 
@@ -103,7 +101,7 @@ class CardMentionsUiTest {
             waitForIdle()
             val text = onNodeWithText("Up the canyon and back", substring = true, useUnmergedTree = true).fetchSemanticsNode().config
             val layouts = mutableListOf<TextLayoutResult>()
-            text[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = text[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             val end = layouts.single().let { it.getLineEnd(it.lineCount - 1, visibleEnd = true) }
             val words = text[SemanticsProperties.Text].single()
             val start = words.text.indexOf(WINNIE)

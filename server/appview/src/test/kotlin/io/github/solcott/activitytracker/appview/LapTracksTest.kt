@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegment
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentEfforts
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentLeaderboard
 import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
@@ -474,5 +475,40 @@ class LapTracksTest : SegmentTestBase() {
         assertEquals("NotFound", client.xrpcError(GetActivitySegments.method, mapOf("activity" to activityUri("3ka")), carol))
         val listed = client.xrpcOk(GetSegmentEfforts.method, mapOf("segment" to segmentUri("velodrome", importer), "actor" to alice), carol)
         assertTrue(listed.efforts.isEmpty())
+    }
+
+    // segments/personal-marks
+
+    @Test
+    fun aRankedTracksSessionsAreMarkedByBestLapAndOthersNever() = testApplication {
+        start()
+        lapTrack("velodrome", TrackType.CYCLING, SegmentSportGroup.RIDE, velodrome.line())
+        session(
+            "3ka",
+            listOf(Stint(velodrome, List(2) { lapIn(velodrome, 110.0) })),
+            tier = Visibility.SELF,
+            startedAt = "2026-10-01T10:00:00Z",
+        )
+        // Longer on the track, but a faster lap.
+        session("3kb", listOf(Stint(velodrome, List(4) { lapIn(velodrome, 100.0) })), startedAt = "2026-10-02T10:00:00Z")
+        session("3kc", listOf(Stint(velodrome, List(1) { lapIn(velodrome, 105.0) })), startedAt = "2026-10-03T10:00:00Z")
+        match()
+
+        assertEquals(PersonalMark.FIRST_TIME, client.own("3ka").single().personalMark)
+        val pr = client.own("3kb").single()
+        assertEquals(PersonalMark.PR, pr.personalMark)
+        assertEquals(10_000.0, assertNotNull(pr.gainMs).toDouble(), 200.0)
+        assertEquals(0, assertNotNull(pr.gainMs) % 100, "whole tenths")
+        assertEquals(PersonalMark.SECOND_BEST, client.own("3kc").single().personalMark)
+
+        val query = mapOf("segment" to segmentUri("velodrome", importer), "actor" to alice)
+        val listed = client.xrpcOk(GetSegmentEfforts.method, query, bob).efforts
+        assertEquals(listOf(PersonalMark.PR to null, PersonalMark.SECOND_BEST to null), listed.map { it.personalMark to it.gainMs })
+
+        lapTrack("pump", TrackType.PUMP, SegmentSportGroup.RIDE, pump.line().map { (e, n) -> e + 5000 to n })
+        val far = Oval(length = 120.0, straight = 20.0, east = 5000.0)
+        session("3kd", listOf(Stint(far, List(3) { lapIn(far, 20.0) })), startedAt = "2026-10-04T10:00:00Z")
+        match()
+        assertNull(client.own("3kd").single().personalMark, "a pump track is unranked")
     }
 }

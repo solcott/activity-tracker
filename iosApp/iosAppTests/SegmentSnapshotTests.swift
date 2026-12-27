@@ -39,6 +39,17 @@ struct SegmentSnapshotTests {
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
+    /// The viewer's efforts, which the phone's sheet ends above: Best on the fastest, a past PR in the quiet badge, and one with neither.
+    @Test func effortMarks() throws {
+        let state = try #require(Samples.segmentVariants["openStreetMap"])
+        let rows = List {
+            ForEach(Array(state.efforts.elements(as: EffortView.self).enumerated()), id: \.offset) { _, effort in
+                EffortRowView(effort: effort) {}
+            }
+        }
+        assertAppSnapshot(of: rows, size: CGSize(width: 393, height: 380), named: "effortMarks")
+    }
+
     /// The Conditions card of a steward's closure scheduled ahead of its start ("Closes Sat …", segments/trail-updates), drawn alone in a
     /// grouped list as the page's list shows it, since the page's sheet opens halfway over the map with the card below the fold.
     @Test func scheduledClosureConditions() throws {

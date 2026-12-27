@@ -705,11 +705,15 @@ What the segment page says SHALL be chosen once in shared code and resolved by e
 - **THEN** both UIs read its gain and loss in feet and an average grade of 4.5%
 
 ### Requirement: An effort row reads the same in both UIs
-What an effort row says SHALL be chosen once in shared code for both the segment page and the activity page: its date or segment name, its time, PR, its rank's ordinal, why it isn't ranked and e-bike.
+What an effort row says SHALL be chosen once in shared code for both the segment page and the activity page: its date or segment name, its time, its personal mark and time gained, Best on the segment page, its leaderboard place, why it isn't ranked and e-bike.
 
 #### Scenario: Third place
 - **WHEN** an effort carries rank 3
-- **THEN** both UIs read "3rd" beside its time
+- **THEN** both UIs read "3rd overall" on the activity page
+
+#### Scenario: Time gained
+- **WHEN** a PR carries a gain of 12 seconds
+- **THEN** both UIs read "12 s faster"
 
 ### Requirement: A figure reads the same in both UIs
 What a figure on the activity page says SHALL be chosen once in shared code and resolved by each UI: its label in full and its value with its unit in the viewer's units, a stats group's name, an avg/max row's name, a card's title, and a stream's title and unit.

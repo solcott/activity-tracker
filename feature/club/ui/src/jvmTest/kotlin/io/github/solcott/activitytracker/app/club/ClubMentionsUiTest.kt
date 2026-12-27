@@ -99,7 +99,7 @@ class ClubMentionsUiTest {
             val list = onNodeWithTag(TestTags.MENTION_LIST).fetchSemanticsNode().boundsInRoot
             val written = field.fetchSemanticsNode()
             val layouts = mutableListOf<TextLayoutResult>()
-            written.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val _ = written.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             // The text starts under the field's label, 16px of padding below half of it.
             val line = written.positionInRoot.y + LABEL + layouts.single().let { it.getLineBottom(it.lineCount - 1) }
             assertTrue(line <= list.top, "$line above $list")

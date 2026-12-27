@@ -108,7 +108,7 @@ internal constructor(
 
     /** Describes the photo at [index] (feed/photo-descriptions); [alt] is stored as given. */
     fun describe(index: Int, alt: String?) {
-        if (index in media.indices) media = media.set(index, media[index].described(alt))
+        if (index in media.indices) media = media.replacingAt(index, media[index].described(alt))
     }
 
     private fun cardPreviewField(): CardPreviewField? {

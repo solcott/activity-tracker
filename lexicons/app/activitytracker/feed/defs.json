@@ -833,7 +833,18 @@
         "bestLapMs": { "type": "integer", "minimum": 0, "description": "The fastest counted lap, in milliseconds, served only on a ranked track or a circuit, to every viewer alike. Absent on every other segment and track." },
         "startedOn": { "type": "string", "description": "The activity's local date, as YYYY-MM-DD." },
         "eBike": { "type": "boolean", "description": "The activity is an e-bike ride. Absent means false." },
-        "best": { "type": "boolean", "description": "The athlete's fastest effort on the segment among those the viewer may see; on a ranked track, by best lap. Never set on a lift or an unranked track. Absent means false." },
+        "best": { "type": "boolean", "description": "The athlete's fastest effort on the segment now, among those the viewer may see; on a ranked track, by best lap. Whether it was a personal record on its day is personalMark. Never set on a lift or an unranked track. Absent means false." },
+        "personalMark": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": ["pr", "firstTime", "secondBest", "thirdBest"],
+          "description": "What the effort was to its own athlete on its day, against their efforts on the segment from activities that started earlier (segments/personal-marks): faster than all of them, their first there, or their 2nd or 3rd best with a slower one behind it. E-bike efforts and others are compared apart, and an implausibly fast effort is neither marked nor compared with, though each counts as having been there. An activity whose start time is hidden starts at its local midnight here. Never set on a lift, a snowmobile ride or an unranked track. Judged over all the athlete's efforts, so every viewer of the effort is served the same mark. Set by app.activitytracker.feed.getActivitySegments and getSegmentEfforts only, on at most one effort per segment and activity; absent when it was none of these."
+        },
+        "gainMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "On a pr, how much faster than the previous best it was, in milliseconds. Served only to a viewer who may see an earlier effort holding that previous best; absent otherwise."
+        },
         "rank": {
           "type": "integer",
           "minimum": 1,

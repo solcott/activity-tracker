@@ -20,6 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
@@ -198,6 +199,7 @@ class HandleSweepTest {
         assertEquals("handle.invalid" to pauseEnd.toEpochMilliseconds(), stored(alice))
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun identityEventsForUnknownAccountsCostTheSweepNoTime() = runTest {
         val paced = HandleSweep(db, indexer, clock, pace = 1.seconds, plcPausedUntil = { clock.now + 30.seconds })

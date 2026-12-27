@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.icon.SportIconNames
+import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -11,6 +12,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
@@ -19,10 +21,14 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
-/** What a [LogbookStory] item names: the venue it was at, the segment PRs, the segments ridden, who it was done with, or a goal it met. */
+/**
+ * What a [LogbookStory] item names: the venue it was at, the segment PRs, its top 3 leaderboard places, the segments ridden, who it was
+ * done with, or a goal it met.
+ */
 enum class LogbookStoryKind {
     Venue,
     Prs,
+    Places,
     Segments,
     With,
     GoalMet,
@@ -101,13 +107,13 @@ object LogbookTexts {
     }
 
     /**
-     * The story line: the segment PRs it holds ("2 PRs"), the segments it has efforts on ("4 segments"), and who it was with as the feed
-     * card says ("with Bob", "with Bob and 2 others"), then each goal it met ("Weekly distance goal met", goals/goal-met-marks), which
-     * scrolls nowhere; each left out with nothing to name.
+     * The story line: the segment PRs it holds ("2 PRs"), its top 3 leaderboard places ("2nd on Rattler", or "2 top 3 places"), the
+     * segments it has efforts on ("4 segments"), and who it was with as the feed card says ("with Bob", "with Bob and 2 others"), then each
+     * goal it met ("Weekly distance goal met", goals/goal-met-marks), which scrolls nowhere; each left out with nothing to name.
      */
     fun story(page: ActivityDetailPage): ImmutableList<LogbookStory> {
         val efforts = page.segments.flatMap { group -> group.rows.map { it.effort } }
-        val prs = efforts.count { it.best == true }
+        val prs = efforts.count(EffortTexts::isPr)
         val segments = efforts.map { it.segment.uri }.distinct().size
         return buildList {
             // The venue an indoor session was at, first, only where the viewer may see the visit (sites/venues).
@@ -115,6 +121,7 @@ object LogbookTexts {
                 ?.takeIf { it.kind == SiteKind.VENUE }
                 ?.let { add(LogbookStory(LogbookStoryKind.Venue, AppText.written(it.name), null, VenueTexts.leadGlyph(it.venue))) }
             if (prs > 0) add(LogbookStory(LogbookStoryKind.Prs, AppText.count("logbook_prs", prs), PageJump.SEGMENTS))
+            places(efforts)?.let { add(LogbookStory(LogbookStoryKind.Places, it, PageJump.SEGMENTS)) }
             if (segments > 0) {
                 add(LogbookStory(LogbookStoryKind.Segments, AppText.count("logbook_segments", segments), PageJump.SEGMENTS))
             }
@@ -122,6 +129,13 @@ object LogbookTexts {
             page.activity.goalsMet.orEmpty().forEach { add(LogbookStory(LogbookStoryKind.GoalMet, GoalMetText.of(it), jump = null)) }
         }
             .toImmutableList()
+    }
+
+    /** The top 3 leaderboard places among [efforts]: "2nd on Rattler" for one, "2 top 3 places" for more; null for none. */
+    private fun places(efforts: List<EffortView>): AppText? {
+        val places = efforts.filter(EffortTexts::onPodium)
+        val only = places.singleOrNull() ?: return AppText.countOrNull("logbook_places", places.size)
+        return EffortTexts.rank(only)?.let { AppText.named("logbook_place", it, AppText.written(only.segment.name)) }
     }
 
     /** The section bar's place of the [index]th of [count] sections: "Section 2 of 9". */

@@ -3412,6 +3412,12 @@
         <item quantity="one">%1$d PR</item>
         <item quantity="other">%1$d PRs</item>
     </plurals>
+    <!-- A top 3 leaderboard place on a segment: "2nd on Rattler". -->
+    <string name="logbook_place">%1$s on %2$s</string>
+    <plurals name="logbook_places">
+        <item quantity="one">%1$d top 3 place</item>
+        <item quantity="other">%1$d top 3 places</item>
+    </plurals>
     <plurals name="logbook_segments">
         <item quantity="one">%1$d segment</item>
         <item quantity="other">%1$d segments</item>
@@ -3591,6 +3597,21 @@
         <item quantity="other">%1$d rides</item>
     </plurals>
     <string name="segment_pr">PR</string>
+    <string name="segment_pr_spoken">Personal record</string>
+    <string name="segment_best">Best</string>
+    <string name="segment_first_time">First time</string>
+    <string name="segment_second_best">2nd best</string>
+    <string name="segment_third_best">3rd best</string>
+    <!-- How much faster a PR was: "1:05 faster", and spoken "12 seconds faster". -->
+    <string name="segment_gain">%1$s faster</string>
+    <string name="segment_gain_seconds">%1$s s faster</string>
+    <string name="segment_gain_seconds_spoken">%1$s seconds faster</string>
+    <!-- A leaderboard place: "2nd overall". -->
+    <string name="segment_place_overall">%1$s overall</string>
+    <plurals name="segment_first_times">
+        <item quantity="one">%1$d first time</item>
+        <item quantity="other">%1$d first times</item>
+    </plurals>
     <string name="segment_ebike">E-bike</string>
     <string name="segment_your_efforts">Your efforts</string>
     <string name="segment_your_rides">Your rides</string>

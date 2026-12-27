@@ -80,7 +80,7 @@ fun ClubGoalUi(state: ClubGoalState, modifier: Modifier = Modifier) {
     ) { loaded ->
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadGoal, { send(ClubGoalEvent.Retry) }) }
         errorItem(state.error, key = "action-error")
-        if (loaded != null) pageItems(state, loaded)
+        pageItems(state, loaded)
     }
     if (state.confirmingDelete) {
         AppConfirmDialog(

@@ -85,8 +85,8 @@ struct ActivityPhotoTiles: View {
                 PhotosPicker(
                     selection: $picked, maxSelectionCount: max(Int(fields.photosLeft), 1), matching: .images,
                     preferredItemEncoding: .current
-                ) {
-                    AddPhotoTile(size: Self.tile, preparing: preparing)
+                ) { [tile = AddPhotoTile(size: Self.tile, preparing: preparing)] in
+                    tile
                 }
                 .buttonStyle(.plain)
                 .disabled(!enabled || preparing)

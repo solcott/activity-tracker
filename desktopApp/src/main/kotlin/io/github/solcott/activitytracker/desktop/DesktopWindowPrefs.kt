@@ -58,7 +58,7 @@ class DesktopWindowPrefs(private val file: Path) {
         props.setProperty(HEIGHT, place.height.toString())
         place.display?.let { props.setProperty(DISPLAY, it) }
         props.setProperty(SIDEBAR_HIDDEN, place.sidebarHidden.toString())
-        runCatching { file.outputStream().use { props.store(it, "Activity Tracker's window") } }
+        val _ = runCatching { file.outputStream().use { props.store(it, "Activity Tracker's window") } }
     }
 
     companion object {

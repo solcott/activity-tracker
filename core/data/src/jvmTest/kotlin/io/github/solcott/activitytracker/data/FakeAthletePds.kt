@@ -963,7 +963,9 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 selfRecords,
                 formy,
                 // Read at the start, as the app's session does, so one that knows sharing is off queues nothing for other apps.
-                SharePrefsRepository(clients, Clock.System, selfRecords, formy).also { runCatching { it.load() } },
+                SharePrefsRepository(clients, Clock.System, selfRecords, formy).also {
+                    val _ = runCatching { it.load() }
+                },
                 AiPreferenceRepository(clients, writer, outbox, clock),
                 inboxSeen,
                 blueskyPosts,

@@ -42,10 +42,10 @@ fun rememberRowFollows(profiles: ProfileRepository, onError: (UiError?) -> Unit)
         when (event) {
             is RowFollowEvent.Toggle -> {
                 val account = event.account
-                tapped = tapped.add(account.did)
+                tapped = tapped.adding(account.did)
                 onError(null)
                 flights.launchAction(RowFollowKey(account.did), UiError.Kind.UpdateFollow, onError) {
-                    written = written.put(account.did, profiles.toggleFollow(account))
+                    written = written.putting(account.did, profiles.toggleFollow(account))
                 }
             }
         }

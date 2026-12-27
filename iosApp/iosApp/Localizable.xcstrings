@@ -32264,6 +32264,50 @@
         }
       }
     },
+    "logbook_place" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "logbook_places" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ top 3 place"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ top 3 places"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "logbook_prs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43066,6 +43110,17 @@
         }
       }
     },
+    "segment_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best"
+          }
+        }
+      }
+    },
     "segment_browse_all_sports" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43726,6 +43781,83 @@
         }
       }
     },
+    "segment_first_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First time"
+          }
+        }
+      }
+    },
+    "segment_first_times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ first time"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ first times"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "segment_gain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ faster"
+          }
+        }
+      }
+    },
+    "segment_gain_seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ s faster"
+          }
+        }
+      }
+    },
+    "segment_gain_seconds_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ seconds faster"
+          }
+        }
+      }
+    },
     "segment_heading_clockwise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44331,6 +44463,17 @@
         }
       }
     },
+    "segment_place_overall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ overall"
+          }
+        }
+      }
+    },
     "segment_pr" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -44338,6 +44481,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PR"
+          }
+        }
+      }
+    },
+    "segment_pr_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal record"
           }
         }
       }
@@ -44470,6 +44624,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "10th"
+          }
+        }
+      }
+    },
+    "segment_second_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2nd best"
           }
         }
       }
@@ -44767,6 +44932,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Proposed segments become active once enough athletes have done them."
+          }
+        }
+      }
+    },
+    "segment_third_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3rd best"
           }
         }
       }

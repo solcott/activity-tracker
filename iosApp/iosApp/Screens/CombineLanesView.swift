@@ -6,8 +6,8 @@ import SwiftUI
 struct CombineLanesView: View {
     let lanes: CombineLane
 
-    private static let lane: CGFloat = 5
-    private static let gap: CGFloat = 4
+    private nonisolated static let lane: CGFloat = 5
+    private nonisolated static let gap: CGFloat = 4
 
     var body: some View {
         Canvas { context, size in

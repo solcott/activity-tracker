@@ -154,6 +154,7 @@ struct SegmentTextTests {
         #expect(tracks.map(\.look) == [.Kerb, .Kerb, .Trail])
         #expect(read(tracks[0].line) == "Cycle circuit · 10 laps · 54:00 on track")
         #expect(tracks[0].value == "5:09.9" && read(tracks[0].valueLabel) == "best lap")
+        #expect(tracks[0].marks.elements(as: EffortMark.self).map { read($0.text) } == ["PR", "1.4 s faster", "4th overall"])
         #expect(read(tracks[1].line) == "Velodrome · 48 laps" && read(tracks[1].valueLabel) == "on track")
         #expect(read(tracks[2].valueLabel) == "on track")
         #expect(read(ActivityPageTexts.shared.tracksHeading) == "Tracks")
@@ -200,12 +201,27 @@ struct SegmentTextTests {
         let efforts = try #require(Samples.segmentVariants["openStreetMap"]).efforts.elements(as: EffortView.self)
         let texts = EffortTexts.shared
         #expect(read(texts.rank(effort: efforts[0])) == "3rd")
-        #expect(read(texts.pr(effort: efforts[0])) == "PR")
+        let marks = efforts.map { texts.marksOnSegment(effort: $0).elements(as: EffortMark.self) }
+        #expect(marks[0].map { read($0.text) } == ["Best", "3rd overall"] && marks[0].map(\.kind) == [.Solid, .Podium])
+        #expect(marks[1].map { read($0.text) } == ["PR"] && marks[1].map(\.kind) == [.Quiet])
+        #expect(marks[2].isEmpty)
         #expect(texts.time(effort: efforts[0]) == "5:12")
         #expect(read(texts.notRanked(effort: efforts[1])) == "Not on leaderboards: this activity is excluded")
         #expect(read(texts.eBike(effort: efforts[2])) == "E-bike")
         #expect(texts.time(effort: efforts[2]) == "1:02:05")
         #expect(read(texts.date(effort: efforts[0])) == "May 31, 2026")
+    }
+
+    @Test func anActivitysEffortsReadTheirMarks() throws {
+        let state = try #require(Samples.activityDetailVariants["segments"])
+        let page = try #require(state.content.data as? ActivityDetailPage)
+        let groups = page.segments.elements(as: SegmentEffortGroup.self)
+        let rows = groups.flatMap { $0.rows.elements(as: SegmentEffortRow.self) }
+        let marks = rows.map { EffortTexts.shared.marks(effort: $0.effort).elements(as: EffortMark.self) }
+        #expect(marks[0].map { read($0.text) } == ["PR", "12 s faster", "2nd overall"])
+        #expect(marks[0].map { read($0.spoken) } == ["Personal record", "12 seconds faster", "2nd overall"])
+        #expect(marks[1].map { read($0.text) } == ["PR", "1:05 faster", "7th overall"])
+        #expect(read(ActivityPageTexts.shared.segmentsSummary(groups: groups)) == "3 PRs, 2 first times")
     }
 
     @Test func anOfficialClosureReadsWhoClosedItAndSince() throws {

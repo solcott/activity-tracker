@@ -41,6 +41,13 @@ struct ActivityPageSnapshotTests {
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
+    /// The segments' marks at an accessibility text size: they wrap under their names.
+    @Test func segmentMarksAtAccessibilitySize() throws {
+        let state = try #require(Samples.activityDetailVariants["firstTimes"])
+        assertAppSnapshot(
+            of: page(state).environment(\.dynamicTypeSize, .accessibility2), size: Self.tall, named: "firstTimes-accessibility2")
+    }
+
     /// The athlete's own ride's Race card (segments/race-boards): its switch off, on, and with the sign-in-again note.
     @Test(arguments: ["raceOff", "raceOn", "raceSignIn"])
     func race(sample: String) throws {

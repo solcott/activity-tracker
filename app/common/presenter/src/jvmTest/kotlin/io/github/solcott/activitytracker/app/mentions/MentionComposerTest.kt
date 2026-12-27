@@ -25,6 +25,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 
 /** feed/mentions: when a field's list opens, narrows and closes, what picking puts in the text, and which mentions edits keep. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MentionComposerTest {
     private val bob = person("bob", "Bob")
     private val dan = person("dan", "Dan").copy(refusedBy = MentionPolicy.MUTUALS)

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.CommentRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 
 /** Mentions in a comment (feed/comments, feed/mentions): offered, sent, put back, and opened. */
@@ -109,6 +110,7 @@ class CommentMentionsTest : CommentsTestBase() {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun aListThatCannotBeLoadedSaysNothing() = runTest {
         mentionsFromAppView = null

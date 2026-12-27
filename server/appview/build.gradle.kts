@@ -34,10 +34,11 @@ tasks.test { maxHeapSize = "2g" }
 // The read-path load harness (docs/perf/appview-read-path.md): seeds a throwaway PostgreSQL at scale and times the real routes against it.
 // Its own source set and task, so neither `test` nor `check` runs it. It reuses the test helpers (TestAccountKey) and sees main's
 // internals.
-val loadTest: SourceSet by sourceSets.creating {
-    compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
-    runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
-}
+val loadTest: SourceSet =
+    sourceSets.create("loadTest") {
+        compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+        runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+    }
 
 configurations[loadTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
 

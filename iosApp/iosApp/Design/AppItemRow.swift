@@ -55,7 +55,9 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
             if firstLine {
                 // The mark, title and figure share the title's first line; the disclosure mark stays centred on the row.
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    leading.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.markRaise }
+                    leading.alignmentGuide(.firstTextBaseline) { [raise = Self.markRaise] in
+                        $0[VerticalAlignment.center] + raise
+                    }
                     texts
                     figure?.view
                 }

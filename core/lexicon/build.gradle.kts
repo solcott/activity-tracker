@@ -13,19 +13,20 @@ val generatedDetektTypes = lexiconModels.detektTypes
 val committedDetektTypes = isolated.rootProject.projectDirectory.file("config/detekt/generated-lexicon.yml")
 
 // Writes the one file, never declaring config/detekt as its output: detekt reads detekt.yml beside it.
-val generateLexiconDetektTypes by tasks.registering {
-    group = "build"
-    description = "Rewrites config/detekt/generated-lexicon.yml, the types NameGeneratedLexiconArguments checks, from the generator."
-    dependsOn(lexiconModels.task)
-    val generated = generatedDetektTypes
-    val committed = committedDetektTypes.asFile
-    inputs.file(generated).withPathSensitivity(PathSensitivity.NONE).withPropertyName("generated")
-    outputs.file(committed).withPropertyName("committed")
-    doLast { generated.get().asFile.copyTo(committed, overwrite = true) }
-}
+val generateLexiconDetektTypes =
+    tasks.register("generateLexiconDetektTypes") {
+        group = "build"
+        description = "Rewrites config/detekt/generated-lexicon.yml, the types NameGeneratedLexiconArguments checks, from the generator."
+        dependsOn(lexiconModels.task)
+        val generated = generatedDetektTypes
+        val committed = committedDetektTypes.asFile
+        inputs.file(generated).withPathSensitivity(PathSensitivity.NONE).withPropertyName("generated")
+        outputs.file(committed).withPropertyName("committed")
+        doLast { generated.get().asFile.copyTo(committed, overwrite = true) }
+    }
 
-val checkGeneratedLexiconTypes by
-    tasks.registering(CheckCommittedCopy::class) {
+val checkGeneratedLexiconTypes =
+    tasks.register<CheckCommittedCopy>("checkGeneratedLexiconTypes") {
         group = "verification"
         description = "Fails when config/detekt/generated-lexicon.yml differs from the types the lexicon generator now writes."
         dependsOn(lexiconModels.task)

@@ -9,7 +9,7 @@ enum SidePane {
     static let width: CGFloat = 400
 
     /// Whether a page of this size lays a side pane beside its content.
-    static func fits(_ size: CGSize) -> Bool {
+    nonisolated static func fits(_ size: CGSize) -> Bool {
         AppPackage.sidePaneFits(width: Double(size.width), height: Double(size.height))
     }
 
