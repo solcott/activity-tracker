@@ -44,7 +44,7 @@ The app isn't in production, so everything ships together: deploy the AppView fi
 
 - [x] 7.1 Add the temporary step to `RepositorySessionSteps.runWork`: list, pick candidates by `channels`, newest first, build, and queue one bulk rewrite each. Verify: tests for an interrupted run, an unreadable activity, a queued edit, nothing to add, and Heart rate at Only me staying there. It also fills in missing best efforts for runs (design.md): tests for a run without them, Pace/Speed at Only me, a ride and a run too short left alone, and unsent rewrites.
 - [x] 7.2 Run it on the local stack with imported activities. Verify: every activity with sets, lengths, heart rate or power has its summary, and feed order and inbox are unchanged.
-- [ ] 7.3 Run it on the real accounts, with the user's go-ahead. Verify: the same checks, and the cards look right.
+- [x] 7.3 Run it on the real accounts, with the user's go-ahead. Verify: the same checks, and the cards look right.
 - [ ] 7.4 Delete the step and its tests. Verify: `./gradlew fastCheck`.
 
 ## 8. Finish
