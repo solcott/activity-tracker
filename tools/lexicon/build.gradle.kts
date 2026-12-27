@@ -15,8 +15,8 @@ dependencies {
 
 // The offline half of upstream tracking: vendored lexicons match lexicons/upstream.json's hashes, and its image digests are the ones the
 // stack runs. Needs no network, so it is part of check.
-val checkUpstreamPins by
-    tasks.registering(JavaExec::class) {
+val checkUpstreamPins =
+    tasks.register<JavaExec>("checkUpstreamPins") {
         group = "verification"
         description = "Fails when a vendored lexicon or an image digest differs from its pin in lexicons/upstream.json."
         classpath = sourceSets.main.get().runtimeClasspath
