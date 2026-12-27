@@ -33,7 +33,7 @@ A run SHALL be a PR over a standard distance (400 m, 1 km, 1 mile, 5 km, 10 km, 
 - **THEN** the run is a PR over 1 km
 
 ### Requirement: A new hardest send
-A climb SHALL hold a new hardest send when its hardest send is graded harder than every send on the athlete's earlier climbs, and there is one to compare with. Routes and boulders SHALL be judged apart. A send of a route with no known grade order SHALL NOT count. On a climb with several sends of that grade, the first SHALL hold the mark.
+A climb SHALL hold a new hardest send when its hardest send is graded harder than every send on the athlete's earlier climbs, and there is one to compare with. Routes and boulders SHALL be judged apart. Grades SHALL be compared only within one grading system: the one strictly most of the athlete's earlier sends of that kind are in, and a send graded in another SHALL NOT be a new hardest send. A send of a route with no known grade order SHALL NOT count. On a climb with several sends of that grade, the first SHALL hold the mark.
 
 #### Scenario: Harder than before
 - **GIVEN** alice's hardest earlier send is 5.11a
@@ -53,6 +53,11 @@ A climb SHALL hold a new hardest send when its hardest send is graded harder tha
 - **GIVEN** alice has sent routes and never a boulder
 - **WHEN** she sends a V4
 - **THEN** it carries no mark, since there is no earlier boulder to compare
+
+#### Scenario: A trip on another scale
+- **GIVEN** alice has 40 earlier sends graded in the Yosemite system, the hardest 5.11c, and none in the French one
+- **WHEN** she sends a 7a in France
+- **THEN** it carries no mark, and a 5.12a at home afterward is still a new hardest send
 
 ### Requirement: A first visit to a summit or pass
 A visit to a summit or pass SHALL be a first visit when none of the athlete's earlier activities visited it. It SHALL read as a first time and never as a record.

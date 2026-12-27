@@ -32,10 +32,14 @@ See proposal.md for why, and `specs/feed/activity-highlights` for the rules. Wha
 ### 2. Pure functions decide, and segments reuse `PersonalMarks`
 Segment rows are `PersonalMarks`' PRs, so the card and page agree. Three small functions beside it judge distances, sends and visits from the athlete's rows in start order, then by URI for equal starts. The athlete is the viewer when judging, as `segments/personal-marks` has it.
 
-### 3. Rederive only what changed
-A change rederives the subjects its activity has or had: its segments, distances and sites. Sends are rederived whole per athlete, being few. This runs at the same points as `rederiveGoalMarks`, behind the same athlete lock, and joins its deferral, so a bulk import rederives each subject once. A change to a route's grade or duplicate rederives the athletes with a send of it.
+Grades compare only within one system: the scales have no agreed conversion, and `GradeScale` gives none. Sends are judged in the system most of the athlete's earlier ones are in, so one climb abroad is neither called harder nor ends the marks at home. With as many in each, none is judged.
 
-*Alternative:* rederive the whole athlete, as goal marks do. Rejected: importing a thousand rides would read all their efforts a thousand times.
+`markedPasses` reads the passes for both the page and the table: the athlete's own efforts, less those of taken-down activities, recordings and members of a combined activity. The page's own marks compared with those three before; now neither does.
+
+### 3. Rederive only what changed
+A change rederives the subjects its activity has or had: its segments, distances and sites. Sends are rederived whole per athlete, being few. This runs where the source rows are written (`rederivingHighlights`), behind the same athlete lock as `rederiveGoalMarks`. Changes are collected per record written, so each record rederives each of its subjects once; an import of a thousand rides reads only the efforts on each ride's own segments, a thousand times, and not the athlete's whole history. A change to a route's grade or duplicate rederives the athletes with a send of it.
+
+*Alternative:* rederive the whole athlete, as goal marks do. Rejected: importing a thousand rides would read all their efforts a thousand times. It is what the one-time fill and a dropped space do.
 
 ### 4. Who sees a highlight is asked of its source, on read
 The table stores no tier. The read joins each kind to its source under the source's own rule, so a changed category, block, hidden segment or closed site is right at once, and no second copy of a tier can go stale. That is one read per kind for the page. A distance's row is served only when the viewer may see a best effort with exactly the stored seconds.
@@ -66,7 +70,7 @@ B goes under the figures and above goals met. Under the figures it has the same 
 "PR" replaces the proposal's first wording, "Fastest 5 km", because the mark stays after a faster run and "PR" already means that on segments. "New hardest send" is used for the same reason, not "Hardest send".
 
 ### 7. Words in shared code
-`HighlightTexts` in `:app-common-api` returns the card's line (badge, words, how many more, spoken label) and the story's items. The card reads it through `ActivityCardContent`, the page through `LogbookTexts.story`. Compose and SwiftUI only draw. The badge is the existing `MarkBadge(solid)` and its iOS twin. A summit icon is added to `AppIcon`, since the segments' icon is a mountain too.
+`HighlightTexts` in `:app-common-api` returns the card's line (badge, words, how many more, spoken label) and the story's items. The card reads it through `ActivityCardContent`, the page through `LogbookTexts.story`. Compose and SwiftUI only draw. The badge is the existing `MarkBadge(solid)` and its iOS twin. A first visit's icon is the app's own peak glyph in ink (`SummitIcon` on both platforms), the one on a summit's sign and row, since SF Symbols has no single peak and the segments' icon is a mountain too.
 
 ### 8. Older runs get best efforts in the rewrite that is already planned
 `EffortPictureUpgrade` already reads each activity's streams, respects narrower tiers and queues one rewrite. Adding best efforts for runs that have a distance stream and lack them costs a few lines there, and each record is rewritten once. The user approved this on 2026-12-26. It has to be in before that upgrade runs on real accounts: the upgrade skips an activity that already has its picture fields.
