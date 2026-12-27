@@ -23,21 +23,23 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allDrawableResources
 import io.github.solcott.activitytracker.lexicon.app.EffortView
+import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * One effort as a row: [label] (the segment's name on an activity page, the date on a segment page), with its time, marked "PR" when it's
- * the athlete's fastest the viewer may see and with its rank when it's in the top 10 of the viewer's leaderboard, and with [showStatus] its
- * segment's status when it isn't active, and with [showKind] its [SegmentKindIcon]. The athlete's own effort that leaderboards don't rank
- * says why. On a lap track (segments/lap-tracks) the time is its best lap or its time on the track, with the muted word saying which under
- * it, and its laps and time on the track as a line under [label]. Tapping it calls [onClick].
+ * One effort as a row: [label] (the segment's name on an activity page, the date on a segment page), with its time at the end and its
+ * [marks] under it ([EffortTexts.marks], or [EffortTexts.marksOnSegment] on a segment page), and with [showStatus] its segment's status
+ * when it isn't active, and with [showKind] its [SegmentKindIcon]. The athlete's own effort that leaderboards don't rank says why. On a lap
+ * track (segments/lap-tracks) the time is its best lap or its time on the track, with the muted word saying which under it, and its laps
+ * and time on the track as a line under [label]. Tapping it calls [onClick].
  */
 @Composable
 @Suppress("LongParameterList") // The effort, its label and click, then what the row shows beside it.
 fun EffortRow(
     effort: EffortView,
     label: String,
+    marks: ImmutableList<EffortMark>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     showStatus: Boolean = false,
@@ -65,21 +67,7 @@ fun EffortRow(
             notes.forEach { note ->
                 Text(note.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        }
-        EffortTexts.rank(effort)?.let { ordinal ->
-            Text(
-                ordinal.string(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        EffortTexts.pr(effort)?.let { pr ->
-            Text(
-                pr.string(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            EffortMarks(marks)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(EffortTexts.time(effort), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)

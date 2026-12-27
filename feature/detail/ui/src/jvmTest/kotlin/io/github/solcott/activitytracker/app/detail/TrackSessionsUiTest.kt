@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -27,7 +28,7 @@ class TrackSessionsUiTest {
         onAllNodesWithTag(TestTags.TRACK_SWATCH, useUnmergedTree = true).assertCountEquals(3)
         onNodeWithText("Riverside Cycle Circuit").assertExists()
         onNodeWithText("5:09.9").assertExists()
-        onNodeWithText("PR").assertExists()
+        onNodeWithContentDescription("Personal record", substring = true).assertExists()
         onNodeWithText("Velodrome · 48 laps").assertExists()
         onNodeWithText("31:00").assertExists()
         onNodeWithText("23:00").assertExists()

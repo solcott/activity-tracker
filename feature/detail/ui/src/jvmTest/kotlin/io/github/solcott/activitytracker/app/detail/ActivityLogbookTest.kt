@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import kotlin.test.Test
@@ -54,8 +55,8 @@ class ActivityLogbookTest {
                 segments =
                     groupEfforts(
                         listOf(
-                            fakeEffort(segment("a"), uri, startOffset = 0, best = true),
-                            fakeEffort(segment("b"), uri, startOffset = 1000, best = true),
+                            fakeEffort(segment("a"), uri, startOffset = 0, mark = PersonalMark.PR),
+                            fakeEffort(segment("b"), uri, startOffset = 1000, mark = PersonalMark.PR),
                             fakeEffort(segment("c"), uri, startOffset = 2000),
                             fakeEffort(segment("d"), uri, startOffset = 3000),
                             // A second effort on a segment counts the segment once.
@@ -75,6 +76,46 @@ class ActivityLogbookTest {
             story.map { it.text },
         )
         assertEquals(listOf(PageJump.SEGMENTS, PageJump.SEGMENTS, PageJump.GROUP), story.map { it.jump })
+    }
+
+    private fun placesOf(ranks: List<Int?>): List<LogbookStory> =
+        LogbookTexts.story(
+            page.copy(
+                segments =
+                    groupEfforts(
+                        ranks.mapIndexed { i, rank -> fakeEffort(segment("s$i"), page.activity.uri, startOffset = i * 1000L, rank = rank) },
+                    ),
+                partners = persistentListOf(),
+            ),
+        )
+
+    @Test
+    fun topThreePlacesComeBetweenPrsAndSegments() {
+        val name = segment("s0").name
+        val one = placesOf(listOf(2, 4, null))
+        assertEquals(listOf(LogbookStoryKind.Places, LogbookStoryKind.Segments), one.map { it.kind })
+        assertEquals(AppText.named("logbook_place", AppText.named("segment_rank_ordinals_1"), AppText.written(name)), one.first().text)
+        assertEquals(PageJump.SEGMENTS, one.first().jump)
+        assertEquals(AppText.count("logbook_places", 2), placesOf(listOf(1, 3, 9)).first().text)
+        assertEquals(listOf(LogbookStoryKind.Segments), placesOf(listOf(4, null)).map { it.kind })
+    }
+
+    @Test
+    fun theSegmentsHeadingCountsPrsAndFirstTimes() {
+        fun summary(vararg marks: String?) =
+            ActivityPageTexts.segmentsSummary(
+                groupEfforts(
+                    marks.mapIndexed { i, mark -> fakeEffort(segment("s$i"), page.activity.uri, startOffset = i * 1000L, mark = mark) },
+                ),
+            )
+        val pr = PersonalMark.PR
+        val first = PersonalMark.FIRST_TIME
+        assertEquals(
+            AppText.joined(listOf(AppText.count("logbook_prs", 2), AppText.count("segment_first_times", 3))),
+            summary(pr, first, first, pr, first, PersonalMark.SECOND_BEST),
+        )
+        assertEquals(AppText.count("segment_first_times", 1), summary(first, null))
+        assertNull(summary(PersonalMark.THIRD_BEST, null))
     }
 
     @Test
@@ -115,7 +156,7 @@ class ActivityLogbookTest {
     fun theStoryAndSectionBarNamesHaveStrings() {
         val strings = Res.allStringResources.keys
         val plurals = Res.allPluralStringResources.keys
-        assertTrue("section_place" in strings && "section_menu" in strings)
-        assertTrue("logbook_prs" in plurals && "logbook_segments" in plurals)
+        assertTrue("logbook_place" in strings && "section_place" in strings && "section_menu" in strings)
+        assertTrue(listOf("logbook_prs", "logbook_places", "logbook_segments", "segment_first_times").all { it in plurals })
     }
 }

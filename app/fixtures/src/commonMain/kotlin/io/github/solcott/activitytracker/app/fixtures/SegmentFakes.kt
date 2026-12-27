@@ -81,8 +81,20 @@ fun fakeEffort(
     rank: Int? = null,
     best: Boolean? = null,
     startOffset: Long = 600,
+    mark: String? = null,
+    gainMs: Int? = null,
 ): EffortView =
-    EffortView(segment, activity = activity, startOffset = startOffset, elapsed = elapsed, startedOn = startedOn, best = best, rank = rank)
+    EffortView(
+        segment,
+        activity = activity,
+        startOffset = startOffset,
+        elapsed = elapsed,
+        startedOn = startedOn,
+        best = best,
+        rank = rank,
+        personalMark = mark,
+        gainMs = gainMs,
+    )
 
 fun fakeLeaderboardEntry(rank: Int = 1, athlete: ProfileViewBasic = fakeProfileBasic(), elapsed: Long = 245): LeaderboardEntry =
     LeaderboardEntry(

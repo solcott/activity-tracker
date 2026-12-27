@@ -38,6 +38,7 @@ internal fun LazyListScope.efforts(state: SegmentState) {
             EffortRow(
                 effort,
                 EffortTexts.date(effort).string(),
+                EffortTexts.marksOnSegment(effort),
                 onClick = { state.eventSink(SegmentEvent.OpenActivity(effort.activity)) },
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

@@ -30,7 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.segment.EffortMarks
 import io.github.solcott.activitytracker.app.segment.EffortRow
+import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentKindIcon
 import io.github.solcott.activitytracker.app.ui.TrackSwatch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -41,7 +43,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.detail_section_lifts
-import io.github.solcott.activitytracker.composeApp.resources.detail_section_segments
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
@@ -118,8 +119,8 @@ internal const val TRACKS_KEY = "tracks"
 
 /**
  * [tracks] in a card (segments/lap-tracks), as the lifts' card: each track's swatch, name and line ("Circuit · 15 laps · 14:31 on track"),
- * and trailing its best lap or time on the track over the muted word saying which, with its PR and rank as an effort row shows them.
- * Tapping a row calls [onOpen].
+ * and trailing its best lap or time on the track over the muted word saying which, with its marks under its line as an effort row shows
+ * them. Tapping a row calls [onOpen].
  */
 @Composable
 fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession) -> Unit, modifier: Modifier = Modifier) {
@@ -145,15 +146,7 @@ fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        }
-                        track.rank?.let { Text(it.string(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold) }
-                        track.pr?.let {
-                            Text(
-                                it.string(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            EffortMarks(track.marks)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(track.value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
@@ -178,7 +171,14 @@ fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession
 @Composable
 fun SegmentEffortsCard(groups: ImmutableList<SegmentEffortGroup>, onOpen: (EffortView) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.detail_section_segments))
+        val summary = ActivityPageTexts.segmentsSummary(groups)
+        AppSectionHeader(
+            ActivityPageTexts.segmentsHeading.string(),
+            trailing =
+                summary?.let {
+                    { Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                },
+        )
         AppCard {
             Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
                 groups.forEachIndexed { i, group ->
@@ -207,6 +207,7 @@ private fun SegmentEffortRowItem(row: SegmentEffortRow, barIndent: Dp, onOpen: (
         EffortRow(
             row.effort,
             row.label,
+            EffortTexts.marks(row.effort),
             onClick = { onOpen(row.effort) },
             modifier = Modifier.padding(start = INDENT * row.depth),
             showStatus = true,

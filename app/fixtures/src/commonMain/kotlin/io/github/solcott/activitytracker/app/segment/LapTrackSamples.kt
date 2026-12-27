@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSource
@@ -224,7 +225,8 @@ object LapTrackSamples {
         get() =
             trackSessionsOf(
                 listOf(
-                        session(riverside, elapsed = 3_240, laps = 10, bestLapMs = 309_900, startOffset = 0, best = true, rank = 14),
+                        session(riverside, elapsed = 3_240, laps = 10, bestLapMs = 309_900, startOffset = 0, best = true, rank = 4)
+                            .copy(personalMark = PersonalMark.PR, gainMs = 1_400),
                         session(checkNotNull(velodrome.segment), elapsed = 1_860, laps = 48, bestLapMs = null, startOffset = 4_000),
                         session(checkNotNull(pumpTrack.segment), elapsed = 1_380, laps = null, bestLapMs = null, startOffset = 6_000),
                     )

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.activitylist.LockLine
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.report.ReportingEvent
+import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.PlaceTexts
 import io.github.solcott.activitytracker.app.segment.TrackTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -258,6 +259,18 @@ object ActivityPageTexts {
     }
 
     val segmentsHeading: AppText = AppText.named("detail_section_segments")
+
+    /** What [groups]' efforts were, at the end of the Segments heading ("2 PRs, 3 first times"); null with neither. */
+    fun segmentsSummary(groups: List<SegmentEffortGroup>): AppText? {
+        val efforts = groups.flatMap { group -> group.rows.map { it.effort } }
+        return AppText.joined(
+            listOfNotNull(
+                AppText.countOrNull("logbook_prs", efforts.count(EffortTexts::isPr)),
+                AppText.countOrNull("segment_first_times", efforts.count(EffortTexts::isFirstTime)),
+            ),
+        )
+    }
+
     val liftsHeading: AppText = AppText.named("detail_section_lifts")
     val tracksHeading: AppText = TrackTexts.tracksHeading
 

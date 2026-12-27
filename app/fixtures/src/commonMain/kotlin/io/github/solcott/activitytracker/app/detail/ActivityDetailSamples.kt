@@ -38,6 +38,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.MemberView
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -86,7 +87,7 @@ object ActivityDetailSamples {
                 segments =
                     groupEfforts(
                         listOf(
-                            fakeEffort(activity = activity.uri, best = true),
+                            fakeEffort(activity = activity.uri, best = true, rank = 2, mark = PersonalMark.PR, gainMs = 12_000),
                             fakeEffort(
                                 fakeSegmentBasic(fakeSegment("3ksegment2", record = fakeSegmentRecord(name = "Lower Ridge"))),
                                 activity.uri,
@@ -101,31 +102,61 @@ object ActivityDetailSamples {
 
     /**
      * Overlapping efforts from the Corner Canyon trails, grouped: a whole trail over its two stretches, a lone effort, and two parent
-     * trails that start together, the shorter nested in the longer and over a section.
+     * trails that start together, the shorter nested in the longer and over a section. Between them they carry every mark
+     * (segments/personal-marks): PRs with and without the time gained, first times, a 2nd and a 3rd best, a top 3 place and one below it.
      */
     val nestedSegments: ImmutableList<SegmentEffortGroup>
         get() {
-            fun effort(rkey: String, name: String, start: Long, elapsed: Long, rank: Int? = 1) =
+            @Suppress("LongParameterList") // What sets one row apart from the next.
+            fun effort(rkey: String, name: String, start: Long, elapsed: Long, mark: String, gainMs: Int? = null, rank: Int? = null) =
                 fakeEffort(
                     fakeSegmentBasic(fakeSegment(rkey, record = fakeSegmentRecord(name = name))),
                     activity.uri,
                     elapsed = elapsed,
                     rank = rank,
-                    best = true,
+                    best = mark == PersonalMark.PR || mark == PersonalMark.FIRST_TIME,
                     startOffset = start,
+                    mark = mark,
+                    gainMs = gainMs,
                 )
             return groupEfforts(
                 listOf(
-                    effort("3ksrattler", "Rattler (eastbound)", 300, 908),
-                    effort("3ksrattler1", "Rattler: Bonneville Shoreline - Draper → Upper Rattler Connector", 300, 534),
-                    effort("3ksrattler2", "Rattler: Upper Rattler Connector → Ghost Falls", 834, 374),
-                    effort("3ksghost", "Ghost Falls: Ghost Connector → Corner Canyon Road", 1300, 601),
-                    effort("3ksrushcanyon", "Rush › Exit Stage Left → Canyon Hollow", 2400, 492),
-                    effort("3ksrushshore", "Rush › Exit Stage Left → Bonneville Shoreline", 2400, 574),
-                    effort("3ksesl", "Rush - Exit Stage Left", 2420, 89, rank = null),
+                    effort("3ksrattler", "Rattler (eastbound)", 300, 908, PersonalMark.PR, gainMs = 12_000, rank = 2),
+                    effort(
+                        "3ksrattler1",
+                        "Rattler: Bonneville Shoreline - Draper → Upper Rattler Connector",
+                        300,
+                        534,
+                        PersonalMark.PR,
+                        gainMs = 65_000,
+                        rank = 7,
+                    ),
+                    effort("3ksrattler2", "Rattler: Upper Rattler Connector → Ghost Falls", 834, 374, PersonalMark.SECOND_BEST),
+                    effort("3ksghost", "Ghost Falls: Ghost Connector → Corner Canyon Road", 1300, 601, PersonalMark.FIRST_TIME),
+                    effort("3ksrushcanyon", "Rush › Exit Stage Left → Canyon Hollow", 2400, 492, PersonalMark.PR),
+                    effort("3ksrushshore", "Rush › Exit Stage Left → Bonneville Shoreline", 2400, 574, PersonalMark.FIRST_TIME),
+                    effort("3ksesl", "Rush - Exit Stage Left", 2420, 89, PersonalMark.THIRD_BEST),
                 ),
             )
         }
+
+    /** A ride somewhere new: every segment a first time, one in the top 3 (segments/personal-marks). */
+    val firstTimeSegments: ImmutableList<SegmentEffortGroup>
+        get() =
+            groupEfforts(
+                listOf("Lone Hollow", "Juniper Ridge: Old Quarry Road → Upper Juniper Connector", "Old Mill Descent", "Mill Creek Climb")
+                    .mapIndexed { i, name ->
+                        fakeEffort(
+                            fakeSegmentBasic(fakeSegment("3kfirst$i", record = fakeSegmentRecord(name = name))),
+                            activity.uri,
+                            elapsed = 240L + i * 65,
+                            rank = if (i == 1) 3 else null,
+                            best = true,
+                            startOffset = 300L + i * 900,
+                            mark = PersonalMark.FIRST_TIME,
+                        )
+                    },
+            )
 
     /** A resort day's lifts (segments/segment-lifts): three rides on the quad, one on the gondola, in the order first ridden. */
     val liftRides: ImmutableList<LiftRides>
@@ -152,7 +183,7 @@ object ActivityDetailSamples {
             val run = fakeSegmentBasic(fakeSegment("lynx", record = fakeSegmentRecord(name = "Lynx", sport = SegmentSportGroup.ALPINE)))
             return groupEfforts(
                 listOf(
-                    fakeEffort(run, activity.uri, elapsed = 212, startOffset = 600, best = true),
+                    fakeEffort(run, activity.uri, elapsed = 212, startOffset = 600, best = true, mark = PersonalMark.PR, gainMs = 4_000),
                     fakeEffort(run, activity.uri, elapsed = 230, startOffset = 1500),
                 ),
             )
@@ -681,7 +712,7 @@ object ActivityDetailSamples {
                                 fakeActivity("3krun", record = fakeActivityRecord(sport = Sport.RUN, title = "Long run"))
                                     .copy(goalsMet = listOf(GoalMet(kind = "volume", measure = "distance", every = "week"))),
                             page = runPage,
-                            segments = groupEfforts(listOf(fakeEffort(activity = activity.uri, best = true))),
+                            segments = groupEfforts(listOf(fakeEffort(activity = activity.uri, best = true, mark = PersonalMark.PR))),
                             partners = persistentListOf(),
                         ),
                     ),
@@ -721,6 +752,7 @@ object ActivityDetailSamples {
                     ),
                 "hidden" to state(page.copy(activity = activity.copy(labels = listOf(LabelView(Did("did:plc:labeler"), value = "!hide"))))),
                 "segments" to state(page.copy(segments = nestedSegments, lifts = liftRides)),
+                "firstTimes" to state(page.copy(segments = firstTimeSegments)),
                 // A ridge traverse (sites/summits): a summit, a pass with no elevation known, and a second summit, in the order reached.
                 "summits" to state(page.copy(activity = activity.copy(sitesReached = summitsReached), segments = persistentListOf())),
                 // A day at Left Flank (sites/crags): the Crag card with its row.
