@@ -51,12 +51,16 @@ class StructureTableTextsTest {
                 listOf(
                     LegRow("running", null, transition = false, seconds = 1_500, distanceMeters = 5_000),
                     LegRow("transition", null, true, 60, null),
+                    LegRow("run", null, transition = false, seconds = 1_500, distanceMeters = 5_000),
+                    LegRow("run", null, transition = false, seconds = 1_500, distanceMeters = 5_000, paced = false),
                 ),
                 UnitSystem.Metric,
             )
         assertEquals(named("sport_running").let { (it as AppText.Named).name }, (table.rows[0].cells[0] as AppText.Named).name)
         assertEquals(StatText.distance(5_000.0, UnitSystem.Metric), table.rows[0].cells[2])
         assertEquals(named("leg_transition"), table.rows[1].cells[0])
+        assertEquals(StatText.pace(5_000.0, 1_500, UnitSystem.Metric), table.rows[2].cells[3])
+        assertEquals(StatText.missing, table.rows[3].cells[3], "a pace the viewer wasn't served")
         assertEquals(-1, table.wideColumn)
     }
 }

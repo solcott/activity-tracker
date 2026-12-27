@@ -7,7 +7,6 @@ import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.sport.RateKind
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
-import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
@@ -41,15 +40,16 @@ object ActivityPage {
         gear: List<GearView> = emptyList(),
         ticks: TickSummary? = null,
     ): ActivityPageContent {
-        val figures = Figures(record, charts, gear)
+        val shown = if (record.withholdsPace) charts?.withoutPace() else charts
+        val figures = Figures(record, shown, gear)
         return ActivityPageContent(
             start = figures.startTime(marks[DetailCategory.START_TIME]),
             hero = figures.hero(),
-            trainingLoad = trainingLoad(charts?.trainingLoad),
-            cards = cards(record, charts, figures, marks),
+            trainingLoad = trainingLoad(shown?.trainingLoad),
+            cards = cards(record, shown, figures, marks),
             stats = figures.stats(marks),
             avgMax = figures.avgMax(),
-            charts = charts,
+            charts = shown,
             mapMark = marks[DetailCategory.MAP]?.takeIf { record.polyline != null },
             pictured = PicturedActivity(record, ticks),
         )
@@ -421,9 +421,10 @@ internal class Figures(
 
     fun descent() = record.elevationLoss?.let { Figure(FigureKey.Descent, FigureValue.Elevation(it.toDouble())) }
 
-    /** The sport's average speed or pace over its moving time, a dash without a distance; nothing for a sport without a rate. */
+    /** The sport's average speed or pace, a dash without a distance; nothing for a sport without a rate, or when it's withheld. */
     fun rateAvg(): Figure? {
-        val mm = record.avgSpeed ?: record.distance?.takeIf { it >= MIN_PACE_DISTANCE_M && time > 0 }?.let { it * MM_PER_M / time }
+        if (record.withholdsPace) return null
+        val mm = record.avgSpeed
         return when (rate) {
             RateKind.Speed -> Figure(FigureKey.AvgSpeed, mm?.let { FigureValue.Speed(it) } ?: FigureValue.Missing)
             RateKind.Pace,
@@ -532,8 +533,8 @@ internal class Figures(
     private companion object {
         const val MAX_HERO = 6
         const val TENTHS = 10.0
+
         /** Below this, pace is noise from GPS jitter. */
-        const val MIN_PACE_DISTANCE_M = 10
     }
 }
 
