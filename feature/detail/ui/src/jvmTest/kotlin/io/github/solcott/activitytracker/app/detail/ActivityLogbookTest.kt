@@ -69,7 +69,7 @@ class ActivityLogbookTest {
         assertEquals(listOf(LogbookStoryKind.Prs, LogbookStoryKind.Segments, LogbookStoryKind.With), story.map { it.kind })
         assertEquals(
             listOf(
-                AppText.count("logbook_prs", 2),
+                AppText.count("logbook_segment_prs", 2),
                 AppText.count("logbook_segments", 4),
                 AppText.named("card_with_one", AppText.written("Bob")),
             ),
@@ -126,6 +126,27 @@ class ActivityLogbookTest {
         assertNull(story.last().jump)
     }
 
+    private fun storyOf(sample: String) = LogbookTexts.story(ActivityDetailSamples.variants.getValue(sample).content.data!!)
+
+    /** feed/activity-highlights: its records come before its segments, and a first visit after them. */
+    @Test
+    fun aRunsDistancePrsLeadAndScrollNowhere() {
+        val story = storyOf("distancePrs")
+        assertEquals(
+            listOf(LogbookStoryKind.DistancePrs, LogbookStoryKind.Prs, LogbookStoryKind.Segments, LogbookStoryKind.GoalMet),
+            story.map { it.kind },
+        )
+        assertNull(story.first().jump)
+    }
+
+    @Test
+    fun aHardestSendScrollsToTheRoutesAndAFirstVisitToTheSummits() {
+        assertEquals(listOf(LogbookStoryKind.HardestSend to PageJump.ROUTES), storyOf("hardestSend").map { it.kind to it.jump })
+        val hike = storyOf("firstSummit").single()
+        assertEquals(LogbookStoryKind.FirstVisits to PageJump.SITES, hike.kind to hike.jump)
+        assertEquals(AppText.named("highlight_first_time_on", AppText.written("Mount Olympus")), hike.text)
+    }
+
     @Test
     fun aSoloRunWithNoEffortsHasNoStory() {
         val solo = page.copy(segments = persistentListOf(), partners = persistentListOf())
@@ -157,6 +178,8 @@ class ActivityLogbookTest {
         val strings = Res.allStringResources.keys
         val plurals = Res.allPluralStringResources.keys
         assertTrue("logbook_place" in strings && "section_place" in strings && "section_menu" in strings)
-        assertTrue(listOf("logbook_prs", "logbook_places", "logbook_segments", "segment_first_times").all { it in plurals })
+        assertTrue(
+            listOf("logbook_prs", "logbook_segment_prs", "logbook_places", "logbook_segments", "segment_first_times").all { it in plurals },
+        )
     }
 }

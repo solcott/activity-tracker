@@ -23,8 +23,9 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 
 /**
  * The Routes card (climbing/route-ticks), under the Crag card: Stat Blocks Routes, Hardest send and New, then a row per tick, hardest
- * first, each its grade chip, the route's name, the felt grade and note as its line and the result chip trailing, opening the route. The
- * owner sees the Ticks audience mark when Ticks is narrower than the activity. Nothing when the viewer was served no ticks.
+ * first, each its grade chip, the route's name, the felt grade and note as its line, "New hardest send" under it on that one, and the
+ * result chip trailing, opening the route. The owner sees the Ticks audience mark when Ticks is narrower than the activity. Nothing when
+ * the viewer was served no ticks.
  */
 @Composable
 internal fun RoutesCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
@@ -47,6 +48,7 @@ internal fun RoutesCard(state: ActivityDetailPage, modifier: Modifier = Modifier
                             tick.route,
                             onClick = { state.eventSink(ActivityDetailEvent.OpenRoute(tick.route.uri)) },
                             line = RouteTexts.cardLine(tick),
+                            badge = RouteTexts.cardBadge(tick),
                             trailing = { ResultChip(tick.tick.result, boulder = boulder) },
                         )
                     }

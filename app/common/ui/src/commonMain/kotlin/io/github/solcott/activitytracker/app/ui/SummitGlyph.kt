@@ -30,6 +30,12 @@ internal fun SummitSwatch(pass: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
+/** The peak glyph alone in [tint], [size] wide as the icons beside it: a first visit to a summit or pass (feed/activity-highlights). */
+@Composable
+fun SummitIcon(size: Dp, tint: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) { Canvas(Modifier.size(size, size / GLYPH_ASPECT)) { peak(tint) } }
+}
+
 /** The peak glyph: a main summit with a lower shoulder to its right, on a flat base. */
 internal fun DrawScope.peak(color: Color) {
     val w = size.width

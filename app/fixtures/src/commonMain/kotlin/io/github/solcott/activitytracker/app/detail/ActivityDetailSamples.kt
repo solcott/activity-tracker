@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.Fixed
@@ -9,6 +10,7 @@ import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.fixtures.fakeActivityRecord
+import io.github.solcott.activitytracker.app.fixtures.fakeAliceTicks
 import io.github.solcott.activitytracker.app.fixtures.fakeComment
 import io.github.solcott.activitytracker.app.fixtures.fakeCrag
 import io.github.solcott.activitytracker.app.fixtures.fakeEffort
@@ -27,6 +29,7 @@ import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.mentions.MentionSamples
+import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.shownName
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.DataKind
@@ -702,6 +705,52 @@ object ActivityDetailSamples {
                             canAddPeople = true,
                             zoneAdded = true,
                             visibilityWaiting = true,
+                        ),
+                    ),
+                // A run with PRs over distances and on a segment (feed/activity-highlights).
+                "distancePrs" to
+                    state(
+                        page.copy(
+                            activity = ActivityCardSamples.distancePr,
+                            page = runPage,
+                            segments = groupEfforts(listOf(fakeEffort(activity = activity.uri, mark = PersonalMark.PR))),
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                // A hike to a first summit over a pass it had been over before, and a climb with a new hardest send.
+                "firstSummit" to
+                    state(
+                        page.copy(
+                            activity =
+                                ActivityCardSamples.firstSummit.copy(
+                                    highlights = ActivityCardSamples.firstSummit.highlights?.take(1),
+                                    sitesReached =
+                                        listOf(
+                                            summitsReached[1],
+                                            fakeSiteReach(
+                                                    fakeSummit(record = fakeSummitRecord(name = "Mount Olympus", elevation = 2_751)),
+                                                    reachedAfter = 6_720,
+                                                )
+                                                .copy(firstVisit = true),
+                                        ),
+                                ),
+                            segments = persistentListOf(),
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                "hardestSend" to
+                    state(
+                        page.copy(
+                            activity =
+                                ActivityCardSamples.hardestSend.copy(
+                                    ticks =
+                                        fakeAliceTicks().let { ticks ->
+                                            val hardest = RouteTexts.cardOrder(ticks).first { RouteTexts.isSend(it.tick.result) }
+                                            ticks.map { if (it == hardest) it.copy(hardestYet = true) else it }
+                                        },
+                                ),
+                            segments = persistentListOf(),
+                            partners = persistentListOf(),
                         ),
                     ),
                 // A run with one PR that met its athlete's weekly distance goal (goals/goal-met-marks).

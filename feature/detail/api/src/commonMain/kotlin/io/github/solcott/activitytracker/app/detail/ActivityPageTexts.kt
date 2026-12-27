@@ -496,6 +496,9 @@ class PageJump(val key: String, val label: AppText, val card: DetailSection? = n
         /** A climb's Routes card. */
         const val ROUTES = "routes"
 
+        /** The Summits and passes card, which the logbook panel's first visits scroll to. */
+        const val SITES = "sites-reached"
+
         /** The key of [section]'s card in the page's list. */
         fun card(section: DetailSection): String = "card/${section.name}"
     }
