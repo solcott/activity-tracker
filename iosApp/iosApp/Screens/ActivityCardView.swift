@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One activity as a card (feed/feed-cards, ui/ios-design-system), for any native page that lists activities, drawn from Kotlin's choices
 /// for it (`ActivityCardContent`, which the shared `ActivityCard` asks too). It opens with its picture (`head`), flush to the card's top and
-/// sides: the route and photos as the activity page's mosaic (200 points tall, 280 once the card is 480 wide), or the preview chart on a
+/// sides: the route and photos as the activity page's mosaic (200 points tall, 280 once the card is 480 wide), or the effort picture on a
 /// tonal tile, or nothing; a warning's notice goes above it, so it is read first. Then the author line (avatar, name, then muted the start
 /// and whom it was done with, and the badge of a non-public tier), the labels' notices, the sport's icon and title, a dive's site, two lines
 /// of description, the figures, the owner's locks, the preview when the picture didn't take it, and one quiet action row: Like with its
@@ -62,7 +62,11 @@ struct ActivityCardView: View {
             if let about = content.descriptionText() {
                 CutMentionedText(text: about, lines: 2)
             }
-            FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
+            if content.figureStandsAlone(units: stats.units) {
+                FigureRow(content.stats(units: stats.units), font: .title).padding(.top, 4)
+            } else {
+                FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
+            }
             if let met = content.goalsMet() {
                 // The goals it met, in ink with the flag, never the like colour (goals/goal-met-marks).
                 HStack(spacing: 6) {
@@ -73,8 +77,8 @@ struct ActivityCardView: View {
                 .foregroundStyle(Color(.label))
             }
             locks
-            if content.previewBelow {
-                CardPreviewBody(content: content)
+            if content.previewBelow, let picture = content.picture(units: stats.units) {
+                CardPreviewBody(content: content, picture: picture)
             }
             // Another app's shared activity has no likes or comments here, so it has no action row.
             if showsActions && content.offersComments {
@@ -100,7 +104,7 @@ struct ActivityCardView: View {
                     mosaic: mosaic, content: content, revealed: revealed, reveal: reveal,
                     open: { send(ActivityListEvent.OpenMedia(activity: content.activity, index: $0)) },
                     height: wide ? MediaMosaicLayout.wideCardHeight : MediaMosaicLayout.cardHeight,
-                    corner: 0, gap: MediaMosaicLayout.cardGap
+                    corner: 0, gap: MediaMosaicLayout.cardGap, effort: content.picture(units: stats.units)
                 ) {
                     CardRouteTile(content: content)
                 }
@@ -112,10 +116,17 @@ struct ActivityCardView: View {
                 .headRow(open: open)
             }
         case .Chart:
-            CardPreviewBody(content: content, chartHeight: 120)
-                .padding(16)
-                .background(Color(.tertiarySystemFill))
-                .headRow(open: open)
+            if let picture = content.picture(units: stats.units) {
+                EffortPictureView(picture: picture, height: wide ? 200 : 120)
+                    .padding(16)
+                    .background(Color(.tertiarySystemFill))
+                    .onGeometryChange(for: Bool.self) {
+                        $0.size.width >= MediaMosaicLayout.wideCard
+                    } action: {
+                        wide = $0
+                    }
+                    .headRow(open: open)
+            }
         default:
             EmptyView()
         }
@@ -206,33 +217,21 @@ extension View {
     }
 }
 
-/// What the card previews (feed/feed-cards, Kotlin's `ActivityCardContent.preview`), as the shared card draws it, as its picture or under
-/// its figures, set apart from them by a hairline: its title ("Splits", "Depth", "Runs") with its summary beside it, then the laps' splits or a dive's
-/// depth as a sparkline, or a ski day's first runs; nothing when the card shows nothing there.
+/// What a card with a route shows under its figures (`ActivityCardContent.previewBelow`), as the shared card draws it, set apart by a
+/// hairline: a ski day's first runs by name, or the effort picture, lower than one that heads a card.
 struct CardPreviewBody: View {
     let content: ActivityCardContent
-    /// Taller where the chart is the card's picture.
-    var chartHeight: CGFloat = 80
+    let picture: EffortPicture
     @Environment(\.stats) private var stats
 
     var body: some View {
-        if let title = content.previewTitle() {
-            VStack(alignment: .leading, spacing: 8) {
-                if content.separatesPreview {
-                    Divider().padding(.top, 4)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                    if let caption = content.previewCaption(units: stats.units) {
-                        Text(caption).font(.footnote).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.trailing)
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                }
-                if let chart = content.previewChart(units: stats.units) {
-                    LineChartView(chart: chart, height: chartHeight, interactive: false)
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            Divider().padding(.top, 4)
+            if content.listsRuns {
+                Text(picture.title).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 runs
+            } else {
+                EffortPictureView(picture: picture, height: 80)
             }
         }
     }

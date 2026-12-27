@@ -12,6 +12,8 @@ struct ActivityCardSnapshotTests {
         "ride", "liked", "untitled", "group", "photos", "mosaic", "followers", "routeSplits", "blurred", "own", "warned", "takenDown",
         "dive", "strength", "dateOnly", "broken",
         "longTitle", "splits", "depth", "runs", "shared", "climb", "poolSwim", "mentions", "mentionCut",
+        "sets", "setsPhoto", "setsPhotos", "manySets", "bodyweight", "circuit", "lengths", "manyLengths", "routes",
+        "manyRoutes", "heartRate", "hiddenHeartRate", "indoorRide", "runsNoMap", "timeOnly",
     ]
     nonisolated private static let pages = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "loadingMore", "pageFailed", "end",
@@ -47,6 +49,21 @@ struct ActivityCardSnapshotTests {
         assertAppSnapshot(
             of: try cardList("ride").environment(\.dynamicTypeSize, .accessibility3), size: CGSize(width: 393, height: 1_200),
             named: "accessibility3")
+    }
+
+    /// The rows' names go over their blocks, and the routes' grades that no longer fit give way to the hardest (feed/effort-pictures).
+    @Test(arguments: ["manySets", "routes"])
+    func pictureAtTheLargestTextSize(sample: String) throws {
+        assertAppSnapshot(
+            of: try cardList(sample).environment(\.dynamicTypeSize, .accessibility3), size: CGSize(width: 393, height: 1_400),
+            named: "accessibility3-\(sample)")
+    }
+
+    /// The largest size before the accessibility ones, where a long name no longer fits beside its blocks.
+    @Test func pictureAtTheLargestStandardTextSize() throws {
+        assertAppSnapshot(
+            of: try cardList("manySets").environment(\.dynamicTypeSize, .xxxLarge), size: CGSize(width: 393, height: 1_000),
+            named: "xxxLarge-manySets")
     }
 
     @Test(arguments: pages)

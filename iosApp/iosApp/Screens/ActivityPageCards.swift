@@ -542,6 +542,8 @@ enum CardChartsCache {
 /// served no ticks.
 struct ActivityRoutesSection: View {
     let page: ActivityDetailPage
+    /// Marks its first row, which a climb's effort picture scrolls to.
+    var anchor: PageAnchor?
 
     var body: some View {
         let texts = SitesReachedTexts.shared
@@ -554,6 +556,7 @@ struct ActivityRoutesSection: View {
                         LockLabel(lock).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                .anchored(anchor)
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                     RouteRow(
                         route: tick.route, line: RouteTexts.shared.cardLine(tick: tick),
