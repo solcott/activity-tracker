@@ -62,7 +62,9 @@ import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
+import io.github.solcott.activitytracker.app.ui.MOSAIC_TILE_SHAPE
 import io.github.solcott.activitytracker.app.ui.MediaMosaicUi
 import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -85,6 +87,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScroll
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.bringToTop
+import io.github.solcott.activitytracker.app.ui.chart.EffortPictureHead
 import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.rememberFileHandOff
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
@@ -236,6 +239,17 @@ private fun ColumnPage(
         keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { listState.bringToTop(it, reduced = reduced) } }
         Unit
     }
+    // A card's section scrolls to its place in the cards' item.
+    val positionOf = { jump: PageJump ->
+        val card = jump.card
+        if (card == null) keys.indexOf(jump.key).takeIf { it >= 0 }?.let { JumpPosition(it) }
+        else tops.of(jump.key)?.let { JumpPosition(keys.indexOf(CARDS_KEY), it) }
+    }
+    val jumper = rememberSectionJump(state, listState, keys.indexOf(CARDS_KEY), positionOf)
+    val openPicture = { jump: PageJump ->
+        scope.launch { jumper.open(jump) }
+        Unit
+    }
     val footer = showsWebFooter()
     Box(Modifier.fillMaxSize()) {
         ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
@@ -257,7 +271,7 @@ private fun ColumnPage(
                             refresh()
                             // The panel beside the mosaic, or alone across the column when there's no mosaic.
                             Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-                                if (hasMedia(state)) PageMedia(state, Modifier.weight(1f), height = MEDIUM_MOSAIC_HEIGHT)
+                                if (hasMedia(state)) PageMedia(state, openPicture, Modifier.weight(1f), height = MEDIUM_MOSAIC_HEIGHT)
                                 LogbookPanel(state, logbook, onJump, Modifier.weight(1f), onTitleLayout = title::placed)
                             }
                         }
@@ -266,7 +280,7 @@ private fun ColumnPage(
                     item(key = PageJump.OVERVIEW) {
                         Column {
                             refresh()
-                            PageMedia(state)
+                            PageMedia(state, openPicture)
                         }
                     }
                     item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
@@ -280,12 +294,6 @@ private fun ColumnPage(
                 if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = false) }
                 if (footer) webFooterItem(listState, 0.dp, listPadding)
             }
-        }
-        // A card's section scrolls to its place in the cards' item.
-        val positionOf = { jump: PageJump ->
-            val card = jump.card
-            if (card == null) keys.indexOf(jump.key).takeIf { it >= 0 }?.let { JumpPosition(it) }
-            else tops.of(jump.key)?.let { JumpPosition(keys.indexOf(CARDS_KEY), it) }
         }
         StickyJumps(
             state,
@@ -338,6 +346,17 @@ private fun PanedPage(
         }
         Unit
     }
+    val tops = remember { CardTops() }
+    // The picture's section is in the other column, which scrolls to it.
+    val jumper =
+        rememberSectionJump(state, cardsState, cardsKeys.indexOf(CARDS_KEY)) { jump ->
+            if (jump.card == null) cardsKeys.indexOf(jump.key).takeIf { it >= 0 }?.let { JumpPosition(it) }
+            else tops.of(jump.key)?.let { JumpPosition(cardsKeys.indexOf(CARDS_KEY), it) }
+        }
+    val openPicture = { jump: PageJump ->
+        scope.launch { jumper.open(jump) }
+        Unit
+    }
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     // All data replaces the pane's list while open, so the footer waits on it instead; keyed on where it opened, so a second
     // Show all starts there afresh.
@@ -369,7 +388,7 @@ private fun PanedPage(
                         item(key = REFRESH_KEY) {
                             RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
                         }
-                        item(key = MEDIA_KEY) { PageMedia(state) }
+                        item(key = MEDIA_KEY) { PageMedia(state, openPicture) }
                         item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
                         afterPanel(state, editMembers)
                         if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
@@ -380,7 +399,6 @@ private fun PanedPage(
             BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CardsMaxWidth).fillMaxHeight()) {
                 val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
                 val rows = cardRows(state, columns)
-                val tops = remember { CardTops() }
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = cardsState,
@@ -403,6 +421,9 @@ private fun PanedPage(
 
 private val MEDIUM_MOSAIC_HEIGHT = 240.dp
 
+/** An effort picture that opens a page: taller than a card's. */
+private val PAGE_CHART_HEIGHT = 200.dp
+
 /**
  * The owner's lines about the recording, right after the logbook panel: the other recordings or the activity it's one of, the members or
  * the combined activity it's in, the combine suggestion, and what an action reported.
@@ -420,22 +441,35 @@ internal fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, 
     }
 }
 
-/** Whether the page has a mosaic: a route or photos. */
+/** Whether the page opens with something to see: a route, photos or its effort picture. */
 @Composable
 private fun hasMedia(state: ActivityDetailPage): Boolean {
     val media = remember(state.activity) { state.activity.mediaItems() }
-    return remember(media, state.route) { MediaMosaic.of(state.route != null, media.size) } != null
+    return state.route != null || media.isNotEmpty() || state.picture(LocalUnitSystem.current) != null
 }
 
 /**
  * The map and photos as the page's mosaic (feed/activity-page-layout), the map marked with the Map category's visibility on the owner's
- * page when it's narrower than the activity; nothing when the activity has neither.
+ * page when it's narrower than the activity. Without a route its effort picture stands beside the photos, or alone (feed/effort-pictures),
+ * drawn before the charts load; a tap runs [onPicture] once the page has the section it is drawn from. Nothing when it has none of them.
  */
 @Composable
-private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, height: Dp = MOSAIC_HEIGHT) {
+private fun PageMedia(
+    state: ActivityDetailPage,
+    onPicture: (PageJump) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = MOSAIC_HEIGHT,
+) {
     val activity = state.activity
     val media = remember(activity) { activity.mediaItems() }
-    val mosaic = remember(media, state.route) { MediaMosaic.of(state.route != null, media.size) } ?: return
+    val units = LocalUnitSystem.current
+    val picture = remember(state.page.pictured, state.route, units) { state.picture(units) }
+    val openPicture = state.pictureJump?.let { jump -> { onPicture(jump) } }
+    val mosaic = remember(media, state.route, picture) { MediaMosaic.of(state.route != null, media.size, picture != null) }
+    if (mosaic == null) {
+        picture?.let { EffortPictureHead(it, PAGE_CHART_HEIGHT, modifier, MOSAIC_TILE_SHAPE, openPicture) }
+        return
+    }
     val decision = remember(activity, state.isOwn) { ModerationDecision.of(activity.labels, activity.author.labels, state.isOwn) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         MediaMosaicUi(
@@ -463,6 +497,8 @@ private fun PageMedia(state: ActivityDetailPage, modifier: Modifier = Modifier, 
             revealed = activity.uri.value in state.revealed,
             onReveal = { state.revealed.eventSink(activity.uri.value) },
             takenDown = decision == ModerationDecision.Takedown,
+            effort = picture,
+            onEffort = openPicture,
         )
         state.page.mapMark?.let { CategoryLock(DetailCategory.MAP, it) }
     }

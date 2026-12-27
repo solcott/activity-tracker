@@ -2904,8 +2904,13 @@
     <string name="media_zoom_hint">Tap to zoom</string>
     <!-- Feed card previews (feed/feed-cards) -->
     <string name="card_preview_title">Feed card</string>
-    <string name="card_preview_help">What this activity's card shows in the feed under its map and photos.</string>
+    <string name="card_preview_help">The picture this activity's card shows in the feed, beside its map and photos.</string>
     <string name="card_preview_auto">Automatic</string>
+    <string name="card_preview_sets">Sets</string>
+    <string name="card_preview_lengths">Lengths</string>
+    <string name="card_preview_routes">Routes</string>
+    <string name="card_preview_power">Power</string>
+    <string name="card_preview_heart_rate">Heart rate</string>
     <string name="card_preview_splits">Splits</string>
     <string name="card_preview_depth">Depth</string>
     <string name="card_preview_runs">Runs</string>
@@ -2914,6 +2919,28 @@
     <string name="card_splits_caption">Fastest lap %1$s · slowest %2$s</string>
     <string name="card_depth_caption">Deepest %1$s</string>
     <string name="card_run">Run %1$s</string>
+    <!-- Effort pictures (feed/effort-pictures) -->
+    <plurals name="picture_sets">
+        <item quantity="one">%1$s set</item>
+        <item quantity="other">%1$s sets</item>
+    </plurals>
+    <plurals name="picture_more">
+        <item quantity="one">and %1$s more</item>
+        <item quantity="other">and %1$s more</item>
+    </plurals>
+    <plurals name="picture_lengths">
+        <item quantity="one">%1$s length</item>
+        <item quantity="other">%1$s lengths</item>
+    </plurals>
+    <plurals name="picture_runs">
+        <item quantity="one">%1$s run</item>
+        <item quantity="other">%1$s runs</item>
+    </plurals>
+    <!-- "3 × 10": sets of reps, or a swim's lengths of the pool's ("40 × 25 m") -->
+    <string name="picture_times">%1$s × %2$s</string>
+    <string name="picture_pool_yd">%1$s yd</string>
+    <string name="picture_routes_sent">%1$s of %2$s sent</string>
+    <string name="picture_max">Max %1$s</string>
     <plurals name="card_runs_more">
         <item quantity="one">%1$d more run</item>
         <item quantity="other">%1$d more runs</item>
@@ -3271,6 +3298,7 @@
     <string name="leg_rate">Pace / speed</string>
     <string name="leg_transition">Transition</string>
     <string name="stat_calories">Calories</string>
+    <string name="stat_sets">Sets</string>
     <string name="unit_kcal">%1$s kcal</string>
     <string name="stat_work">Work</string>
     <string name="unit_kj">%1$s kJ</string>

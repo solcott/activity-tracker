@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardPreviewCharts
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
+import io.github.solcott.activitytracker.app.activitylist.EffortPictures
 import io.github.solcott.activitytracker.app.amenity.AmenityCard
 import io.github.solcott.activitytracker.app.amenity.AmenityGlyph
 import io.github.solcott.activitytracker.app.amenity.AmenityPlace
@@ -119,6 +120,8 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityHut
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.AmenityWater
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.CardSet
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -145,6 +148,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.SiteClimbing
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
@@ -895,9 +899,26 @@ class SharedTextNamesTest {
                 lapSpeeds = listOf(3_000, 3_100),
                 depthProfile = listOf(0, 900, 0),
                 skiRuns = List(5) { SkiRun(100, descent = 400) },
+                setPreview = List(10) { CardSet(category = "squat$it", reps = 10, weight = 50_000) } + CardSet(category = "plank"),
+                setVolume = 5_000_000,
+                lengthTimes = listOf(30, 31),
+                heartRateProfile = List(60) { 120 },
+                powerProfile = List(60) { 200 },
             )
+        val climbs = TickSummary(1, sends = 1, firstSends = 0, climbs = listOf(ClimbResult("5.9", gradeSystem = "yds", sent = true)))
+        val pictures =
+            CardPreviews.available(record, climbs).flatMap { kind ->
+                UnitSystem.entries.flatMap { units ->
+                    listOf(null, 2_500, 2_286).mapNotNull {
+                        EffortPictures.card(record.copy(cardPreview = kind, poolLength = it), climbs, units)
+                    }
+                }
+            }
         val texts =
-            CardPreviews.options(record).map { it.label } +
+            CardPreviews.options(record, climbs).map { it.label } +
+                pictures.flatMap { listOf(it.title, it.spoken) + it.captions + it.chart?.readouts.orEmpty() } +
+                pictures.mapNotNull { it.sets }.flatMap { sets -> listOfNotNull(sets.more) + sets.rows.map { it.summary } } +
+                listOf("stat_sets", "stat_calories", "stat_avg_power", "stat_heart_rate").map { AppText.named(it) } +
                 CardPreviews.label(CardPreview.NONE) +
                 UnitSystem.entries.flatMap { units ->
                     listOf(Sport.RUN, Sport.SWIM, Sport.RIDE).flatMap { sport ->
