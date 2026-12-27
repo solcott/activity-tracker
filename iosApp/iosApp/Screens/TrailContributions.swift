@@ -207,7 +207,7 @@ struct TrailPickerView: View {
                                 Spacer()
                                 if option.current {
                                     Text(.trailSuggestCurrent).font(.footnote).foregroundStyle(.secondary)
-                                } else if picker.selected.map { Int($0) } == index {
+                                } else if picker.selected.map({ Int($0) }) == index {
                                     Image(AppIcon.check).foregroundStyle(.tint)
                                 }
                             }
