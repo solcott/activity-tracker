@@ -247,7 +247,7 @@ struct SayWhenMetToggle: View {
     let changed: (Bool) -> Void
 
     var body: some View {
-        Toggle(isOn: Binding(get: { isOn }, set: changed)) {
+        Toggle(isOn: Binding(get: { isOn }, set: { changed($0) })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(.goalSayWhenMet)
                 Text(line).font(.footnote).foregroundStyle(.secondary)

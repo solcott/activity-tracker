@@ -297,6 +297,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -2811,6 +2812,7 @@ class ClubPresenterTest {
     // Races (clubs/race-events, segments/race-boards).
 
     /** A clock that moves with the test's virtual time, from [base], so the race page's ticks land on the window's boundaries. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun TestScope.raceClock(base: Instant) =
         object : Clock {
             override fun now(): Instant = base + testScheduler.currentTime.milliseconds

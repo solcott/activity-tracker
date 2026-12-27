@@ -52,7 +52,7 @@ class PdsPublicBlobs(private val http: HttpClient, private val pds: PdsLookup, p
                 parameter("did", did.value)
                 parameter("cid", cid)
             }
-        val bytes = if (response.status == HttpStatusCode.OK) response.bodyAsChannel().readBuffer(maxBytes + 1).readByteArray() else null
+        val bytes = if (response.status == HttpStatusCode.OK) response.bodyAsChannel().readBuffer(maxBytes + 1L).readByteArray() else null
         return bytes?.takeIf { it.size <= maxBytes && blobMatchesCid(Cid(cid), it) }
     }
 

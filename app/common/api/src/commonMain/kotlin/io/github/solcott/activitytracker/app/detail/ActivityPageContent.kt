@@ -1,6 +1,13 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.activitylist.CardPreviews
+import io.github.solcott.activitytracker.app.activitylist.EffortPicture
+import io.github.solcott.activitytracker.app.activitylist.EffortPictures
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -27,7 +34,47 @@ data class ActivityPageContent(
     val charts: ActivityCharts? = null,
     /** On the owner's page, the Map category's visibility when it's narrower than the activity, shown by the map. */
     val mapMark: String? = null,
-)
+    /** What its effort picture is drawn from, as the viewer was served it; null leaves the picture out. */
+    val pictured: PicturedActivity? = null,
+) {
+    /** The picture the page opens with when it has no route (feed/effort-pictures), known before its [charts] are; null with none. */
+    fun picture(units: UnitSystem): EffortPicture? = pictured?.let { EffortPictures.page(it.record, it.ticks, units) }
+
+    /**
+     * The card holding what the picture is drawn from, once there is one: a chart starts as a strip, since the picture already shows it,
+     * and a table stays open.
+     */
+    val pictureCard: DetailSection?
+        get() = pictured?.section?.takeIf { section -> cards.any { it.section == section } }
+
+    /** The card open with the page: its first chart in the sport's order, past the one the picture shows (feed/activity-page-layout). */
+    val lead: DetailSection?
+        get() = pictureCard.let { shown -> cards.firstOrNull { !it.section.isTable && it.section != shown }?.section }
+}
+
+/** An activity as its effort picture is drawn: its [record] as served, and its [ticks] when it's a climb. */
+@Immutable
+data class PicturedActivity(val record: ActivityRecord, val ticks: TickSummary? = null) {
+    /** Which card holds what the picture shows; null for a kind with none (a climb's routes have a card of their own on the page). */
+    val section: DetailSection?
+        get() =
+            if (record.polyline != null) null
+            else
+                when (CardPreviews.pictured(record, ticks)) {
+                    CardPreview.SETS -> DetailSection.Sets
+                    CardPreview.LENGTHS -> DetailSection.Lengths
+                    CardPreview.RUNS,
+                    CardPreview.SPLITS -> DetailSection.Laps
+                    CardPreview.DEPTH -> DetailSection.Depth
+                    CardPreview.POWER -> DetailSection.Power
+                    CardPreview.HEART_RATE -> DetailSection.HeartRate
+                    else -> null
+                }
+
+    /** Whether the picture is the climb's routes, which the page's Routes card lists. */
+    val showsRoutes: Boolean
+        get() = record.polyline == null && CardPreviews.pictured(record, ticks) == CardPreview.ROUTES
+}
 
 /** One labelled figure. [index] completes labels like "Tank 2" or "Best 20 min power". [mark] is a category's narrower visibility. */
 @Immutable data class Figure(val key: FigureKey, val value: FigureValue, val index: Int? = null, val mark: String? = null)

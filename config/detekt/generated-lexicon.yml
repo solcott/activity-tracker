@@ -44,6 +44,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.BrandReview
       - io.github.solcott.activitytracker.lexicon.app.CardPreview
       - io.github.solcott.activitytracker.lexicon.app.CardRoute
+      - io.github.solcott.activitytracker.lexicon.app.CardSet
       - io.github.solcott.activitytracker.lexicon.app.ChannelSource
       - io.github.solcott.activitytracker.lexicon.app.CheckDiveSite
       - io.github.solcott.activitytracker.lexicon.app.CheckDiveSites
@@ -54,6 +55,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.CheckSegmentCandidates
       - io.github.solcott.activitytracker.lexicon.app.CheckSite
       - io.github.solcott.activitytracker.lexicon.app.CheckSites
+      - io.github.solcott.activitytracker.lexicon.app.ClimbResult
       - io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
       - io.github.solcott.activitytracker.lexicon.app.ClubAccess
       - io.github.solcott.activitytracker.lexicon.app.ClubArea

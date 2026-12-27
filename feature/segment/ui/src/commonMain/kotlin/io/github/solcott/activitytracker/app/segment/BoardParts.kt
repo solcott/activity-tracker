@@ -20,8 +20,9 @@ internal fun SegmentBoardChipRow(fields: BoardFilterFields) {
     val raceEffortsLead = raceEfforts?.narrows == true
     key(raceEffortsLead) {
         BoardChipRow {
-            val raceEffortsChip =
-                @Composable { raceEfforts?.let { BoardChoiceChip(it, onSelect = { value -> send(fields.raceEffortsEvent(value)) }) } }
+            val raceEffortsChip: @Composable () -> Unit = {
+                if (raceEfforts != null) BoardChoiceChip(raceEfforts, onSelect = { send(fields.raceEffortsEvent(it)) })
+            }
             // A raced segment's leaderboard only: first while it hides race efforts, last otherwise (segments/segment-leaderboards).
             if (raceEffortsLead) raceEffortsChip()
             BoardChoiceChip(fields.periodChoice, onSelect = { it?.let { period -> send(BoardFilterEvent.PeriodChanged(period)) } })

@@ -93,7 +93,7 @@ class PdsBlobStreamSource(private val http: HttpClient, private val pds: PdsLook
         return response
             .takeIf { it.status == HttpStatusCode.OK }
             ?.bodyAsChannel()
-            ?.readBuffer(ActivityStreamsRecord.MAX_DATA_SIZE + 1)
+            ?.readBuffer(ActivityStreamsRecord.MAX_DATA_SIZE + 1L)
             ?.readByteArray()
     }
 }

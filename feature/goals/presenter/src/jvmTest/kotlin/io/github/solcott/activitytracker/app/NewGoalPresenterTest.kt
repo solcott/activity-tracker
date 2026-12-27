@@ -165,7 +165,8 @@ class NewGoalPresenterTest {
             ready.eventSink(NewGoalEvent.Save)
             navigator.awaitPop()
             testScheduler.advanceUntilIdle()
-            navigator.expectNoEvents()
+            navigator.expectNoGoToEvents()
+            navigator.expectNoPopEvents()
             assertEquals(1, repos.goals.goals(fixture.did.value).size)
             cancelAndIgnoreRemainingEvents()
         }
@@ -177,7 +178,8 @@ class NewGoalPresenterTest {
         test(navigator = navigator) { repos ->
             awaitUntil { it.content.hasLoaded }.eventSink(NewGoalEvent.Save)
             assertTrue(awaitUntil { it.incomplete }.incomplete)
-            navigator.expectNoEvents()
+            navigator.expectNoGoToEvents()
+            navigator.expectNoPopEvents()
             assertTrue(repos.goals.goals(fixture.did.value).isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
@@ -205,7 +207,8 @@ class NewGoalPresenterTest {
             form.target.setTextAndPlaceCursorAtEnd("40")
             awaitUntil { it.edited }.eventSink(NewGoalEvent.Back)
             assertNotNull(awaitUntil { it.confirmDiscard })
-            navigator.expectNoEvents()
+            navigator.expectNoGoToEvents()
+            navigator.expectNoPopEvents()
             cancelAndIgnoreRemainingEvents()
         }
     }

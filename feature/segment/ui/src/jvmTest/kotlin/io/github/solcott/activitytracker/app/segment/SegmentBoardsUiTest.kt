@@ -200,7 +200,7 @@ class SegmentBoardsUiTest {
 
     private fun SemanticsNodeInteraction.lineCount(): Int {
         val layouts = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val _ = fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
         return layouts.single().lineCount
     }
 }

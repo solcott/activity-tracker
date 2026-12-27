@@ -23,6 +23,7 @@ struct LineChartView: View, Equatable {
     let chart: LineChart
     let height: CGFloat
     let interactive: Bool
+    let inset: CGFloat
     let onScrub: ((Double?) -> Void)?
 
     @State private var selected: Int32?
@@ -33,14 +34,16 @@ struct LineChartView: View, Equatable {
     /// `selected` marks a point from the start, for a gallery or snapshot showing the readout. A chart that isn't `interactive` (a
     /// sparkline in a tile) shows no readout and leaves every touch to what holds it. `onScrub` hears the x of the point the readout
     /// marks as it moves, and nil when it goes (a trail's profile marking the map, segments/path-profile).
-    /// `selectedBreak` shows the readout inside that break from the start, at its middle.
+    /// `selectedBreak` shows the readout inside that break from the start, at its middle. `inset` is the room kept at each end, half a
+    /// label's by default, as the shared chart keeps, so a label at either end isn't cut off; a chart with no labels may take none.
     init(
         chart: LineChart, height: CGFloat = 140, selected: Int32? = nil, interactive: Bool = true,
-        selectedBreak: Int32? = nil, onScrub: ((Double?) -> Void)? = nil
+        selectedBreak: Int32? = nil, inset: CGFloat = 18, onScrub: ((Double?) -> Void)? = nil
     ) {
         self.chart = chart
         self.height = height
         self.interactive = interactive
+        self.inset = inset
         self.onScrub = onScrub
         _selected = State(initialValue: selected)
         _inBreak = State(
@@ -54,7 +57,8 @@ struct LineChartView: View, Equatable {
     /// The same chart object at the same size draws the same, so a page's update that hands it back again (a card's charts kept across
     /// states) skips laying out every mark again. A new `onScrub` is taken only with a new chart, so one should send to the same place.
     static func == (a: LineChartView, b: LineChartView) -> Bool {
-        a.chart === b.chart && a.height == b.height && a.interactive == b.interactive && (a.onScrub == nil) == (b.onScrub == nil)
+        a.chart === b.chart && a.height == b.height && a.interactive == b.interactive && a.inset == b.inset
+            && (a.onScrub == nil) == (b.onScrub == nil)
     }
 
     var body: some View {
@@ -74,8 +78,7 @@ struct LineChartView: View, Equatable {
             spanMarks()
             selectionMarks(points)
         }
-        // Half a label of room at each end, as the shared chart keeps, so a label at either end isn't cut off.
-        .chartXScale(domain: chart.xMin...max(chart.xMax, chart.xMin + 1e-9), range: .plotDimension(startPadding: 18, endPadding: 18))
+        .chartXScale(domain: chart.xMin...max(chart.xMax, chart.xMin + 1e-9), range: .plotDimension(startPadding: inset, endPadding: inset))
         .chartYScale(domain: axis.min...axis.max)
         .chartYAxis {
             AxisMarks(position: .leading, values: labels.yValues) { value in

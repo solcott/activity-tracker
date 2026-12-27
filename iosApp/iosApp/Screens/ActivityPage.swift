@@ -214,6 +214,8 @@ private struct ActivityPageBody: View {
 /// first section on screen.
 private struct ActivityColumn: View {
     let page: ActivityDetailPage
+    @Environment(\.stats) private var stats
+    @Environment(\.opensAtJump) private var opensAtJump
     let openings: CardOpenings
     let memo: PageMemo
     let logbook: ActivityLogbook
@@ -230,7 +232,7 @@ private struct ActivityColumn: View {
 
     var body: some View {
         let sections = ActivitySections(
-            page: page, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
+            page: page, units: stats.units, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
             titlePlaced: headline.placed(maxY:)
         ) { key, seen in
             follow.seen(key, seen)
@@ -260,6 +262,7 @@ private struct ActivityColumn: View {
                 follow.scrollPhase(phase)
             }
             .listHeadlineTitle($titleGone, headline)
+            .task { if let opensAtJump { jump(key: opensAtJump) } }
             .safeAreaInset(edge: .top, spacing: 0) {
                 if pinned && jumps.count > 1 {
                     SectionBar(labels: jumps.map(\.label), selected: follow.selected(in: jumps.map(\.key))) { index in
@@ -288,6 +291,7 @@ private struct ActivityColumn: View {
 /// to a row once the cards' pane is 640 points wide, as the shared page's are.
 private struct ActivityPanes: View {
     let page: ActivityDetailPage
+    @Environment(\.stats) private var stats
     let openings: CardOpenings
     let memo: PageMemo
     let logbook: ActivityLogbook
@@ -309,7 +313,7 @@ private struct ActivityPanes: View {
     var body: some View {
         ScrollViewReader { proxy in
             let sections = ActivitySections(
-                page: page, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
+                page: page, units: stats.units, openings: openings, memo: memo, logbook: logbook, jump: { jump(key: $0) },
                 titlePlaced: headline.placed(maxY:)
             ) { key, seen in
                 follow.seen(key, seen)
@@ -412,6 +416,26 @@ extension View {
     }
 }
 
+/// A section a jump scrolls to, by its key: a list scrolls to the identity of a section, not to an id on a row inside one.
+private struct JumpTarget<Content: View>: View {
+    private let key: String
+    private let content: Content
+
+    init(_ key: String, @ViewBuilder content: () -> Content) {
+        self.key = key
+        self.content = content()
+    }
+
+    var body: some View {
+        ForEach([key], id: \.self) { _ in content }
+    }
+}
+
+extension EnvironmentValues {
+    /// The section the activity page jumps to as it opens, for a test, which can't tap; nil everywhere else.
+    @Entry var opensAtJump: String?
+}
+
 /// What the page draws that Kotlin takes a while to make, made once per route and activity rather than on every update: the route smoothed
 /// for the map, and the activity's card content (which smooths it too). A card opening updates the page twice, once for the tap and once
 /// for the presenter's state, and smoothing a long route each time held the main thread through the card's motion.
@@ -507,6 +531,7 @@ private struct PageCard {
 /// title ends on screen (`ListHeadline`); `seen` hears which of the section bar's sections are on screen.
 private struct ActivitySections {
     let page: ActivityDetailPage
+    let units: UnitSystem
     let openings: CardOpenings
     let memo: PageMemo
     let logbook: ActivityLogbook
@@ -528,17 +553,32 @@ private struct ActivitySections {
 
     private var mosaic: MediaMosaic? {
         MediaMosaic.Companion.shared.of(
-            hasRoute: memo.routeMap(page) != nil, photoCount: Int32(card.media.elements(as: MediaPhoto.self).count))
+            hasRoute: memo.routeMap(page) != nil, photoCount: Int32(card.media.elements(as: MediaPhoto.self).count),
+            hasEffort: picture != nil)
     }
 
-    var hasMosaic: Bool { mosaic != nil }
+    /// The picture the page opens with when it shows no route, before its charts load (feed/effort-pictures).
+    private var picture: EffortPicture? { page.picture(units: units) }
+
+    /// Scrolls to the section the picture is drawn from, opening its strip; nil while the page has none.
+    private var openPicture: (() -> Void)? {
+        page.pictureJump.map { section in { jump(section.key) } }
+    }
+
+    /// Whether the page opens with a route, photos or its effort picture, which then carries the overview's mark.
+    var hasMosaic: Bool { mosaic != nil || picture != nil }
 
     /// The logbook panel, edge to edge in its card; the overview's mark when there's no mosaic to carry it.
-    func panel(overview: Bool) -> some View {
-        Section {
-            LogbookPanelView(page: page, card: card, logbook: logbook, jump: jump, titlePlaced: titlePlaced)
-                .anchored(overview ? anchor(PageJump.Companion.shared.OVERVIEW) : nil)
-                .listRowInsets(EdgeInsets())
+    @ViewBuilder func panel(overview: Bool) -> some View {
+        let panel = LogbookPanelView(page: page, card: card, logbook: logbook, jump: jump, titlePlaced: titlePlaced)
+        if overview {
+            JumpTarget(PageJump.Companion.shared.OVERVIEW) {
+                Section {
+                    panel.anchored(anchor(PageJump.Companion.shared.OVERVIEW)).listRowInsets(EdgeInsets())
+                }
+            }
+        } else {
+            Section { panel.listRowInsets(EdgeInsets()) }
         }
     }
 
@@ -553,29 +593,44 @@ private struct ActivitySections {
         }
     }
 
-    /// The route and photos as one mosaic, with the map's lock under it.
+    /// The route and photos as one mosaic, with the map's lock under it; without a route the effort picture beside the photos, or alone.
     @ViewBuilder var media: some View {
         if let mosaic {
             let card = card
             let map = memo.routeMap(page)
             let lock = texts.mapLock(page: page)
-            Section {
-                MediaMosaicView(
-                    mosaic: mosaic, content: card, revealed: page.revealed.contains(key: page.activity.uri.value),
-                    reveal: { page.revealed.eventSink(page.activity.uri.value) },
-                    open: { send(ActivityDetailEvent.OpenMedia(index: $0)) }
-                ) {
-                    if let map {
-                        RouteMapView(map: map, height: MediaMosaicLayout.height, expand: { send(ActivityDetailEvent.OpenMap.shared) })
+            JumpTarget(PageJump.Companion.shared.OVERVIEW) {
+                Section {
+                    MediaMosaicView(
+                        mosaic: mosaic, content: card, revealed: page.revealed.contains(key: page.activity.uri.value),
+                        reveal: { page.revealed.eventSink(page.activity.uri.value) },
+                        open: { send(ActivityDetailEvent.OpenMedia(index: $0)) },
+                        effort: picture, openEffort: openPicture
+                    ) {
+                        if let map {
+                            RouteMapView(map: map, height: MediaMosaicLayout.height, expand: { send(ActivityDetailEvent.OpenMap.shared) })
+                        }
+                    }
+                    // Marked before the row's insets and background, which an id would otherwise keep from reaching the list.
+                    .anchored(anchor(PageJump.Companion.shared.OVERVIEW))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    if let lock {
+                        LockLabel(lock)
                     }
                 }
-                // Marked before the row's insets and background, which an id would otherwise keep from reaching the list.
-                .anchored(anchor(PageJump.Companion.shared.OVERVIEW))
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            } footer: {
-                if let lock {
-                    LockLabel(lock)
+            }
+        } else if let picture {
+            JumpTarget(PageJump.Companion.shared.OVERVIEW) {
+                Section {
+                    EffortPictureView(picture: picture, height: 200)
+                        .padding(16)
+                        .background(Color(.tertiarySystemFill), in: MediaMosaicLayout.tile())
+                        .opensPicture(openPicture)
+                        .anchored(anchor(PageJump.Companion.shared.OVERVIEW))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
             }
         }
@@ -607,7 +662,9 @@ private struct ActivitySections {
 
     @ViewBuilder var group: some View {
         if page.showsGroup {
-            ActivityTogether(page: page, anchor: anchor(PageJump.Companion.shared.GROUP))
+            JumpTarget(PageJump.Companion.shared.GROUP) {
+                ActivityTogether(page: page, anchor: anchor(PageJump.Companion.shared.GROUP))
+            }
         }
     }
 
@@ -637,7 +694,7 @@ private struct ActivitySections {
     /// then Show all). A closed card is a strip that opens it.
     @ViewBuilder func cards(inPane: Bool, columns: Int) -> some View {
         if let charts = page.page.charts {
-            ForEach(PageCard.rows(page, openings: openings, columns: columns), id: \.first?.id) { row in
+            ForEach(PageCard.rows(page, openings: openings, columns: columns), id: \.[0].id) { row in
                 if row.count > 1 {
                     stripsSection(row, charts: charts)
                 } else if let item = row.first {
@@ -693,11 +750,13 @@ private struct ActivitySections {
     @ViewBuilder func allData(inPane: Bool) -> some View {
         let data = page.data
         if ActivityDataTexts.shared.offered(data: data) {
-            Section {
-                AppListRow(Text(ActivityDataTexts.shared.rowTitle), summary: Text(ActivityDataTexts.shared.rowSummary(data: data))) {
-                    send(ActivityDetailEvent.OpenAllData(section: nil, inPane: inPane))
+            JumpTarget(PageJump.Companion.shared.ALL_DATA) {
+                Section {
+                    AppListRow(Text(ActivityDataTexts.shared.rowTitle), summary: Text(ActivityDataTexts.shared.rowSummary(data: data))) {
+                        send(ActivityDetailEvent.OpenAllData(section: nil, inPane: inPane))
+                    }
+                    .anchored(anchor(PageJump.Companion.shared.ALL_DATA))
                 }
-                .anchored(anchor(PageJump.Companion.shared.ALL_DATA))
             }
         }
     }
@@ -705,21 +764,25 @@ private struct ActivitySections {
     @ViewBuilder var segments: some View {
         let groups = page.segments.elements(as: SegmentEffortGroup.self)
         if !groups.isEmpty {
-            Section {
-                ForEach(Array(groups.enumerated()), id: \.offset) { groupIndex, group in
-                    effortGroup(group, first: groupIndex == 0)
-                }
-            } header: {
-                SectionHeader(Text(texts.segmentsHeading), help: nil) {
-                    if let summary = texts.segmentsSummary(groups: groups) {
-                        Text(summary).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+            JumpTarget(PageJump.Companion.shared.SEGMENTS) {
+                Section {
+                    ForEach(Array(groups.enumerated()), id: \.offset) { groupIndex, group in
+                        effortGroup(group, first: groupIndex == 0)
+                    }
+                } header: {
+                    SectionHeader(Text(texts.segmentsHeading), help: nil) {
+                        if let summary = texts.segmentsSummary(groups: groups) {
+                            Text(summary).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                        }
                     }
                 }
             }
         }
         CragSection(page: page)
         // The routes ticked on it, under the crag, or alone when the viewer may see the ticks but not the map (climbing/route-ticks).
-        ActivityRoutesSection(page: page)
+        JumpTarget(PageJump.Companion.shared.ROUTES) {
+            ActivityRoutesSection(page: page, anchor: anchor(PageJump.Companion.shared.ROUTES))
+        }
         SpotSection(page: page)
         // The indoor venue a session was at, above the summits and passes (sites/venues).
         VenueSection(page: page)
@@ -1156,7 +1219,9 @@ private struct TracksSection: View {
                         ) {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 TrackSwatch(look: track.look)
-                                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.swatchRaise }
+                                    .alignmentGuide(.firstTextBaseline) { [raise = Self.swatchRaise] in
+                                        $0[VerticalAlignment.center] + raise
+                                    }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: track.name)
                                     Text(track.line).font(.footnote).foregroundStyle(.secondary)

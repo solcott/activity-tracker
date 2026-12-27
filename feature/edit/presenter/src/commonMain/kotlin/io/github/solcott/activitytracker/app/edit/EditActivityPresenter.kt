@@ -388,7 +388,7 @@ private fun rememberEditSeed(
         if (!holdersFilled || refill) {
             holders.form.seed(view.record.writtenDescription, view.record.dive?.site, existingMedia(view))
             // The owner sees every tier's previews (feed/feed-cards); the choice is core, on the record itself.
-            holders.form.seedPreview(view.effectiveRecord(), view.record.cardPreview)
+            holders.form.seedPreview(view.effectiveRecord(), view.record.cardPreview, view.tickSummary)
             holders.visibility.seed(view, load.streams)
             holders.gear.seed(view.effectiveRecord().gear.orEmpty())
             holders.type.select(view.record.activityType)

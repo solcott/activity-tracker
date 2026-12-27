@@ -40,7 +40,7 @@ class AppTextFieldStyleTest {
             assertEquals(11, state.cursor)
         }
         val layouts = mutableListOf<TextLayoutResult>()
-        onNodeWithTag("field").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = onNodeWithTag("field").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val styled = layouts.single().layoutInput.text.spanStyles.filter { it.item.color == Color.Magenta }
         assertEquals(listOf(4 to 8), styled.map { it.start to it.end })
     }

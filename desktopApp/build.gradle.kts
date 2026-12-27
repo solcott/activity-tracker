@@ -15,7 +15,12 @@ val smoothResizeJvmArgs =
 
 // Desktop application shell (the JVM counterpart of :androidApp / :webApp): owns the Metro graph, main() and the OAuth loopback
 // listener. Shared UI and JVM actuals live in :composeApp. Mostly a dev target: run it with hot reload (`hotRun --auto`).
+// It depends on every feature's presenters and UIs, so the graph here aggregates their factories.
 dependencies {
+    listOf(FeatureModuleKind.PRESENTER, FeatureModuleKind.UI).forEach { kind ->
+        featureModules(kind).forEach { implementation(project(it)) }
+    }
+
     // The graph is generated here, so every module that contributes bindings must be on the classpath.
     // GearChoices, which the record, import and edit presenters inject.
     implementation(projects.appCommonPresenter)
@@ -24,13 +29,9 @@ dependencies {
     implementation(projects.composeApp)
     implementation(projects.coreData)
     implementation(projects.coreLocation)
-    // Every feature's presenters and UIs, so the graph here aggregates their factories.
-    listOf(FeatureModuleKind.PRESENTER, FeatureModuleKind.UI).forEach { kind ->
-        featureModules(kind).forEach { implementation(project(it)) }
-    }
     implementation(projects.uiResources)
-    implementation(compose.desktop.currentOs)
     implementation(libs.compose.components.resources)
+    implementation(libs.compose.foundation)
     implementation(libs.compose.runtime)
     implementation(libs.compose.ui)
     implementation(libs.dbus.java.core)
@@ -42,6 +43,8 @@ dependencies {
     runtimeOnly(libs.dbus.java.transport.native.unixsocket)
     runtimeOnly(maplibreDesktopRuntime())
 }
+
+allowZoomImageSkiko()
 
 compose.desktop {
     application {
@@ -103,8 +106,8 @@ tasks.withType<JavaExec>().configureEach {
 }
 
 /**
- * MapLibre's native runtime for the OS building the app (like compose.desktop.currentOs). Each bundles every graphics API for its platform
- * and picks one at runtime: Metal on macOS, Vulkan elsewhere.
+ * MapLibre's native runtime for the OS building the app. Each bundles every graphics API for its platform and picks one at runtime: Metal
+ * on macOS, Vulkan elsewhere.
  */
 fun maplibreDesktopRuntime(): String {
     val os = System.getProperty("os.name").lowercase()

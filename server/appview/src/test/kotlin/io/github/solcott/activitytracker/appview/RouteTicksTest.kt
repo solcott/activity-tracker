@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
@@ -138,6 +139,37 @@ class RouteTicksTest : RouteTestBase() {
         val listed = client.xrpcOk(GetAuthorActivities.method, mapOf("actor" to alice), bob).activities.single()
         assertEquals(3, listed.tickSummary?.count)
         assertNull(listed.ticks)
+    }
+
+    @Test
+    fun theSummaryGivesEachClimbsGradeInTheOrderClimbed() = testApplication {
+        application { appView(config, db, verifier) }
+        commit(alice, Nsid.ACTOR_PROFILE, "self", """{"displayName":"Alice"}""")
+        follow(bob, alice)
+        route("3r5", "The Problem", grade = "V4", system = "vScale")
+        climb("3c1")
+        tickDetails(
+            "3c1",
+            Visibility.FOLLOWERS,
+            tick(bathtub, result = "onsight"),
+            tick(routeUri("3r9")),
+            tick(chris, result = "attempt"),
+            tick(routeUri("3r5")),
+        )
+        val listed = client.xrpcOk(GetAuthorActivities.method, mapOf("actor" to alice), bob).activities.single()
+        assertEquals(
+            listOf(
+                ClimbResult("5.10a", gradeSystem = "yds", sent = true),
+                ClimbResult("5.11c", gradeSystem = "yds", sent = false),
+                ClimbResult("V4", gradeSystem = "vScale", sent = true),
+            ),
+            listed.tickSummary?.climbs,
+            "a route that isn't indexed is left out",
+        )
+        val stranger = client.xrpcOk(GetAuthorActivities.method, mapOf("actor" to alice), carol).activities.single()
+        assertNull(stranger.tickSummary, "nor any grade to a viewer Ticks doesn't admit")
+        block(alice, bob)
+        assertEquals("NotFound", client.xrpcError(GetActivity.method, mapOf("uri" to activityUri("3c1")), bob))
     }
 
     @Test

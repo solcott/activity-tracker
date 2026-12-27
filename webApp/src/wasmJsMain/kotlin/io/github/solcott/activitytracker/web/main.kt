@@ -45,7 +45,7 @@ fun main() {
     // A link waiting for sign-in survives its full-page redirect in this tab's storage.
     MainScope().launch {
         graph.linkRequests.pending.collect { request ->
-            runCatching {
+            val _ = runCatching {
                 if (request == null) window.sessionStorage.removeItem(PENDING_LINK_KEY)
                 else window.sessionStorage.setItem(PENDING_LINK_KEY, request.link.path)
             }

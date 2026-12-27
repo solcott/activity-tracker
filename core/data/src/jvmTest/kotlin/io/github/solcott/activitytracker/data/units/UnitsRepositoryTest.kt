@@ -27,6 +27,7 @@ import kotlin.test.assertNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -35,7 +36,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-@OptIn(ExperimentalKermitApi::class)
+@OptIn(ExperimentalKermitApi::class, ExperimentalCoroutinesApi::class)
 class UnitsRepositoryTest {
     private val did = Did("did:plc:alice")
     private val logger = Logger(loggerConfigInit(TestLogWriter(Severity.Verbose)))

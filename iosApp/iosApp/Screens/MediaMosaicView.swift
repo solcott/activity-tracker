@@ -16,6 +16,9 @@ struct MediaMosaicView<MapTile: View>: View {
     /// own corners clip it (feed/feed-cards).
     var corner: CGFloat = MediaMosaicLayout.corner
     var gap: CGFloat = MediaMosaicLayout.gap
+    /// The effort picture `mosaic.effort` gives the last tile to, and what tapping it opens, if anything (feed/effort-pictures).
+    var effort: EffortPicture?
+    var openEffort: (() -> Void)?
     /// The route, drawn at the size the mosaic gives it; used only when `mosaic.map` is set.
     @ViewBuilder let map: () -> MapTile
 
@@ -36,11 +39,19 @@ struct MediaMosaicView<MapTile: View>: View {
                 }
                 if beside > 0 {
                     VStack(spacing: gap) {
-                        ForEach(0..<beside, id: \.self) { i in
+                        let stacked = mosaic.effort ? beside - 1 : beside
+                        ForEach(0..<stacked, id: \.self) { i in
                             let index = firstBeside + i
                             if index < photos.count {
-                                tile(photos[index], index: index, size: CGSize(width: sideWidth, height: sideHeight), last: i == beside - 1)
+                                tile(
+                                    photos[index], index: index, size: CGSize(width: sideWidth, height: sideHeight), last: i == stacked - 1)
                             }
+                        }
+                        if mosaic.effort, let effort {
+                            EffortPictureTile(picture: effort)
+                                .frame(width: sideWidth, height: sideHeight)
+                                .clipShape(MediaMosaicLayout.tile(corner: corner))
+                                .opensPicture(openEffort)
                         }
                     }
                 }

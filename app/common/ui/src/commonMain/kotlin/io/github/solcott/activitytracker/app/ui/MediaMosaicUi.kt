@@ -21,17 +21,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.chart.EffortPictureTile
 import io.github.solcott.activitytracker.data.moderation.BlurReason
 import kotlinx.collections.immutable.ImmutableList
 
 /**
  * An activity's route and photos as one mosaic (feed/activity-page-layout): the large tile (the [map], or the first photo without a route)
  * two thirds wide, and the photos [mosaic] picks stacked beside it, the last saying how many more there are. Tapping a photo calls [onOpen]
- * with its index; the map opens itself. Draws nothing for a null [mosaic].
+ * with its index; the map opens itself. Beside photos with no route, the [effort] picture takes the last tile. Draws nothing for a null
+ * [mosaic].
  */
 @Composable
 @Suppress("LongParameterList") // The tiles, and how a label and a takedown show on the photos.
@@ -52,6 +55,9 @@ fun MediaMosaicUi(
     gap: Dp = MOSAIC_GAP,
     /** What the photos belong to, which a photo with no description is named by: the activity's title (feed/photo-descriptions). */
     subject: String? = null,
+    /** The effort picture [MediaMosaic.effort] gives the last tile to, and what tapping it opens, if anything (feed/effort-pictures). */
+    effort: EffortPicture? = null,
+    onEffort: (() -> Unit)? = null,
 ) {
     if (mosaic == null) return
     // The count shows over the last photo once it can be seen: a blurred one keeps its reveal.
@@ -81,7 +87,8 @@ fun MediaMosaicUi(
                     )
                 }
             }
-            if (stacked.isNotEmpty()) {
+            val beside = effort?.takeIf { mosaic.effort }
+            if (stacked.isNotEmpty() || beside != null) {
                 Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                     stacked.forEach { (i, item) ->
                         val tile = Modifier.weight(1f).fillMaxWidth().tile(i, tileShape)
@@ -97,6 +104,7 @@ fun MediaMosaicUi(
                             takenDown,
                         )
                     }
+                    if (beside != null) EffortPictureTile(beside, Modifier.weight(1f).fillMaxWidth(), tileShape, onEffort)
                 }
             }
         }
@@ -134,6 +142,6 @@ private fun MosaicPhoto(
 val MOSAIC_HEIGHT = 300.dp
 
 internal val MOSAIC_GAP = 8.dp
-internal val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
+val MOSAIC_TILE_SHAPE = RoundedCornerShape(16.dp)
 internal const val LARGE_SHARE = 2f
 private val MORE_SCRIM = Color.Black.copy(alpha = 0.45f)

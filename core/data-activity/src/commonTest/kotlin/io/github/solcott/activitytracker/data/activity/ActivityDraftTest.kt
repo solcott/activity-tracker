@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.SwimStroke
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.WaterType
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.RecordingResult
 import io.github.solcott.activitytracker.location.RecordingState
@@ -496,5 +497,31 @@ class ActivityDraftTest {
         assertEquals(2, tracked.route.size, "a dive with GPS records keeps them")
         assertTrue("13.86" !in tracked.gpx!!.decodeToString())
         assertNull(ActivityDraft.fromImport(imported(emptyList()).copy(dive = diveFields), ActivityType(Sport.DIVE), null).gpx)
+    }
+
+    @Test
+    fun aWorkoutsRecordCarriesItsPicturesSummaries() {
+        val time = (0..1800 step 5).toList()
+        val sets =
+            (0..<8).flatMap {
+                val set = WorkoutSet(it * 200, elapsed = 40, exercise = "squat", reps = 10, weight = 50_000)
+                listOf(set, WorkoutSet(it * 200 + 40, elapsed = 60, rest = true))
+            }
+        val record =
+            ActivityDraft(
+                    type = ActivityType(Sport.STRENGTH),
+                    title = null,
+                    description = null,
+                    startedAt = start,
+                    elapsed = 30.minutes,
+                    streams = ActivityStreamData(time = time, heartRate = time.map { 130 }, sets = sets),
+                )
+                .toRecord(start)
+        assertEquals(8, record.setPreview?.size)
+        assertEquals(8, record.setCount)
+        assertEquals(4_000_000, record.setVolume)
+        assertEquals(List(60) { 130 }, record.heartRateProfile)
+        assertNull(record.powerProfile)
+        assertNull(record.lengthTimes)
     }
 }

@@ -1219,7 +1219,23 @@
         "sends": { "type": "integer", "minimum": 0 },
         "firstSends": { "type": "integer", "minimum": 0 },
         "hardestGrade": { "type": "string", "maxLength": 16, "description": "The hardest send's grade: the highest sort index, routes' systems before boulders'. Absent with no graded send." },
-        "hardestSystem": { "type": "ref", "ref": "#gradeSystem" }
+        "hardestSystem": { "type": "ref", "ref": "#gradeSystem" },
+        "climbs": {
+          "type": "array",
+          "maxLength": 100,
+          "items": { "type": "ref", "ref": "#climbResult" },
+          "description": "Each tick whose route is indexed and graded, in the order climbed, for the activity's routes picture (feed/effort-pictures). Names no route. Absent with none."
+        }
+      }
+    },
+    "climbResult": {
+      "type": "object",
+      "description": "How one climbed route went: its grade and whether it was sent.",
+      "required": ["grade", "gradeSystem", "sent"],
+      "properties": {
+        "grade": { "type": "string", "maxLength": 16 },
+        "gradeSystem": { "type": "ref", "ref": "#gradeSystem" },
+        "sent": { "type": "boolean" }
       }
     },
     "ascentView": {

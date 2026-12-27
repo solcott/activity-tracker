@@ -42,7 +42,7 @@ class SportUsage(private val counts: Map<ActivityType, Int>) {
         /** Each of [tracked] counted once per activity, and each of [recent] that none of those is counted once more. */
         fun of(tracked: List<ActivityType>, recent: List<ActivityType> = emptyList()): SportUsage {
             val counts = tracked.groupingBy { it }.eachCount().toMutableMap()
-            recent.forEach { counts.getOrPut(it) { 1 } }
+            recent.forEach { if (it !in counts) counts[it] = 1 }
             return SportUsage(counts)
         }
     }

@@ -196,7 +196,7 @@ class ActivityStreamsTest {
             "bafkdata" to AtJson.encodeToString(ActivityStreamData.serializer(), data).encodeToByteArray(),
             "bafkfollow" to AtJson.encodeToString(ActivityStreamData.serializer(), followersData).encodeToByteArray(),
             "bafkbad" to "junk bytes 4f2a".encodeToByteArray(),
-            "bafkhuge" to ByteArray(ActivityStreamsRecord.MAX_DATA_SIZE.toInt() + 1) { ' '.code.toByte() },
+            "bafkhuge" to ByteArray(ActivityStreamsRecord.MAX_DATA_SIZE + 1) { ' '.code.toByte() },
         )
     }
     private val clock = MutableClock(Instant.parse("2026-10-27T12:00:00Z"))

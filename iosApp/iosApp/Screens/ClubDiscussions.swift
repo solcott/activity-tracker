@@ -268,8 +268,8 @@ struct ClubThreadSheet: View {
                     PhotosPicker(
                         selection: $picked, maxSelectionCount: max(Int(draft.photosLeft), 1), matching: .images,
                         preferredItemEncoding: .current
-                    ) {
-                        AddPhotoTile(size: Self.tile, captioned: false, preparing: preparing)
+                    ) { [tile = AddPhotoTile(size: Self.tile, captioned: false, preparing: preparing)] in
+                        tile
                     }
                     .buttonStyle(.plain)
                     .disabled(preparing)

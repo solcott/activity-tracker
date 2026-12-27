@@ -4,7 +4,6 @@ import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.Multibinds
-import dev.zacsweers.metro.Provider
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -70,7 +69,7 @@ interface OutboxOperations {
 @SingleIn(SessionScope::class)
 @ContributesBinding(SessionScope::class)
 @Inject
-class SessionOutboxOperations(private val kinds: Map<String, Provider<OutboxOperation>>) : OutboxOperations {
+class SessionOutboxOperations(private val kinds: Map<String, () -> OutboxOperation>) : OutboxOperations {
     override fun of(kind: String): OutboxOperation? = kinds[kind]?.invoke()
 }
 

@@ -155,8 +155,8 @@ internal class Previews(
         val (width, height) =
             when {
                 ratio == null || ratio.width <= 0 || ratio.height <= 0 -> null to null
-                ratio.width >= ratio.height -> (bucket * ratio.width / ratio.height).toInt() to bucket
-                else -> bucket to (bucket * ratio.height / ratio.width).toInt()
+                ratio.width >= ratio.height -> bucket * ratio.width / ratio.height to bucket
+                else -> bucket to bucket * ratio.height / ratio.width
             }
         return PreviewImage(url, width, height, "")
     }

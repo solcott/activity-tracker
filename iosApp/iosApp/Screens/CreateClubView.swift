@@ -213,7 +213,8 @@ struct CreateClubView: View {
                 AppTextButton(.createClubPhotoRemove, action: remove)
             }
             PhotosPicker(selection: item, matching: .images, preferredItemEncoding: .compatible) {
-                Text(CreateClubTexts.shared.photoAction(has: has))
+                [action = Text(CreateClubTexts.shared.photoAction(has: has))] in
+                action
             }
         }
     }

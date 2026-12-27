@@ -50,7 +50,8 @@ struct OnboardingView: View {
             Section {
                 HStack(spacing: 16) {
                     PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) {
-                        ProfilePhotoView(avatar: state.avatar, name: displayName.text, size: 80)
+                        [photo = ProfilePhotoView(avatar: state.avatar, name: displayName.text, size: 80)] in
+                        photo
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(Text(.editProfilePhotoChange))

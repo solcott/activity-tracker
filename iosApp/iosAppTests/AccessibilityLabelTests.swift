@@ -5,7 +5,10 @@ import UIKit
 @testable import ActivityTracker
 
 /// What VoiceOver is told where a picture can't say it: labels only the accessibility tree holds, which no snapshot shows.
+/// One at a time: the switch that builds the tree (`setAutomation`) is the whole process's, so a test that ended would turn it off under
+/// another still reading.
 @MainActor
+@Suite(.serialized)
 struct AccessibilityLabelTests {
     @Test func anOrganizationsLabelledAvatarSaysWhyItIsBlurred() async throws {
         let state = try #require(Samples.profileVariants["organizationLabeled"])
@@ -101,10 +104,11 @@ struct AccessibilityLabelTests {
     }
 
     /// Every accessibility element in `view`, shown in a window of the app's scene until `ready` holds and two reads in a row agree. Two
-    /// that agree aren't enough: on a slow machine the bar is there well before the page under it. After `wait` it gives what there is,
-    /// for the test to say what is missing.
+    /// that agree aren't enough: on a slow machine the bar is there well before the page under it. After `reads` it gives what there is, for
+    /// the test to say what is missing. It counts reads, not time: the other suites share the main thread, and can hold it for longer
+    /// between two reads than any limit worth setting.
     private func elements(
-        of view: some View, wait: Duration = .seconds(20), until ready: ([Element]) -> Bool
+        of view: some View, reads: Int = 400, until ready: ([Element]) -> Bool
     ) async throws -> [Element] {
         let was = try Self.setAutomation(true)
         defer { _ = try? Self.setAutomation(was) }
@@ -116,8 +120,7 @@ struct AccessibilityLabelTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var found: [Element] = []
-        let end = ContinuousClock.now + wait
-        while ContinuousClock.now < end {
+        for _ in 0..<reads {
             try await Task.sleep(for: .milliseconds(50))
             let now = Self.elements(in: window)
             if ready(now) && now == found { break }

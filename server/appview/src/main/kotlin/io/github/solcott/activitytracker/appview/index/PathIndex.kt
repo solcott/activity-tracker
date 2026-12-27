@@ -234,7 +234,7 @@ internal fun JdbcTransaction.repathSegments(uris: Set<String>) {
 @Suppress("LongParameterList") // The segment as indexed.
 internal fun JdbcTransaction.repathSegment(uri: String, author: String, kind: String, sport: String, line: List<GeoPoint>) {
     // Its row locked first, as [repathSegments] locks them, so a concurrent repath of it waits rather than colliding.
-    Segments.select(Segments.uri).where { Segments.uri eq uri }.forUpdate().toList()
+    val _ = Segments.select(Segments.uri).where { Segments.uri eq uri }.forUpdate().toList()
     PathSegments.deleteWhere { segmentUri eq uri }
     if (kind != SegmentKind.RUN) return
     val near = candidatesIn(SegmentCells.cellsOf(line))

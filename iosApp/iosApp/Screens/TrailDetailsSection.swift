@@ -1,3 +1,5 @@
+import AppCommonApi
+import ExportedKotlinPackages
 import SwiftUI
 
 /// The Trail details section (segments/trail-attributes) on the Segment and Trail pages: one section per card Kotlin groups the rows into

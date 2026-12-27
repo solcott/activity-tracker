@@ -97,7 +97,7 @@ class EditMentionsUiTest {
     private fun ComposeUiTest.lineBottom(): Float {
         val layouts = mutableListOf<TextLayoutResult>()
         val field = onNode(description).fetchSemanticsNode()
-        field.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val _ = field.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         // The text starts under the field's label.
         return field.positionInRoot.y + 24 + layouts.single().let { it.getLineBottom(it.lineCount - 1) }
     }
@@ -279,11 +279,12 @@ class EditMentionsUiTest {
         onNodeWithTag(ActivityFormTags.TITLE).performScrollTo().performClick()
         waitForIdle()
         val layouts = mutableListOf<TextLayoutResult>()
-        onNode(hasSetTextAction() and hasText("@dana.test", substring = true))
-            .fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult]
-            .action
-            ?.invoke(layouts)
+        val _ =
+            onNode(hasSetTextAction() and hasText("@dana.test", substring = true))
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
         val text = layouts.single().layoutInput.text
         val colored = text.spanStyles.map { text.text.substring(it.start, it.end) }
         assertEquals(setOf("Wiggly Woods", "@dana.test"), colored.toSet())

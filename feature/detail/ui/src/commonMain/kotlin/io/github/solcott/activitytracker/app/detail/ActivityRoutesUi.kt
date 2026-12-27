@@ -57,4 +57,4 @@ internal fun RoutesCard(state: ActivityDetailPage, modifier: Modifier = Modifier
 }
 
 /** Where the Routes card sits in the page's list, and where tests find it. */
-internal const val ROUTES_KEY = "routes"
+internal const val ROUTES_KEY = PageJump.ROUTES

@@ -493,6 +493,9 @@ class PageJump(val key: String, val label: AppText, val card: DetailSection? = n
         const val GROUP = "group"
         const val ALL_DATA = "allData"
 
+        /** A climb's Routes card. */
+        const val ROUTES = "routes"
+
         /** The key of [section]'s card in the page's list. */
         fun card(section: DetailSection): String = "card/${section.name}"
     }

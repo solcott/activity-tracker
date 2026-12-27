@@ -234,7 +234,7 @@ object GoalFormTexts {
      */
     @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
     fun historyLine(draft: GoalRecord?, history: List<Int>, units: UnitSystem): AppText? {
-        draft?.takeIf { it.repeats } ?: return null
+        if (draft?.repeats != true) return null
         if (history.isEmpty()) return null
         val target = draft.targets?.lastOrNull()?.value ?: return null
         val met = history.count { it >= target }

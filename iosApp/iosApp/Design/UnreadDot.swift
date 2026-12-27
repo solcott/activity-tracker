@@ -8,6 +8,6 @@ struct UnreadDot: View {
 
     var body: some View {
         Circle().fill(Color.primary).frame(width: 6, height: 6)
-            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + overBaseline }
+            .alignmentGuide(.firstTextBaseline) { [overBaseline] in $0[VerticalAlignment.center] + overBaseline }
     }
 }

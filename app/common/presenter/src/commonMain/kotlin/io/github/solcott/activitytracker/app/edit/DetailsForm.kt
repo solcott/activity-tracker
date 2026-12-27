@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.FacetedText
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
@@ -49,6 +50,9 @@ internal constructor(
     /** What the activity has for its feed card's previews; null until [seedPreview], when no choice shows. */
     private var previewSource: ActivityRecord? by mutableStateOf(null)
 
+    /** A climb's ticks, which its routes picture is drawn from; null before it's saved, when it has none. */
+    private var previewTicks: TickSummary? by mutableStateOf(null)
+
     private var seeded by mutableStateOf(Seed(null, "", persistentListOf(), null))
 
     fun seed(description: FacetedText?, diveSite: String?, media: List<EditMedia> = emptyList()) {
@@ -61,11 +65,12 @@ internal constructor(
     }
 
     /**
-     * Offers the choice of what the feed card shows under its map and photos (feed/feed-cards) for an activity with [record]'s previews,
-     * starting at [chosen]. Call after [seed], which it doesn't count as a change.
+     * Offers the choice of its picture (feed/effort-pictures) for an activity with [record]'s data and [ticks], starting at [chosen]. Call
+     * after [seed], which it doesn't count as a change.
      */
-    fun seedPreview(record: ActivityRecord, chosen: String?) {
+    fun seedPreview(record: ActivityRecord, chosen: String?, ticks: TickSummary? = null) {
         previewSource = record
+        previewTicks = ticks
         cardPreview = chosen
         seeded = seeded.copy(cardPreview = chosen)
     }
@@ -103,18 +108,18 @@ internal constructor(
 
     /** Describes the photo at [index] (feed/photo-descriptions); [alt] is stored as given. */
     fun describe(index: Int, alt: String?) {
-        if (index in media.indices) media = media.set(index, media[index].described(alt))
+        if (index in media.indices) media = media.replacingAt(index, media[index].described(alt))
     }
 
     private fun cardPreviewField(): CardPreviewField? {
-        val options = previewSource?.let(CardPreviews::options).orEmpty()
+        val options = previewSource?.let { CardPreviews.options(it, previewTicks) }.orEmpty()
         return if (options.isEmpty()) null else CardPreviewField(options.toImmutableList(), cardPreview)
     }
 
     /** The choice to save: [cardPreview] when it's none or the activity has something for it, else automatic. */
     fun savedCardPreview(): String? = cardPreview?.takeIf { chosen ->
         val source = previewSource
-        chosen == CardPreview.NONE || source == null || chosen in CardPreviews.available(source)
+        chosen == CardPreview.NONE || source == null || chosen in CardPreviews.available(source, previewTicks)
     }
 
     /** The athlete changed something since [seed]. */

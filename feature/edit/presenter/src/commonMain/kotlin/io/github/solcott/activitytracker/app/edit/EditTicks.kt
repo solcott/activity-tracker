@@ -180,9 +180,9 @@ internal fun rememberEditTicks(
     val cragRoutes = rememberCragRoutes(cragUri?.takeIf { adding }, routes)
     val results = rememberSearchResults(trimmed.takeIf { adding }.orEmpty(), cragUri) { routes.search(it, cragUri?.let(::AtUri)) }
     // Read in composition, so typing a note publishes a new state (Add follows its limit).
-    note.text.toString()
+    val _ = note.text.toString()
     TakePickedRoute(picks, cragUri?.takeIf { offered }, edits, note)
-    if (!offered || shown == null) return remember { EditTicks(null, null, listsTicks = false) }
+    if (!offered) return remember { EditTicks(null, null, listsTicks = false) }
 
     val seeded = seededRows(shown)
     val rows = edits.edited ?: seeded
