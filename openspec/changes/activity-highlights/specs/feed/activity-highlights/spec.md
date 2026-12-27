@@ -117,9 +117,14 @@ Highlights SHALL be ordered: PRs over distances, longest first; new hardest send
 - **THEN** the segment PRs lead for them, with none more
 
 ### Requirement: Runs saved before best efforts
-Every run that has the distance and time to work them out from SHALL have its best efforts before distance PRs are shown.
+Every run that has the distance and time to work them out from SHALL have its best efforts before distance PRs are shown. A run whose distance or pace data is stored for a narrower audience than its best efforts would be SHALL be left without them, and SHALL NOT be compared with.
 
 #### Scenario: Older run
 - **GIVEN** alice ran 5 km in 20:50 in October 2026, saved without best efforts
 - **WHEN** she runs 5 km in 21:40 after this ships
 - **THEN** that run is no PR over 5 km
+
+#### Scenario: Older run with narrower data
+- **GIVEN** an older Public run whose distance data is stored as Only me
+- **WHEN** older runs get their best efforts
+- **THEN** that run gets none, so nothing of its hidden data becomes public
