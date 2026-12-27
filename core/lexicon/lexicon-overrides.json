@@ -1431,6 +1431,10 @@
         "notRanked": {
           "constants": "NotRanked",
           "reason": "Its known values, under the name the code reads."
+        },
+        "personalMark": {
+          "constants": "PersonalMark",
+          "reason": "Its known values, under the name the code reads."
         }
       }
     },
