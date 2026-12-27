@@ -65,6 +65,15 @@ internal object MaterialIcons {
                 "M19,8c0,1.3 -0.84,2.4 -2,2.82V7h2V8z",
         )
 
+    /** A medal on its ribbon (Material's MilitaryTech), a top 3 leaderboard place. */
+    val MilitaryTech: ImageVector =
+        pathIcon(
+            "Filled.MilitaryTech",
+            "M17,10.43V2H7v8.43c0,0.35 0.18,0.68 0.49,0.86l4.18,2.51l-0.99,2.34l-3.41,0.29l2.59,2.24L9.07,22L12,20.23L14.93,22" +
+                "l-0.78,-3.33l2.59,-2.24l-3.41,-0.29l-0.99,-2.34l4.18,-2.51C16.82,11.11 17,10.79 17,10.43z" +
+                "M13,12.23l-1,0.6l-1,-0.6V3h2V12.23z",
+        )
+
     /** A flag (Material's Flag), a goal met. */
     val Flag: ImageVector = pathIcon("Filled.Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z")
 

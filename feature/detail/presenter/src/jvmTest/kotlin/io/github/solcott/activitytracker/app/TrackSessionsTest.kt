@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.isLiftRide
 import io.github.solcott.activitytracker.app.detail.isTrackEffort
 import io.github.solcott.activitytracker.app.detail.trackSessionsOf
+import io.github.solcott.activitytracker.app.segment.EffortMarkKind
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.PlaceSignLook
 import io.github.solcott.activitytracker.app.segment.TrackTexts
@@ -11,13 +12,14 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.EffortView
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewBasic
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrackView
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** An activity's lap tracks apart from its segments, one row per track (segments/lap-tracks). */
 class TrackSessionsTest {
@@ -91,12 +93,13 @@ class TrackSessionsTest {
     fun aRankedTracksRowTrailsItsBestLapWithPrAndRank() {
         val oval =
             effort("oval", "Highland High Track", 0, 1_920, TrackView(TrackType.RUNNING, ranked = true), 18, 82_340, rank = 4, best = true)
+                .copy(personalMark = PersonalMark.PR, gainMs = 1_400)
         val row = trackSessionsOf(listOf(oval)).single()
         assertEquals(PlaceSignLook.Tartan, row.look)
         assertEquals("1:22.3", row.value)
         assertEquals(TrackTexts.bestLapLabel, row.valueLabel)
-        assertEquals(EffortTexts.pr(oval), row.pr)
-        assertEquals(EffortTexts.rank(oval), row.rank)
+        assertEquals(EffortTexts.marks(oval), row.marks)
+        assertEquals(listOf(EffortMarkKind.Solid, EffortMarkKind.Muted, EffortMarkKind.Place), row.marks.map { it.kind })
         assertEquals(
             AppText.dotted(AppText.named("track_kind_running"), AppText.dotted(TrackTexts.laps(18), TrackTexts.onTrack(1_920))),
             row.line,
@@ -110,8 +113,7 @@ class TrackSessionsTest {
         assertEquals("23:00", row.value)
         assertEquals(TrackTexts.onTrackLabel, row.valueLabel)
         assertEquals(AppText.named("track_kind_pump"), row.line)
-        assertNull(row.pr)
-        assertNull(row.rank)
+        assertTrue(row.marks.isEmpty())
     }
 
     @Test

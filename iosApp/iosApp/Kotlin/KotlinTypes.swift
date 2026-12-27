@@ -927,6 +927,8 @@ typealias LeaderboardSummary = SegmentPackage.LeaderboardSummary
 typealias SegmentTrail = SegmentPackage.SegmentTrail
 typealias SegmentTexts = SegmentPackage.SegmentTexts
 typealias EffortTexts = SegmentPackage.EffortTexts
+typealias EffortMark = SegmentPackage.EffortMark
+typealias EffortMarkKind = SegmentPackage.EffortMarkKind
 typealias EffortView = LexiconAppPackage.EffortView
 // Trail reports (segments/trail-reports): the Segment page's Conditions card and report sheet, the reports list, the photo viewer and the
 // Trail page's card. Their sheet, fields and event are named apart from the moderation report sheet's.

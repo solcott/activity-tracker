@@ -29,6 +29,9 @@ import io.github.solcott.activitytracker.appview.index.resolveHandoff
 import io.github.solcott.activitytracker.appview.index.validKind
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validPositionE7
+import io.github.solcott.activitytracker.appview.segments.MarkedPass
+import io.github.solcott.activitytracker.appview.segments.PersonalMarks
+import io.github.solcott.activitytracker.appview.segments.RANK_MS_OF_EFFORT
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.Tracks
@@ -46,6 +49,7 @@ import io.github.solcott.activitytracker.appview.segments.knownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.mayPropose
 import io.github.solcott.activitytracker.appview.segments.notKnownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
+import io.github.solcott.activitytracker.appview.segments.plausibleEffort
 import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.rankableEffort
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
@@ -960,7 +964,7 @@ class SegmentViews(
      */
     suspend fun activitySegments(viewer: Did?, params: GetActivitySegments.Params): GetActivitySegments.Output = db.tx {
         val author = requireVisibleActivity(params.activity.value, viewer)
-        val efforts = effortViews(viewer, SegmentEfforts.activityUri eq params.activity.value)
+        val efforts = marked(viewer, author, effortViews(viewer, SegmentEfforts.activityUri eq params.activity.value))
         val sport = Activities.select(Activities.sport).where { Activities.uri eq params.activity.value }.first()[Activities.sport]
         val own = viewer != null && author == viewer.value
         val reasons = if (own) notRankedReasons(params.activity.value) else emptyMap()
@@ -1006,7 +1010,7 @@ class SegmentViews(
                 limit = limit,
             )
         val next = nextCursor(efforts, limit) { cursorOf(it.elapsed, effortId(it)) }
-        GetSegmentEfforts.Output(efforts, cursor = next)
+        GetSegmentEfforts.Output(marked(viewer, athlete, efforts), cursor = next)
     }
 
     /** [segmentEfforts] on a track: by best lap, fastest first, when [ranked]; else newest first. */
@@ -1028,7 +1032,7 @@ class SegmentViews(
                     limit = limit,
                 )
             return GetSegmentEfforts.Output(
-                efforts,
+                marked(viewer, athlete, efforts),
                 cursor = nextCursor(efforts, limit) { cursorOf(it.bestLapMs?.toLong() ?: Long.MAX_VALUE, effortId(it)) },
             )
         }
@@ -1212,6 +1216,66 @@ class SegmentViews(
                 // A short track's GPS lap never leaves the AppView, to anyone (segments/lap-tracks).
                 bestLapMs = bestLap?.toInt()?.takeIf { track != null && SegmentTracks.showsBestLap(track.type, track.ranked) },
             )
+        }
+    }
+
+    /**
+     * [efforts], all [author]'s and all ones [viewer] may see, each with what it was to them on its day ([PersonalMarks],
+     * segments/personal-marks). Marks are judged over every effort the athlete may see of their own, Only me ones included, so everyone is
+     * served the same mark; the time a PR gained would give away the time it beat, so it's served only to a viewer who may see an effort
+     * that held it.
+     */
+    private fun JdbcTransaction.marked(viewer: Did?, author: String, efforts: List<EffortView>): List<EffortView> {
+        val segments =
+            efforts.map { it.segment }.filter { SegmentSportGroup.isRanked(it.sport, it.kind, it.track) }.map { it.uri.value }.distinct()
+        if (segments.isEmpty()) return efforts
+        val plausible = plausibleEffort()
+        val passes =
+            visibleEfforts()
+                .select(
+                    SegmentEfforts.id,
+                    SegmentEfforts.segmentUri,
+                    SegmentEfforts.activityUri,
+                    Activities.startedAt,
+                    SegmentEfforts.startOffsetS,
+                    SegmentEfforts.eBike,
+                    RANK_MS_OF_EFFORT,
+                    plausible,
+                )
+                .where {
+                    (SegmentEfforts.authorDid eq author) and
+                        (SegmentEfforts.segmentUri inList segments) and
+                        SegmentPlace.usesVisibleTo(Did(author))
+                }
+                .map {
+                    MarkedPass(
+                        it[SegmentEfforts.id],
+                        segment = it[SegmentEfforts.segmentUri],
+                        activity = it[SegmentEfforts.activityUri],
+                        startedAt = it[Activities.startedAt],
+                        offset = it[SegmentEfforts.startOffsetS],
+                        eBike = it[SegmentEfforts.eBike],
+                        timeMs = it[RANK_MS_OF_EFFORT].takeIf { _ -> it[plausible] },
+                    )
+                }
+        val marks = PersonalMarks.of(passes)
+        val served = efforts.mapNotNull { marks[effortId(it)] }
+        val held = served.flatMap { it.gain?.held.orEmpty() }.distinct()
+        val seen =
+            if (viewer?.value == author) held.toSet()
+            else
+                held
+                    .inChunks { chunk ->
+                        visibleEfforts()
+                            .select(SegmentEfforts.id)
+                            .where { (SegmentEfforts.id inList chunk) and SegmentPlace.usesVisibleTo(viewer) }
+                            .map { it[SegmentEfforts.id] }
+                    }
+                    .toSet()
+        return efforts.map { effort ->
+            val mark = marks[effortId(effort)] ?: return@map effort
+            val gain = mark.gain?.takeIf { beaten -> beaten.held.any(seen::contains) }
+            effort.copy(personalMark = mark.mark, gainMs = gain?.ms?.toInt())
         }
     }
 

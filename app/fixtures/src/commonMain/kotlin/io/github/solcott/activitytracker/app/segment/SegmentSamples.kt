@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
+import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
@@ -528,8 +529,8 @@ object SegmentSamples {
                 polyline = osm.record.line,
                 efforts =
                     persistentListOf(
-                        fakeEffort(basic, elapsed = 312, startedOn = "2026-05-31", rank = 3, best = true),
-                        fakeEffort(basic, elapsed = 330, startedOn = "2026-05-12", startOffset = 1_200)
+                        fakeEffort(basic, elapsed = 312, startedOn = "2026-05-31", rank = 3, best = true, mark = PersonalMark.PR),
+                        fakeEffort(basic, elapsed = 330, startedOn = "2026-05-12", startOffset = 1_200, mark = PersonalMark.PR)
                             .copy(notRanked = NotRanked.EXCLUDED),
                         fakeEffort(basic, elapsed = 3_725, startedOn = "2026-04-02", startOffset = 1_800).copy(eBike = true),
                     ),

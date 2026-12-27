@@ -219,7 +219,9 @@ private fun FiguresGrid(figures: ImmutableList<Figure>) {
     }
 }
 
-/** The story under a dashed rule: each item an icon and its text, a button scrolling to its section; a PR in the kudos colour. */
+/**
+ * The story under a dashed rule, in ink: each item an icon and its text, a button scrolling to its section; only a top 3 medal is amber.
+ */
 @Composable
 private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) {
     val dash = MaterialTheme.colorScheme.outline
@@ -241,13 +243,14 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
             story.forEach { item ->
                 val tint =
                     when (item.kind) {
-                        LogbookStoryKind.Prs -> MaterialTheme.colorScheme.tertiary
+                        LogbookStoryKind.Places -> MaterialTheme.colorScheme.tertiary
                         else -> MaterialTheme.colorScheme.onSurface
                     }
                 val icon =
                     when (item.kind) {
                         LogbookStoryKind.Venue -> null
                         LogbookStoryKind.Prs -> AppIcon.Trophy
+                        LogbookStoryKind.Places -> AppIcon.Medal
                         LogbookStoryKind.Segments -> AppIcon.Segment
                         LogbookStoryKind.With -> AppIcon.People
                         LogbookStoryKind.GoalMet -> AppIcon.GoalMet

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.SegmentEffortsCard
@@ -22,6 +23,22 @@ private fun SegmentEffortsCardStretches() {
 @Composable
 private fun SegmentEffortsCardParentTrails() {
     ComponentPreview { SegmentEffortsCard(ActivityDetailSamples.nestedSegments.drop(1).toImmutableList(), onOpen = {}) }
+}
+
+/** A ride somewhere new: every segment a first time, one in the top 3. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun SegmentEffortsCardFirstTimes() {
+    ComponentPreview { SegmentEffortsCard(ActivityDetailSamples.firstTimeSegments, onOpen = {}) }
+}
+
+/** Marks at a large text size, wrapping under long names. */
+@PreviewTest
+@Preview(name = "large-text", widthDp = 400, heightDp = 1_100, fontScale = 2f, device = SCREENSHOT_DEVICE)
+@Composable
+private fun SegmentEffortsCardLargeText() {
+    ComponentPreview { SegmentEffortsCard(ActivityDetailSamples.nestedSegments.take(1).toImmutableList(), onOpen = {}) }
 }
 
 /**

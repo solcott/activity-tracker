@@ -198,7 +198,7 @@ private val BOARD_OF_EFFORT: Expression<String> =
  * 1000, so a run's order is its elapsed time's. A track effort with no best lap never ranks ([plausibleEffort]), so its value only fills
  * the column.
  */
-private val RANK_MS_OF_EFFORT: Expression<Long> = run {
+internal val RANK_MS_OF_EFFORT: Expression<Long> = run {
     val tenths = SegmentEfforts.bestLapMs.div(MS_PER_TENTH).times(MS_PER_TENTH)
     // Exposed types a CASE by its branches' type, which doesn't admit a nullable one; the SQL is the same either way.
     @Suppress("UNCHECKED_CAST")

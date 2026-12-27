@@ -240,8 +240,8 @@ private struct ColumnRules: View {
     }
 }
 
-/// The story under a dashed rule: each item an icon and its text, a button scrolling to its section; a PR's trophy in the like colour. A
-/// met goal, with nowhere to scroll, is its flag and text alone; the venue, first, is its 16-point steel swatch and name alone
+/// The story under a dashed rule: each item an icon and its text, a button scrolling to its section, in ink; only a top 3 place's medal is
+/// amber. A met goal, with nowhere to scroll, is its flag and text alone; the venue, first, is its 16-point steel swatch and name alone
 /// (sites/venues), since the Venue card opens it.
 private struct LogbookStoryLine: View {
     let story: [LogbookStory]
@@ -251,13 +251,10 @@ private struct LogbookStoryLine: View {
         VStack(spacing: 0) {
             DashedRule().stroke(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [4, 3])).frame(height: 1)
                 .accessibilityHidden(true)
-            // On one line while it fits, else one item under another.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { items }
-                VStack(alignment: .leading, spacing: 8) { items }
-            }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Wrapping when they don't fit one line; each is a full touch target high, so the lines need no gap.
+            FlowRow(spacing: 16, lineSpacing: 0) { items }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -284,17 +281,19 @@ private struct LogbookStoryLine: View {
             } else {
                 icon(item.kind)
             }
-            Text(item.text)
+            // A long segment name wraps; a button would centre its lines.
+            Text(item.text).multilineTextAlignment(.leading)
         }
         .font(.footnote.weight(.medium))
-        .fixedSize()
+        .padding(.vertical, 4)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 
     @ViewBuilder private func icon(_ kind: LogbookStoryKind) -> some View {
         switch kind {
-        case .Prs: Image(.trophy).foregroundStyle(Color(.like))
+        case .Prs: Image(.trophy)
+        case .Places: Image(.medal).foregroundStyle(Color(.like))
         case .Segments: Image(.segment)
         case .GoalMet: Image(.goalMet)
         default: Image(.people)

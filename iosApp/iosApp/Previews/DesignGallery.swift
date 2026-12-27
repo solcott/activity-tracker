@@ -1145,6 +1145,8 @@
                     MarkBadge(text: written("Only me"))
                     MarkBadge(text: written("Follows you"))
                     MarkBadge(text: written("Approves followers"), icon: .lock)
+                    MarkBadge(text: written("PR"), icon: .trophy)
+                    MarkBadge(text: written("PR"), icon: .trophy, solid: true)
                 }
                 FlowRow(spacing: 6, lineSpacing: 6) {
                     StatusBadge(mark: StatusMark(text: written("Pending"), kind: .Pending))

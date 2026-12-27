@@ -343,6 +343,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.PathView
       - io.github.solcott.activitytracker.lexicon.app.PauseNoteRecord
       - io.github.solcott.activitytracker.lexicon.app.PausedVerification
+      - io.github.solcott.activitytracker.lexicon.app.PersonalMark
       - io.github.solcott.activitytracker.lexicon.app.PlaceMention
       - io.github.solcott.activitytracker.lexicon.app.PlaceView
       - io.github.solcott.activitytracker.lexicon.app.PostEmbed

@@ -776,7 +776,6 @@ class SharedTextNamesTest {
                 listOfNotNull(
                     EffortTexts.date(it),
                     EffortTexts.rank(it),
-                    EffortTexts.pr(it),
                     EffortTexts.notRanked(it),
                     EffortTexts.eBike(it),
                 )
