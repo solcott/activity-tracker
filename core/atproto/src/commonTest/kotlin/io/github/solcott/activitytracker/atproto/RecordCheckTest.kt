@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.atproto
 
+import co.touchlab.kermit.ExperimentalKermitApi
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.TestLogWriter
@@ -31,6 +32,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** The record check an [XrpcClient] runs on repo and space writes (data/record-validation). */
+@OptIn(ExperimentalKermitApi::class)
 class RecordCheckTest {
     private val network = MockNetwork()
     private val logs = TestLogWriter(Severity.Verbose)

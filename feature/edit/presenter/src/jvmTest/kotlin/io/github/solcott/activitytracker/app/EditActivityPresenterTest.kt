@@ -113,6 +113,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -719,6 +720,7 @@ class EditActivityPresenterTest {
 
     /** Whatever comes once everything asked for has been answered says nothing about anyone. */
     @Suppress("InjectDispatcher") // Real time, off the test scheduler, is the point.
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun ReceiveTurbine<EditActivityState>.expectNoLine() {
         withContext(Dispatchers.Default) { delay(200.milliseconds) }
         while (!asChannel().isEmpty) {

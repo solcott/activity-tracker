@@ -11,7 +11,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.platform.asAwtTransferable
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -245,7 +244,7 @@ class CommentMentionsUiTest {
     fun aDraftsMentionIsColoredInTheField() = runComposeUiTest {
         setContent { AppPreview { CommentsUi(sample("mentionUnseen")) } }
         val layouts = mutableListOf<TextLayoutResult>()
-        field().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val _ = field().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
         val bold = layouts.single().layoutInput.text.spanStyles.filter { it.item.fontWeight == FontWeight.SemiBold }
         assertEquals(listOf(0 to "@dana.test".length), bold.map { it.start to it.end })
     }
@@ -286,9 +285,6 @@ class CommentMentionsUiTest {
     /** A clipboard that keeps the text last copied. */
     private class LastCopied : Clipboard {
         var text: String? = null
-
-        override val nativeClipboard: NativeClipboard
-            get() = error("Not used")
 
         override suspend fun getClipEntry(): ClipEntry? = null
 

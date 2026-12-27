@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
@@ -25,6 +26,7 @@ import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
 
 /** The readiness check (dev/worker-telemetry): ready while the database answers; liveness never touches it. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReadinessTest {
     private val db: Database =
         JdbcDataSource().run {

@@ -12,6 +12,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /** Where map browse opens (segments/segment-browse): the location, the latest activity, nowhere, and a location that answers late. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class MapBrowseLocateTest {
     private val here = GeoPoint(44.4759, -73.2121)
     private val stowe = GeoPoint(44.4654, -72.6874)

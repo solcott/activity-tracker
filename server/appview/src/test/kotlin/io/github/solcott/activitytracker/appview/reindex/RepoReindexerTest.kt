@@ -165,7 +165,6 @@ class RepoReindexerTest {
             is kotlinx.serialization.json.JsonPrimitive ->
                 if (value.isString) value.content else value.content.toLongOrNull() ?: value.content.toBoolean()
         }
-            as Any?
 
     private fun reindex(by: RepoReindexer = reindexer): ReindexRun = runBlocking {
         val run = by.request(alice, operator)

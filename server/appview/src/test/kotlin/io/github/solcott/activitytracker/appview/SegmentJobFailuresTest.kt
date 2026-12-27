@@ -163,7 +163,7 @@ class SegmentJobFailuresTest : SegmentTestBase() {
                     // A decoder failure quoting the blob, wrapped as a lower layer might.
                     val bytes = """{"pieces":"$secret"}"""
                     try {
-                        AtJson.decodeFromString(SegmentTrackData.serializer(), bytes)
+                        val _ = AtJson.decodeFromString(SegmentTrackData.serializer(), bytes)
                     } catch (e: SerializationException) {
                         throw IllegalStateException(e.message, e)
                     }

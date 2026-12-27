@@ -15,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
@@ -27,7 +28,7 @@ class StreamPingTest {
                 .use { http ->
                     val ended = runCatching {
                         withTimeout(10.seconds) {
-                            http.webSocket("ws://127.0.0.1:${server.port}/xrpc/stream") { for (ignored in incoming) Unit }
+                            http.webSocket("ws://127.0.0.1:${server.port}/xrpc/stream") { incoming.consumeEach {} }
                         }
                     }
                     assertFalse(ended.exceptionOrNull() is TimeoutCancellationException, "the stream outlived its silent peer")

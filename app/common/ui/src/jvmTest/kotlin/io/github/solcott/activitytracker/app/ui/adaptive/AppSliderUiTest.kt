@@ -42,7 +42,9 @@ class AppSliderUiTest {
             AppPreview { AppSlider(value, onValueChange = { reported += it }, valueRange = 0f..10f, modifier = Modifier.testTag(SLIDER)) }
         }
 
-        onNodeWithTag(SLIDER).performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
+        onNodeWithTag(SLIDER).performSemanticsAction(SemanticsActions.SetProgress) {
+            val _ = it(5f)
+        }
         assertEquals(listOf(5f), reported)
         assertEquals(2f, onNodeWithTag(SLIDER).progress(), "the host hasn't taken the move yet")
 
@@ -65,7 +67,9 @@ class AppSliderUiTest {
         val reported = mutableListOf<ClosedFloatingPointRange<Float>>()
         setContent { AppPreview { AppRangeSlider(2f..6f, onValueChange = { reported += it }, valueRange = 0f..10f) } }
 
-        onAllNodes(hasProgress)[1].performSemanticsAction(SemanticsActions.SetProgress) { it(9f) }
+        onAllNodes(hasProgress)[1].performSemanticsAction(SemanticsActions.SetProgress) {
+            val _ = it(9f)
+        }
         assertEquals(listOf(2f..9f), reported)
         assertEquals(listOf(2f, 6f), thumbs(), "the host hasn't taken the move")
     }

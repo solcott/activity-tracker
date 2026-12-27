@@ -151,7 +151,8 @@ class RecordFlowPresenterTest {
             saveStep.eventSink(RecordEvent.Back)
             val back = awaitUntil { it.phase == RecordPhase.Finishing }
             assertEquals(RecordingState.Status.Paused, back.status, "the recording is kept")
-            navigator.expectNoEvents()
+            navigator.expectNoGoToEvents()
+            navigator.expectNoPopEvents()
             cancelAndIgnoreRemainingEvents()
         }
     }

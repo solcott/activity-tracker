@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.activity
 
+import co.touchlab.kermit.ExperimentalKermitApi
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.TestLogWriter
@@ -24,6 +25,7 @@ class LinkCardsTest {
     private val link = "https://appview.test/profile/did:plc:alice/activity/3kabc"
     private val png = byteArrayOf(1, 2, 3)
 
+    @OptIn(ExperimentalKermitApi::class)
     private fun cards(network: MockRequestHandler) =
         LinkCards(HttpClient(MockEngine(network)) { expectSuccess = false }, Logger(loggerConfigInit(TestLogWriter(Severity.Verbose))))
 

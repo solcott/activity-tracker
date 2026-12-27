@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalTextToolbar
-import androidx.compose.ui.platform.NativeClipboard
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.platform.asAwtTransferable
@@ -114,7 +113,7 @@ class TextSelectionConformanceTest {
 
     private fun SemanticsNodeInteraction.layout(): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        val _ = fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
         return results.single()
     }
 
@@ -367,9 +366,6 @@ class TextSelectionConformanceTest {
     /** A clipboard that keeps the text last copied. */
     private class LastCopied : Clipboard {
         var text: String? = null
-
-        override val nativeClipboard: NativeClipboard
-            get() = error("Not used")
 
         override suspend fun getClipEntry(): ClipEntry? = null
 
