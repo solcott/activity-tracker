@@ -101,11 +101,36 @@
           "description": "The goals this activity met whose athlete chose to say so (goals/goal-met-marks), one per distinct kind, measure and period. Served with the activity to every viewer it is served to, whatever the goals' own visibility. Absent when there are none.",
           "items": { "type": "ref", "ref": "#goalMet" }
         },
+        "highlights": {
+          "type": "array",
+          "maxLength": 64,
+          "description": "What the athlete accomplished on this activity (feed/activity-highlights), the leading one first: PRs over distances, longest first, new hardest sends, PRs on segments, then first visits in the order reached. Each is served only to a viewer who may see the best effort, send, segment effort or visit it is on. Absent when there are none they may see.",
+          "items": { "type": "ref", "ref": "#highlight" }
+        },
         "sharedFrom": {
           "type": "ref",
           "ref": "#sharedFrom",
           "description": "Present when this is another app's space.for-my.activity record from the athlete's repo (feed/formy-activities), shown because none of the athlete's own activities is the same workout. Then uri is that record's AT-URI, record holds only what the shared record holds (startedAt the start of its day in UTC when it gives only the day, sharedFrom.dateOnly, and elapsedTime its moving time, or 0, when it gives none), and the view has no likes, comments, details, gear, group, recordings or members. Served only to clients that send the shared-activities feature header."
         }
+      }
+    },
+    "highlight": {
+      "type": "object",
+      "required": ["kind"],
+      "description": "Something the athlete accomplished on an activity (feed/activity-highlights), judged as of the activity over all their own activities that started earlier, so a later better one never removes it. Says only what it is, never the earlier time, grade, date or activity it was judged against. Clients skip a kind they don't know.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": ["distancePr", "hardestSend", "segmentPr", "firstVisit"],
+          "description": "A PR over a standard distance, a new hardest send (see #tickView hardestYet), PRs on segments (one entry for all of them), or a first visit to a summit or pass, which is no record."
+        },
+        "distance": { "type": "integer", "minimum": 1, "description": "A distancePr's standard distance in whole meters, as #bestEffort lists them. Absent for other kinds." },
+        "seconds": { "type": "integer", "minimum": 1, "description": "A distancePr's time in whole seconds. Absent for other kinds." },
+        "boulder": { "type": "boolean", "description": "Whether a hardestSend is of a boulder problem; routes and boulders are judged apart. Absent for other kinds." },
+        "count": { "type": "integer", "minimum": 1, "description": "How many segments a segmentPr is on, among those whose efforts the viewer may see. Absent for other kinds." },
+        "name": { "type": "string", "maxLength": 1000, "maxGraphemes": 100, "description": "The segment's name when a segmentPr is on one, or a firstVisit's summit or pass. Absent for other kinds." },
+        "siteKind": { "type": "ref", "ref": "#siteKind", "description": "What a firstVisit was to. Absent for other kinds." }
       }
     },
     "goalMet": {
@@ -1208,6 +1233,7 @@
         "tick": { "type": "ref", "ref": "app.activitytracker.feed.activity#tick" },
         "route": { "type": "ref", "ref": "#routeViewBasic", "description": "The route, resolved to the route it duplicates. A tick whose route isn't indexed or served is left out of the activity's ticks (and still counted in its tickSummary)." },
         "firstSend": { "type": "boolean", "description": "A send with no earlier send of the route among the athlete's ticks the viewer may see." },
+        "hardestYet": { "type": "boolean", "description": "The athlete's new hardest send (feed/activity-highlights): graded harder than every send of theirs, of routes or of boulders, on a climb that started earlier, Only me ones included. Compared only within the grading system most of those earlier sends are in; a send graded in another is never marked. Absent means false." },
         "go": { "type": "integer", "minimum": 1, "description": "For a send, which go it took: 1 plus the athlete's ticks of the route (or a route duplicating it) since their previous send of it, among the ticks the viewer may see. Absent for any other result." }
       }
     },
@@ -1457,7 +1483,8 @@
       "properties": {
         "site": { "type": "ref", "ref": "#siteViewBasic" },
         "elevation": { "type": "integer", "minimum": -500, "maximum": 9000, "description": "The site's elevation in whole metres, from its record; absent when unknown." },
-        "reachedAfter": { "type": "integer", "minimum": 0, "description": "Seconds from the start of the activity's track to when it first came within the site's radius." }
+        "reachedAfter": { "type": "integer", "minimum": 0, "description": "Seconds from the start of the activity's track to when it first came within the site's radius." },
+        "firstVisit": { "type": "boolean", "description": "The athlete's first visit here (feed/activity-highlights): none of their activities that started earlier, Only me ones included, visited it. Absent means false." }
       }
     },
     "siteViewBasic": {

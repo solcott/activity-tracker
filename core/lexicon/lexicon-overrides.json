@@ -1422,6 +1422,14 @@
         }
       }
     },
+    "app.activitytracker.feed.defs#highlight": {
+      "fields": {
+        "kind": {
+          "constants": "HighlightKind",
+          "reason": "Its known values, under the name the code reads."
+        }
+      }
+    },
     "app.activitytracker.feed.defs#effortView": {
       "fields": {
         "elapsed": {
