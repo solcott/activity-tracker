@@ -32,3 +32,7 @@ Direction chosen by the user on 2026-12-26 (OpenSpec change `no-map-activity-pic
 - Tapping the picture scrolls to its section and opens it. That section's chart starts as a strip and the next one leads, so the page never opens on one chart twice; a table (sets, lengths) stays open, since its rows say more than the picture.
 - "None" is the card's choice alone: the page still opens with the picture.
 - A page whose map the viewer sees is unchanged.
+
+## Highlights
+
+OpenSpec change `activity-highlights` (sketch `.impeccable/mocks/decision/highlights-surfaces.html`): the story leads with distance PRs, then a new hardest send, "2 segment PRs", top 3 places and first visits. A hardest send jumps to Routes and a first visit to Summits and passes; a distance PR goes nowhere. The Routes row carries the solid badge, and a first visit's row a muted "First time".

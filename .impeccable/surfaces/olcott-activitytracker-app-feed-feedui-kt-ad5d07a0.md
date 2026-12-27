@@ -51,3 +51,11 @@ Direction chosen by the user on 2026-12-26 (OpenSpec change `no-map-activity-pic
 - Bars are a tinted fill under a 2dp violet edge, so they don't outweigh the maps around them; set blocks and route lines are small enough to be solid.
 - With photos, the photo takes the large tile and the picture the small one, keeping its title and dropping its caption.
 - A chart in the head or mosaic isn't drawn again under the figures. A category the athlete hides falls through to the next picture, and "None" leaves the card its words and figures.
+
+## The highlight line
+
+Direction chosen by the user on 2026-12-26 (OpenSpec change `activity-highlights`, option B of `.impeccable/mocks/decision/highlights-options.html`): one line under the figures says what the activity was to its athlete, led by the activity page's solid PR badge so a PR is found at a glance and looks the same in both places.
+
+- "PR" then "5 km in 21:40", a lone segment's name or "3 segments"; "New hardest send" as the badge itself; then "3 more", muted.
+- A first visit is no record: the peak glyph and "First time on Mount Olympus", no badge.
+- It keeps its size under a larger single figure, comes before goals met and before the splits, and is never amber or tappable by itself.
