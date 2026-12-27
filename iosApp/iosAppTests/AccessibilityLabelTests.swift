@@ -10,24 +10,29 @@ struct AccessibilityLabelTests {
     @Test func anOrganizationsLabelledAvatarSaysWhyItIsBlurred() async throws {
         let state = try #require(Samples.profileVariants["organizationLabeled"])
         let blur = try #require(state.avatarBlur)
-        let read = try await labels(of: ProfilePage(state: state).environment(\.clock, Samples.clock))
-        #expect(read.contains(AppStrings.string(ModerationTexts.shared.blur(reason: blur))), "\(read)")
+        let why = AppStrings.string(ModerationTexts.shared.blur(reason: blur))
+        let read = try await labels(of: ProfilePage(state: state).environment(\.clock, Samples.clock), until: why)
+        #expect(read.contains(why), "\(read)")
         let plain = try #require(Samples.profileVariants["organization"])
-        let unlabelled = try await labels(of: ProfilePage(state: plain).environment(\.clock, Samples.clock))
-        #expect(!unlabelled.isEmpty && !unlabelled.contains(AppStrings.string(ModerationTexts.shared.blur(reason: blur))))
+        // The handle stands beside the avatar, so once it is read the avatar would be too.
+        let profile = try #require(plain.profile)
+        let handle = AppStrings.string(try #require(LabelText.shared.handleLine(handle: profile.handle.value)))
+        let unlabelled = try await labels(of: ProfilePage(state: plain).environment(\.clock, Samples.clock), until: handle)
+        #expect(unlabelled.contains(handle) && !unlabelled.contains(why), "\(unlabelled)")
     }
 
     @Test func aReportsPhotosAreNumberedToRemoveAmongSeveral() async throws {
-        let several = try await labels(of: photos(["p1", "p2"]))
+        let several = try await labels(of: photos(["p1", "p2"]), until: "Remove photo 2")
         #expect(several.contains("Remove photo 1") && several.contains("Remove photo 2"), "\(several)")
-        let one = try await labels(of: photos(["p1"]))
+        let one = try await labels(of: photos(["p1"]), until: "Remove photo")
         #expect(one.contains("Remove photo"), "\(one)")
     }
 
     @Test func aClubRulesMenuIsNamedByItsRule() async throws {
         let rule = try #require(Samples.clubSettings["loaded"]?.rules.elements(as: ClubRuleView.self).first)
-        let read = try await labels(of: ClubRuleMenu(rule: rule, index: 0, count: 2) { _ in })
-        #expect(read.contains("Actions for 1. \(rule.title)"), "\(read)")
+        let name = "Actions for 1. \(rule.title)"
+        let read = try await labels(of: ClubRuleMenu(rule: rule, index: 0, count: 2) { _ in }, until: name)
+        #expect(read.contains(name), "\(read)")
     }
 
     /// The caption above or beside a field is hidden from VoiceOver, so the field itself has to say its name, empty or not.
@@ -35,8 +40,10 @@ struct AccessibilityLabelTests {
     func aFieldSaysItsName(layout: AppTextField.Layout, written: Bool) async throws {
         let state = TextFieldPackage.textFieldStateOf(initialText: written ? "Sunday ride" : "")
         let model = TextFieldModel(state)
-        let read = try await labels(of: Form { AppTextField(label: .clubThreadTitle, model: model, state: state, layout: layout) })
-        #expect(read.contains(String(localized: .clubThreadTitle)), "\(read)")
+        let name = String(localized: .clubThreadTitle)
+        let read = try await labels(
+            of: Form { AppTextField(label: .clubThreadTitle, model: model, state: state, layout: layout) }, until: name)
+        #expect(read.contains(name), "\(read)")
     }
 
     private func photos(_ keys: [String]) -> some View {
@@ -50,12 +57,14 @@ struct AccessibilityLabelTests {
         }
     }
 
-    /// Every accessibility label in `view`, shown in a window of the app's scene until it has some.
     /// A title that can be selected (ui/text-selection) is still read once, as a heading.
     @Test func aSelectableTitleIsReadOnceAsAHeading() async throws {
         let page = try #require(Samples.clubThread["loaded"])
         let title = try #require(page.page?.thread.title)
-        let read = try await elements(of: ClubThreadPageView(state: page).environment(\.clock, Samples.clock)).filter { $0.label == title }
+        let read = try await elements(of: ClubThreadPageView(state: page).environment(\.clock, Samples.clock)) { shown in
+            shown.contains { $0.label == title }
+        }
+        .filter { $0.label == title }
         #expect(read.map(\.heading) == [true], "\(read)")
     }
 
@@ -64,11 +73,14 @@ struct AccessibilityLabelTests {
         let content = PostCardContent.Companion.shared.of(
             post: try #require(Samples.postCards["proposal"]), viewerDid: Samples.postViewer, reason: nil)
         let open = AppStrings.string(PostCardContent.Companion.shared.open())
+        // The proposed name is on the card either way, so an action missing beside it is one the card doesn't offer.
+        let name = try #require(content.proposal?.name)
         func actions(onItsPage: Bool) async throws -> [String] {
-            try await elements(
+            let read = try await elements(
                 of: List { PostCardView(content: content, send: { _ in }, onItsPage: onItsPage) }.environment(\.clock, Samples.clock)
-            )
-            .flatMap(\.actions)
+            ) { shown in shown.contains { $0.label == name } }
+            try #require(read.contains { $0.label == name }, "\(read)")
+            return read.flatMap(\.actions)
         }
         let listed = try await actions(onItsPage: false)
         #expect(listed.contains(open), "\(listed)")
@@ -83,9 +95,17 @@ struct AccessibilityLabelTests {
         let actions: [String]
     }
 
-    private func labels(of view: some View) async throws -> [String] { try await elements(of: view).compactMap(\.label) }
+    /// Every accessibility label in `view` once it has `label`.
+    private func labels(of view: some View, until label: String) async throws -> [String] {
+        try await elements(of: view) { shown in shown.contains { $0.label == label } }.compactMap(\.label)
+    }
 
-    private func elements(of view: some View) async throws -> [Element] {
+    /// Every accessibility element in `view`, shown in a window of the app's scene until `ready` holds and two reads in a row agree. Two
+    /// that agree aren't enough: on a slow machine the bar is there well before the page under it. After `wait` it gives what there is,
+    /// for the test to say what is missing.
+    private func elements(
+        of view: some View, wait: Duration = .seconds(20), until ready: ([Element]) -> Bool
+    ) async throws -> [Element] {
         let was = try Self.setAutomation(true)
         defer { _ = try? Self.setAutomation(was) }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -96,10 +116,11 @@ struct AccessibilityLabelTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var found: [Element] = []
-        for _ in 0..<40 {
+        let end = ContinuousClock.now + wait
+        while ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(50))
             let now = Self.elements(in: window)
-            if now.contains(where: { $0.label != nil }) && now == found { break }
+            if ready(now) && now == found { break }
             found = now
         }
         return found
