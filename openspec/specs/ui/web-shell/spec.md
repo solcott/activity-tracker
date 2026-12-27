@@ -192,6 +192,10 @@ From 840dp wide, a web page with a side pane SHALL lay its list or cards and the
 - **WHEN** alice opens a ride in a 1,900dp-wide window
 - **THEN** the side pane starts under the heading and the charts end where the header's row does
 
+#### Scenario: Editing an activity
+- **WHEN** alice edits a ride in a 1,900dp-wide window and scrolls down the form
+- **THEN** the form starts under the heading, the Save panel ends where the header's row does and stays in view, and the footer comes after both
+
 ### Requirement: The web feed's side column
 From 840dp wide, the web's own feed SHALL show a side column beside its cards, as wide as the page leaves beside them: Your week (a compact dusk card with the week's time, distance and activities and no bars, since the sky draws its days, opening Goals), Your clubs (each club's logo and name, opening its page), Coming up and Find athletes (`feed/feed-cards`). It SHALL rise with the sky as the page scrolls, then stay in view under the header.
 
