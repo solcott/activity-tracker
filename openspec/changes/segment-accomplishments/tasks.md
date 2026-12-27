@@ -36,4 +36,4 @@ iOS snapshots compare only on an iOS 26.0 simulator; run them with `scripts/ios-
 ## 7. Integration
 
 - [x] 7.1 Run `./gradlew check` and `scripts/ios-test.sh`. Verify: both pass.
-- [ ] 7.2 On the local stack, as alice, ride a segment on an Only me ride, then faster on a Public one, then faster again. Verify: bob sees PR without a gain on the second and with one on the third, alice sees both gains, and deleting the first ride turns the second into a first time.
+- [x] 7.2 On the local stack, as alice, ride a segment on an Only me ride, then faster on a Public one, then faster again. Verify: bob sees PR without a gain on the second and with one on the third, alice sees both gains, and deleting the first ride turns the second into a first time.
