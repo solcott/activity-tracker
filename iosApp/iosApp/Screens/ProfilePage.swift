@@ -371,6 +371,24 @@ struct ProfileAvatar: View {
     }
 }
 
+/// The badges every profile's header shows under its name, an organization's too: its verifications, and whether it follows the viewer. For
+/// a `FlowRow`, between the header's own.
+struct ProfileMarkBadges: View {
+    let state: ProfileState
+
+    var body: some View {
+        IdentityMarkBadges(
+            marks: state.identityMarks,
+            name: state.identityName,
+            onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) },
+            onEditProfile: { state.eventSink(ProfileEvent.EditProfile.shared) }
+        )
+        if state.followsYou {
+            MarkBadge(text: ProfileTexts.shared.followsYou)
+        }
+    }
+}
+
 /// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
 /// notices, the bio and the sports they list.
 struct ProfileHeader: View {
@@ -398,15 +416,7 @@ struct ProfileHeader: View {
     @ViewBuilder private var badges: some View {
         if state.followsYou || state.approvesFollowers || state.identityMarks.showsAny {
             FlowRow(spacing: 6, lineSpacing: 6) {
-                IdentityMarkBadges(
-                    marks: state.identityMarks,
-                    name: state.identityName,
-                    onOpen: { did, isClub in state.eventSink(ProfileEvent.OpenOrganization(did: did, isClub: isClub)) },
-                    onEditProfile: { state.eventSink(ProfileEvent.EditProfile.shared) }
-                )
-                if state.followsYou {
-                    MarkBadge(text: ProfileTexts.shared.followsYou)
-                }
+                ProfileMarkBadges(state: state)
                 if state.approvesFollowers {
                     MarkBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
                 }

@@ -50,7 +50,6 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HiddenCard
-import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
@@ -179,11 +178,7 @@ private fun ColumnProfile(
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
-        state.eventSink(ProfileEvent.LoadMoreMembers)
-    }
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Races && state.races.canLoadMore) { state.eventSink(ProfileEvent.LoadMoreRaces) }
+    LoadMoreOfTab(listState, state)
     val footer = showsWebFooter()
     val inSky = showsTabSky()
     ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
@@ -215,11 +210,7 @@ private fun PanedProfile(
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Posts && state.posts.canLoadMore) { state.eventSink(ProfileEvent.LoadMorePosts) }
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Members && state.members.canLoadMore) {
-        state.eventSink(ProfileEvent.LoadMoreMembers)
-    }
-    LoadMoreAtEnd(listState, state.shownTab == ProfileTab.Races && state.races.canLoadMore) { state.eventSink(ProfileEvent.LoadMoreRaces) }
+    LoadMoreOfTab(listState, state)
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     PanesThenFooter(persistentListOf(paneState, listState)) { panes ->

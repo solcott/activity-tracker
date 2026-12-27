@@ -164,7 +164,7 @@ fun ProfilePresenter(
     var tab by rememberRetained { mutableStateOf(ProfileTab.Activities) }
     // A page with Posts alone (a brand's) shows them whatever was chosen.
     val tabsOffered = ProfileTexts.tabs(profile?.organization?.kind, profile?.organization?.vouched)
-    val shownTab = tabsOffered.firstOrNull { it.tab == tab }?.tab ?: tabsOffered.first().tab
+    val shownTab = tabsOffered.shown(tab)
     val postsFor = did?.takeIf { shownTab == ProfileTab.Posts }
     val posts =
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = PostView::uri, enabled = postsFor != null) { cursor ->

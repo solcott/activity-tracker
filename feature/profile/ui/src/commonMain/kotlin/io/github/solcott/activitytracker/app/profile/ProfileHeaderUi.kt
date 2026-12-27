@@ -42,11 +42,9 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.IdentityMarkBadges
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MarkBadge
@@ -174,24 +172,12 @@ internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modif
 @Composable
 private fun Identity(state: ProfileState, profile: ProfileView, photoInSky: Boolean) {
     ProfileIdentityRow(state, profile, photoInSky) {
-        val marks = state.identityMarks
-        if (state.followsYou || state.approvesFollowers || marks.showsAny) {
-            FlexBox(
-                Modifier.padding(top = 6.dp),
-                config = {
-                    wrap(FlexWrap.Wrap)
-                    gap(6.dp)
-                },
-            ) {
-                IdentityMarkBadges(
-                    marks,
-                    LabelText.name(profile).string(),
-                    onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
-                    onEditProfile = { state.eventSink(ProfileEvent.EditProfile) },
-                )
-                if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
-                if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock)
-            }
+        if (state.followsYou || state.approvesFollowers || state.identityMarks.showsAny) {
+            ProfileIdentityBadges(
+                state,
+                profile,
+                after = { if (state.approvesFollowers) MarkBadge(ProfileTexts.approvesFollowers.string(), icon = AppIcon.Lock) },
+            )
         }
     }
 }

@@ -2,8 +2,6 @@ package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlexBox
-import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -19,12 +17,10 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.mentions.MentionText
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.IdentityMarkBadges
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -91,23 +87,14 @@ internal fun OrganizationHeader(
 @Composable
 private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org: ProfileOrganization, photoInSky: Boolean) {
     ProfileIdentityRow(state, profile, photoInSky) {
-        FlexBox(
-            Modifier.padding(top = 6.dp),
-            config = {
-                wrap(FlexWrap.Wrap)
-                gap(6.dp)
+        ProfileIdentityBadges(
+            state,
+            profile,
+            before = {
+                MarkBadge(org.kind.string())
+                org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
             },
-        ) {
-            MarkBadge(org.kind.string())
-            org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
-            IdentityMarkBadges(
-                state.identityMarks,
-                LabelText.name(profile).string(),
-                onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
-                onEditProfile = { state.eventSink(ProfileEvent.EditProfile) },
-            )
-            if (state.followsYou) MarkBadge(ProfileTexts.followsYou.string())
-        }
+        )
         org.grant?.let {
             Text(
                 it.string(),
