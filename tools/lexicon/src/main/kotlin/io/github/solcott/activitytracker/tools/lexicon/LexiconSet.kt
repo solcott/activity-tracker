@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.tools.lexicon
 
 import java.io.File
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /** A def's full name: its lexicon's NSID and the def's name in it. */
@@ -80,7 +79,7 @@ class LexiconSet(val docs: List<LexiconDoc>) {
                             } catch (e: IllegalArgumentException) {
                                 throw LexiconParseException("$path: ${e.message}", e)
                             }
-                        LexiconParser.parse(element as JsonObject, path)
+                        LexiconParser.parse(element, path)
                     }
                     .toList(),
             )
