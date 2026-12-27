@@ -21,6 +21,9 @@ object UploadLog {
     /** The `key_value` entry that holds whether [did] paused imports ([AccountPacing.importsPaused]); present while paused. */
     fun importsPausedKey(did: String) = "uploads.importsPaused.$did"
 
+    /** The `key_value` entry that holds which record rules [did]'s refused writes were last let go for ([RejectedChanges]). */
+    fun recordRulesKey(did: String) = "outbox.recordRules.$did"
+
     /**
      * Logs [record] at [rkey] as a new activity or an edit ([kind]), of the import [batchId] if any. An activity already live (waiting or
      * uploading) keeps its one item, under [record]'s title and type.

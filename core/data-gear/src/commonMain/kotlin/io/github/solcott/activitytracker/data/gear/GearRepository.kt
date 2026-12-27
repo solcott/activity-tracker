@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.listOwn
 import io.github.solcott.activitytracker.data.activity.ownBlob
 import io.github.solcott.activitytracker.data.activity.placeOf
 import io.github.solcott.activitytracker.data.activity.storedAlt
+import io.github.solcott.activitytracker.data.activity.upload
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.di.SpacesSupport
@@ -30,7 +31,6 @@ import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
-import io.github.solcott.activitytracker.lexicon.app.AspectRatio
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMount
 import io.github.solcott.activitytracker.lexicon.app.GearMounts
@@ -240,7 +240,7 @@ class GearRepository(
         val photoRef =
             when (photo) {
                 GearPhotoEdit.Remove -> null
-                is GearPhotoEdit.Replace -> upload(photo.photo)
+                is GearPhotoEdit.Replace -> clients.upload(photo.photo, held)
                 GearPhotoEdit.Keep -> existing?.record?.photo
                 is GearPhotoEdit.Describe -> existing?.record?.photo?.copy(alt = storedAlt(photo.alt))
             }
@@ -322,14 +322,6 @@ class GearRepository(
             if (visibility == Visibility.PUBLIC || e.error !in SpaceErrors.denials + SpaceErrors.SCOPE_MISSING) throw e
             emptyList()
         }
-
-    private suspend fun upload(photo: NewPhoto): ActivityMedia.Image =
-        ActivityMedia.Image(
-                image = clients.pds.uploadBlob(photo.bytes, photo.mimeType),
-                alt = storedAlt(photo.alt),
-                aspectRatio = AspectRatio(photo.width.coerceAtLeast(1), height = photo.height.coerceAtLeast(1)),
-            )
-            .also { held.hold(it.image.ref.link, photo) }
 
     /**
      * Holds [photo]'s bytes from [from] for the session, best effort, unless they're held already: so a non-Public item's photo shows, and

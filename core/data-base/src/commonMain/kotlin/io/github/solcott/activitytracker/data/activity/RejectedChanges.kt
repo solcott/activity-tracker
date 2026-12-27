@@ -76,7 +76,7 @@ class RejectedChanges(
      * in their place, an import's behind the athlete's own. Returns how many writes it let go.
      */
     suspend fun releaseRefusedByOtherRules(rules: String = LexiconRecordCheck.rules): Int {
-        val key = "outbox.recordRules.$did"
+        val key = UploadLog.recordRulesKey(did)
         if (db.keyValue().get(key) == rules) return 0
         val released = db.outbox().clearRejectedWith(did, InvalidRecordException.LOCAL_INVALID_RECORD)
         db.keyValue().put(KeyValueEntity(key, rules))

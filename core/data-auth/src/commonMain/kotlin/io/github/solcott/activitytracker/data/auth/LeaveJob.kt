@@ -8,6 +8,7 @@ import dev.zacsweers.metro.OnGraphClose
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.UploadLog
 import io.github.solcott.activitytracker.data.activity.applyWrites
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
@@ -223,8 +224,8 @@ class LeaveJob(
 
     private suspend fun discard() {
         db.uploads().discardAll(did.value)
-        db.keyValue().delete("uploads.importsPaused.${did.value}")
-        db.keyValue().delete("outbox.recordRules.${did.value}")
+        db.keyValue().delete(UploadLog.importsPausedKey(did.value))
+        db.keyValue().delete(UploadLog.recordRulesKey(did.value))
         if (recorder.state.value.status != RecordingState.Status.Idle) recorder.discard()
         // Batch saves stop before an export is cancelled, and the rest of what this device keeps for the account goes ([AccountCleanup]).
         // A cleanup that fails stops the leave here, to run this step again, before anything of the athlete's is deleted.
