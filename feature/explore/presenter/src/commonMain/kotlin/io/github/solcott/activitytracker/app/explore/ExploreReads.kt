@@ -115,7 +115,7 @@ internal class ExploreReads(
         when {
             a != null && a !is Outcome.Data -> a.mapData { merge(it, null) }
             b != null && b !is Outcome.Data -> b.mapData { merge(null, it) }
-            a is Outcome.Data -> Outcome.Data(merge(a.data, (b as? Outcome.Data)?.data), a.origin)
+            a is Outcome.Data -> Outcome.Data(merge(a.data, b?.data), a.origin)
             else -> checkNotNull(b) { "No places to read for $kind" }.mapData { merge(null, it) }
         }
     }

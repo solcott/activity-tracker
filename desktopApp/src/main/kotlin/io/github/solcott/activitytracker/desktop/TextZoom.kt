@@ -39,7 +39,7 @@ class TextZoom(private val file: Path) {
     private fun set(value: Float) {
         if (value == scale) return
         scale = value
-        runCatching {
+        val _ = runCatching {
             file.outputStream().use {
                 Properties().apply { setProperty(SCALE, value.toString()) }.store(it, "Activity Tracker's text size")
             }

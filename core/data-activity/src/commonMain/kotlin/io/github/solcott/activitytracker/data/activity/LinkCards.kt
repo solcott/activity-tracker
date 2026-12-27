@@ -72,7 +72,7 @@ class LinkCards(private val http: HttpClient, logger: Logger) {
         /** Each `<meta property|name="…" content="…">` in [head], first one winning, its content unescaped. */
         fun metaTags(head: String): Map<String, String> =
             META.findAll(head).fold(mutableMapOf()) { tags, match ->
-                tags.apply { getOrPut(match.groupValues[1]) { unescape(match.groupValues[2]) } }
+                tags.apply { if (match.groupValues[1] !in this) put(match.groupValues[1], unescape(match.groupValues[2])) }
             }
 
         private fun unescape(text: String): String =

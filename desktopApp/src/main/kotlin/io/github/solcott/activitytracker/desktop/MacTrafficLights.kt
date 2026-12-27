@@ -28,8 +28,10 @@ object MacTrafficLights {
     fun place(title: String, inset: Boolean) {
         if (!isMac) return
         val appKit = appKit ?: return
-        pending.add { runCatching { appKit.place(title, inset) } }
-        runCatching { appKit.dispatchMain() }
+        pending.add {
+            val _ = runCatching { appKit.place(title, inset) }
+        }
+        val _ = runCatching { appKit.dispatchMain() }
     }
 
     /**
@@ -43,7 +45,7 @@ object MacTrafficLights {
             return
         }
         pending.add {
-            runCatching { appKit.place(title, inset = false) }
+            val _ = runCatching { appKit.place(title, inset = false) }
             SwingUtilities.invokeLater(then)
         }
         if (runCatching { appKit.dispatchMain() }.isFailure) then()

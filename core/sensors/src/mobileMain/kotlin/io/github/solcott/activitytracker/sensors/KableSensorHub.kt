@@ -44,11 +44,12 @@ class KableSensorHub(private val access: BluetoothAccess, private val clock: Clo
     }
         .distinctUntilChanged()
 
+    // The identifier goes in a template: it is a String on Android already, and a Uuid on iOS.
     override fun scan(kind: SensorKind): Flow<FoundSensor> = Scanner {
         filters { match { services = listOf(kind.service) } }
     }
         .advertisements
-        .map { FoundSensor(kind, it.identifier.toString(), it.name ?: it.peripheralName, it.rssi) }
+        .map { FoundSensor(kind, "${it.identifier}", it.name ?: it.peripheralName, it.rssi) }
 
     override fun connect(device: SensorDevice): Flow<SensorLink> = channelFlow {
         send(SensorLink.Connecting)

@@ -112,7 +112,9 @@ fun PhotoDescriptionSheet(
                     image(index)
                 }
                 val focus = remember { FocusRequester() }
-                LaunchedEffect(index) { runCatching { focus.requestFocus() } }
+                LaunchedEffect(index) {
+                    val _ = runCatching { focus.requestFocus() }
+                }
                 AppTextField(
                     descriptions.field,
                     label = PhotoDescriptionTexts.fieldLabel.string(),
