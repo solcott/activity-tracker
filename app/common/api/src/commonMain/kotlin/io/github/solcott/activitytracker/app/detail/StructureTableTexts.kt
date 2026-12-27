@@ -75,7 +75,7 @@ object StructureTableTexts {
                     LabelText.activityType(ActivityType(leg.sport, leg.subSport)),
                     time,
                     meters?.let { StatText.distance(it, units) } ?: missing,
-                    StatText.rate(leg.sport, meters, leg.seconds.toLong(), units)?.value ?: missing,
+                    StatText.rate(leg.sport, meters, leg.seconds.toLong(), units)?.value?.takeIf { leg.paced } ?: missing,
                 )
             }
         }

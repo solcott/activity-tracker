@@ -270,8 +270,19 @@ data class SetRow(
     val seconds: Int,
 )
 
-/** A leg of a multisport activity: its [sport] and [subSport] tokens, time and distance in meters; a transition has only its time. */
-@Immutable data class LegRow(val sport: String, val subSport: String?, val transition: Boolean, val seconds: Int, val distanceMeters: Int?)
+/**
+ * A leg of a multisport activity: its [sport] and [subSport] tokens, time and distance in meters; a transition has only its time. [paced]
+ * is false when the viewer wasn't served the activity's pace or speed, so the leg's isn't worked out for them either.
+ */
+@Immutable
+data class LegRow(
+    val sport: String,
+    val subSport: String?,
+    val transition: Boolean,
+    val seconds: Int,
+    val distanceMeters: Int?,
+    val paced: Boolean = true,
+)
 
 /** A pool's length as its pool is measured: whole meters, or whole yards for a yard pool. */
 @Immutable data class PoolLength(val value: Int, val yards: Boolean)

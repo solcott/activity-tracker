@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlin.time.measureTime
 import kotlinx.coroutines.runBlocking
@@ -278,6 +279,26 @@ class GoalMetMarksTest : GearTestBase() {
         val store = LabelStore(db, labeler, null, clock)
         runBlocking { store.apply(labeler, 1, listOf(testLabel(labeler, activityUri("3rwed"), "!takedown", "2026-12-13T10:00:00Z"))) }
         assertEquals(mapOf("2026-12-07" to "3rsat"), marks())
+    }
+
+    @Test
+    fun anExpiredTakedownMovesTheMarkBack() = testApplication {
+        val labeler = "did:plc:labeler"
+        start(labeler)
+        runWeekly()
+        theWeek()
+        run("3rsat", "2026-12-12", 15_000)
+        // Reads tell an expired label by the system's clock, so it ends after the test, and the sweep runs later still.
+        val ends = Clock.System.now() + 1.hours
+        val takedown = testLabel(labeler, activityUri("3rwed"), "!takedown", "2026-12-13T10:00:00Z", labelExtras(exp = "$ends"))
+        runBlocking { LabelStore(db, labeler, null, clock).apply(labeler, 1, listOf(takedown)) }
+        assertEquals(mapOf("2026-12-07" to "3rsat"), marks())
+        val later =
+            object : Clock {
+                override fun now() = ends + 1.hours
+            }
+        runBlocking { LabelStore(db, labeler, null, later).sweepExpired() }
+        assertEquals(mapOf("2026-12-07" to "3rfri"), marks())
     }
 
     @Test

@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.detail.FigureUnit
 import io.github.solcott.activitytracker.app.detail.FigureValue
 import io.github.solcott.activitytracker.app.detail.LapRow
 import io.github.solcott.activitytracker.app.detail.LapTableTexts
+import io.github.solcott.activitytracker.app.detail.LegRow
 import io.github.solcott.activitytracker.app.detail.LineSeries
 import io.github.solcott.activitytracker.app.detail.PaceKind
 import io.github.solcott.activitytracker.app.detail.SetRow
@@ -67,7 +68,9 @@ class ActivityPageTest {
 
     @Test
     fun `a run`() {
-        val run = record(Sport.RUN).copy(distance = 10_000, movingTime = 3000, elevationGain = 80, avgHeartRate = 150, calories = 700)
+        val run =
+            record(Sport.RUN)
+                .copy(distance = 10_000, movingTime = 3000, avgSpeed = 3333, elevationGain = 80, avgHeartRate = 150, calories = 700)
         assertEquals(
             listOf(
                 FigureKey.Distance,
@@ -82,8 +85,28 @@ class ActivityPageTest {
     }
 
     @Test
+    fun `a pace the viewer wasn't served is worked out nowhere`() {
+        val run = record(Sport.RUN).copy(distance = 10_000, movingTime = 3000, avgHeartRate = 150)
+        val lap = LapRow(1, 600, null, 1.0, 10.0, avgHeartRate = 150, null, null, null)
+        val leg = LegRow(Sport.RUN, null, transition = false, seconds = 600, distanceMeters = 1000)
+        val charts = charts().copy(laps = persistentListOf(lap), legs = persistentListOf(leg))
+        val page = ActivityPage.build(run, charts)
+        assertEquals(listOf(FigureKey.Distance, FigureKey.MovingTime, FigureKey.AvgHeartRate), page.hero.map { it.key })
+        assertTrue(page.stats.flatMap { it.rows }.none { it.key == FigureKey.AvgPace })
+        assertEquals(lap.copy(speed = null), page.charts?.laps?.single())
+        assertEquals(leg.copy(paced = false), page.charts?.legs?.single())
+        assertEquals(charts, ActivityPage.build(run.copy(avgSpeed = 3333), charts).charts)
+    }
+
+    @Test
+    fun `a run without a distance still gives its pace as a dash`() {
+        val run = record(Sport.RUN).copy(movingTime = 3000)
+        assertEquals(FigureValue.Missing, ActivityPage.build(run, null).hero.single { it.key == FigureKey.AvgPace }.value)
+    }
+
+    @Test
     fun `a swim paces per 100`() {
-        val swim = record(Sport.SWIM).copy(distance = 2000, movingTime = 2400, avgHeartRate = 130, calories = 500)
+        val swim = record(Sport.SWIM).copy(distance = 2000, movingTime = 2400, avgSpeed = 833, avgHeartRate = 130, calories = 500)
         val hero = ActivityPage.build(swim, null).hero
         assertEquals(
             listOf(FigureKey.Distance, FigureKey.MovingTime, FigureKey.AvgPace, FigureKey.AvgHeartRate, FigureKey.Calories),
@@ -127,7 +150,8 @@ class ActivityPageTest {
 
     @Test
     fun `another sport takes the ride's order without power`() {
-        val row = record(Sport.ROW).copy(distance = 5000, movingTime = 1500, elevationGain = 0, avgPower = 180, calories = 350)
+        val row =
+            record(Sport.ROW).copy(distance = 5000, movingTime = 1500, avgSpeed = 3333, elevationGain = 0, avgPower = 180, calories = 350)
         val hero = ActivityPage.build(row, null).hero
         assertEquals(
             // Its own rate (rowing's is a speed in the catalog), and its power left out.

@@ -75,14 +75,15 @@ class LabelStore(
     }
 
     /**
-     * Deletes labels whose `exp` has passed. Reads skip them already, but the highlights kept for an athlete are judged again: a run whose
-     * take-down ran out is compared with once more (feed/activity-highlights).
+     * Deletes labels whose `exp` has passed. Reads skip them already, but what is kept for an athlete is judged again: a run whose
+     * take-down ran out counts toward their goals (goals/goal-met-marks) and is compared with (feed/activity-highlights) once more.
      */
     suspend fun sweepExpired() = db.tx {
         val now = clock.now().toEpochMilliseconds()
         val expired = Labels.exp.isNotNull() and (Labels.exp lessEq now)
         val subjects = Labels.select(Labels.uri).where { expired }.map { it[Labels.uri] }.distinct()
         Labels.deleteWhere { expired }
+        rederiveGoalMarksLabelled(subjects, clock)
         rederiveHighlightsLabelled(subjects)
     }
 
