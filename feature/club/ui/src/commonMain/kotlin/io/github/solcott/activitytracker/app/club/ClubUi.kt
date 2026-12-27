@@ -69,6 +69,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.string
@@ -138,7 +139,11 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                     if (wide) {
                         // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
                         PanesThenFooter(persistentListOf(identityList, contentList)) { panes ->
-                            Row(panes, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                            // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
+                            Row(
+                                panes.readableWidth(SidePaneWidth + PANE_GAP + DETAILS_MAX_WIDTH, inset = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(PANE_GAP),
+                            ) {
                                 LazyColumn(
                                     Modifier.width(SidePaneWidth).fillMaxHeight(),
                                     state = identityList,
@@ -477,6 +482,9 @@ internal const val HEADER_KEY = "header"
 private val AVATAR_SIZE = 64.dp
 private val AVATAR_RING = 3.dp
 private val DETAILS_MAX_WIDTH = 640.dp
+
+/** The gap between the page's two panes. */
+private val PANE_GAP = 8.dp
 private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 
 /** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. A card of rows lets its rows span it. */

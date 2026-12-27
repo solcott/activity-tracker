@@ -75,6 +75,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -214,7 +215,11 @@ private fun PanedProfile(
     val padding = contentPadding + PaddingValues(16.dp)
     // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
     PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
-        Row(panes, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
+        Row(
+            panes.readableWidth(SidePaneWidth + PANE_GAP + LIST_MAX_WIDTH, inset = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(PANE_GAP),
+        ) {
             Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
                 LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
                     item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
@@ -490,3 +495,6 @@ private const val NO_ACTIVITIES_KEY = "noActivities"
 private const val BRING_IN_ALL_KEY = "bringInAll"
 
 private val LIST_MAX_WIDTH = 720.dp
+
+/** The gap between the page's two panes. */
+private val PANE_GAP = 8.dp
