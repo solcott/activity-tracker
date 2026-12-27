@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
+import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -459,7 +460,10 @@ class ActivityCombinerTest {
                 Length(90, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 16),
             )
         val swim = member("swim", "07:00", "08:00", every = 5, sport = Sport.SWIM, streams = { d -> d.copy(lengths = lengths) })
-        assertEquals(lengths, ActivityCombiner.combine(uri("strap"), listOf(strap, swim), now).streams!!.lengths)
+        val combinedSwim = ActivityCombiner.combine(uri("strap"), listOf(strap, swim), now)
+        assertEquals(lengths, combinedSwim.streams!!.lengths)
+        assertEquals(listOf(30, 30), combinedSwim.record.lengthTimes)
+        assertEquals(setOf(120), combinedSwim.record.heartRateProfile?.toSet(), "the strap's, over the whole swim")
 
         val sets =
             listOf(
@@ -467,7 +471,10 @@ class ActivityCombinerTest {
                 WorkoutSet(40, elapsed = 60, rest = true),
             )
         val gym = member("gym", "07:00", "08:00", every = 5, streams = { d -> d.copy(sets = sets) })
-        assertEquals(sets, ActivityCombiner.combine(uri("strap"), listOf(strap, gym), now).streams!!.sets)
+        val combinedGym = ActivityCombiner.combine(uri("strap"), listOf(strap, gym), now)
+        assertEquals(sets, combinedGym.streams!!.sets)
+        assertEquals(listOf(CardSet(category = "bench_press", reps = 8, weight = 60_000)), combinedGym.record.setPreview)
+        assertEquals(1, combinedGym.record.setCount)
 
         val legs =
             listOf(

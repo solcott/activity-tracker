@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceErrors
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -297,6 +298,45 @@ class DetailPlacesTest {
         assertEquals(0, s.outbox.drain())
         assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!), "the activity moved")
         assertEquals(setOf(Visibility.SELF), placesOf(Nsid.FEED_ACTIVITY_STREAMS, uri.rkey!!), "its core charts stayed Only me")
+    }
+
+    /** An Only me workout, its sets and their summary with it. */
+    private suspend fun Session.privateWorkout(): AtUri {
+        val run = splitRun(VisibilityChoice(Visibility.SELF))
+        val sets = List(3) { WorkoutSet(start = it * 60, elapsed = 30, reps = 10, weight = 50_000) }
+        val uri = activities.publish(run.copy(type = ActivityType(Sport.STRENGTH), streams = run.streams?.copy(sets = sets)))
+        outbox.drain()
+        assertTrue("setPreview" in record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!))
+        return uri
+    }
+
+    private fun assertSetsStayOnlyMe(uri: AtUri) {
+        val activity = record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!)
+        assertEquals(emptySet(), activity.keys intersect setOf("setPreview", "setCount", "setVolume"), "the repo is public")
+        assertTrue(StreamChannel.SETS in streamsChannels(Visibility.SELF, uri.rkey!!))
+        assertFalse(stored.getValue(repo)["${Nsid.FEED_ACTIVITY_STREAMS}/${uri.rkey}"].toString().contains(StreamChannel.SETS))
+    }
+
+    @Test
+    fun aPrivateWorkoutCombinedIntoAPublicActivityKeepsItsSetsPrivate() = runTest {
+        val s = session()
+        val into = s.activities.publish(splitRun(VisibilityChoice.PUBLIC))
+        val workout = s.privateWorkout()
+        s.manager.combine(view(into, Visibility.PUBLIC), view(workout, Visibility.SELF))
+        s.outbox.drain()
+        assertSetsStayOnlyMe(workout)
+    }
+
+    @Test
+    fun aPrivateWorkoutMadePublicOfflineKeepsItsSetsPrivate() = runTest {
+        val s = session()
+        val uri = s.privateWorkout()
+        pds.offline = true
+        s.manager.setVisibility(view(uri, Visibility.SELF), VisibilityChoice.PUBLIC, widenCoreCharts = false)
+
+        pds.offline = false
+        s.outbox.drain()
+        assertSetsStayOnlyMe(uri)
     }
 
     @Test
