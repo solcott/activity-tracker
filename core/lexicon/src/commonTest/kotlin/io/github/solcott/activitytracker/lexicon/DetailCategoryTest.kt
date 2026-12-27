@@ -247,6 +247,28 @@ class DetailCategoryTest {
     }
 
     @Test
+    fun aNarrowerHeartRateAndPowerTakeTheirPicturesWithThem() {
+        val ride = RIDE.copy(heartRateProfile = listOf(110, 0, 140), powerProfile = listOf(180, 210), lengthTimes = listOf(31, 32))
+        val public = DetailCategory.all.associateWith { Visibility.PUBLIC }
+        assertEquals(ride.heartRateProfile, DetailCategory.recordFor(ride, Visibility.PUBLIC, public).heartRateProfile)
+        val followers = public + mapOf(DetailCategory.HEART_RATE to Visibility.FOLLOWERS, DetailCategory.POWER to Visibility.SELF)
+        val stored = DetailCategory.recordFor(ride, Visibility.PUBLIC, followers)
+        assertNull(stored.heartRateProfile)
+        assertNull(stored.powerProfile)
+        // Core, so it stays with the activity.
+        assertEquals(listOf(31, 32), stored.lengthTimes)
+        val details = DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, followers)
+        val follower = effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS)))
+        assertEquals(listOf(110, 0, 140), follower.heartRateProfile)
+        assertNull(follower.powerProfile)
+        // Narrowed later: gathered from where it was, then split again, it is in the narrower place alone.
+        val narrowed = public + (DetailCategory.HEART_RATE to Visibility.SELF)
+        val moved = DetailCategory.detailsFor(follower, URI, Visibility.PUBLIC, narrowed)
+        assertEquals(setOf(Visibility.SELF), moved.filterValues { it.heartRateProfile != null }.keys)
+        assertNull(DetailCategory.recordFor(follower, Visibility.PUBLIC, narrowed).heartRateProfile)
+    }
+
+    @Test
     fun bestEffortsGoWithANarrowerPaceAndSpeed() {
         val run = RIDE.copy(bestEfforts = listOf(BestEffort(distance = 5_000, seconds = 1_290)))
         val categories = DetailCategory.all.associateWith { Visibility.PUBLIC } + (DetailCategory.SPEED to Visibility.SELF)

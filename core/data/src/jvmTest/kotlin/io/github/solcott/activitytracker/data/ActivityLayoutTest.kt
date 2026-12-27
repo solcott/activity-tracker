@@ -2,7 +2,10 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityLayout
+import io.github.solcott.activitytracker.data.activity.CardPreviewData
+import io.github.solcott.activitytracker.data.activity.PlaceRecords
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
+import io.github.solcott.activitytracker.data.activity.StoredActivity
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -13,13 +16,16 @@ import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.channels
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** How a draft is split by tier (`feed/detail-visibility`: the storage requirements), before anything is written. */
@@ -156,5 +162,28 @@ class ActivityLayoutTest {
         val layout = split(Visibility.MUTUALS, mapOf(DetailCategory.HEART_RATE to Visibility.PUBLIC))
         assertEquals(emptyMap(), layout.details)
         assertEquals(setOf(Visibility.MUTUALS), layout.streams.keys)
+    }
+
+    @Test
+    fun aFollowersHeartRateKeepsItsPictureOffThePublicRecord() {
+        val layout = split(Visibility.PUBLIC, mapOf(DetailCategory.HEART_RATE to Visibility.FOLLOWERS))
+        val whole = CardPreviewData.summarized(draft(Visibility.PUBLIC, emptyMap()).copy(elapsed = 3.seconds).toRecord(createdAt), streams)
+        val split = ActivityLayout.split(whole, streams, uri, Visibility.PUBLIC, mapOf(DetailCategory.HEART_RATE to Visibility.FOLLOWERS))
+        assertNotNull(whole.heartRateProfile)
+        assertNull(layout.record.heartRateProfile)
+        assertNull(split.record.heartRateProfile)
+        assertEquals(whole.heartRateProfile, split.details.getValue(Visibility.FOLLOWERS).heartRateProfile)
+        assertEquals(whole.powerProfile, split.record.powerProfile)
+    }
+
+    @Test
+    fun setsStoredNarrowerThanTheirActivityAreSeen() {
+        val record = draft(Visibility.PUBLIC, emptyMap()).toRecord(createdAt)
+        val core = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, elapsed = 40)))
+        fun stored(tier: String) =
+            StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record), tier to PlaceRecords(streams = core)))
+        assertTrue(stored(Visibility.SELF).coreIsNarrower)
+        val together = StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record, streams = core)))
+        assertFalse(together.coreIsNarrower)
     }
 }

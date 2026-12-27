@@ -2,7 +2,7 @@
 version: 1
 slug: "itytracker-app-detail-activitydetailui-kt-c2523e45"
 primary_target: "feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/ActivityDetailUi.kt"
-related_targets: ["iosApp/iosApp/Screens/ActivityPage.swift"]
+related_targets: ["iosApp/iosApp/Screens/ActivityPage.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/chart/EffortPictureUi.kt","iosApp/iosApp/Screens/EffortPictureView.swift"]
 ---
 
 # Activity detail
@@ -24,3 +24,11 @@ FORM: Mosaic with the logbook panel (logbook.html in .impeccable/mocks/activity,
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 Signature interaction: tapping a strip opens its full chart in place. Section jumps never use chips (2026-12-09): once the mosaic and panel scroll away, a section bar pins under the bar naming the section in view and its place ("Section 2 of 9 · Power") with a Sections button that opens the list; choosing one scrolls there and opens it. All data pins the same bar. A story item in the panel's foot is a jump too (PRs and segments to Segments, "with" to Together with). Motion grammar: the platform's own expand (animateContentSize / SwiftUI default), nothing decorative.
+
+## Pictures without a map
+
+Direction chosen by the user on 2026-12-26 (OpenSpec change `no-map-activity-pictures`, sketch `.impeccable/mocks/decision/no-map-pictures.html?v=d`): a page with no visible route opens with the same picture as its feed card, 200dp tall and with up to 8 exercises, drawn at once from the activity's summary rather than after its charts load. Photos still come first, with the picture in the small tile.
+
+- Tapping the picture scrolls to its section and opens it. That section's chart starts as a strip and the next one leads, so the page never opens on one chart twice; a table (sets, lengths) stays open, since its rows say more than the picture.
+- "None" is the card's choice alone: the page still opens with the picture.
+- A page whose map the viewer sees is unchanged.

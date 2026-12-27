@@ -86,15 +86,15 @@ object StructureTableTexts {
     fun stroke(token: String): AppText = AppText.Named("stroke_$token", fallback = AppText.written(LapTableTexts.readableToken(token)))
 
     /** A set's exercise: the app's name for it or its category, else the exercise's token readably, else its category's. */
-    fun exercise(set: SetRow): AppText {
-        val exercise = set.exercise
-        val category = set.category
-        return when {
+    fun exercise(set: SetRow): AppText = exercise(set.exercise, set.category)
+
+    /** [exercise] of [category], both the FIT profile's tokens, named as [exercise] names a set's. */
+    fun exercise(exercise: String?, category: String?): AppText =
+        when {
             exercise != null -> AppText.Named("exercise_$exercise", fallback = AppText.written(LapTableTexts.readableToken(exercise)))
             category != null -> AppText.Named("exercise_$category", fallback = AppText.written(LapTableTexts.readableToken(category)))
             else -> AppText.named("set_unknown_exercise")
         }
-    }
 
     private fun table(headers: List<AppText>, rows: List<List<AppText>>, wideColumn: Int): DetailTable =
         DetailTable(

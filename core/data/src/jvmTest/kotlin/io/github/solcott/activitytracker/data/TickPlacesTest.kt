@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
@@ -155,7 +156,9 @@ class TickPlacesTest {
         val shown = s.feed.state.rewrites.applyTo(before)
         assertEquals(listOf("Bathtub Mary", "Return of Chris Snyder"), shown.ticks?.map { it.route.name })
         assertEquals(ticks, shown.ticks?.map { it.tick })
-        assertEquals(TickSummary(2, sends = 2, firstSends = 0, hardestGrade = "5.11c", hardestSystem = GradeSystem.YDS), shown.tickSummary)
+        val climbs = listOf("5.10a", "5.11c").map { ClimbResult(it, gradeSystem = GradeSystem.YDS, sent = true) }
+        val summary = TickSummary(2, sends = 2, firstSends = 0, hardestGrade = "5.11c", hardestSystem = GradeSystem.YDS, climbs = climbs)
+        assertEquals(summary, shown.tickSummary)
 
         // Once the AppView serves the same ticks, its view (with its first sends) is shown as it is.
         val served =

@@ -40,6 +40,9 @@ object TestTags {
     /** A card's action row (feed/feed-cards): Like with its count, and the comment count that opens the Comments screen. */
     const val CARD_LIKE = "cardLike"
 
+    /** An activity's effort picture (feed/effort-pictures), heading a card or a page or beside its photos. */
+    const val EFFORT_PICTURE = "effortPicture"
+
     /** An activity card's line naming the goals it met, after its figures. */
     const val CARD_GOALS_MET = "cardGoalsMet"
     const val CARD_COMMENTS = "cardComments"

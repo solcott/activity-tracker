@@ -1,5 +1,8 @@
 package io.github.solcott.activitytracker.app.detail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
@@ -7,6 +10,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,7 +22,9 @@ import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentSetOf
 
 /** The activity page's order by width, its bar's title and its section bar (feed/activity-page-layout). */
 @OptIn(ExperimentalTestApi::class)
@@ -70,5 +76,58 @@ class ActivityPageLayoutUiTest {
         onAllNodesWithText("Laps").onLast().performClick()
         waitForIdle()
         onNodeWithTag(SectionBarTags.NAME).assertTextEquals("Laps")
+    }
+
+    /** Taps the picture of the sample named [name], and what the page was asked to do once it had scrolled down to its card. */
+    private fun tapPicture(name: String, check: (ActivityDetailPage, List<ActivityDetailEvent>) -> Unit) = runComposeUiTest {
+        val events = mutableListOf<ActivityDetailEvent>()
+        val sample = ActivityDetailMosaicSamples.variants.getValue(name)
+        val page = checkNotNull(sample.content.data)
+        var open by mutableStateOf(page.openCards)
+        // The strip a tap opens does open, as the presenter has it, which the scroll waits for.
+        val sink = { event: ActivityDetailEvent ->
+            events += event
+            if (event is ActivityDetailEvent.ToggleCard) open = persistentSetOf(event.section)
+        }
+        setContent {
+            val shown = page.copy(openCards = open, eventSink = sink)
+            AppPreview { ActivityDetailUi(sample.copy(content = sample.content.copy(data = shown))) }
+        }
+        val picture = onNodeWithTag(TestTags.EFFORT_PICTURE, useUnmergedTree = true)
+        assertTrue(onNodeWithTag(LogbookTags.PANEL).getBoundsInRoot().top >= picture.getBoundsInRoot().bottom, "the panel is under it")
+        val before = picture.getBoundsInRoot().top
+        picture.performClick()
+        waitForIdle()
+        // Gone from the list, or as far up as a short page scrolls.
+        val after = onAllNodesWithTag(TestTags.EFFORT_PICTURE, useUnmergedTree = true)
+        assertTrue(after.fetchSemanticsNodes().isEmpty() || after[0].getBoundsInRoot().top < before, "the page scrolled down")
+        check(page, events)
+    }
+
+    @Test
+    fun tappingASetsPictureScrollsToItsTableWhichIsAlreadyOpen() =
+        tapPicture("strength") { page, events ->
+            assertEquals(DetailSection.Sets, page.page.pictureCard)
+            assertEquals(DetailSection.HeartRate, page.lead)
+            assertEquals(emptyList(), events.filterIsInstance<ActivityDetailEvent.ToggleCard>())
+        }
+
+    @Test
+    fun tappingAPowerPictureOpensItsStrip() =
+        tapPicture("indoorRide") { page, events ->
+            assertEquals(DetailSection.HeartRate, page.lead)
+            assertEquals(DetailSection.Power, events.filterIsInstance<ActivityDetailEvent.ToggleCard>().single().section)
+        }
+
+    @Test
+    fun aClimbsPictureShowsWhileItsChartsLoad() = runComposeUiTest {
+        setContent { AppPreview { ActivityDetailUi(ActivityDetailMosaicSamples.variants.getValue("climbLoading")) } }
+        onNodeWithTag(TestTags.EFFORT_PICTURE, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aPageWithARouteShowsNoPicture() = runComposeUiTest {
+        setContent { AppPreview { ActivityDetailUi(ride) } }
+        onNodeWithTag(TestTags.EFFORT_PICTURE, useUnmergedTree = true).assertDoesNotExist()
     }
 }

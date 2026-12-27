@@ -849,6 +849,10 @@
           "long": true,
           "reason": "A duration, held as Long like the mirror's other durations, so totals summed from it can't overflow."
         },
+        "setVolume": {
+          "long": true,
+          "reason": "A weight total, held as Long like the mirror's other totals, so sums of it can't overflow."
+        },
         "work": {
           "long": true,
           "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.app.ShownRoute
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.club.RaceChoiceTexts
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.LikesList
@@ -23,6 +24,7 @@ import io.github.solcott.activitytracker.data.activity.DataKind
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRace
@@ -273,9 +275,20 @@ data class ActivityDetailPage(
     /** Whether [card] shows open rather than as a strip; a table always shows open. */
     fun isOpen(card: MetricCard): Boolean = card.section.isTable || (openCards?.contains(card.section) ?: (card.section == lead))
 
-    /** The card that opens with the page: its first chart in the sport's order. */
+    /** The card that opens with the page ([ActivityPageContent.lead]). */
     val lead: DetailSection?
-        get() = page.cards.firstOrNull { !it.section.isTable }?.section
+        get() = page.lead
+
+    /** The picture the page opens with when it shows no route (feed/effort-pictures); null with none, or with a route. */
+    fun picture(units: UnitSystem): EffortPicture? = if (route != null) null else page.picture(units)
+
+    /** The section a tap on the [picture] opens: the card or the Routes card holding its data; null while the page has none. */
+    val pictureJump: PageJump?
+        get() =
+            page.pictureCard?.let { section -> ActivityPageTexts.jumps(this).firstOrNull { it.card == section } }
+                ?: PageJump(PageJump.ROUTES, SitesReachedTexts.routesTitle).takeIf {
+                    page.pictured?.showsRoutes == true && !activity.ticks.isNullOrEmpty()
+                }
 
     /** What All data shows, for the side pane while [allData] is set. */
     val data: ActivityData

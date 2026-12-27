@@ -69,7 +69,7 @@ fun SharedActivityPresenter(
     val pageContent = rememberPage(shown, shownCharts, persistentListOf())
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }
     val view = rememberPageView()
-    val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
+    val lead = pageContent.lead
     val author = shown?.author?.shownName.orEmpty()
 
     val links = rememberSignedOutLinks(navigator, asks)

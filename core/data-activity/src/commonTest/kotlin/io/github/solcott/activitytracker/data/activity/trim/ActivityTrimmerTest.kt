@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DRIVE_S
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.END
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.RIDE_END
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.STANDING_START
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Lap
@@ -135,6 +136,25 @@ class ActivityTrimmerTest {
         val trimmed = ActivityTrimmer.streams(data, KeptSpan(0, 2155))
         // The length starting at 2100 ends at 2150, inside; the one starting at 2160 is gone.
         assertEquals(36, trimmed.lengths!!.size)
+    }
+
+    @Test
+    fun aTrimmedSessionsPictureCoversOnlyWhatsLeft() {
+        val time = (0..3600 step 10).toList()
+        val streams = ActivityStreamData(time = time, heartRate = time.map { if (it < 1800) 100 else 160 })
+        val session =
+            ActivityDraft(
+                type = ActivityType(Sport.YOGA),
+                title = null,
+                description = null,
+                startedAt = TrimFixtures.start,
+                elapsed = 60.minutes,
+                streams = streams,
+            )
+        assertEquals(setOf(100, 160), session.toRecord(TrimFixtures.start).heartRateProfile?.toSet())
+        val trimmed = session.trimmed(KeptSpan(0, 1700)).toRecord(TrimFixtures.start)
+        assertEquals(setOf(100), trimmed.heartRateProfile?.toSet())
+        assertEquals(ActivityRecord.MAX_HEART_RATE_PROFILE, trimmed.heartRateProfile?.size)
     }
 
     @Test

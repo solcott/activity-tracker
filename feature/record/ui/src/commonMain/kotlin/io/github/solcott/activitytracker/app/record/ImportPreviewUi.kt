@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.detail.ActivityCharts
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.detail.AvgMaxTable
@@ -29,8 +31,11 @@ import io.github.solcott.activitytracker.app.ui.ActivityForm
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.CategoryLock
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.MOSAIC_TILE_SHAPE
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.chart.EffortPictureHead
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import kotlinx.collections.immutable.ImmutableList
@@ -87,13 +92,29 @@ internal fun ImportForm(state: ImportActivityState, preview: ImportPreview) {
             ActivityFormSport(LabelText.activityType(state.type.selected), type = state.type.selected) {
                 ActivityTypePicker(state.type, enabled = !state.saving)
             },
-        map = preview.polyline?.let { line -> { ActivityMap(line, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) } },
+        map =
+            preview.polyline?.let { line -> { ActivityMap(line, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) } }
+                ?: importPicture(state.page)?.let { picture -> { ImportPicture(picture) } },
         figureFields = state.page?.hero?.takeIf { it.isNotEmpty() }?.let { hero -> { HeroRow(hero) } },
         gear = state.gear,
         visibility = state.visibility.takeIf { !state.addsRecording },
         enabled = !state.saving,
     )
 }
+
+/** The effort picture the activity will open with once saved, when it has no route (feed/effort-pictures); null with none. */
+@Composable
+private fun importPicture(page: ActivityPageContent?): EffortPicture? {
+    val units = LocalUnitSystem.current
+    return remember(page?.pictured, units) { page?.picture(units) }
+}
+
+@Composable
+private fun ImportPicture(picture: EffortPicture) {
+    EffortPictureHead(picture, IMPORT_CHART_HEIGHT, shape = MOSAIC_TILE_SHAPE)
+}
+
+private val IMPORT_CHART_HEIGHT = 120.dp
 
 /** What the activity's page will show beyond the form once saved: the map's lock, the training load, its cards and stats. */
 @Composable
@@ -124,7 +145,9 @@ internal fun PreviewPage(preview: ImportPreview, page: ActivityPageContent?, med
         StartLine(page.start)
         HeroRow(page.hero)
         // A trim chosen before saving shows as the trim screen shows it: the cut dashed, the kept part over it (feed/activity-trim).
-        preview.polyline?.let { ActivityMap(it, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) }
+        val line = preview.polyline
+        if (line != null) ActivityMap(line, gaps = preview.polylineGaps, highlight = kept, cut = kept != null)
+        else importPicture(page)?.let { ImportPicture(it) }
         PreviewRest(page, medium)
     }
 }

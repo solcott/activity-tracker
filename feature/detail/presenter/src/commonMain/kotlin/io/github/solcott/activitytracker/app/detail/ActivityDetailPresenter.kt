@@ -214,7 +214,7 @@ fun ActivityDetailPresenter(
     val blueskyShare = rememberBlueskyShare(shown, managesRecord, bluesky)
 
     val view = rememberPageView()
-    val lead = pageContent.cards.firstOrNull { !it.section.isTable }?.section
+    val lead = pageContent.lead
 
     val sink: (ActivityDetailEvent) -> Unit = { event ->
         val current = activity

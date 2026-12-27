@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.data.feedstate.ShownTicks
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
@@ -43,8 +44,17 @@ internal fun shownTicks(activity: ActivityView, change: TicksChange): ShownTicks
             firstSends = views.count { it.firstSend },
             hardestGrade = hardest?.grade,
             hardestSystem = hardest?.gradeSystem,
+            climbs = ticks.mapNotNull { (tick, route) -> climbResult(tick, route) }.ifEmpty { null },
         )
     return ShownTicks(views, summary)
+}
+
+/** A tick as the summary's `climbs` gives it: null for a route the view doesn't know or one with no grade it can place. */
+private fun climbResult(tick: Tick, route: RouteViewBasic?): ClimbResult? {
+    val grade = route?.grade
+    val system = route?.gradeSystem
+    if (grade == null || system == null || GradeScale.index(system, grade) == null) return null
+    return ClimbResult(grade, gradeSystem = system, sent = TickResult.isSend(tick.result))
 }
 
 /**
