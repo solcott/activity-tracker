@@ -182,10 +182,12 @@ fun ImportActivityPresenter(
         ownSave
             ?.takeIf { saveFailed == null && it.state == ImportSaveEntity.STATE_RUNNING }
             ?.let { SaveProgress(it.done + it.skipped, it.total) }
-    // Everything is saved but the screen hasn't said so yet (a small batch is sent first): still saving, or Save would come back with all
-    // of it selected and import it a second time.
-    val finishing = savingBatch != null && saveFailed == null && saveCounts != null && ownSave == null
-    val saving = flights.isRunning(ImportActivityEvent.Save::class) || saveProgress != null || finishing
+    // Followed from Save until the screen has summed it up, unless it stopped short: Save would come back with all of it selected and
+    // import
+    // it a second time.
+    val stoppedShort = saveFailed != null || ownSave?.state == ImportSaveEntity.STATE_STOPPED
+    val following = savingBatch != null && !stoppedShort
+    val saving = flights.isRunning(ImportActivityEvent.Save::class) || saveProgress != null || following
 
     val zone = remember(zoneId) { zoneId?.let(TimeZone::of) ?: TimeZones.device() }
     val zoneOf = remember(fileZones) { { file: Int -> fileZones[file]?.let(TimeZone::of) ?: TimeZones.device() } }
@@ -409,14 +411,16 @@ fun ImportActivityPresenter(
             val (saved, skipped) = saveStore.importCounts(id) ?: ImportCounts(0, 0)
             val small = saved <= MAX_SUGGESTED
             val next: suspend (Navigator) -> Unit = { _ ->
-                // A small batch is sent before it's summed up, as a single save is; a large one is the session's pacer's to send, waiting
-                // out the PDS's limits whatever screen is open (data/outbox).
-                if (small) runSuspendCatching { activities.sync() }
+                // Summed up once it's saved on the device: sending it may wait behind an older import, or for the PDS's limits.
                 batchSaved = BatchSaved(saved, skipped)
                 savingBatch = null
                 savingDevices = null
-                // Suggestions ask the AppView about each saved activity: only for a batch small enough to look through.
-                if (small) savedSuggestions = savedSuggestionsFor(saveStore.savedRecords(id), suggestions).takeIf { it.isNotEmpty() }
+                // Suggestions ask the AppView about each saved activity: only for a batch small enough to look through, once it's sent. A
+                // large one is the session's pacer's to send, whatever screen is open (data/outbox).
+                if (small) {
+                    runSuspendCatching { activities.sync() }
+                    savedSuggestions = savedSuggestionsFor(saveStore.savedRecords(id), suggestions).takeIf { it.isNotEmpty() }
+                }
             }
             val after = devices?.let { newDevices.afterSave(it, saveStore.savedUris(id).toSet()) }
             if (after == null) next(navigator)
@@ -748,7 +752,8 @@ fun ImportActivityPresenter(
                 selection = selection.withShownAction(event.action, batch?.shown?.map { it.index }.orEmpty(), matches::getOrNull)
 
             is ImportActivityEvent.SaveBatch -> {
-                if (finishing) return@ImportActivityState
+                // Asked of the save as it is now: the tap may come from a state shown before it started.
+                if (savingBatch != null && (!stoppedShort || savingBatch in saves.running.value)) return@ImportActivityState
                 flights.launch(ImportActivityEvent.Save::class) {
                     closeOpened()
                     val scan = scanned ?: return@launch

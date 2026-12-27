@@ -180,7 +180,7 @@ class ImportSaveFlowTest {
     }
 
     @Test
-    fun saveStaysOffWhileAFinishedImportUploads() = runTest {
+    fun aSavedImportIsSummedUpWhileItUploads() = runTest {
         val repos = fixture.repos()
         val upload = CompletableDeferred<Unit>()
         presenterTestOf(presenter(repos)) {
@@ -188,17 +188,24 @@ class ImportSaveFlowTest {
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             fixture.putGate = upload
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batch?.progress != null }
-            // Everything is saved, and the small batch is being sent before the screen sums it up.
-            val sending = awaitUntil { it.batch != null && it.batch?.progress == null }
-            assertEquals(false, sending.canSaveBatch, "saving again would import everything twice")
-            sending.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            var started = false
+            var offeredAgain = false
+            // Nothing can upload yet, and the summary doesn't wait for it. Until it shows, Save stays off, tapped or not.
+            val saved = awaitUntil { state ->
+                started = started || state.batch?.progress != null
+                if (started && state.batchSaved == null) {
+                    offeredAgain = offeredAgain || state.canSaveBatch
+                    state.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+                }
+                state.batchSaved != null
+            }
+            assertEquals(2, saved.batchSaved?.saved)
+            assertEquals(false, offeredAgain, "saving again would import everything twice")
+            assertEquals(emptyList(), savedTitles(), "still uploading")
             upload.complete(Unit)
-            awaitUntil { it.batchSaved != null }
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(1, repos.uploads.queue.first().imports.size, "one import, however often Save is tapped")
-        assertEquals(2, savedTitles().size)
     }
 
     @Test
@@ -224,6 +231,7 @@ class ImportSaveFlowTest {
             gate.complete(Unit)
             failed.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(5, savedTitles().size, "each activity saved once")
@@ -247,6 +255,7 @@ class ImportSaveFlowTest {
             gate.complete(Unit)
             failed.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         val activityRkeys =

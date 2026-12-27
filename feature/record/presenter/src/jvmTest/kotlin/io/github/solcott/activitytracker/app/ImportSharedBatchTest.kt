@@ -145,6 +145,7 @@ class ImportSharedBatchTest {
             awaitUntil { it.batch?.rows?.size == 2 && it.duplicateCheck == DuplicateCheck.Done }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         assertEquals(setOf("3kone", "3ktwo"), savedRkeys().toSet())

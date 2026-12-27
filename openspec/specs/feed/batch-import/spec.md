@@ -179,7 +179,7 @@ Visibility, detail categories and gear SHALL be chosen once for the batch and ap
 - **THEN** the batch offers a zone for each log, and changing one moves only that log's dives
 
 ### Requirement: Saving a batch
-Saving SHALL publish every selected activity, oldest first, and handle each duplicate as the athlete chose. An activity whose data can't be read again at save SHALL be skipped and reported, and the rest SHALL still be saved. After saving, the screen SHALL say how many were saved and skipped. Until it does, Save SHALL stay off, so one import is never saved twice.
+Saving SHALL publish every selected activity, oldest first, and handle each duplicate as the athlete chose. An activity whose data can't be read again at save SHALL be skipped and reported, and the rest SHALL still be saved. Once every activity is saved on the device, the screen SHALL say how many were saved and skipped, without waiting for them or an earlier import to upload. Until it does, Save SHALL stay off, so one import is never saved twice.
 
 #### Scenario: Batch saved
 - **WHEN** an athlete saves a batch of 40 selected activities
@@ -190,8 +190,12 @@ Saving SHALL publish every selected activity, oldest first, and handle each dupl
 - **THEN** its activities are reported as skipped, and the others are saved
 
 #### Scenario: Save tapped again as an import finishes
-- **WHEN** every activity of a batch is saved, the screen is still sending them, and the athlete taps Save again
+- **WHEN** every activity of a batch is saved, the screen hasn't said so yet, and the athlete taps Save again
 - **THEN** nothing is saved a second time, and the screen says how many were saved
+
+#### Scenario: Small import behind a large one
+- **WHEN** an athlete saves 3 activities while an earlier import of 2,000 is still uploading
+- **THEN** the screen says 3 were saved, without waiting for the earlier import
 
 ### Requirement: Batch identifier
 Every activity a save publishes, combined ones within the batch included, SHALL name one batch identifier, new for each save. A copy combined into an activity already logged SHALL NOT give that activity the identifier.

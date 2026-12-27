@@ -306,6 +306,7 @@ class ImportLogbookPresenterTest {
             val placed = awaitUntil { it.batch?.clocks?.singleOrNull()?.clock?.zone?.id == "America/Cancun" }
             placed.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(1 to "Afternoon Dive", 2 to "Evening Dive")))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -360,6 +361,7 @@ class ImportLogbookPresenterTest {
             read.eventSink(ImportActivityEvent.ItemToggled(1))
             awaitUntil { it.batch?.selectedCount == 2 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(2 to "Evening Dive")))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
 
@@ -466,6 +468,7 @@ class ImportLogbookPresenterTest {
             all.eventSink(ImportActivityEvent.DuplicateActionChanged(0, DuplicateAction.Ignore))
             awaitUntil { it.batch?.selectedCount == 2 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         val saved = savedActivities().map { it.second }
@@ -515,6 +518,7 @@ class ImportLogbookPresenterTest {
             awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -609,6 +613,7 @@ class ImportLogbookPresenterTest {
             assertEquals(2, read.batch?.selectedCount)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(1 to "Morning Dive")))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         val (first, second, combined) = savedActivities()
@@ -789,6 +794,7 @@ class ImportLogbookPresenterTest {
             }
             public.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(1 to "Afternoon Dive", 2 to "Evening Dive")))
             awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         val saved = savedActivities()

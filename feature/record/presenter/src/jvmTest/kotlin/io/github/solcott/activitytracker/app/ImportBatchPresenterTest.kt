@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
+import app.cash.turbine.ReceiveTurbine
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.app.record.DuplicateCheck
 import io.github.solcott.activitytracker.app.record.ImportActivityEvent
 import io.github.solcott.activitytracker.app.record.ImportActivityPresenter
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
+import io.github.solcott.activitytracker.app.record.ImportActivityState
 import io.github.solcott.activitytracker.app.record.ImportStart
 import io.github.solcott.activitytracker.app.uploads.UploadsScreen
 import io.github.solcott.activitytracker.data.activity.UploadSource
@@ -189,13 +191,15 @@ class ImportBatchPresenterTest {
     @Test
     fun declinedActivitiesAreNotSaved() = runTest {
         val files = (0 until 10).map { "$it.gpx" to gpx("2026-09-${(it + 1).toString().padStart(2, '0')}T07:00:00Z") }
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("week.zip" to zip(*files.toTypedArray())))
             val read = awaitUntil { it.batch?.rows?.size == 10 && it.duplicateCheck == DuplicateCheck.Done }
             read.eventSink(ImportActivityEvent.ItemToggled(3))
             awaitUntil { it.batch?.selectedCount == 9 }.eventSink(ImportActivityEvent.ItemToggled(7))
             awaitUntil { it.batch?.selectedCount == 8 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             assertEquals(0, awaitUntil { it.batchSaved != null }.batchSaved?.skipped)
+            repos.activities.sync()
             cancelAndIgnoreRemainingEvents()
         }
         val starts = saved().map { it.second.startedAt.toString().take(10) }
@@ -224,7 +228,8 @@ class ImportBatchPresenterTest {
     @Test
     fun savingWhileFilteredSavesEverySelectedActivity() = runTest {
         val files = (0 until 10).map { "$it.gpx" to gpx("2026-09-${(it + 1).toString().padStart(2, '0')}T07:00:00Z") }
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("week.zip" to zip(*files.toTypedArray())))
             val read = awaitUntil { it.batch?.rows?.size == 10 && it.duplicateCheck == DuplicateCheck.Done }
             read.eventSink(ImportActivityEvent.DayTapped(kotlinx.datetime.LocalDate(2026, 9, 1)))
@@ -232,8 +237,7 @@ class ImportBatchPresenterTest {
             // Deselecting what the range shows leaves the rest selected.
             awaitUntil { it.batch?.shown?.size == 2 }.eventSink(ImportActivityEvent.AllShownSelected(false))
             awaitUntil { it.batch?.selectedCount == 8 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val starts = saved().map { it.second.startedAt.toString().take(10) }.sorted()
         assertEquals(8, starts.size, "every selected activity, not only the week shown")
@@ -252,7 +256,8 @@ class ImportBatchPresenterTest {
 
     @Test
     fun aPreviewedActivityTakesTheTypeGivenItThere() = runTest {
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(picked("walk.gpx" to gpx("2026-09-01T07:00:00Z"), "ride.gpx" to gpx("2026-09-02T07:00:00Z", type = "cycling")))
             awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }.eventSink(ImportActivityEvent.ItemOpened(0))
@@ -263,8 +268,7 @@ class ImportBatchPresenterTest {
             val closed = awaitUntil { it.batch?.preview == null }
             assertEquals(listOf(ActivityType(Sport.HIKE), ActivityType(Sport.RIDE)), closed.batch?.rows?.map { it.type })
             closed.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         assertEquals(listOf(Sport.HIKE, Sport.RIDE), saved().sortedBy { it.second.startedAt }.map { it.second.sport })
     }
@@ -284,15 +288,15 @@ class ImportBatchPresenterTest {
                 "activities/1.gpx" to gpx("2026-09-01T07:00:00Z"),
                 "activities/2.gpx.gz" to gzip(gpx("2026-09-02T07:00:00Z", type = "cycling")),
             )
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("export.zip" to export))
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             assertEquals(listOf("Lunch loop", "Secret spot"), read.batch?.rows?.map { it.title })
             assertEquals(listOf(null, Visibility.SELF), read.batch?.rows?.map { it.narrowedTo })
             assertEquals<List<BatchExport>?>(listOf(BatchExport(ExportKind.Strava, privacy = true)), read.batch?.exports)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val byTitle = saved().associate { it.second.title to it.first }
         assertEquals(mapOf<String?, String>("Lunch loop" to Visibility.PUBLIC, "Secret spot" to Visibility.SELF), byTitle)
@@ -304,7 +308,8 @@ class ImportBatchPresenterTest {
 
     @Test
     fun eachPickedFileIsItsOwnSource() = runTest {
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(
                     picked(
@@ -315,8 +320,7 @@ class ImportBatchPresenterTest {
                 )
             awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val sources = sources()
         assertEquals(listOf("a.gpx", "b.gpx", "c.gpx"), sources.map { it.getValue("fileName").jsonPrimitive.content })
@@ -326,7 +330,8 @@ class ImportBatchPresenterTest {
 
     @Test
     fun aWatchAndAnEdgeRidePickedTogetherCombine() = runTest {
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(
                     picked(
@@ -340,8 +345,7 @@ class ImportBatchPresenterTest {
             assertEquals(0, rows[1].duplicate?.inBatchIndex)
             assertEquals(DuplicateAction.Combine, rows[1].duplicate?.action)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val combined = saved().map { it.second }.single { it.combined != null }
         assertEquals(2, combined.combined?.members?.size)
@@ -349,14 +353,15 @@ class ImportBatchPresenterTest {
 
     @Test
     fun everyActivityOfASaveSharesOneNewBatch() = runTest {
-        suspend fun save(vararg files: Pair<String, ByteArray>) =
-            presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        suspend fun save(vararg files: Pair<String, ByteArray>) {
+            val repos = fixture.repos()
+            presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
                 awaitItem().eventSink(picked(*files))
                 awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
                     .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-                awaitUntil { it.batchSaved != null }
-                cancelAndIgnoreRemainingEvents()
+                awaitSavedAndSent(repos)
             }
+        }
         save(
             "watch.gpx" to gpx("2026-09-01T09:00:00Z", minutes = 120, type = "cycling"),
             "edge.gpx" to gpx("2026-09-01T08:58:00Z", minutes = 123, type = "cycling"),
@@ -393,7 +398,8 @@ class ImportBatchPresenterTest {
             )
         fixture.ownActivities = listOf(logged)
         fixture.activityRecord = AtJson.encodeToString(ActivityRecord.serializer(), logged.record)
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(
                     picked(
@@ -404,8 +410,7 @@ class ImportBatchPresenterTest {
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             assertEquals(DuplicateAction.Combine, read.batch?.rows?.get(0)?.duplicate?.action)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val records = saved().map { it.second }
         val combined = records.single { it.combined != null }
@@ -433,13 +438,13 @@ class ImportBatchPresenterTest {
                 "activities/1.gpx" to gpx("2026-09-01T08:58:00Z", minutes = 123, type = "cycling"),
                 "activities/2.gpx" to gpx("2026-09-01T09:00:00Z", minutes = 120, type = "cycling"),
             )
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("export.zip" to export))
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             assertEquals(DuplicateAction.Combine, read.batch?.rows?.get(1)?.duplicate?.action)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         // The private ride never lands in the repo by joining a public one: the whole group goes to Only me.
         assertEquals(setOf(Visibility.SELF), saved().map { it.first }.toSet())
@@ -479,13 +484,13 @@ class ImportBatchPresenterTest {
                 "activities/1.gpx" to gpx("2026-09-01T09:00:00Z", minutes = 120, type = "cycling"),
                 "activities/2.gpx" to gpx("2026-09-03T07:00:00Z"),
             )
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("export.zip" to export))
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             assertEquals(DuplicateAction.Combine, read.batch?.rows?.get(0)?.duplicate?.action)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         // Joining the public ride would publish it: it stays Only me, uncombined, and the logged ride is left as it was.
         assertEquals(
@@ -520,6 +525,7 @@ class ImportBatchPresenterTest {
             gone = true
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             val done = awaitUntil { it.batchSaved != null }
+            repos.activities.sync()
             assertEquals(1, done.batchSaved?.saved)
             assertEquals(1, done.batchSaved?.skipped)
 
@@ -569,7 +575,8 @@ class ImportBatchPresenterTest {
               <samples><waypoint><depth>0</depth><divetime>0</divetime></waypoint><waypoint><depth>12</depth><divetime>600</divetime></waypoint>
               <waypoint><depth>0</depth><divetime>1200</divetime></waypoint></samples></dive></repetitiongroup></profiledata></uddf>"""
                 .encodeToByteArray()
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("trip1.uddf" to logbook("09:00"), "trip2.uddf" to logbook("14:00")))
             val read = awaitUntil { it.batch?.clocks?.size == 2 }
             val before = assertNotNull(read.batch).rows.map { it.start.local() }
@@ -580,8 +587,7 @@ class ImportBatchPresenterTest {
             // The clocks read the same in their own zones; only the moved file's moment changes.
             assertEquals(before, moved.batch!!.rows.map { it.start.local() })
             moved.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val starts = saved().map { it.second.startedAt }
         // 14:00 on Kiritimati's clock (UTC+14) is midnight UTC; the other log stays in this device's zone.
@@ -598,7 +604,8 @@ class ImportBatchPresenterTest {
         val csv = "Activity ID,Activity Name,Activity Type,Filename\n1,Saturday ride,Ride,activities/1.gpx\n"
         val strava = zip("activities.csv" to csv.encodeToByteArray(), "activities/1.gpx" to ride)
         val other = zip("rides/saturday.gpx" to ride)
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem().eventSink(picked("strava.zip" to strava, "other.zip" to other))
             val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
             val copy = assertNotNull(read.batch?.rows?.get(1)?.duplicate)
@@ -606,8 +613,7 @@ class ImportBatchPresenterTest {
             assertEquals(DuplicateAction.Ignore, copy.action)
             assertEquals(1, read.batch?.exactCopies)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         assertEquals(listOf("Saturday ride"), saved().map { it.second.title })
     }
@@ -627,8 +633,7 @@ class ImportBatchPresenterTest {
             awaitItem().eventSink(picked(*files.toTypedArray()))
             awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         withContext(Dispatchers.Default) { withTimeout(30.seconds) { repos.activities.pendingWrites.first { it == 0 } } }
         assertEquals(days, saved().size, "every activity reached the PDS though nothing synced after the save")
@@ -636,7 +641,8 @@ class ImportBatchPresenterTest {
 
     @Test
     fun ignoringEveryShownDuplicateLeavesTheNewOnes() = runTest {
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(
                     picked(
@@ -652,8 +658,7 @@ class ImportBatchPresenterTest {
             val ignored = awaitUntil { it.batch?.rows?.get(1)?.duplicate?.action == DuplicateAction.Ignore }
             assertEquals(2, ignored.batch?.selectedCount)
             ignored.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         assertEquals(2, saved().size)
         assertTrue(saved().none { it.second.combined != null })
@@ -662,7 +667,8 @@ class ImportBatchPresenterTest {
     @Test
     fun combiningEveryShownDuplicateSavesAnExactCopyOnce() = runTest {
         val run = gpx("2026-09-03T07:00:00Z")
-        presenterTestOf(presenter(fixture.repos(), FakeNavigator(ImportActivityScreen()))) {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen()))) {
             awaitItem()
                 .eventSink(
                     picked(
@@ -684,8 +690,7 @@ class ImportBatchPresenterTest {
             assertEquals(DuplicateAction.Ignore, combined.batch?.rows?.get(3)?.duplicate?.action)
             assertEquals(selected, combined.batch?.selectedCount, "the copy isn't counted among what's saved")
             combined.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
-            awaitUntil { it.batchSaved != null }
-            cancelAndIgnoreRemainingEvents()
+            awaitSavedAndSent(repos)
         }
         val records = saved().map { it.second }
         assertEquals(1, records.count { it.combined != null })
@@ -716,5 +721,12 @@ class ImportBatchPresenterTest {
 }
 
 /** The wall clock an import's start reads on, in its own offset. */
+/** Waits for the import's summary, which doesn't wait for the upload, then sends what it queued. */
+private suspend fun ReceiveTurbine<ImportActivityState>.awaitSavedAndSent(repos: SessionTestFixture.Repos) {
+    awaitUntil { it.batchSaved != null }
+    repos.activities.sync()
+    cancelAndIgnoreRemainingEvents()
+}
+
 private fun ImportStart.local(): LocalDateTime =
     Instant.fromEpochSeconds(epochSeconds).toLocalDateTime(UtcOffset(seconds = utcOffsetMinutes * 60).asTimeZone())
