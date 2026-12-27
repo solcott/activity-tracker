@@ -14,7 +14,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  * Adds Compose Multiplatform on top of [KmpLibraryConventionPlugin]'s setup, without its iOS targets: a Compose UI module builds for
  * Android, desktop and web only, since the iOS app draws natively and links no Compose UI (ui/ios-native-shell). Includes Compose resources
  * (`src/commonMain/composeResources`, read through the generated `Res` in `<namespace>.resources`). A module that renders its UI in tests
- * turns on `composeUiTests { jvm = true }`, which gives `jvmTest` Compose's UI test library and Skia for this OS.
+ * turns on `composeUiTests { jvm = true }`, which gives `jvmTest` Compose's UI test library.
  */
 class KmpComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
@@ -36,15 +36,10 @@ class KmpComposeConventionPlugin : Plugin<Project> {
                     implementation(libs.findLibrary("compose-material3").get())
                     implementation(libs.findLibrary("compose-components-resources").get())
                 }
-                val uiTestLibraries =
-                    listOf(
-                        libs.findLibrary("compose-ui-test").get().get(),
-                        project.extensions.getByType<ComposeExtension>().dependencies.desktop.currentOs,
-                    )
+                // Skia's native libraries come with Compose UI itself.
+                val uiTestLibrary = libs.findLibrary("compose-ui-test").get()
                 configurations.named("jvmTestImplementation") {
-                    dependencies.addAllLater(
-                        uiTests.jvm.map { on -> if (on) uiTestLibraries.map { project.dependencies.create(it) } else emptyList() },
-                    )
+                    dependencies.addAllLater(uiTests.jvm.map { on -> if (on) listOf(uiTestLibrary.get()) else emptyList() })
                 }
             }
             (extensions.getByType<ComposeExtension>() as ExtensionAware).extensions.configure<ResourcesExtension> {
@@ -55,6 +50,6 @@ class KmpComposeConventionPlugin : Plugin<Project> {
 
 /** `composeUiTests { }` in a module script. */
 interface ComposeUiTestsExtension {
-    /** Whether `jvmTest` renders UI: Compose's UI test library, and Skia's native library for the OS the tests run on. */
+    /** Whether `jvmTest` renders UI, with Compose's UI test library. */
     val jvm: Property<Boolean>
 }
