@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.GoalMetText
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -22,22 +23,26 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.TimeZone
 
 /**
- * What a [LogbookStory] item names: the venue it was at, the segment PRs, its top 3 leaderboard places, the segments ridden, who it was
- * done with, or a goal it met.
+ * What a [LogbookStory] item names: the venue it was at, its PRs over distances, a new hardest send, the segment PRs, its top 3 leaderboard
+ * places, its first visits to summits and passes, the segments ridden, who it was done with, or a goal it met.
  */
 enum class LogbookStoryKind {
     Venue,
+    DistancePrs,
+    HardestSend,
     Prs,
     Places,
+    FirstVisits,
     Segments,
     With,
     GoalMet,
 }
 
 /**
- * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 PRs") and the [jump] key of the page's
- * item it scrolls to ([PageJump.SEGMENTS], [PageJump.GROUP]), or none for an item that only says something (a met goal, the venue). A
- * venue's item draws its steel swatch with [venueGlyph], its lead facility's. A class so Swift can read a list of them.
+ * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 segment PRs") and the [jump] key of the
+ * page's item it scrolls to ([PageJump.SEGMENTS], [PageJump.ROUTES], [PageJump.SITES], [PageJump.GROUP]), or none for an item that only
+ * says something (a PR over a distance, a met goal, the venue). A venue's item draws its steel swatch with [venueGlyph], its lead
+ * facility's. A class so Swift can read a list of them.
  */
 @Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String?, val venueGlyph: VenueGlyph? = null)
 
@@ -107,9 +112,10 @@ object LogbookTexts {
     }
 
     /**
-     * The story line: the segment PRs it holds ("2 PRs"), its top 3 leaderboard places ("2nd on Rattler", or "2 top 3 places"), the
-     * segments it has efforts on ("4 segments"), and who it was with as the feed card says ("with Bob", "with Bob and 2 others"), then each
-     * goal it met ("Weekly distance goal met", goals/goal-met-marks), which scrolls nowhere; each left out with nothing to name.
+     * The story line: its PRs over distances ("5 km PR in 21:40"), a new hardest send, the segment PRs it holds ("2 segment PRs"), its top
+     * 3 leaderboard places ("2nd on Rattler", or "2 top 3 places"), its first visits ("First time on Mount Olympus"), the segments it has
+     * efforts on ("4 segments"), and who it was with as the feed card says ("with Bob", "with Bob and 2 others"), then each goal it met
+     * ("Weekly distance goal met", goals/goal-met-marks); each left out with nothing to name.
      */
     fun story(page: ActivityDetailPage): ImmutableList<LogbookStory> {
         val efforts = page.segments.flatMap { group -> group.rows.map { it.effort } }
@@ -120,8 +126,12 @@ object LogbookTexts {
             page.activity.site
                 ?.takeIf { it.kind == SiteKind.VENUE }
                 ?.let { add(LogbookStory(LogbookStoryKind.Venue, AppText.written(it.name), null, VenueTexts.leadGlyph(it.venue))) }
-            if (prs > 0) add(LogbookStory(LogbookStoryKind.Prs, AppText.count("logbook_prs", prs), PageJump.SEGMENTS))
+            val highlights = page.activity.highlights
+            HighlightTexts.distancePrs(highlights)?.let { add(LogbookStory(LogbookStoryKind.DistancePrs, it, jump = null)) }
+            HighlightTexts.hardestSend(highlights)?.let { add(LogbookStory(LogbookStoryKind.HardestSend, it, PageJump.ROUTES)) }
+            if (prs > 0) add(LogbookStory(LogbookStoryKind.Prs, AppText.count("logbook_segment_prs", prs), PageJump.SEGMENTS))
             places(efforts)?.let { add(LogbookStory(LogbookStoryKind.Places, it, PageJump.SEGMENTS)) }
+            HighlightTexts.firstVisits(highlights)?.let { add(LogbookStory(LogbookStoryKind.FirstVisits, it, PageJump.SITES)) }
             if (segments > 0) {
                 add(LogbookStory(LogbookStoryKind.Segments, AppText.count("logbook_segments", segments), PageJump.SEGMENTS))
             }

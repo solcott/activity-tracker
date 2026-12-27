@@ -22,6 +22,9 @@ import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
+import io.github.solcott.activitytracker.lexicon.app.GoalMet
+import io.github.solcott.activitytracker.lexicon.app.Highlight
+import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
@@ -44,6 +47,8 @@ import kotlin.time.Instant
  * activities builds its own samples from them.
  */
 object ActivityCardSamples {
+    private const val LONG_SEGMENT = "Emigration Canyon from the zoo to Little Mountain summit"
+
     /** Who views every card: Alice, whose own activities carry no Like. */
     val viewer: String = Fixed.ALICE.value
 
@@ -312,6 +317,37 @@ object ActivityCardSamples {
                     ),
             )
 
+    /**
+     * Bob's 10 km run, a PR over 5 km and 1 mile and on two segments, that met his weekly goal (feed/activity-highlights): the 5 km leads
+     * its highlight line, over the goal and the splits.
+     */
+    val distancePr: ActivityView =
+        routeSplits.copy(
+            uri = Fixed.uri(Fixed.BOB, Nsid.FEED_ACTIVITY, "3kcarddistancepr"),
+            highlights =
+                listOf(
+                    Highlight(HighlightKind.DISTANCE_PR, distance = 5_000, seconds = 1_300),
+                    Highlight(HighlightKind.DISTANCE_PR, distance = 1_609, seconds = 402),
+                    Highlight(HighlightKind.SEGMENT_PR, count = 2),
+                ),
+            goalsMet = listOf(GoalMet(kind = "volume", measure = "distance", every = "week")),
+        )
+
+    /** Bob's ride with one segment PR, on a segment whose name wraps at large text. */
+    val segmentPr: ActivityView = highlighted("3kcardsegmentpr", ride, Highlight(HighlightKind.SEGMENT_PR, count = 1, name = LONG_SEGMENT))
+
+    /** Bob's hike, his first time on Mount Olympus and over a pass: no badge. */
+    val firstSummit: ActivityView =
+        highlighted(
+            "3kcardfirstsummit",
+            fakeActivity(author = bob, record = fakeActivityRecord(sport = Sport.HIKE, title = "Up before the storms")),
+            Highlight(HighlightKind.FIRST_VISIT, name = "Mount Olympus", siteKind = SiteKind.SUMMIT),
+            Highlight(HighlightKind.FIRST_VISIT, name = "Guardsman Pass", siteKind = SiteKind.PASS),
+        )
+
+    private fun highlighted(rkey: String, activity: ActivityView, vararg highlights: Highlight): ActivityView =
+        activity.copy(uri = Fixed.uri(Fixed.BOB, Nsid.FEED_ACTIVITY, rkey), highlights = highlights.toList())
+
     private fun session(rkey: String, sport: String, title: String, build: (ActivityRecord) -> ActivityRecord): ActivityView =
         fakeActivity(
             rkey = rkey,
@@ -431,6 +467,11 @@ object ActivityCardSamples {
     val routes: ActivityView =
         gym("3kcardroutes", "Tuesday at the gym", climbs("5.9", "5.10a", "5.10c", "5.11a", "5.12a?", "5.11c", "5.10b"))
 
+    /**
+     * The same day with his new hardest send: its picture heads the card and the line sits under the figures (feed/activity-highlights).
+     */
+    val hardestSend: ActivityView = highlighted("3kcardhardest", routes, Highlight(HighlightKind.HARDEST_SEND, boulder = false))
+
     /** Fourteen routes: only the hardest is labelled. */
     val manyRoutes: ActivityView =
         gym(
@@ -541,5 +582,9 @@ object ActivityCardSamples {
                 "shared" to shared,
                 "climb" to climb,
                 "poolSwim" to poolSwim,
+                "distancePr" to distancePr,
+                "segmentPr" to segmentPr,
+                "firstSummit" to firstSummit,
+                "hardestSend" to hardestSend,
             ) + pictures
 }

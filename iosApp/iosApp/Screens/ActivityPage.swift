@@ -796,7 +796,7 @@ private struct ActivitySections {
         SpotSection(page: page)
         // The indoor venue a session was at, above the summits and passes (sites/venues).
         VenueSection(page: page)
-        SitesReachedSection(page: page)
+        JumpTarget(PageJump.Companion.shared.SITES) { SitesReachedSection(page: page) }
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
             Section {
@@ -1283,6 +1283,7 @@ private struct ReachedPlaceSection: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 PlaceRow(
                     mark: mark(row), name: Text(row.name), line: Text(row.line), value: row.elevation,
+                    note: row.note,
                     opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
             }
         } header: {

@@ -80,6 +80,7 @@ import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.GoalMetText
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StartText
@@ -119,6 +120,7 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityDetails
 import io.github.solcott.activitytracker.lexicon.app.AmenityHut
 import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.AmenityWater
+import io.github.solcott.activitytracker.lexicon.app.BEST_EFFORT_DISTANCES
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.ClimbResult
@@ -131,6 +133,8 @@ import io.github.solcott.activitytracker.lexicon.app.GearTotals
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Gender
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
+import io.github.solcott.activitytracker.lexicon.app.Highlight
+import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
@@ -536,6 +540,28 @@ class SharedTextNamesTest {
                     AppText.sentences(listOf(AppText.written("One."), AppText.written("Two."))),
                     AppText.paragraphs(listOf(AppText.written("One."), AppText.written("Two."))),
                     LabelText.bullet,
+                )
+        assertAllExist(texts)
+    }
+
+    @Test
+    fun everyHighlightNamesAString() {
+        val distances = ActivityRecord.BEST_EFFORT_DISTANCES.map { Highlight(HighlightKind.DISTANCE_PR, distance = it, seconds = 1_300) }
+        val visits = List(2) { Highlight(HighlightKind.FIRST_VISIT, name = "Olympus") }
+        val leads =
+            distances +
+                visits.first() +
+                Highlight(HighlightKind.HARDEST_SEND) +
+                Highlight(HighlightKind.SEGMENT_PR, count = 1, name = "Rattler") +
+                Highlight(HighlightKind.SEGMENT_PR, count = 2)
+        val lines = leads.mapNotNull { HighlightTexts.line(listOf(it, visits.first())) }
+        val texts =
+            lines.flatMap { listOfNotNull(it.badge, it.words, it.more, it.spoken) } +
+                listOfNotNull(
+                    HighlightTexts.distancePrs(distances.reversed()),
+                    HighlightTexts.distancePrs(distances.take(1)),
+                    HighlightTexts.firstVisits(visits),
+                    HighlightTexts.firstTime,
                 )
         assertAllExist(texts)
     }

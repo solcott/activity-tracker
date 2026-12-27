@@ -4,6 +4,8 @@ import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
+import io.github.solcott.activitytracker.appview.index.rederivingHighlights
+import io.github.solcott.activitytracker.appview.index.touchEfforts
 import io.github.solcott.activitytracker.lexicon.app.SegmentElevationSource
 import io.github.solcott.activitytracker.location.ElevationGain
 import io.github.solcott.activitytracker.location.GainLoss
@@ -86,7 +88,11 @@ internal fun JdbcTransaction.deleteEfforts(where: SegmentEfforts.() -> Op<Boolea
  * elevation of every segment either set was on once, after both ([deleteEfforts]); the fit of every imported line the deleted efforts gave
  * a distance to is dropped and both sets' lines are marked for refitting ([markLinesForRefit]).
  */
-internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) {
+internal fun JdbcTransaction.rewriteEfforts(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) =
+    // Their athletes' segment PRs are judged again over the segments either set is on (feed/activity-highlights).
+    rederivingHighlights({ touchEfforts(where) }) { rewriteRows(where, insert) }
+
+private fun JdbcTransaction.rewriteRows(where: SegmentEfforts.() -> Op<Boolean>, insert: () -> Collection<String>) {
     val segments =
         SegmentEfforts.select(SegmentEfforts.segmentUri)
             .where { SegmentEfforts.where() }

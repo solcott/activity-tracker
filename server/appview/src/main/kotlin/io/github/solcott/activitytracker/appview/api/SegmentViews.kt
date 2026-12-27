@@ -29,9 +29,7 @@ import io.github.solcott.activitytracker.appview.index.resolveHandoff
 import io.github.solcott.activitytracker.appview.index.validKind
 import io.github.solcott.activitytracker.appview.index.validLine
 import io.github.solcott.activitytracker.appview.index.validPositionE7
-import io.github.solcott.activitytracker.appview.segments.MarkedPass
 import io.github.solcott.activitytracker.appview.segments.PersonalMarks
-import io.github.solcott.activitytracker.appview.segments.RANK_MS_OF_EFFORT
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.Tracks
@@ -49,7 +47,6 @@ import io.github.solcott.activitytracker.appview.segments.knownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.mayPropose
 import io.github.solcott.activitytracker.appview.segments.notKnownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
-import io.github.solcott.activitytracker.appview.segments.plausibleEffort
 import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.rankableEffort
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
@@ -1229,36 +1226,7 @@ class SegmentViews(
         val segments =
             efforts.map { it.segment }.filter { SegmentSportGroup.isRanked(it.sport, it.kind, it.track) }.map { it.uri.value }.distinct()
         if (segments.isEmpty()) return efforts
-        val plausible = plausibleEffort()
-        val passes =
-            visibleEfforts()
-                .select(
-                    SegmentEfforts.id,
-                    SegmentEfforts.segmentUri,
-                    SegmentEfforts.activityUri,
-                    Activities.startedAt,
-                    SegmentEfforts.startOffsetS,
-                    SegmentEfforts.eBike,
-                    RANK_MS_OF_EFFORT,
-                    plausible,
-                )
-                .where {
-                    (SegmentEfforts.authorDid eq author) and
-                        (SegmentEfforts.segmentUri inList segments) and
-                        SegmentPlace.usesVisibleTo(Did(author))
-                }
-                .map {
-                    MarkedPass(
-                        it[SegmentEfforts.id],
-                        segment = it[SegmentEfforts.segmentUri],
-                        activity = it[SegmentEfforts.activityUri],
-                        startedAt = it[Activities.startedAt],
-                        offset = it[SegmentEfforts.startOffsetS],
-                        eBike = it[SegmentEfforts.eBike],
-                        timeMs = it[RANK_MS_OF_EFFORT].takeIf { _ -> it[plausible] },
-                    )
-                }
-        val marks = PersonalMarks.of(passes)
+        val marks = PersonalMarks.of(markedPasses(author, segments))
         val served = efforts.mapNotNull { marks[effortId(it)] }
         val held = served.flatMap { it.gain?.held.orEmpty() }.distinct()
         val seen =

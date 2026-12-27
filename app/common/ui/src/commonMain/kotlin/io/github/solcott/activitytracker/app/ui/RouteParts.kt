@@ -88,7 +88,7 @@ fun ResultChip(result: String, modifier: Modifier = Modifier, boulder: Boolean =
 
 /**
  * A route's row (climbing/route-records): the grade chip, the name, its style and length with the viewer's best result ("Sport · 20 m · ✓
- * Flash", the check an icon), and its ascents trailing; opens the route.
+ * Flash", the check an icon), and its ascents trailing; opens the route. A [badge] sits solid under the line ("New hardest send").
  */
 @Composable
 fun RouteRow(
@@ -98,6 +98,7 @@ fun RouteRow(
     best: String? = null,
     ascents: Int? = null,
     line: AppText? = RouteTexts.rowLine(route, LocalUnitSystem.current, best),
+    badge: AppText? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val count = RouteTexts.ascents(ascents)
@@ -121,6 +122,7 @@ fun RouteRow(
             },
     ) {
         line?.let { RouteRowLine(it.string(), RouteTexts.rowBest(route, best)?.string()) }
+        badge?.let { MarkBadge(it.string(), Modifier.padding(top = 4.dp), icon = AppIcon.Trophy, solid = true) }
     }
 }
 

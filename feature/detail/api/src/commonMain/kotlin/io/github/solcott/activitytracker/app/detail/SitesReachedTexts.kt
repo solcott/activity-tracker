@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -23,9 +24,18 @@ import io.github.solcott.activitytracker.lexicon.app.isWater
 /**
  * One summit or pass the activity reached, as its row in the Summits and passes card (sites/summits): the site's [uri], which opens its
  * page, its [name], the [line] saying what it is and how far in it was reached ("Summit · 1 h 52 min in"), its [elevation] trailing as
- * value over unit when known, and whether its mark is a pass's saddle rather than a summit's peak ([pass]).
+ * value over unit when known, whether its mark is a pass's saddle rather than a summit's peak ([pass]), and [note], "First time" on the
+ * athlete's first visit (feed/activity-highlights).
  */
-@Immutable data class SiteReachedRow(val uri: AtUri, val name: AppText, val line: AppText, val elevation: ValueParts?, val pass: Boolean)
+@Immutable
+data class SiteReachedRow(
+    val uri: AtUri,
+    val name: AppText,
+    val line: AppText,
+    val elevation: ValueParts?,
+    val pass: Boolean,
+    val note: AppText? = null,
+)
 
 /** The activity page's Summits and passes card (sites/summits), which both UIs draw. */
 @Suppress("TooManyFunctions") // One row per kind of place an activity reaches, and their lines.
@@ -44,7 +54,8 @@ object SitesReachedTexts {
         val after = reachedAfter(reach.reachedAfter.toLong())
         val line = AppText.named(if (pass) "activity_site_reached_pass" else "activity_site_reached_summit", after)
         val elevation = reach.elevation?.let { SignElevation.of(it, units) }?.let { ValueParts(it.value, it.unit) }
-        return SiteReachedRow(reach.site.uri, AppText.written(reach.site.name), line, elevation, pass)
+        val note = HighlightTexts.firstTime.takeIf { reach.firstVisit == true }
+        return SiteReachedRow(reach.site.uri, AppText.written(reach.site.name), line, elevation, pass, note)
     }
 
     /** The Crag card's title (sites/crags). */

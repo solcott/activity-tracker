@@ -3412,6 +3412,25 @@
         <item quantity="one">%1$d PR</item>
         <item quantity="other">%1$d PRs</item>
     </plurals>
+    <plurals name="logbook_segment_prs">
+        <item quantity="one">%1$d segment PR</item>
+        <item quantity="other">%1$d segment PRs</item>
+    </plurals>
+    <!-- What an activity was to its athlete (feed/activity-highlights): a feed card's line after its PR badge, and the panel's story. -->
+    <string name="highlight_time">%1$s in %2$s</string>
+    <string name="highlight_distance_pr">%1$s PR in %2$s</string>
+    <string name="highlight_distance_prs">%1$s PRs</string>
+    <!-- The distances of highlight_distance_prs after the first, inside its list: "Marathon, half marathon and 10 km PRs". -->
+    <string name="highlight_distance_21098">half marathon</string>
+    <string name="highlight_distance_42195">marathon</string>
+    <string name="highlight_segment_pr">PR on %1$s</string>
+    <string name="highlight_hardest_send">New hardest send</string>
+    <string name="highlight_first_time_on">First time on %1$s</string>
+    <plurals name="highlight_first_times">
+        <item quantity="one">First time on %1$d summit or pass</item>
+        <item quantity="other">First time on %1$d summits and passes</item>
+    </plurals>
+    <string name="highlight_more">%1$s more</string>
     <!-- A top 3 leaderboard place on a segment: "2nd on Rattler". -->
     <string name="logbook_place">%1$s on %2$s</string>
     <plurals name="logbook_places">

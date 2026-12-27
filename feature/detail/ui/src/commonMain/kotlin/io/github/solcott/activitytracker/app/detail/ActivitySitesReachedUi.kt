@@ -77,6 +77,7 @@ internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Mo
                             .highlightInset(placement = HighlightPlacement.Fill),
                         mark = BrowseMark.Summit(pass = row.pass),
                         value = row.elevation,
+                        note = row.note,
                     )
                 }
             }
@@ -193,4 +194,4 @@ internal const val SPOT_KEY = "spot"
 internal const val CRAG_KEY = "crag"
 
 /** Where the card sits in the page's list, and where tests find it. */
-internal const val SITES_REACHED_KEY = "sites-reached"
+internal const val SITES_REACHED_KEY = PageJump.SITES

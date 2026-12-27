@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
+import io.github.solcott.activitytracker.app.ui.SummitIcon
 import io.github.solcott.activitytracker.app.ui.VenueSwatch
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -243,7 +244,8 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
             }
             .padding(horizontal = SIDE - 4.dp),
     ) {
-        FlowRow(Modifier.testTag(LogbookTags.STORY), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Wider than an icon is from its own words, so each trophy reads with the words after it.
+        FlowRow(Modifier.testTag(LogbookTags.STORY), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             story.forEach { item ->
                 val tint =
                     when (item.kind) {
@@ -252,7 +254,10 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                     }
                 val icon =
                     when (item.kind) {
-                        LogbookStoryKind.Venue -> null
+                        LogbookStoryKind.Venue,
+                        LogbookStoryKind.FirstVisits -> null
+                        LogbookStoryKind.DistancePrs,
+                        LogbookStoryKind.HardestSend,
                         LogbookStoryKind.Prs -> AppIcon.Trophy
                         LogbookStoryKind.Places -> AppIcon.Medal
                         LogbookStoryKind.Segments -> AppIcon.Segment
@@ -266,6 +271,7 @@ private fun Story(story: ImmutableList<LogbookStory>, onJump: (String) -> Unit) 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (icon != null) PlatformIcon(icon, null, size = 16.dp, tint = tint)
+                    if (item.kind == LogbookStoryKind.FirstVisits) SummitIcon(16.dp, tint)
                     item.venueGlyph?.let { VenueSwatch(it, size = 16.dp) }
                     Text(item.text.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                 }

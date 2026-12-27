@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -30,6 +33,7 @@ import io.github.solcott.activitytracker.app.activitylist.CardRunRow
 import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
+import io.github.solcott.activitytracker.app.text.HighlightLine
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
@@ -116,7 +120,7 @@ fun ActivityCard(
                     Modifier.padding(top = 4.dp),
                     if (alone) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
                 )
-                content.goalsMet()?.let { GoalsMetLine(it.string()) }
+                Accomplishments(content)
                 if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
                 if (content.previewBelow && picture != null) CardPreviewBody(content, picture)
             }
@@ -326,6 +330,40 @@ private val WIDE_CARD = 480.dp
 
 /** Between the mosaic's tiles on a card, where they sit flush to its edges. */
 private val HEAD_GAP = 4.dp
+
+/** What the activity achieved, under its figures: its highlights, then the goals it met. */
+@Composable
+private fun Accomplishments(content: ActivityCardContent) {
+    content.highlights()?.let { HighlightsLine(it) }
+    content.goalsMet()?.let { GoalsMetLine(it.string()) }
+}
+
+/**
+ * What the activity was to its athlete (feed/feed-cards): a record's solid badge and trophy, then its words, or a first visit's summit icon
+ * and words, then how many more, muted. The parts wrap when they don't fit, so a long name shows whole; read as one phrase.
+ */
+@Composable
+private fun HighlightsLine(line: HighlightLine) {
+    val spoken = line.spoken.string()
+    val ink = MaterialTheme.colorScheme.onSurface
+    FlowRow(
+        Modifier.testTag(TestTags.CARD_HIGHLIGHTS).clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        line.badge?.let { MarkBadge(it.string(), icon = AppIcon.Trophy, solid = true) }
+        line.words?.let { words ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (line.badge == null) SummitIcon(16.dp, ink)
+                Text(words.string(), style = MaterialTheme.typography.labelMedium, color = ink)
+            }
+        }
+        line.more?.let {
+            Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
 /** The goals the activity met (goals/goal-met-marks): the flag and its words, in ink, never the kudos colour. */
 @Composable

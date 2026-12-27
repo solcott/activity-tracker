@@ -559,7 +559,7 @@ struct ActivityRoutesSection: View {
                 .anchored(anchor)
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                     RouteRow(
-                        route: tick.route, line: RouteTexts.shared.cardLine(tick: tick),
+                        route: tick.route, line: RouteTexts.shared.cardLine(tick: tick), badge: RouteTexts.shared.cardBadge(tick: tick),
                         opens: { page.eventSink(ActivityDetailEvent.OpenRoute(uri: tick.route.uri)) }
                     ) {
                         ResultChip(result: tick.tick.result, boulder: RouteTexts.shared.isBoulder(route: tick.route))

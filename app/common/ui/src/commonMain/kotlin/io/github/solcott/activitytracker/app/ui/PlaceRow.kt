@@ -67,7 +67,8 @@ import org.jetbrains.compose.resources.vectorResource
  * A place in a list (DESIGN.md "Place row"): its [mark] (a trail's rating swatch or a dive site's ring), its [name], the muted [line] of
  * what it is (none for a place that's gone), how far away it is or its length trailing as [value] over unit, then any trailing [control].
  * It fills its card (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]). [showUnrated] gives
- * an unrated trail the map's grey line, where its row stands among other places' marks (places/explore).
+ * an unrated trail the map's grey line, where its row stands among other places' marks (places/explore). A [note] sits muted under the line
+ * ("First time", sites/summits).
  */
 @Composable
 fun PlaceRow(
@@ -78,6 +79,7 @@ fun PlaceRow(
     value: ValueParts? = null,
     lineEnd: PlaceLineEnd? = null,
     showUnrated: Boolean = false,
+    note: AppText? = null,
     control: (@Composable () -> Unit)? = null,
 ) {
     val nameStyle = MaterialTheme.typography.bodyLarge
@@ -118,6 +120,9 @@ fun PlaceRow(
     ) {
         if (line != null) {
             PlaceLine(line, lineEnd)
+        }
+        note?.let {
+            Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

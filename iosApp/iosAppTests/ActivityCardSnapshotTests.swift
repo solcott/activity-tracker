@@ -14,6 +14,7 @@ struct ActivityCardSnapshotTests {
         "longTitle", "splits", "depth", "runs", "shared", "climb", "poolSwim", "mentions", "mentionCut",
         "sets", "setsPhoto", "setsPhotos", "manySets", "bodyweight", "circuit", "lengths", "manyLengths", "routes",
         "manyRoutes", "heartRate", "hiddenHeartRate", "indoorRide", "runsNoMap", "timeOnly",
+        "distancePr", "segmentPr", "firstSummit", "hardestSend",
     ]
     nonisolated private static let pages = [
         "loading", "failed", "loaded", "refreshing", "refreshFailed", "empty", "loadingMore", "pageFailed", "end",
@@ -49,6 +50,13 @@ struct ActivityCardSnapshotTests {
         assertAppSnapshot(
             of: try cardList("ride").environment(\.dynamicTypeSize, .accessibility3), size: CGSize(width: 393, height: 1_200),
             named: "accessibility3")
+    }
+
+    /// The badge stands over the whole of a long segment name (feed/feed-cards).
+    @Test func highlightAtTheLargestTextSize() throws {
+        assertAppSnapshot(
+            of: try cardList("segmentPr").environment(\.dynamicTypeSize, .accessibility3), size: CGSize(width: 393, height: 1_400),
+            named: "accessibility3-segmentPr")
     }
 
     /// The rows' names go over their blocks, and the routes' grades that no longer fit give way to the hardest (feed/effort-pictures).

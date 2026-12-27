@@ -45,6 +45,9 @@ object TestTags {
 
     /** An activity card's line naming the goals it met, after its figures. */
     const val CARD_GOALS_MET = "cardGoalsMet"
+
+    /** An activity card's highlight line (feed/feed-cards). */
+    const val CARD_HIGHLIGHTS = "cardHighlights"
     const val CARD_COMMENTS = "cardComments"
 
     /** A card's mosaic photo, by its index among the activity's media: [cardMosaicPhoto]. */

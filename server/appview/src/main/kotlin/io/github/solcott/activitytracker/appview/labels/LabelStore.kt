@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Labels
 import io.github.solcott.activitytracker.appview.db.SiteMoves
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarksLabelled
+import io.github.solcott.activitytracker.appview.index.rederiveHighlightsLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeNamesLabelled
 import io.github.solcott.activitytracker.appview.segments.recomputeTrailsLabelled
 import io.github.solcott.activitytracker.appview.segments.refreshBoardEffortsLabelled
@@ -59,6 +60,8 @@ class LabelStore(
             refreshBoardEffortsLabelled(subjects)
             // And on an activity or a goal, which activity its athlete's met goals mark (goals/goal-met-marks).
             rederiveGoalMarksLabelled(subjects, clock)
+            // And which of its athlete's others are records (feed/activity-highlights).
+            rederiveHighlightsLabelled(subjects)
             LabelCursors.upsert {
                 it[src] = source
                 it[LabelCursors.seq] = seq
@@ -71,10 +74,16 @@ class LabelStore(
         LabelCursors.selectAll().where { LabelCursors.src eq source }.singleOrNull()?.get(LabelCursors.seq)
     }
 
-    /** Deletes labels whose `exp` has passed; reads skip them already, so this only keeps the table small. */
+    /**
+     * Deletes labels whose `exp` has passed. Reads skip them already, but the highlights kept for an athlete are judged again: a run whose
+     * take-down ran out is compared with once more (feed/activity-highlights).
+     */
     suspend fun sweepExpired() = db.tx {
         val now = clock.now().toEpochMilliseconds()
-        Labels.deleteWhere { exp.isNotNull() and (exp lessEq now) }
+        val expired = Labels.exp.isNotNull() and (Labels.exp lessEq now)
+        val subjects = Labels.select(Labels.uri).where { expired }.map { it[Labels.uri] }.distinct()
+        Labels.deleteWhere { expired }
+        rederiveHighlightsLabelled(subjects)
     }
 
     private fun trusted(source: String, label: Label): Boolean =

@@ -7,6 +7,8 @@ struct RouteRow<Trailing: View>: View {
     let route: RouteViewBasic
     var name: Text?
     var line: (any AppText)?
+    /// A solid badge with a trophy under the line ("New hardest send").
+    var badge: (any AppText)?
     /// The viewer's best result ending `line` (`RouteTexts.rowBest`), which a check icon leads.
     var best: (any AppText)?
     var ascents: Int32?
@@ -36,6 +38,7 @@ struct RouteRow<Trailing: View>: View {
             } trailing: {
                 trailing()
             }
+            .solidBadge(badge)
             .disclosed()
         } else {
             AppItemRow(title, lines: lines, opens: opens) {
@@ -43,6 +46,7 @@ struct RouteRow<Trailing: View>: View {
             } trailing: {
                 trailing()
             }
+            .solidBadge(badge)
         }
     }
 

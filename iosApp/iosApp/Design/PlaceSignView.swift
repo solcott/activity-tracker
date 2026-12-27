@@ -577,6 +577,16 @@ private struct ContourRings: View {
     }
 }
 
+/// The peak glyph alone, as wide as the footnote-sized icons it stands in for and in the colour around it: a first visit to a summit or
+/// pass (feed/activity-highlights).
+struct SummitIcon: View {
+    @ScaledMetric(relativeTo: .footnote) private var width: CGFloat = 16
+
+    var body: some View {
+        SummitGlyph(pass: false).frame(width: width, height: width / 1.75).accessibilityHidden(true)
+    }
+}
+
 /// The peak glyph (a main summit with a lower shoulder to its right) or, for a pass, the saddle (two rises with the dip between them), on a
 /// flat base, as the shared sign draws them.
 nonisolated struct SummitGlyph: Shape {

@@ -66,7 +66,10 @@ private fun JdbcTransaction.dropSegmentUse(
     riders: SegmentCandidateRiders.() -> Op<Boolean>,
 ) {
     deleteEfforts(efforts)
-    SiteVisits.deleteWhere { visits() }
+    rederivingHighlights {
+        touchVisits(visits)
+        SiteVisits.deleteWhere { visits() }
+    }
     ActivityCrags.deleteWhere { crags() }
     ActivityVenueStarts.deleteWhere { venues() }
     deleteCandidateRiders(riders)

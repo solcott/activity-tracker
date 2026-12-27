@@ -2,8 +2,8 @@ package io.github.solcott.activitytracker.app.goals
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.StatText
-import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
@@ -33,8 +33,7 @@ object MarkTexts {
     fun subject(subject: String?): AppText = AppText.Named("goal_mark_subject_$subject", fallback = GoalTexts.newerVersion)
 
     /** The distances a distance time offers ([io.github.solcott.activitytracker.lexicon.app.ActivityRecord.BEST_EFFORT_DISTANCES]). */
-    fun distance(meters: Int?): AppText =
-        AppText.Named("goal_mark_distance_$meters", fallback = AppText.written(formatWhole(meters?.toLong() ?: 0)))
+    fun distance(meters: Int?): AppText = HighlightTexts.distance(meters)
 
     /** A mark's figure: a time as a clock ("4:05"), an FTP in watts ("248 W"). */
     fun value(subject: String?, value: Long): AppText =

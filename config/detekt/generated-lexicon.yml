@@ -284,6 +284,8 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.GroupPartner
       - io.github.solcott.activitytracker.lexicon.app.GroupPrefsRecord
       - io.github.solcott.activitytracker.lexicon.app.HandoffKind
+      - io.github.solcott.activitytracker.lexicon.app.Highlight
+      - io.github.solcott.activitytracker.lexicon.app.HighlightKind
       - io.github.solcott.activitytracker.lexicon.app.ImportCardView
       - io.github.solcott.activitytracker.lexicon.app.InviteStatus
       - io.github.solcott.activitytracker.lexicon.app.InviteView

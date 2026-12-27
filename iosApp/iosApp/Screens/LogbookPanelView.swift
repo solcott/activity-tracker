@@ -292,7 +292,8 @@ private struct LogbookStoryLine: View {
 
     @ViewBuilder private func icon(_ kind: LogbookStoryKind) -> some View {
         switch kind {
-        case .Prs: Image(.trophy)
+        case .DistancePrs, .HardestSend, .Prs: Image(.trophy)
+        case .FirstVisits: SummitIcon()
         case .Places: Image(.medal).foregroundStyle(Color(.like))
         case .Segments: Image(.segment)
         case .GoalMet: Image(.goalMet)

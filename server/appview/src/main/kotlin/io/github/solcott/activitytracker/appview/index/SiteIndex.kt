@@ -407,7 +407,10 @@ internal fun JdbcTransaction.recheckSiteDuplicatesOf(
 internal fun JdbcTransaction.rematchVisitsOf(sites: List<String>, jobs: SegmentJobs, now: Long) {
     if (sites.isEmpty()) return
     val tracks = SiteVisits.select(SiteVisits.trackUri).where { SiteVisits.siteUri inList sites }.map { it[SiteVisits.trackUri] }
-    SiteVisits.deleteWhere { siteUri inList sites }
+    rederivingHighlights {
+        touchVisits { siteUri inList sites }
+        SiteVisits.deleteWhere { siteUri inList sites }
+    }
     tracks.distinct().forEach { jobs.enqueueTrack(it, now) }
 }
 

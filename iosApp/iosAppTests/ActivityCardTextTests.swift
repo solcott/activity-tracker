@@ -24,12 +24,23 @@ struct ActivityCardTextTests {
     }
 
     @Test func everyCardSampleReads() throws {
-        #expect(Samples.activityCards.count == 40)
+        #expect(Samples.activityCards.count == 44)
         for name in Samples.activityCards.keys {
             let content = try card(name)
             #expect(!(read(content.title()) ?? "").isEmpty, "\(name) has no title")
             #expect(read(content.start(now: clock.now, zone: clock.kotlinZone)) != nil)
         }
+    }
+
+    /// feed/feed-cards: the line's parts, and the one phrase VoiceOver reads.
+    @Test func theHighlightLineReadsAsOnePhrase() throws {
+        let run = try #require(try card("distancePr").highlights())
+        #expect([run.badge, run.words, run.more].map(read) == ["PR", "5 km in 21:40", "3 more"])
+        #expect(read(run.spoken) == "5 km PR in 21:40, 3 more")
+        let hike = try #require(try card("firstSummit").highlights())
+        #expect(hike.badge == nil)
+        #expect(read(hike.spoken) == "First time on Mount Olympus, 1 more")
+        #expect(try card("ride").highlights() == nil)
     }
 
     @Test func aFollowersRide() throws {
