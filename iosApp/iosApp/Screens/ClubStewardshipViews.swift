@@ -95,12 +95,12 @@ struct DomainSetupSheetView: View {
                 }
                 Section {
                     LabeledContent {
-                        Text(verbatim: setup.recordName).font(.body.monospaced()).textSelection(.enabled)
+                        Text(verbatim: setup.recordName).font(.body.monospaced()).selectable()
                     } label: {
                         Text(.stewardDomainRecordName)
                     }
                     LabeledContent {
-                        Text(verbatim: setup.recordValue).font(.body.monospaced()).textSelection(.enabled)
+                        Text(verbatim: setup.recordValue).font(.body.monospaced()).selectable()
                     } label: {
                         Text(.stewardDomainRecordValue)
                     }

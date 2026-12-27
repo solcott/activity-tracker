@@ -47,7 +47,7 @@ struct CalendarFeedRows: View {
                 ErrorMessage(error, layout: .row) { feeds.eventSink(CalendarFeedEvent.Retry.shared) }
             }
             if let url = feeds.url {
-                Text(verbatim: url).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                Text(verbatim: url).font(.footnote).foregroundStyle(.secondary).selectable()
             }
             if feeds.loading {
                 AppProgress()
