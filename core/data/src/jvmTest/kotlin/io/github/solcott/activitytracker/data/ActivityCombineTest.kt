@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.DataKind
 import io.github.solcott.activitytracker.data.activity.LinkCard
 import io.github.solcott.activitytracker.data.activity.OwnActivity
+import io.github.solcott.activitytracker.data.activity.PendingWritesException
 import io.github.solcott.activitytracker.data.activity.SourceChoice
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -537,6 +538,70 @@ class ActivityCombineTest {
         assertEquals(emptyList(), pds.writes)
         assertEquals(0, s.outbox.drain())
         assertEquals(setOf(watch.rkey, "3kedge"), view(combined).record.combined!!.members.map { it.rkey }.toSet())
+    }
+
+    @Test
+    fun combiningWaitsWhileTheLoggedActivitysOwnChangesCantBeSent() = runTest {
+        val s = pds.session()
+        val (watch, edge) = s.two()
+        val combined = s.manager.combine(view(watch), view(edge))
+        val logged = own(combined)
+        val phone = draft("Phone", start = "2026-10-14T09:05:00Z", minutes = 50).copy(importBatch = "3kbatchaaaaaa", rkey = "3kphone")
+        s.manager.combine(logged, listOf(phone), drain = false)
+        // The first recording's write can't go yet.
+        pds.pdsUnreachable = true
+        val queued = s.db.outbox().pending(did.value).map { it.id }
+
+        for (drain in listOf(false, true)) {
+            assertFailsWith<PendingWritesException> {
+                s.manager.combine(logged, listOf(edgeDraft().copy(importBatch = "3kbatchbbbbbb", rkey = "3kbike")), drain = drain)
+            }
+        }
+        assertEquals(queued, s.db.outbox().pending(did.value).map { it.id }, "nothing more is queued")
+
+        pds.pdsUnreachable = false
+        s.manager.combine(logged, listOf(edgeDraft().copy(importBatch = "3kbatchbbbbbb", rkey = "3kbike")), drain = false)
+        assertEquals(0, s.outbox.drain())
+        val members = view(combined).record.combined!!.members.map { it.rkey }
+        assertEquals(listOf(watch.rkey, edge.rkey, "3kphone", "3kbike").toSet(), members.toSet(), "the first recording is kept")
+        assertEquals(4, members.size)
+    }
+
+    /** The AppView hasn't said yet that the ride is part of a combined activity, queued or just sent. */
+    @Test
+    fun aSecondRecordingJoinsTheCombinedActivityTheFirstStarted() = runTest {
+        val s = pds.session()
+        val watch = s.activities.publish(draft("Lunch loop"))
+        val logged = own(watch)
+        val phone = draft("Phone", start = "2026-10-14T09:05:00Z", minutes = 50).copy(importBatch = "3kbatchaaaaaa", rkey = "3kphone")
+        val bike = edgeDraft().copy(importBatch = "3kbatchbbbbbb", rkey = "3kbike")
+        val first = s.manager.combine(logged, listOf(phone), rkey = "3kfirst", drain = false)
+
+        pds.pdsUnreachable = true
+        assertFailsWith<PendingWritesException> { s.manager.combine(logged, listOf(bike), rkey = "3ksecond", drain = false) }
+        pds.pdsUnreachable = false
+
+        assertEquals(first, s.manager.combine(logged, listOf(bike), rkey = "3ksecond", drain = false))
+        assertEquals(0, s.outbox.drain())
+        assertEquals(setOf(watch.rkey, "3kphone", "3kbike"), view(first).record.combined!!.members.map { it.rkey }.toSet())
+    }
+
+    @Test
+    fun aCombineRunAgainListsItsRecordingOnce() = runTest {
+        val s = pds.session()
+        val (watch, edge) = s.two()
+        val combined = s.manager.combine(view(watch), view(edge))
+        val logged = own(combined)
+        val phone = draft("Phone", start = "2026-10-14T09:05:00Z", minutes = 50).copy(importBatch = "3kbatchaaaaaa", rkey = "3kphone")
+
+        repeat(2) {
+            s.manager.combine(logged, listOf(phone), drain = false)
+            assertEquals(0, s.outbox.drain())
+        }
+
+        val members = view(combined).record.combined!!.members.map { it.rkey }
+        assertEquals(3, members.size)
+        assertEquals(setOf(watch.rkey, edge.rkey, "3kphone"), members.toSet())
     }
 
     @Test

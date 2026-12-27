@@ -5,6 +5,8 @@ import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.app.record.BatchSaveRunner
 import io.github.solcott.activitytracker.data.account.AccountJobLauncher
+import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.PendingWritesException
 import io.github.solcott.activitytracker.data.activity.TestBrowser
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
@@ -15,9 +17,12 @@ import io.github.solcott.activitytracker.data.importsave.KeepNothing
 import io.github.solcott.activitytracker.data.importsave.NewImportSave
 import io.github.solcott.activitytracker.data.importsave.PlannedActivity
 import io.github.solcott.activitytracker.data.importsave.PlannedChoices
+import io.github.solcott.activitytracker.data.importsave.PlannedInto
 import io.github.solcott.activitytracker.data.importsave.encodePath
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.AtJson
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
@@ -28,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -35,6 +41,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -175,6 +182,50 @@ class ImportSaveRunnerTest {
         val members = records.mapNotNull { it.combined }.map { combined -> combined.members.map { it.rkey } }
         assertEquals(save.items.chunked(2).map { pair -> pair.map { it.rkey } }, members, "each pair combined once, under planned keys")
         assertEquals(6, records.count { it.combined == null }, "each activity once")
+    }
+
+    @Test
+    fun aCombineWaitingOnTheLoggedActivityHoldsUpNothingElse() = runTest {
+        val repos = fixture.repos()
+        val ride = Tid.next()
+        // An import the athlete paused left the logged activity's last change queued.
+        repos.uploads.pauseImports()
+        val start = Instant.parse("2026-09-01T07:00:00Z")
+        val draft = ActivityDraft(ActivityType(Sport.RUN), "Logged", null, start, 600.seconds, rkey = ride)
+        repos.activities.publishBatch(flowOf(draft), drain = false)
+        val record = ActivityRecord(sport = Sport.RUN, title = "Logged", startedAt = start, elapsedTime = 600, createdAt = start)
+        val into = PlannedInto(AtUri.of(fixture.did, Nsid.FEED_ACTIVITY, ride), Cid("bafyride"), record, Visibility.PUBLIC)
+        val save = saveOf("3kbatch", runs(3))
+        val items =
+            save.items.mapIndexed { i, item ->
+                val plan =
+                    PlannedActivity(
+                        "Run",
+                        ActivityType(Sport.RUN),
+                        Visibility.PUBLIC,
+                        startedAt = 0,
+                        into = into,
+                        combinedRkey = Tid.next(),
+                    )
+                if (i == 0) item.copy(groupKey = 0, planJson = plan.encode()) else item
+            }
+        repos.saveStore.start(NewImportSave(save.batchId, save.source, save.sources, items, save.choicesJson))
+
+        withContext(Dispatchers.Default) { repos.runner().runAll() }
+
+        assertEquals(
+            items.drop(1).map { it.rkey }.toSet(),
+            repos.saveStore.savedUris("3kbatch").map { it.rkey }.toSet(),
+            "the rest are saved",
+        )
+        assertEquals(listOf(items.first().rkey), repos.saveStore.pending("3kbatch").map { it.rkey }, "the copy is left to save again")
+        assertTrue(repos.saves.failures.value["3kbatch"] is PendingWritesException)
+
+        repos.uploads.resumeImports()
+        fixture.activityRecordsAt[ride] = AtJson.encodeToString(ActivityRecord.serializer(), record)
+        withContext(Dispatchers.Default) { repos.runner().runAll() }
+        assertNull(repos.saveStore.save("3kbatch"), "saved once the change is sent")
+        assertEquals(ImportCounts(3, 0), repos.saveStore.importCounts("3kbatch"))
     }
 
     @Test

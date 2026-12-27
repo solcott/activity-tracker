@@ -197,6 +197,10 @@ Saving SHALL publish every selected activity, oldest first, and handle each dupl
 - **WHEN** an athlete saves 3 activities while an earlier import of 2,000 is still uploading
 - **THEN** the screen says 3 were saved, without waiting for the earlier import
 
+#### Scenario: Logged activity with changes still to upload
+- **WHEN** a batch combines a copy into a ride whose own changes can't be uploaded yet
+- **THEN** the batch's other activities are saved, and the screen says some changes haven't been sent, so that copy is saved once they have
+
 ### Requirement: Batch identifier
 Every activity a save publishes, combined ones within the batch included, SHALL name one batch identifier, new for each save. A copy combined into an activity already logged SHALL NOT give that activity the identifier.
 

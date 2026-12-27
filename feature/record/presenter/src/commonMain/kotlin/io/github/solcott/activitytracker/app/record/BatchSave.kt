@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AlreadyBroughtInException
 import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.DraftSource
+import io.github.solcott.activitytracker.data.activity.PendingWritesException
 import io.github.solcott.activitytracker.data.activity.SharedActivity
 import io.github.solcott.activitytracker.data.activity.SharedActivityGoneException
 import io.github.solcott.activitytracker.data.activity.UploadSource
@@ -231,18 +232,25 @@ class BatchSaveRunner(
                     batchId,
                     readShared = ::readShared,
                 )
+            // A group whose logged activity has changes that can't be sent yet waits for the next run; nothing else does.
+            var waiting: PendingWritesException? = null
             val groups = reachable.filter { it.groupKey != null }.groupBy { it.groupKey }.values
             if (groups.isNotEmpty()) {
                 activities.withSettingsReadOnce {
                     for (group in groups) {
                         if (store.isCancelled(batchId)) throw SaveCancelled()
-                        saveGroup(batchId, drafting, group)
+                        try {
+                            saveGroup(batchId, drafting, group)
+                        } catch (e: PendingWritesException) {
+                            waiting = e
+                        }
                     }
                 }
             }
             val alone = reachable.filter { it.groupKey == null }
             if (alone.isNotEmpty()) saveAlone(batchId, drafting, alone)
             store.counted(batchId)
+            waiting?.let { throw it }
             if (unreachable.any { sources.getOrNull(it.sourceIdx) is SaveSource.NotKept }) store.stop(batchId)
         } finally {
             sources.forEach { (it as? SaveSource.Open)?.close?.invoke() }
@@ -252,7 +260,8 @@ class BatchSaveRunner(
     /**
      * Saves a combine group: with the logged activity it repeats, or the batch's copies of one activity with each other. Members share
      * their combined activity's visibility, so none may join one wider than its own: copies within the batch combine at their narrowest,
-     * and a copy narrower than the logged activity it repeats is saved on its own instead. Nothing waits for its upload.
+     * and a copy narrower than the logged activity it repeats is saved on its own instead. Nothing waits for its upload, but the logged
+     * activity's own queued changes are sent first: [PendingWritesException] when they can't be.
      */
     private suspend fun saveGroup(batchId: String, drafting: PlanDrafting, group: List<ImportSaveItemEntity>) {
         val read = drafting.draftsOf(group)

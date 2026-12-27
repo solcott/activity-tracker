@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimInput
 import io.github.solcott.activitytracker.data.activity.trim.TrimRules
 import io.github.solcott.activitytracker.data.db.AppDatabase
+import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -37,10 +38,12 @@ import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import io.github.solcott.activitytracker.lexicon.app.rank
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
+import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 
@@ -235,24 +238,21 @@ class ActivityManager(
      * activity is saved under [rkey] when given, so saving again rewrites it (a batch save resumed). Returns the combined activity's URI.
      *
      * The outbox drains before and after when [drain]; otherwise (a batch save, whose [drafts] have no photos) the session's [OutboxPacer]
-     * sends what's queued, and only the queued writes of the activities read here are sent first.
+     * sends what's queued, and only the queued writes of the activities read here are sent first. Throws [PendingWritesException], with
+     * nothing saved, while one of those can't be sent: rebuilt without it, the combined activity would lose it.
      */
     suspend fun combine(into: OwnActivity, drafts: List<ActivityDraft>, rkey: String? = null, drain: Boolean = true): AtUri {
         require(drafts.isNotEmpty()) { "Nothing to combine" }
         requireNotNull(into.cid) { "The activity is still uploading" }
-        if (drain) outbox.drain() else drainQueuedOf(listOfNotNull(into.uri, into.combinedInto))
-        val target = into.combinedInto?.let { activityViews.activity(it) }
-        val existing = target?.record?.combined ?: into.record.combined
-        val visibility = target?.visibilityOrPublic ?: into.visibility
-        val stored = existing?.members ?: listOf(into.uri)
-        if (!drain) drainQueuedOf(stored)
+        if (drain) outbox.drain()
+        sendQueuedOf(listOfNotNull(into.uri, into.combinedInto))
+        val target = targetOf(into, drafts, rkey)
+        val visibility = target?.visibility ?: into.visibility
+        // Without what a run that stopped saved.
+        val stored = target?.members?.minusDrafts(drafts) ?: listOf(into.uri)
+        sendQueuedOf(stored)
         require(stored.size + drafts.size <= CombinedActivity.MAX_MEMBERS) { "At most ${CombinedActivity.MAX_MEMBERS} members" }
-        val uri =
-            when {
-                target != null -> target.uri
-                existing != null -> into.uri
-                else -> AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey ?: Tid.next(clock))
-            }
+        val uri = target?.uri ?: AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey ?: Tid.next(clock))
         val placed = drafts.map { it.atVisibility(visibility) }
         val saved = publish(placed, drain)
         build(
@@ -261,7 +261,7 @@ class ActivityManager(
             stored.map { read(it) } + placed.zip(saved) { draft, at -> draft.member(at) },
             visibility,
             batchId = drafts.first().importBatch,
-            mayBeStored = drain || existing != null || queuedBefore(uri, drafts),
+            mayBeStored = drain || target != null || queuedBefore(uri, drafts),
         )
         hideMembers(stored + saved, uri, drain)
         return uri
@@ -338,10 +338,55 @@ class ActivityManager(
             else -> activities.publishAll(drafts)
         }
 
-    /** Sends the queued writes of [uris], if any, and no others: they're about to be read from the PDS. */
-    private suspend fun drainQueuedOf(uris: List<AtUri>) {
+    /**
+     * Sends the queued writes of [uris], if any, and no others, then throws [PendingWritesException] if what a combine reads of them from
+     * the PDS is still queued: imports are paused, say, or another browser tab uploads them.
+     */
+    private suspend fun sendQueuedOf(uris: List<AtUri>) {
         val rkeys = uris.mapNotNullTo(mutableSetOf()) { it.rkey }
-        if (rkeys.any { db.outbox().pending(clients.did.value, it).isNotEmpty() }) outbox.drain { it.rkey in rkeys }
+        suspend fun queued() = rkeys.flatMap { db.outbox().pending(clients.did.value, it) }
+        if (queued().isEmpty()) return
+        outbox.drain { it.rkey in rkeys }
+        val left = queued().count { it.placesActivity }
+        if (left > 0) throw PendingWritesException(left)
+    }
+
+    /** The combined activity recordings join: its [members] as stored now, and where it is. */
+    private class CombineTarget(val uri: AtUri, val members: List<AtUri>, val visibility: String)
+
+    /**
+     * The combined activity [drafts] join when combined with [into]: [into] itself, the one it's a member of, or one this device made of it
+     * that the AppView didn't serve yet when [into] was read. Null when they start a new one, at [rkey] if given.
+     */
+    private suspend fun targetOf(into: OwnActivity, drafts: List<ActivityDraft>, rkey: String?): CombineTarget? {
+        val served = into.combinedInto?.let { activityViews.activity(it) }
+        val combined = served?.record?.combined ?: into.record.combined ?: return madeHere(into, drafts, rkey)
+        val uri = served?.uri ?: into.uri
+        // As stored now: another recording may have joined it since [into] was read.
+        val members = places.read(uri).full?.combined?.members ?: combined.members
+        return CombineTarget(uri, members, served?.visibilityOrPublic ?: into.visibility)
+    }
+
+    /**
+     * The combined activity of [into] in this device's upload log, as stored now, with room for [drafts]; not the one at [rkey], which
+     * saving again rewrites. Throws [PendingWritesException] while it can't be sent.
+     */
+    private suspend fun madeHere(into: OwnActivity, drafts: List<ActivityDraft>, rkey: String?): CombineTarget? {
+        fun List<AtUri>.takes() = into.uri in this && minusDrafts(drafts).size + drafts.size <= CombinedActivity.MAX_MEMBERS
+        val around = into.record.startedAt
+        val uri =
+            db.uploads()
+                .loggedRecords(clients.did.value, (around - 1.days).toEpochMilliseconds(), (around + 1.days).toEpochMilliseconds())
+                .filter { it.rkey != rkey && into.uri.value in it.recordJson }
+                .lastOrNull { AtJson.decodeOrNull(ActivityRecord.serializer(), it.recordJson)?.combined?.members?.takes() == true }
+                ?.let { AtUri.of(clients.did, Nsid.FEED_ACTIVITY, it.rkey) } ?: return null
+        sendQueuedOf(listOf(uri))
+        val stored = places.read(uri)
+        return stored.full?.combined?.members?.takeIf { it.takes() }?.let { CombineTarget(uri, it, stored.recordTiers.last()) }
+    }
+
+    private fun List<AtUri>.minusDrafts(drafts: List<ActivityDraft>): List<AtUri> = filterNot { member ->
+        drafts.any { it.rkey != null && it.rkey == member.rkey }
     }
 
     /**
@@ -653,7 +698,7 @@ class ActivityManager(
     private suspend fun drainBeforeReading(uris: List<AtUri>) {
         outbox.drain()
         val rkeys = uris.mapNotNullTo(mutableSetOf()) { it.rkey }
-        val left = outbox.drain { it.rkey in rkeys && (it.collection in PLACED_COLLECTIONS || it.operation == ActivityMoves.KIND) }
+        val left = outbox.drain { it.rkey in rkeys && it.placesActivity }
         if (left > 0) throw PendingWritesException(left)
     }
 
@@ -752,3 +797,7 @@ private const val NOT_FOUND_STATUS = 400
 
 /** The collections an activity keeps by tier, so a queued write of one names a place. */
 private val PLACED_COLLECTIONS = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS, Nsid.FEED_ACTIVITY_STREAMS)
+
+/** Whether this write changes what the places hold of an activity: its record, details or streams, or where they are. */
+private val OutboxEntity.placesActivity: Boolean
+    get() = collection in PLACED_COLLECTIONS || operation == ActivityMoves.KIND
