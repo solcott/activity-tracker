@@ -10,8 +10,6 @@ import SwiftUI
 struct EditProfileView: View {
     let state: EditProfileState
 
-    /// The photo badge, sized with the text so its pencil grows with Dynamic Type.
-    @ScaledMetric(relativeTo: .caption) private var photoBadge: CGFloat = 26
     @State private var displayName: TextFieldModel
     @State private var bio: TextFieldModel
     @State private var locality: TextFieldModel
@@ -124,8 +122,10 @@ struct EditProfileView: View {
         HStack(spacing: 16) {
             Group {
                 if state.avatar == nil {
-                    PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) { badgedPhoto }
-                        .accessibilityLabel(Text(.editProfilePhotoChange))
+                    PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) { [badgedPhoto] in
+                        badgedPhoto
+                    }
+                    .accessibilityLabel(Text(.editProfilePhotoChange))
                 } else {
                     Menu {
                         PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) {
@@ -154,18 +154,7 @@ struct EditProfileView: View {
         .padding(.vertical, 4)
     }
 
-    private var badgedPhoto: some View {
-        ProfilePhotoView(avatar: state.avatar, name: displayName.text, size: 80)
-            .overlay(alignment: .bottomTrailing) {
-                Image(AppIcon.manualEntry)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color(.onAccent))
-                    .frame(width: photoBadge, height: photoBadge)
-                    .background(Color.accentColor, in: Circle())
-                    .overlay(Circle().strokeBorder(Color(uiColor: .secondarySystemGroupedBackground), lineWidth: 2))
-                    .offset(x: 2, y: 2)
-            }
-    }
+    private var badgedPhoto: BadgedProfilePhoto { BadgedProfilePhoto(avatar: state.avatar, name: displayName.text) }
 
     /// The sports as the profile lists them, a capsule each, then Add; any opens the sports sheet.
     private var sports: some View {
@@ -320,6 +309,29 @@ struct EditProfileView: View {
 
     private func send(_ event: any EditProfileEvent) {
         state.eventSink(event)
+    }
+}
+
+/// The profile photo at the profile's size with a pencil badge. A view of its own, so a photo picker's label, which may be made off the
+/// main actor, can hold one.
+private struct BadgedProfilePhoto: View {
+    let avatar: (any AvatarImage)?
+    let name: String
+
+    /// The photo badge, sized with the text so its pencil grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .caption) private var photoBadge: CGFloat = 26
+
+    var body: some View {
+        ProfilePhotoView(avatar: avatar, name: name, size: 80)
+            .overlay(alignment: .bottomTrailing) {
+                Image(AppIcon.manualEntry)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color(.onAccent))
+                    .frame(width: photoBadge, height: photoBadge)
+                    .background(Color.accentColor, in: Circle())
+                    .overlay(Circle().strokeBorder(Color(uiColor: .secondarySystemGroupedBackground), lineWidth: 2))
+                    .offset(x: 2, y: 2)
+            }
     }
 }
 

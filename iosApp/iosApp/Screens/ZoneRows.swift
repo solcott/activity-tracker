@@ -127,7 +127,7 @@ enum ZoneRows {
     ) -> some View {
         AppPickerRow(
             name: String(localized: .zonesModel),
-            selection: Binding(get: { model.token }, set: onPick),
+            selection: Binding(get: { model.token }, set: { onPick($0) }),
             options: models.map(\.token),
             optionLabel: { token in AppStrings.string(ZoneTexts.shared.modelChoice(token: token)) }
         ) {

@@ -654,10 +654,11 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
             if canAdd, room > 0 {
                 HStack {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images, preferredItemEncoding: .current) {
+                        [icon = Image(.photos)] in
                         Label {
                             Text(addLabel)
                         } icon: {
-                            Image(.photos)
+                            icon
                         }
                     }
                     .disabled(preparing)

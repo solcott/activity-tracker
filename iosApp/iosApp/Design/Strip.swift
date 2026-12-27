@@ -157,7 +157,7 @@ extension Binding where Value == Bool {
     /// A strip's open state as a disclosure group binds it: open while `isOpen` says so, and opening or closing sends `toggle`, the screen's
     /// own event, so which strip is open stays the presenter's.
     static func strip(isOpen: @escaping () -> Bool, toggle: @escaping () -> Void) -> Binding<Bool> {
-        Binding(get: isOpen, set: { open in if open != isOpen() { toggle() } })
+        Binding(get: { isOpen() }, set: { open in if open != isOpen() { toggle() } })
     }
 
     /// Whether the strip `key` is the open one of `open`, the one open strip of a card the view itself keeps: opening it closes any

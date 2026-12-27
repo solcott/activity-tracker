@@ -530,7 +530,7 @@ struct DuplicateActionPicker: View {
 
     var body: some View {
         let texts = ImportActivityTexts.shared
-        let selection = Binding(get: { info.action }, set: onAction)
+        let selection = Binding(get: { info.action }, set: { onAction($0) })
         if typeSize.isAccessibilitySize {
             Menu {
                 Picker(selection: selection) {

@@ -1156,7 +1156,9 @@ private struct TracksSection: View {
                         ) {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 TrackSwatch(look: track.look)
-                                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + Self.swatchRaise }
+                                    .alignmentGuide(.firstTextBaseline) { [raise = Self.swatchRaise] in
+                                        $0[VerticalAlignment.center] + raise
+                                    }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: track.name)
                                     Text(track.line).font(.footnote).foregroundStyle(.secondary)

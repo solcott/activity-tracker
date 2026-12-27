@@ -1,3 +1,5 @@
+import ActivityTrackerCoreModel
+import ExportedKotlinPackages
 import SwiftUI
 
 /// A club event's page (clubs/club-events, design "Event page"), drawn from the states `ClubEventPresenter` publishes, as the shared page
@@ -126,7 +128,6 @@ struct ClubEventPageView: View {
     /// The club, the name, the date line and the viewer's own time, the place opening directions, then the kind and badges.
     private func titleBlock(_ page: ClubEventPage) -> some View {
         let event = page.event
-        let texts = ClubEventTexts.shared
         return VStack(alignment: .leading, spacing: 6) {
             Button {
                 send(ClubEventEvent.OpenClub.shared)
