@@ -154,14 +154,11 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                             } action: {
                                 bodyTop = $0
                             }
-                            .environment(\.mapSheetLead) { frame in
-                                // The lowest of the lead's rows below the body's top, measured while the sheet rests and its list is at
-                                // its top: scrolled, the middle keeps the height its top gave.
-                                let top = frame.minY - bodyTop
-                                if listAtTop && moving == nil && dragged == 0 && top >= 0 {
-                                    leadBottom = max(leadBottom, frame.maxY - bodyTop)
-                                }
-                            }
+                            .environment(
+                                \.mapSheetLead,
+                                MapSheetLeadMeasure(
+                                    leadBottom: $leadBottom, bodyTop: $bodyTop, dragged: $dragged, moving: $moving, listAtTop: $listAtTop)
+                            )
                             .scrollContentBackground(.hidden)
                             .scrollDisabled(detent != .full || moving == true)
                             .onScrollGeometryChange(for: Bool.self) { scroll in
@@ -265,20 +262,39 @@ extension MapSheetLayout where Head == EmptyView {
 
 extension EnvironmentValues {
     /// Told where a `MapSheetLayout`'s lead card lies on screen; nil outside a map sheet (a wide window's pane).
-    @Entry var mapSheetLead: ((CGRect) -> Void)?
+    @Entry var mapSheetLead: MapSheetLeadMeasure?
+}
+
+/// Measures a lead card for the `MapSheetLayout` holding it, on that layout's own state. Bindings rather than a closure, which SwiftUI
+/// can't compare, so it would update every reader each time the layout does.
+struct MapSheetLeadMeasure {
+    @Binding var leadBottom: CGFloat
+    @Binding var bodyTop: CGFloat
+    @Binding var dragged: CGFloat
+    @Binding var moving: Bool?
+    @Binding var listAtTop: Bool
+
+    /// Takes the frame of one of the lead's rows on screen: the lowest of them below the body's top, measured while the sheet rests and its
+    /// list is at its top. Scrolled, the middle keeps the height its top gave.
+    func report(_ frame: CGRect) {
+        let top = frame.minY - bodyTop
+        if listAtTop && moving == nil && dragged == 0 && top >= 0 {
+            leadBottom = max(leadBottom, frame.maxY - bodyTop)
+        }
+    }
 }
 
 /// Reports a lead card's frame in its map sheet's body to the `MapSheetLayout` holding it; on a `Section`, each of its rows'.
 private struct MapSheetLead: ViewModifier {
-    @Environment(\.mapSheetLead) private var report
+    @Environment(\.mapSheetLead) private var measure
 
     func body(content: Content) -> some View {
-        if let report {
+        if let measure {
             content.onGeometryChange(for: CGRect.self) {
                 // On screen: a List row is hosted apart from the view tree, where neither a named space nor the scroll view's is found.
                 $0.frame(in: .global)
             } action: {
-                report($0)
+                measure.report($0)
             }
         } else {
             content
