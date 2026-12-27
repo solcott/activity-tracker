@@ -28326,6 +28326,138 @@
         }
       }
     },
+    "highlight_distance_21098" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "half marathon"
+          }
+        }
+      }
+    },
+    "highlight_distance_42195" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "marathon"
+          }
+        }
+      }
+    },
+    "highlight_distance_pr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ PR in %2$@"
+          }
+        }
+      }
+    },
+    "highlight_distance_prs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ PRs"
+          }
+        }
+      }
+    },
+    "highlight_first_time_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First time on %1$@"
+          }
+        }
+      }
+    },
+    "highlight_first_times" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "First time on %2$@ summit or pass"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "First time on %2$@ summits and passes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "highlight_hardest_send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New hardest send"
+          }
+        }
+      }
+    },
+    "highlight_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ more"
+          }
+        }
+      }
+    },
+    "highlight_segment_pr" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR on %1$@"
+          }
+        }
+      }
+    },
+    "highlight_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ in %2$@"
+          }
+        }
+      }
+    },
     "import_add_recording_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32332,6 +32464,39 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%2$@ PRs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "logbook_segment_prs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segment PR"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ segment PRs"
                     }
                   }
                 }

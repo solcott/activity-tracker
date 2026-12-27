@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -308,6 +309,11 @@ object RouteTexts {
             go <= ORDINAL_GOES -> AppText.named("ticks_go_ordinal", AppText.named("segment_rank_ordinals_${go - 1}"))
             else -> AppText.named("ticks_go_number", AppText.whole(go))
         }
+
+    /**
+     * The badge under [tick]'s line on the Routes card when it is its athlete's new hardest send (climbing/route-ticks); null otherwise.
+     */
+    fun cardBadge(tick: TickView): AppText? = HighlightTexts.hardestSend.takeIf { tick.hardestYet == true }
 
     /**
      * An activity Routes card row's line: the go, the felt grade and the note ("2nd go · felt 5.11b · “Clipped the chains at last”"); null

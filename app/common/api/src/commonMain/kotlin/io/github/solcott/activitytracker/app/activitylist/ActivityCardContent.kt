@@ -18,6 +18,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.CardStatsText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.GoalMetText
+import io.github.solcott.activitytracker.app.text.HighlightLine
+import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StartText
@@ -274,6 +276,9 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     fun figureStandsAlone(units: UnitSystem): Boolean = head == ActivityCardHead.None && stats(units).size == 1
 
     private fun SignFigure.labeled() = LabeledText(label, value)
+
+    /** Its highlight line, over [goalsMet] (feed/feed-cards); null with none the viewer may see. */
+    fun highlights(): HighlightLine? = HighlightTexts.line(activity.highlights)
 
     /**
      * The line after the figures naming the goals it met (goals/goal-met-marks): one mark's words ("Weekly distance goal met"), "2 goals
