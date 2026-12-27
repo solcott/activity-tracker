@@ -23,6 +23,10 @@ import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
 import platform.darwin.NSObject
 
+// Every screen contributes a CircuitSerializerRegistration, which only the Compose apps' Circuits read (:composeApp): the iOS host saves
+// screens with rememberSaveable, so the sets are unused here on purpose. The contributions come with the shared screens, so no change to
+// this graph takes them out.
+@Suppress("SUSPICIOUS_UNUSED_MULTIBINDING")
 @DependencyGraph(AppScope::class)
 interface IosAppGraph : AppGraph {
     @Provides fun atprotoConfig(): AtprotoConfig = NetworkConfigs.native()
