@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
-import io.github.solcott.activitytracker.data.activity.EffortPictureUpgrade
 import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
@@ -198,7 +197,6 @@ class RepositorySessionSteps(
     private val sharePrefs: SharePrefsRepository,
     private val formyDeletes: FormyDeleteSweep,
     private val siteMoves: SiteMoves,
-    private val effortPictures: EffortPictureUpgrade,
     private val athleteWeek: AthleteWeek,
     private val profiles: ProfileRepository,
     private val knownAccounts: KnownAccounts,
@@ -280,9 +278,6 @@ class RepositorySessionSteps(
         launch { formyDeletes.runOncePerSession() }
         // Once per session: the athlete's dive sites move to sites of kind dive, through the outbox (sites/site-moves).
         launch { siteMoves.queueOncePerSession() }
-        // TEMPORARY, once per session: activities saved before effort pictures get their summaries (openspec no-map-activity-pictures,
-        // 7.4).
-        launch { effortPictures.runOncePerSession() }
     }
 }
 
