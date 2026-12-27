@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -202,7 +202,7 @@ private fun NumberField(field: TextFieldState, label: String, enabled: Boolean) 
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         lineLimits = TextFieldLineLimits.SingleLine,
-        inputTransformation = DigitsOnly.then(InputTransformation.maxLength(DIGITS)),
+        inputTransformation = DigitsOnly.then(InputTransformation.maxLengthReject(DIGITS)),
     )
 }
 

@@ -72,7 +72,7 @@ class AmenityPicks {
     fun isExpanded(card: AmenityCard): Boolean = card in unfolded
 
     private fun setExpanded(card: AmenityCard, value: Boolean) {
-        unfolded = if (value) unfolded.add(card) else unfolded.remove(card)
+        unfolded = if (value) unfolded.adding(card) else unfolded.removing(card)
     }
 
     /**

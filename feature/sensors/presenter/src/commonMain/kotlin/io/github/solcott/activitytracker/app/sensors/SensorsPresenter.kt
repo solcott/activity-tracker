@@ -79,7 +79,7 @@ internal fun sensorsState(hub: SensorHub, session: SensorSession, clock: Clock, 
         val finished =
             withTimeoutOrNull(SCAN_TIME) {
                 // A scan Bluetooth refuses (not allowed yet) ends here; the state's next change starts it again.
-                runSuspendCatching { hub.scan(kind).collect { found = found.put(it.identifier, it) } }
+                runSuspendCatching { hub.scan(kind).collect { found = found.putting(it.identifier, it) } }
             }
         if (finished == null) {
             scanning = null
