@@ -41,7 +41,7 @@ internal class CarFile private constructor(private val path: Path, val root: Blo
     }
 
     override fun close() {
-        runCatching { file.close() }
+        val _ = runCatching { file.close() }
         path.deleteIfExists()
     }
 

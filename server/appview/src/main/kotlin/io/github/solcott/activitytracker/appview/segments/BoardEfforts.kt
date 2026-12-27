@@ -94,7 +94,7 @@ internal fun effortSources() = visibleEfforts().join(SegmentTracks, JoinType.INN
 internal fun JdbcTransaction.lockBoardAuthors(authors: Collection<String>?) {
     if (authors != null && authors.isEmpty()) return
     val rows = if (authors == null) Actors.select(Actors.did) else Actors.select(Actors.did).where { Actors.did inList authors.distinct() }
-    rows.orderBy(Actors.did).forUpdate().toList()
+    val _ = rows.orderBy(Actors.did).forUpdate().toList()
 }
 
 /**

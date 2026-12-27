@@ -148,8 +148,8 @@ private fun thresholdRange(threshold: String): LongRange =
         Threshold.FUNCTIONAL_THRESHOLD_POWER -> 1L..TrainingDetails.MAX_FUNCTIONAL_THRESHOLD_POWER.toLong()
         Threshold.MAX_HEART_RATE,
         Threshold.THRESHOLD_HEART_RATE,
-        Threshold.RESTING_HEART_RATE -> TrainingDetails.MIN_HEART_RATE.toLong()..TrainingDetails.MAX_HEART_RATE.toLong()
-        Threshold.THRESHOLD_SPEED -> TrainingDetails.MIN_THRESHOLD_SPEED.toLong()..TrainingDetails.MAX_THRESHOLD_SPEED.toLong()
+        Threshold.RESTING_HEART_RATE -> TrainingDetails.MIN_HEART_RATE..TrainingDetails.MAX_HEART_RATE
+        Threshold.THRESHOLD_SPEED -> TrainingDetails.MIN_THRESHOLD_SPEED..TrainingDetails.MAX_THRESHOLD_SPEED
         else -> 1L..ThresholdEntry.MAX_VALUE.toLong()
     }
 

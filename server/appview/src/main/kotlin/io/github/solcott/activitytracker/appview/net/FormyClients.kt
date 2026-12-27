@@ -14,7 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
 import io.ktor.http.encodeURLParameter
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -80,7 +80,7 @@ class FormyClients(private val http: HttpClient, clock: Clock = Clock.System) {
             .execute { response ->
                 check(response.status == HttpStatusCode.OK) { "answered ${response.status.value}" }
                 check((response.contentLength() ?: 0) <= MAX_BYTES) { "too large" }
-                val bytes = response.bodyAsChannel().readRemaining(MAX_BYTES + 1).readByteArray()
+                val bytes = response.bodyAsChannel().readBuffer(MAX_BYTES + 1).readByteArray()
                 check(bytes.size <= MAX_BYTES) { "too large" }
                 parse(clientId, AtJson.parseToJsonElement(bytes.decodeToString()).jsonObject)
             }
