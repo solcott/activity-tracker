@@ -160,8 +160,10 @@ enum class AppIcon(
         "line.3.horizontal.decrease.circle.fill",
     ),
     Crown(MaterialIcons.Crown, "crown.fill"),
-    /** A personal record, in the logbook panel's story. */
+    /** A personal record, in the logbook panel's story and on an effort's row. */
     Trophy(MaterialIcons.EmojiEvents, "trophy.fill"),
+    /** A top 3 leaderboard place, in the logbook panel's story and on an effort's row. */
+    Medal(MaterialIcons.MilitaryTech, "medal.fill"),
     /** A goal met, in the logbook panel's story and under a card's figures (goals/goal-met-marks). */
     GoalMet(MaterialIcons.Flag, "flag.fill"),
     /** Segments ridden, in the logbook panel's story. */
