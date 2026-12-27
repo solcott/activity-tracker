@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One preview per card.
+
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
@@ -101,4 +103,116 @@ private fun ActivityCardClimb() {
 @Composable
 private fun ActivityCardPoolSwimAtVenue() {
     PreviewCard(ActivityCardSamples.poolSwim)
+}
+
+/** A strength session's sets by exercise on the tonal tile (feed/effort-pictures). */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureSets() {
+    PreviewCard(ActivityCardSamples.sets)
+}
+
+/** The same beside one photo: the sets as bars in the small tile. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureSetsPhoto() {
+    PreviewCard(ActivityCardSamples.setsPhoto)
+}
+
+/** The same with four photos: "+2" on the second, above the sets. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureSetsPhotos() {
+    PreviewCard(ActivityCardSamples.setsPhotos)
+}
+
+/** Six exercises, long names wrapping, and "2 more". */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureManySets() {
+    PreviewCard(ActivityCardSamples.manySets)
+}
+
+/** Sets with no weight, as long as their reps. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureBodyweight() {
+    PreviewCard(ActivityCardSamples.bodyweight)
+}
+
+/** Three rounds of two exercises: a row each. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureCircuit() {
+    PreviewCard(ActivityCardSamples.circuit)
+}
+
+/** A pool swim's lengths, with a gap at each rest. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureLengths() {
+    PreviewCard(ActivityCardSamples.lengths)
+}
+
+/** A hundred lengths without a rest. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureManyLengths() {
+    PreviewCard(ActivityCardSamples.manyLengths)
+}
+
+/** A climb's routes up to their grades, the attempt dashed and hollow. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureRoutes() {
+    PreviewCard(ActivityCardSamples.routes)
+}
+
+/** Fourteen routes: the hardest alone labelled. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureManyRoutes() {
+    PreviewCard(ActivityCardSamples.manyRoutes)
+}
+
+/** Yoga's heart rate, broken where the strap dropped out. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureHeartRate() {
+    PreviewCard(ActivityCardSamples.heartRate)
+}
+
+/** An indoor ride's power, with its average in place of speed. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureIndoorRide() {
+    PreviewCard(ActivityCardSamples.indoorRide)
+}
+
+/** A ski day whose map is hidden: a bar a run. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureRunsNoMap() {
+    PreviewCard(ActivityCardSamples.runsNoMap)
+}
+
+/** Nothing to picture: the time alone, larger. */
+@PreviewTest
+@PreviewCardVariants
+@Composable
+private fun ActivityCardPictureTimeOnly() {
+    PreviewCard(ActivityCardSamples.timeOnly)
 }
