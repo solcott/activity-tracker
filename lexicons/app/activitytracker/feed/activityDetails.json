@@ -66,6 +66,18 @@
             "items": { "type": "integer", "minimum": 0 },
             "description": "Centimeters: the dive's depth line, as on app.activitytracker.feed.activity, when the dive category is narrower than the activity."
           },
+          "heartRateProfile": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Beats per minute: the heart rate line, as on app.activitytracker.feed.activity, when the heartRate category is narrower than the activity."
+          },
+          "powerProfile": {
+            "type": "array",
+            "maxLength": 60,
+            "items": { "type": "integer", "minimum": 0 },
+            "description": "Watts: the power line, as on app.activitytracker.feed.activity, when the power category is narrower than the activity."
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

@@ -243,6 +243,24 @@ object DetailCategory {
                 { r, d -> d.depthProfile?.let { r.copy(depthProfile = it) } ?: r },
                 { it.depthProfile != null },
             ),
+            SummaryField(
+                "heartRateProfile",
+                HEART_RATE,
+                { it.heartRateProfile != null },
+                { it.copy(heartRateProfile = null) },
+                { d, r -> d.copy(heartRateProfile = r.heartRateProfile) },
+                { r, d -> d.heartRateProfile?.let { r.copy(heartRateProfile = it) } ?: r },
+                { it.heartRateProfile != null },
+            ),
+            SummaryField(
+                "powerProfile",
+                POWER,
+                { it.powerProfile != null },
+                { it.copy(powerProfile = null) },
+                { d, r -> d.copy(powerProfile = r.powerProfile) },
+                { r, d -> d.powerProfile?.let { r.copy(powerProfile = it) } ?: r },
+                { it.powerProfile != null },
+            ),
         )
 
     /** [ActivityRecord] fields in no category, always at the activity's tier, by serial name. */
@@ -280,6 +298,12 @@ object DetailCategory {
             "createdAt",
             "importBatch",
             "skiRuns",
+            "setPreview",
+            "setCount",
+            "setVolume",
+            "lengthTimes",
+            "lengthRests",
+            "lengthCount",
             "cardPreview",
             "\$type",
         )
