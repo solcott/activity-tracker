@@ -35,12 +35,13 @@ internal fun JdbcTransaction.upsertDetails(
     // Re-encoded through the shared model, so only the fields it knows are stored; a polyline over the lexicon's limit is dropped, and the
     // feed card's previews are cut to the lexicon's length.
     val bounded =
-        record.copy(
-            polyline = record.polyline?.takeIf { it.length <= MAX_POLYLINE_LENGTH },
-            lapSpeeds = boundedPreview(record.lapSpeeds),
-            depthProfile = boundedPreview(record.depthProfile),
-            ticks = boundedTicks(record.ticks),
-        )
+        boundedPictures(record)
+            .copy(
+                polyline = record.polyline?.takeIf { it.length <= MAX_POLYLINE_LENGTH },
+                lapSpeeds = boundedPreview(record.lapSpeeds),
+                depthProfile = boundedPreview(record.depthProfile),
+                ticks = boundedTicks(record.ticks),
+            )
     ActivityDetails.upsert {
         it[ActivityDetails.uri] = uri.value
         it[ActivityDetails.cid] = cid

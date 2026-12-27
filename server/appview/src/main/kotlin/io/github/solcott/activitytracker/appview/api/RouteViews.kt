@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AscentView
 import io.github.solcott.activitytracker.lexicon.app.CheckRoute
 import io.github.solcott.activitytracker.lexicon.app.CheckRoutes
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.ConsensusGrade
 import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetPyramid
@@ -450,12 +451,25 @@ internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Ma
                     firstSends = ordered.count { it in first },
                     hardestGrade = hardest?.get(Routes.grade),
                     hardestSystem = hardest?.get(Routes.gradeSystem),
+                    climbs = climbsOf(ordered, routes),
                 ),
             )
         }
 }
 
 private const val MAX_TICK_VIEWS = 100
+
+/** Each of [ticks] whose route is served and graded in a system we know, as its grade and result alone (feed/effort-pictures). */
+private fun climbsOf(ticks: List<TickRow>, routes: Map<String, ResultRow>): List<ClimbResult>? =
+    ticks
+        .mapNotNull { tick ->
+            val route = routes[tick.route]?.takeIf { it.indexedGrade() != null }
+            val grade = route?.get(Routes.grade)
+            val system = route?.get(Routes.gradeSystem)
+            if (grade == null || system == null) null else ClimbResult(grade, gradeSystem = system, sent = tick.send)
+        }
+        .take(TickSummary.MAX_CLIMBS)
+        .ifEmpty { null }
 
 /**
  * The sends among [rows] that are their athlete's first of the route (resolved by [routes]) among every send of theirs [viewer] may see:

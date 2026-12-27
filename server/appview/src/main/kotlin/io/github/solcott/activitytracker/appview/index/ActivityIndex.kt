@@ -69,7 +69,7 @@ internal fun JdbcTransaction.upsertPlaced(
     now: Long,
 ) {
     if (collection == Nsid.FEED_ACTIVITY) {
-        val record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), json)
+        val record = decodeKeepingReadablePictures(ActivityRecord.serializer(), json)
         place(collection, uri, cid, json, placement, placement.visibility, now) { upsertActivity(record, author, uri, cid, placement, now) }
     } else if (collection == Nsid.FEED_ACTIVITY_ZONES) {
         val record = AtJson.decodeFromJsonElement(ActivityZonesRecord.serializer(), json)
@@ -200,28 +200,29 @@ private fun JdbcTransaction.upsertActivity(
         it[Activities.record] =
             AtJson.encodeToString(
                 ActivityRecord.serializer(),
-                record.copy(
-                    title = record.title?.let { t -> ActivityRecord.clampText(t, ActivityRecord.MAX_TITLE_GRAPHEMES) },
-                    description = description?.text,
-                    descriptionFacets = description?.facets,
-                    sensors = boundedSensors(record.sensors),
-                    dive = boundedDive(record.dive),
-                    media = photos,
-                    // Untrusted: an offset no zone has is dropped, counts that can't be are too.
-                    utcOffset = record.utcOffset?.takeIf { o -> o in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
-                    cycles = record.cycles?.takeIf { c -> c >= 0 },
-                    avgStrokeDistance = record.avgStrokeDistance?.takeIf { d -> d >= 0 },
-                    // The feed card's previews (feed/feed-cards): the lexicon's length, nothing negative.
-                    lapSpeeds = boundedPreview(record.lapSpeeds),
-                    depthProfile = boundedPreview(record.depthProfile),
-                    skiRuns =
-                        record.skiRuns?.take(ActivityRecord.MAX_PREVIEW)?.map { r ->
-                            SkiRun(r.elapsed.coerceAtLeast(0), descent = r.descent.coerceAtLeast(0))
-                        },
-                    cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
-                    // The AppView ignores ticks on an activity that doesn't take them (climbing/route-ticks), so it serves none.
-                    ticks = boundedTicks(record.ticks).takeIf { ActivityRecord.takesTicks(record.sport, record.subSport) },
-                ),
+                boundedPictures(record)
+                    .copy(
+                        title = record.title?.let { t -> ActivityRecord.clampText(t, ActivityRecord.MAX_TITLE_GRAPHEMES) },
+                        description = description?.text,
+                        descriptionFacets = description?.facets,
+                        sensors = boundedSensors(record.sensors),
+                        dive = boundedDive(record.dive),
+                        media = photos,
+                        // Untrusted: an offset no zone has is dropped, counts that can't be are too.
+                        utcOffset = record.utcOffset?.takeIf { o -> o in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
+                        cycles = record.cycles?.takeIf { c -> c >= 0 },
+                        avgStrokeDistance = record.avgStrokeDistance?.takeIf { d -> d >= 0 },
+                        // The feed card's previews (feed/feed-cards): the lexicon's length, nothing negative.
+                        lapSpeeds = boundedPreview(record.lapSpeeds),
+                        depthProfile = boundedPreview(record.depthProfile),
+                        skiRuns =
+                            record.skiRuns?.take(ActivityRecord.MAX_PREVIEW)?.map { r ->
+                                SkiRun(r.elapsed.coerceAtLeast(0), descent = r.descent.coerceAtLeast(0))
+                            },
+                        cardPreview = record.cardPreview?.take(ActivityRecord.MAX_CARD_PREVIEW_LENGTH),
+                        // The AppView ignores ticks on an activity that doesn't take them (climbing/route-ticks), so it serves none.
+                        ticks = boundedTicks(record.ticks).takeIf { ActivityRecord.takesTicks(record.sport, record.subSport) },
+                    ),
             )
         it[sport] = record.sport.take(MAX_SPORT_LENGTH)
         it[subSport] = record.subSport?.take(MAX_SPORT_LENGTH)
