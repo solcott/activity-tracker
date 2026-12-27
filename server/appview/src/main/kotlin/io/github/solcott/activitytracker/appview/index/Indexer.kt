@@ -661,7 +661,14 @@ class Indexer(
             }
 
             Nsid.FEED_ACTIVITY_DETAILS -> {
-                upsertDetails(AtJson.decodeFromJsonElement(ActivityDetailsRecord.serializer(), json), author, uri, cid, placement, now)
+                upsertDetails(
+                    decodeKeepingReadablePictures(ActivityDetailsRecord.serializer(), json),
+                    author,
+                    uri,
+                    cid,
+                    placement,
+                    now,
+                )
             }
 
             Nsid.FEED_LIKE -> {

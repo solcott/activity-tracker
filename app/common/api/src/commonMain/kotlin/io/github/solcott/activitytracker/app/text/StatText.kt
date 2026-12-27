@@ -136,6 +136,19 @@ object StatText {
         return unit(units, "unit_weight_kg", "unit_weight_lb", value)
     }
 
+    /** A set's weight (grams) in kg or lb, with a decimal only when it has one: "90 kg", "22.5 kg". */
+    fun setWeight(grams: Long, units: UnitSystem): AppText {
+        val value = formatDecimal(WeightConversions.toWeightUnit(grams, units), WEIGHT_DECIMALS, trimZeros = true)
+        return unit(units, "unit_weight_kg", "unit_weight_lb", value)
+    }
+
+    /** All a workout lifted (grams), in whole kg or lb: "3,600 kg". */
+    fun totalWeight(grams: Long, units: UnitSystem): AppText =
+        unit(units, "unit_weight_kg", "unit_weight_lb", formatWhole(WeightConversions.toWeightUnit(grams, units).roundToLong()))
+
+    /** [value] to one decimal, or none when it's whole: "25", "33.3". */
+    fun trimmed(value: Double): AppText = AppText.written(formatDecimal(value, 1, trimZeros = true))
+
     private fun unit(units: UnitSystem, metric: String, imperial: String, value: String): AppText =
         AppText.named(
             when (units) {

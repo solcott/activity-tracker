@@ -2,8 +2,11 @@ package io.github.solcott.activitytracker.app.edit
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
+import io.github.solcott.activitytracker.lexicon.app.CardSet
+import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,5 +50,25 @@ class DetailsFormCardPreviewTest {
         // Nothing to offer at all hides the choice.
         form.previewFrom(null)
         assertNull(form.fields(isDive = false).cardPreview)
+    }
+
+    @Test
+    fun eachPictureTheActivityHasIsOfferedARoutesClimbToo() {
+        val form = DetailsForm()
+        val session =
+            run.copy(
+                sport = Sport.CLIMB,
+                lapSpeeds = null,
+                setPreview = listOf(CardSet(category = "squat", reps = 10)),
+                heartRateProfile = List(60) { 120 },
+            )
+        val climbs = TickSummary(1, sends = 1, firstSends = 0, climbs = listOf(ClimbResult("5.9", gradeSystem = "yds", sent = true)))
+        form.seedPreview(session, chosen = CardPreview.ROUTES, climbs)
+        assertEquals(
+            listOf(null, CardPreview.SETS, CardPreview.ROUTES, CardPreview.HEART_RATE, CardPreview.NONE),
+            form.fields(isDive = false).cardPreview?.options?.map { it.choice },
+        )
+        assertEquals(CardPreview.ROUTES, form.savedCardPreview())
+        assertFalse(form.isChanged)
     }
 }

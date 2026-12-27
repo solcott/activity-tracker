@@ -97,7 +97,7 @@ Ticks SHALL be saved with the activity's other edits through the outbox, laid ou
 - **THEN** her views show no go and no New on the flash until the AppView serves it
 
 ### Requirement: An activity's ticks are served with it
-`feed.getActivity` SHALL serve, to viewers the Ticks tier admits, each tick with its route's name, grade, grade system, style, crag and status, and whether it is the athlete's first send of that route among the ticks the viewer may see. Timelines SHALL serve for each such activity only the tick count and the hardest send's grade.
+`feed.getActivity` SHALL serve, to viewers the Ticks tier admits, each tick with its route's name, grade, grade system, style, crag and status, and whether it is the athlete's first send of that route among the ticks the viewer may see. Timelines SHALL serve for each such activity only the tick count, the hardest send's grade, and each indexed route's grade, grade system and whether it was sent, in the order climbed.
 
 #### Scenario: New send
 - **WHEN** a follower opens alice's climb, and her earlier ticks of Breakfast Burrito are all attempts
@@ -106,6 +106,14 @@ Ticks SHALL be saved with the activity's other edits through the outbox, laid ou
 #### Scenario: Earlier send hidden
 - **WHEN** an athlete's earlier send of a route is Only me and a follower opens a later climb with a repeat of it
 - **THEN** the follower sees the repeat, and whether it is a first send is judged only from ticks they may see
+
+#### Scenario: Climb in a timeline
+- **WHEN** a follower's timeline serves alice's climb of three routes
+- **THEN** it carries three grades with their results, and no route's name, crag or note
+
+#### Scenario: Ticks hidden in a timeline
+- **WHEN** the timeline is served to a viewer her Ticks tier doesn't admit
+- **THEN** it carries no count, grade or result for that climb
 
 ### Requirement: The activity page's Routes card
 A climbing activity whose ticks the viewer may see SHALL show a Routes card under the Crag card: Stat Blocks Routes (the tick count), Hardest send (the hardest send's grade, left out with no send) and New (first sends, left out at zero), then one row per tick, hardest first, each the grade chip, the name, the felt grade and note as the row's line, and the result chip trailing, opening the route. The owner SHALL see the Ticks audience mark on the card when Ticks is narrower than the activity.

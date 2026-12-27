@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.forTier
 import io.github.solcott.activitytracker.lexicon.app.heldCategories
 import io.github.solcott.activitytracker.lexicon.app.holdsCore
+import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
@@ -216,6 +217,13 @@ class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
     /** The narrowest tier holding the core channels, or null when no streams record holds them. */
     val coreTier: String?
         get() = Visibility.all.lastOrNull { shares[it].core }
+
+    /** Whether its sets and lengths are stored narrower than its record, as records from before detail categories may be. */
+    val coreIsNarrower: Boolean
+        get() {
+            val core = coreTier ?: return false
+            return recordTiers.lastOrNull()?.let { it != core && Visibility.isNoWiderThan(core, it) } == true
+        }
 
     /** Whether it's split: some details record, or streams in more than one place. */
     val isSplit: Boolean

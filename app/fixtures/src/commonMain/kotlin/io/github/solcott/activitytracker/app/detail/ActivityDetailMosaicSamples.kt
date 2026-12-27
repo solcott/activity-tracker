@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
+import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.fixtures.contentSamples
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
@@ -170,7 +171,37 @@ object ActivityDetailMosaicSamples {
                                         ),
                                     cards = persistentListOf(MetricCard(DetailSection.Sets, headline = persistentListOf()), hr),
                                     charts = strengthCharts,
+                                    pictured = PicturedActivity(ActivityCardSamples.sets.record),
                                 ),
+                        ),
+                    ),
+                // An indoor ride pictured by its power (feed/effort-pictures): the power card is a strip, heart rate open.
+                "indoorRide" to
+                    state(
+                        noMedia.copy(
+                            activity = ActivityCardSamples.indoorRide,
+                            page =
+                                orderedRidePage.copy(
+                                    cards =
+                                        orderedRidePage.cards
+                                            .filter { it.section == DetailSection.Power || it.section == DetailSection.HeartRate }
+                                            .toImmutableList(),
+                                    pictured = PicturedActivity(ActivityCardSamples.indoorRide.record),
+                                ),
+                            charts = orderedRidePage.charts,
+                        ),
+                    ),
+                // A gym session of climbs whose charts are still loading: its routes already show.
+                "climbLoading" to
+                    state(
+                        noMedia.copy(
+                            activity = ActivityCardSamples.routes,
+                            page =
+                                ActivityPageContent(
+                                    start = ActivityDetailSamples.page.page.start,
+                                    pictured = PicturedActivity(ActivityCardSamples.routes.record, ActivityCardSamples.routes.tickSummary),
+                                ),
+                            charts = null,
                         ),
                     ),
                 "minimal" to

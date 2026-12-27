@@ -2,7 +2,7 @@
 version: 1
 slug: "olcott-activitytracker-app-feed-feedui-kt-ad5d07a0"
 primary_target: "feature/feed/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/feed/FeedUi.kt"
-related_targets: ["app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/ActivityCard.kt","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/posts/PostCard.kt","feature/post/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/post/PostPageUi.kt","feature/comments/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/comments/CommentsUi.kt","iosApp/iosApp/Screens/FeedPage.swift","iosApp/iosApp/Screens/ActivityCardView.swift","iosApp/iosApp/Screens/PostCardView.swift","iosApp/iosApp/Screens/PostPage.swift","iosApp/iosApp/Screens/CommentsView.swift"]
+related_targets: ["app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/ActivityCard.kt","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/posts/PostCard.kt","feature/post/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/post/PostPageUi.kt","feature/comments/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/comments/CommentsUi.kt","iosApp/iosApp/Screens/FeedPage.swift","iosApp/iosApp/Screens/ActivityCardView.swift","iosApp/iosApp/Screens/PostCardView.swift","iosApp/iosApp/Screens/PostPage.swift","iosApp/iosApp/Screens/CommentsView.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/chart/EffortPictureUi.kt","iosApp/iosApp/Screens/EffortPictureView.swift"]
 ---
 
 # Feed and social
@@ -41,3 +41,13 @@ Finish review (2026-12-02): disposition fix, fixes applied. The first review fou
 - the figures sit in equal thirds.
 
 The eighth (Compose cards a grey step darker than Card White) is the design system's `AppCard`, so it was done apart, on branch `claude/quirky-roentgen-c871e8`. Accepted deviations: the mosaic is 280 tall from a 480-wide card (not by window class, which iOS doesn't have); an own post shows its repost count with no action; comment avatars blur under media labels on iOS as in Compose. Not verified by the reviewer: the FORM seed (its tool was unavailable).
+
+## Pictures without a map
+
+Direction chosen by the user on 2026-12-26 (OpenSpec change `no-map-activity-pictures`, sketch `.impeccable/mocks/decision/no-map-pictures.html?v=d`): an activity with no visible route opens with the form that says most about its sport, never an empty head or a stand-in.
+
+- Sets: rows by exercise, a hairline between rows, a block per set starting right after the longest name. Lengths and runs: bars. Climbs: lines rising to their grade, in the order climbed. Heart rate, power, splits and depth: a line.
+- One frame for all: the tonal tile, title leading and caption trailing, 16dp inside, flush to the card's top like the mosaic. Charts are 120dp tall, 200dp from 480dp wide; sets rows take the height they need, and at large text the blocks move under the exercise's name.
+- Bars are a tinted fill under a 2dp violet edge, so they don't outweigh the maps around them; set blocks and route lines are small enough to be solid.
+- With photos, the photo takes the large tile and the picture the small one, keeping its title and dropping its caption.
+- A chart in the head or mosaic isn't drawn again under the figures. A category the athlete hides falls through to the next picture, and "None" leaves the card its words and figures.

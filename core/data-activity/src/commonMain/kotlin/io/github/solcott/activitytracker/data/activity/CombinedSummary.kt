@@ -69,76 +69,77 @@ internal object CombinedSummary {
             streams?.distance?.lastOrNull { it != null }?.let { it / CM_PER_M.toLong() } ?: total(StreamChannel.DISTANCE) { it.distance }
         val power = streams?.power?.let { StreamAnalytics.perSecond(streams.time, it) }
         val record = base.record
-        return ActivityRecord(
-            sport = record.sport,
-            startedAt = start,
-            elapsedTime = elapsed,
-            createdAt = now,
-            title = record.title,
-            description = record.description,
-            descriptionFacets = record.descriptionFacets,
-            movingTime = movingTime,
-            distance = distance,
-            elevationGain = total(StreamChannel.ALTITUDE) { it.elevationGain },
-            elevationLoss = total(StreamChannel.ALTITUDE) { it.elevationLoss },
-            avgSpeed =
-                if (distance != null && movingTime != null && movingTime > 0) distance * MM_PER_M / movingTime
-                else weighted(StreamChannel.SPEED) { it.avgSpeed?.toInt() }?.toLong(),
-            maxSpeed = (peak(StreamChannel.SPEED) ?: maxOf(StreamChannel.SPEED) { it.maxSpeed?.toInt() })?.toLong(),
-            avgHeartRate = mean(StreamChannel.HEART_RATE)?.roundToInt() ?: weighted(StreamChannel.HEART_RATE) { it.avgHeartRate },
-            maxHeartRate = peak(StreamChannel.HEART_RATE) ?: maxOf(StreamChannel.HEART_RATE) { it.maxHeartRate },
-            avgTemperature =
-                (mean(StreamChannel.TEMPERATURE)?.roundToInt() ?: weighted(StreamChannel.TEMPERATURE) { it.avgTemperature?.toInt() })
-                    ?.toLong(),
-            // The kept track's device, but any watch or bike computer before the app, whichever track was kept.
-            device =
-                ordered(members, kept(rankings, CombinedChannel.POSITION) ?: kept(rankings, StreamChannel.DISTANCE))
-                    .mapNotNull { it.record.device }
-                    .let { devices -> devices.firstOrNull { !isInAppRecorder(it) } ?: devices.firstOrNull() },
-            subSport = record.subSport,
-            sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivityRecord.MAX_SENSORS).ifEmpty { null },
-            dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
-            media = record.media,
-            // Every member's ticks in the order they were climbed, members by start, and the picks of the activity it starts from
-            // (climbing/route-ticks, sites/crags, sites/venues).
-            ticks =
-                members
-                    .sortedBy { it.record.startedAt }
-                    .flatMap { it.record.ticks.orEmpty() }
-                    .take(ActivityRecord.MAX_TICKS)
-                    .ifEmpty { null },
-            crag = record.crag,
-            venue = record.venue,
-            // Kept off club feeds when any member was, so combining never shows what the athlete kept off (clubs/club-feed).
-            clubsHidden = true.takeIf { members.any { member -> member.record.clubsHidden == true } },
-            avgCadence = cadence(streams) ?: weighted(StreamChannel.CADENCE) { it.avgCadence },
-            maxCadence = peak(StreamChannel.CADENCE) ?: maxOf(StreamChannel.CADENCE) { it.maxCadence },
-            avgPower = power?.takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: weighted(StreamChannel.POWER) { it.avgPower },
-            maxPower = peak(StreamChannel.POWER) ?: maxOf(StreamChannel.POWER) { it.maxPower },
-            normalizedPower =
-                power?.let(PerSecond::normalizedPower)
-                    ?: groups.singleOrNull()?.let { pick(it, rankings[StreamChannel.POWER]) { r -> r.normalizedPower }?.value },
-            work = total(StreamChannel.POWER) { it.work },
-            // The devices' own estimates, kept when heart rate is left out.
-            calories = totalBy(kept(rankings, StreamChannel.HEART_RATE)) { it.calories?.toLong() }?.toInt(),
-            frontShifts = total(StreamChannel.GEARS) { it.frontShifts?.toLong() }?.toInt(),
-            rearShifts = total(StreamChannel.GEARS) { it.rearShifts?.toLong() }?.toInt(),
-            jumps = total(CombinedChannel.POSITION) { it.jumps?.toLong() }?.toInt(),
-            grit = first(CombinedChannel.POSITION) { it.grit },
-            flow = first(CombinedChannel.POSITION) { it.flow },
-            poolLength = firstBy(kept(rankings, CombinedChannel.LENGTHS)) { it.poolLength },
-            cycles = total(StreamChannel.CADENCE) { it.cycles?.toLong() }?.toInt(),
-            avgStrokeDistance = firstBy(kept(rankings, CombinedChannel.LENGTHS)) { it.avgStrokeDistance },
-            utcOffset = record.utcOffset ?: members.firstNotNullOfOrNull { it.record.utcOffset },
-            gear = members.flatMap { it.record.gear.orEmpty() }.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
-            // The batch of the activity it starts from: a logged activity combined with a batch's copy keeps its own, or none.
-            importBatch = record.importBatch,
-            // The feed card's previews from the combined streams (feed/feed-cards), and the choice the activity it starts from made.
-            lapSpeeds = CardPreviewData.lapSpeeds(streams),
-            bestEfforts = BestEfforts.of(streams),
-            depthProfile = CardPreviewData.depthProfile(streams, elapsed),
-            skiRuns = CardPreviewData.skiRuns(record.sport, record.subSport, streams),
-            cardPreview = record.cardPreview,
+        return CardPreviewData.summarized(
+            ActivityRecord(
+                sport = record.sport,
+                startedAt = start,
+                elapsedTime = elapsed,
+                createdAt = now,
+                title = record.title,
+                description = record.description,
+                descriptionFacets = record.descriptionFacets,
+                movingTime = movingTime,
+                distance = distance,
+                elevationGain = total(StreamChannel.ALTITUDE) { it.elevationGain },
+                elevationLoss = total(StreamChannel.ALTITUDE) { it.elevationLoss },
+                avgSpeed =
+                    if (distance != null && movingTime != null && movingTime > 0) distance * MM_PER_M / movingTime
+                    else weighted(StreamChannel.SPEED) { it.avgSpeed?.toInt() }?.toLong(),
+                maxSpeed = (peak(StreamChannel.SPEED) ?: maxOf(StreamChannel.SPEED) { it.maxSpeed?.toInt() })?.toLong(),
+                avgHeartRate = mean(StreamChannel.HEART_RATE)?.roundToInt() ?: weighted(StreamChannel.HEART_RATE) { it.avgHeartRate },
+                maxHeartRate = peak(StreamChannel.HEART_RATE) ?: maxOf(StreamChannel.HEART_RATE) { it.maxHeartRate },
+                avgTemperature =
+                    (mean(StreamChannel.TEMPERATURE)?.roundToInt() ?: weighted(StreamChannel.TEMPERATURE) { it.avgTemperature?.toInt() })
+                        ?.toLong(),
+                // The kept track's device, but any watch or bike computer before the app, whichever track was kept.
+                device =
+                    ordered(members, kept(rankings, CombinedChannel.POSITION) ?: kept(rankings, StreamChannel.DISTANCE))
+                        .mapNotNull { it.record.device }
+                        .let { devices -> devices.firstOrNull { !isInAppRecorder(it) } ?: devices.firstOrNull() },
+                subSport = record.subSport,
+                sensors = members.flatMap { it.record.sensors.orEmpty() }.distinct().take(ActivityRecord.MAX_SENSORS).ifEmpty { null },
+                dive = ordered(members, rankings[CombinedChannel.DIVE]).firstNotNullOfOrNull { it.record.dive },
+                media = record.media,
+                // Every member's ticks in the order they were climbed, members by start, and the picks of the activity it starts from
+                // (climbing/route-ticks, sites/crags, sites/venues).
+                ticks =
+                    members
+                        .sortedBy { it.record.startedAt }
+                        .flatMap { it.record.ticks.orEmpty() }
+                        .take(ActivityRecord.MAX_TICKS)
+                        .ifEmpty { null },
+                crag = record.crag,
+                venue = record.venue,
+                // Kept off club feeds when any member was, so combining never shows what the athlete kept off (clubs/club-feed).
+                clubsHidden = true.takeIf { members.any { member -> member.record.clubsHidden == true } },
+                avgCadence = cadence(streams) ?: weighted(StreamChannel.CADENCE) { it.avgCadence },
+                maxCadence = peak(StreamChannel.CADENCE) ?: maxOf(StreamChannel.CADENCE) { it.maxCadence },
+                avgPower = power?.takeIf { it.isNotEmpty() }?.average()?.roundToInt() ?: weighted(StreamChannel.POWER) { it.avgPower },
+                maxPower = peak(StreamChannel.POWER) ?: maxOf(StreamChannel.POWER) { it.maxPower },
+                normalizedPower =
+                    power?.let(PerSecond::normalizedPower)
+                        ?: groups.singleOrNull()?.let { pick(it, rankings[StreamChannel.POWER]) { r -> r.normalizedPower }?.value },
+                work = total(StreamChannel.POWER) { it.work },
+                // The devices' own estimates, kept when heart rate is left out.
+                calories = totalBy(kept(rankings, StreamChannel.HEART_RATE)) { it.calories?.toLong() }?.toInt(),
+                frontShifts = total(StreamChannel.GEARS) { it.frontShifts?.toLong() }?.toInt(),
+                rearShifts = total(StreamChannel.GEARS) { it.rearShifts?.toLong() }?.toInt(),
+                jumps = total(CombinedChannel.POSITION) { it.jumps?.toLong() }?.toInt(),
+                grit = first(CombinedChannel.POSITION) { it.grit },
+                flow = first(CombinedChannel.POSITION) { it.flow },
+                poolLength = firstBy(kept(rankings, CombinedChannel.LENGTHS)) { it.poolLength },
+                cycles = total(StreamChannel.CADENCE) { it.cycles?.toLong() }?.toInt(),
+                avgStrokeDistance = firstBy(kept(rankings, CombinedChannel.LENGTHS)) { it.avgStrokeDistance },
+                utcOffset = record.utcOffset ?: members.firstNotNullOfOrNull { it.record.utcOffset },
+                gear = members.flatMap { it.record.gear.orEmpty() }.distinct().take(ActivityRecord.MAX_GEAR).ifEmpty { null },
+                // The batch of the activity it starts from: a logged activity combined with a batch's copy keeps its own, or none.
+                importBatch = record.importBatch,
+                // The picture's summaries come from the combined streams (feed/effort-pictures); the choice is the activity's it starts
+                // from.
+                bestEfforts = BestEfforts.of(streams),
+                cardPreview = record.cardPreview,
+            ),
+            streams,
         )
     }
 

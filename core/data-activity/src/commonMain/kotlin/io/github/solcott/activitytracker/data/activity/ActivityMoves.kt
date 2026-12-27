@@ -205,7 +205,10 @@ class ActivityMoves(
         if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
-        places.save(stored, desired, stored.full?.let { moved(it, payload) })
+        // Sets and lengths left narrower than the activity take their summaries off its record, which would show them more widely.
+        val keepsCoreNarrower = Visibility.all.any { desired[it].core && Visibility.rank(it) > Visibility.rank(to) }
+        val full = stored.full?.let { moved(it, payload) }
+        places.save(stored, desired, if (keepsCoreNarrower) full?.let(CardPreviewData::withoutCore) else full)
     }
 
     /**

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rank
 import kotlin.math.roundToLong
@@ -38,6 +39,7 @@ object ActivityPage {
         charts: ActivityCharts?,
         marks: Map<String, String> = emptyMap(),
         gear: List<GearView> = emptyList(),
+        ticks: TickSummary? = null,
     ): ActivityPageContent {
         val figures = Figures(record, charts, gear)
         return ActivityPageContent(
@@ -49,6 +51,7 @@ object ActivityPage {
             avgMax = figures.avgMax(),
             charts = charts,
             mapMark = marks[DetailCategory.MAP]?.takeIf { record.polyline != null },
+            pictured = PicturedActivity(record, ticks),
         )
     }
 
@@ -174,8 +177,9 @@ object ActivityPage {
 @Composable
 fun rememberPage(shown: ActivityView?, charts: ActivityCharts?, narrower: ImmutableList<CategoryVisibility>): ActivityPageContent =
     remember(shown, charts, narrower) {
-        shown?.let { ActivityPage.build(it.record, charts, narrower.associate { c -> c.category to c.visibility }, it.gear.orEmpty()) }
-            ?: ActivityPageContent()
+        shown?.let {
+            ActivityPage.build(it.record, charts, narrower.associate { c -> c.category to c.visibility }, it.gear.orEmpty(), it.tickSummary)
+        } ?: ActivityPageContent()
     }
 
 /** How a sport's hero reads: each family has its own figures, in its own order. */

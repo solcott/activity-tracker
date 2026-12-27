@@ -46,4 +46,25 @@ class MediaMosaicTest {
     fun neitherARouteNorPhotosShowsNoMosaic() {
         assertNull(MediaMosaic.of(hasRoute = false, photoCount = 0))
     }
+
+    @Test
+    fun onePhotoStandsBesideTheEffortPicture() {
+        val mosaic = MediaMosaic.of(hasRoute = false, photoCount = 1, hasEffort = true)
+        assertEquals(MediaMosaic(map = false, photos = 1, more = 0, effort = true), mosaic)
+        assertEquals(1, mosaic?.beside)
+    }
+
+    @Test
+    fun withMorePhotosTheSecondStacksAboveTheEffortPicture() {
+        assertEquals(MediaMosaic(map = false, photos = 2, more = 0, effort = true), MediaMosaic.of(false, 2, hasEffort = true))
+        val four = MediaMosaic.of(hasRoute = false, photoCount = 4, hasEffort = true)
+        assertEquals(MediaMosaic(map = false, photos = 2, more = 2, effort = true), four)
+        assertEquals(2, four?.beside)
+    }
+
+    @Test
+    fun aRouteLeavesTheEffortPictureOut() {
+        assertEquals(MediaMosaic.of(hasRoute = true, photoCount = 2), MediaMosaic.of(hasRoute = true, photoCount = 2, hasEffort = true))
+        assertNull(MediaMosaic.of(hasRoute = false, photoCount = 0, hasEffort = true), "it stands alone")
+    }
 }

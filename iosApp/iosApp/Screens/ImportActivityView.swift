@@ -342,9 +342,11 @@ struct ImportPageSections: View {
             }
             let map = lead ? texts.routeMap(preview: preview, kept: kept) : nil
             let lock = texts.mapLock(page: page)
-            if map != nil || lock != nil {
+            let picture = lead && map == nil ? page.picture(units: stats.units) : nil
+            if map != nil || lock != nil || picture != nil {
                 Section {
                     if let map { RouteMapView(map: map, cut: kept != nil).listRowInsets(EdgeInsets()) }
+                    if let picture { EffortPictureView(picture: picture, height: 120).padding(.vertical, 4) }
                     if let lock {
                         LockLabel(Text(lock), spoken: texts.mapLockDescription(page: page).map { Text($0) } ?? Text(lock))
                             .font(.caption)
@@ -374,6 +376,7 @@ struct ImportPageSections: View {
 struct ImportFormSections: View {
     let state: ImportActivityState
     let preview: ImportPreview
+    @Environment(\.stats) private var stats
 
     var body: some View {
         let texts = ImportActivityTexts.shared
@@ -390,6 +393,8 @@ struct ImportFormSections: View {
             ) {
                 if let map = texts.routeMap(preview: preview, kept: state.trimKept) {
                     RouteMapView(map: map, cut: state.trimKept != nil).listRowInsets(EdgeInsets())
+                } else if let picture = state.page?.picture(units: stats.units) {
+                    EffortPictureView(picture: picture, height: 120).padding(.vertical, 4)
                 }
                 if let hero = state.page?.hero.elements(as: Figure.self), !hero.isEmpty {
                     HeroFigures(figures: hero).padding(.vertical, 4)

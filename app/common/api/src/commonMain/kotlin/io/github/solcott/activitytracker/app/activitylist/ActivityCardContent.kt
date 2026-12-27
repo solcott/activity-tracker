@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.activitylist
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.RouteShape
-import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.media.MediaMosaic
 import io.github.solcott.activitytracker.app.media.PhotoLabels
@@ -45,8 +44,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * What opens an activity card (feed/feed-cards): its [Mosaic] of route and photos, its preview [Chart] on a tonal tile when it has neither,
- * or [None], when the card opens with its author line.
+ * What opens an activity card (feed/feed-cards): its [Mosaic] of route and photos, its effort picture ([Chart]) on a tonal tile when it has
+ * neither, or [None], when the card opens with its author line.
  */
 enum class ActivityCardHead {
     Mosaic,
@@ -133,33 +132,31 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
         get() = record.polyline != null
 
     /**
-     * Which tiles its card's mosaic shows (feed/feed-cards): the route and photos as the activity page lays them out; null with neither.
+     * What the card pictures from its own data ([CardPreviews], feed/effort-pictures): a [CardPreview] token, [CardPreview.NONE] for
+     * nothing.
      */
-    val mosaic: MediaMosaic? = MediaMosaic.of(record.polyline != null, media.size)
+    val preview: String = CardPreviews.shown(record, activity.tickSummary)
 
     /**
-     * What the card previews ([CardPreviews], feed/feed-cards): a [CardPreview] token, [CardPreview.NONE] for nothing. It heads the card as
-     * its [head] when it's a chart and there's no [mosaic], and shows under the figures otherwise ([previewBelow]).
+     * Which tiles its card's mosaic shows (feed/feed-cards): the route and photos as the activity page lays them out, with the effort
+     * picture beside photos that have no route; null with neither a route nor photos.
      */
-    val preview: String = CardPreviews.shown(record)
+    val mosaic: MediaMosaic? = MediaMosaic.of(record.polyline != null, media.size, hasEffort = preview != CardPreview.NONE)
 
     /**
-     * What opens the card, flush to its top and sides: the [mosaic] when there is one, else the preview's chart (a run's splits, a dive's
-     * depth) on a tonal tile, else nothing, and the card opens with its author line.
+     * What opens the card, flush to its top and sides: the [mosaic] when there is one, else the effort picture on a tonal tile, else
+     * nothing, and the card opens with its author line.
      */
     val head: ActivityCardHead =
         when {
             mosaic != null -> ActivityCardHead.Mosaic
-            preview == CardPreview.SPLITS || preview == CardPreview.DEPTH -> ActivityCardHead.Chart
+            preview != CardPreview.NONE -> ActivityCardHead.Chart
             else -> ActivityCardHead.None
         }
 
-    /** Whether the preview shows under the figures: it has one, and it didn't move up to be the [head] (a run's splits under its route). */
+    /** Whether the picture shows under the figures: only a route's card has it there, since any other shows it in its [head]. */
     val previewBelow: Boolean
-        get() = preview != CardPreview.NONE && head != ActivityCardHead.Chart
-
-    /** The preview's title ("Splits", "Depth", "Runs"), over it wherever it shows; null when it shows nothing. */
-    fun previewTitle(): AppText? = preview.takeIf { it != CardPreview.NONE }?.let(CardPreviews::label)
+        get() = preview != CardPreview.NONE && hasRoute
 
     /** Whether a hairline sets the preview apart from the figures above it: only when it shows [previewBelow] them. */
     val separatesPreview: Boolean
@@ -172,28 +169,18 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
     val noticesFirst: Boolean
         get() = warn != null && head != ActivityCardHead.None
 
-    /** The card's sparkline: its laps' splits or a dive's depth; null when it shows neither. */
-    fun previewChart(units: UnitSystem): LineChart? =
-        when (preview) {
-            CardPreview.SPLITS -> CardPreviewCharts.splitsChart(record, units)
-            CardPreview.DEPTH -> CardPreviewCharts.depthChart(record, units)
-            else -> null
-        }
+    /** Its effort picture, wherever the card shows it; null when it shows none. A ski day under its map lists [runRows] instead. */
+    fun picture(units: UnitSystem): EffortPicture? = EffortPictures.card(record, activity.tickSummary, units)
 
-    /** The summary beside the preview's title: the fastest and slowest laps, or the deepest point; null without a sparkline. */
-    fun previewCaption(units: UnitSystem): AppText? =
-        when (preview) {
-            CardPreview.SPLITS -> CardPreviewCharts.splitsCaption(record, units)
-            CardPreview.DEPTH -> CardPreviewCharts.depthCaption(record, units)
-            else -> null
-        }
+    /** Whether the card lists its runs by name under its map rather than drawing them. */
+    val listsRuns: Boolean
+        get() = previewBelow && preview == CardPreview.RUNS
 
-    /** A ski day's first runs when the card shows its runs; empty otherwise. */
-    fun runRows(units: UnitSystem): List<CardRunRow> =
-        if (preview == CardPreview.RUNS) CardPreviewCharts.runRows(record, units) else emptyList()
+    /** A ski day's first runs when the card lists them ([listsRuns]); empty otherwise. */
+    fun runRows(units: UnitSystem): List<CardRunRow> = if (listsRuns) CardPreviewCharts.runRows(record, units) else emptyList()
 
     /** How many more runs there are than [runRows] lists; null when they're all listed or the card shows no runs. */
-    fun moreRuns(): AppText? = if (preview == CardPreview.RUNS) CardPreviewCharts.moreRuns(record) else null
+    fun moreRuns(): AppText? = if (listsRuns) CardPreviewCharts.moreRuns(record) else null
 
     /** Its route as a map draws it, broken at its gaps, for a native card's map image; null without one to draw. */
     val routeMap: RouteMap? = record.polyline?.let { RouteMap.of(it, record.polylineGaps) }
@@ -277,12 +264,14 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
      * figures leave room for it among [MAX_FIGURES].
      */
     fun stats(units: UnitSystem): List<LabeledText> {
-        val usual = CardStatsText.of(record, units)
-        val hardest = RouteTexts.cardHardest(activity.tickSummary) ?: return usual
-        val rest = usual - setOfNotNull(CardStatsText.distance(record.sport, record.distance?.toDouble(), units))
+        val hardest = RouteTexts.cardHardest(activity.tickSummary) ?: return CardStatsText.of(record, units)
+        val rest = CardStatsText.timeAndRate(record, units)
         val routes = RouteTexts.cardRoutes(activity.tickSummary)?.takeIf { rest.size + 2 <= MAX_FIGURES }
         return listOfNotNull(hardest.labeled(), routes?.labeled()) + rest
     }
+
+    /** Whether its one figure is set larger than a row's: a card with nothing to picture and only a time to say (feed/feed-cards). */
+    fun figureStandsAlone(units: UnitSystem): Boolean = head == ActivityCardHead.None && stats(units).size == 1
 
     private fun SignFigure.labeled() = LabeledText(label, value)
 
@@ -313,7 +302,7 @@ class ActivityCardContent(val activity: ActivityView, val isOwn: Boolean) {
 
     companion object {
         /** The most figures a card shows in its row. */
-        const val MAX_FIGURES = 3
+        const val MAX_FIGURES = CardStatsText.MAX_FIGURES
 
         /** [activity]'s card for the signed-in [viewerDid]. */
         fun of(activity: ActivityView, viewerDid: String): ActivityCardContent =

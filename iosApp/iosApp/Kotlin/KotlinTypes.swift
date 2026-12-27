@@ -559,6 +559,15 @@ typealias ActivityListPackage = AppPackage.activitylist
 typealias ActivityCardContent = ActivityListPackage.ActivityCardContent
 typealias ActivityListEvent = ActivityListPackage.ActivityListEvent
 typealias LockLine = ActivityListPackage.LockLine
+// Its effort picture and the parts it is drawn from (feed/effort-pictures).
+typealias EffortPicture = ActivityListPackage.EffortPicture
+typealias SetsPicture = ActivityListPackage.SetsPicture
+typealias ExerciseRow = ActivityListPackage.ExerciseRow
+typealias SetBlock = ActivityListPackage.SetBlock
+typealias BarsPicture = ActivityListPackage.BarsPicture
+typealias PictureBar = ActivityListPackage.PictureBar
+typealias RoutesPicture = ActivityListPackage.RoutesPicture
+typealias EffortRouteLine = ActivityListPackage.RouteLine
 typealias CardCount = ActivityListPackage.CardCount
 typealias CardPreviewOption = ActivityListPackage.CardPreviewOption
 typealias CardRunRow = ActivityListPackage.CardRunRow

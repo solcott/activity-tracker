@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.BestEffort
+import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Tick
@@ -75,6 +76,14 @@ class InviteGrantTest {
             calories = 800,
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
+            heartRateProfile = listOf(120, 150),
+            powerProfile = listOf(180, 240),
+            setPreview = listOf(CardSet(exercise = "squat", reps = 10, weight = 90_000)),
+            setCount = 1,
+            setVolume = 900_000,
+            lengthTimes = listOf(30, 31),
+            lengthRests = listOf(1),
+            lengthCount = 2,
             crag = CragPick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kc")),
             venue = VenuePick(site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/3kv")),
             ticks =

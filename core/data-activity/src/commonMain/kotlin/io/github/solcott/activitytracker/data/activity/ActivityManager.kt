@@ -565,7 +565,8 @@ class ActivityManager(
         val record = source.record
         val keptRoute = ActivityTrimmer.route(source.route, record.startedAt, span)
         val trim = privacy.forPublish()
-        val cut = ActivityTrimmer.record(record, input, span)
+        val cut =
+            ActivityTrimmer.record(record, input, span).let { if (source.stored.coreIsNarrower) CardPreviewData.withoutCore(it) else it }
         // Without a stored track there's nothing to draw the kept part from, so the polyline stays as published rather than going.
         val trimmed =
             if (source.route.isEmpty()) {

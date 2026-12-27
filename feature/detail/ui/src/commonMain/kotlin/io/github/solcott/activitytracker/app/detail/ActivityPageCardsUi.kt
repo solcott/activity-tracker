@@ -68,10 +68,8 @@ internal fun StickyJumps(
     val jumps = ActivityPageTexts.jumps(state).mapNotNull { jump -> positionOf(jump)?.let { jump to it } }
     if (!shown || jumps.size < 2) return
     val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(state)
-    val latestPositionOf by rememberUpdatedState(positionOf)
+    val jumper = rememberSectionJump(state, listState, cardsItem = -1, positionOf)
     val chosen = rememberChosenSection(listState)
-    val reduced = reducesMotion()
     val top = JumpPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset + 1)
     val selected = chosen.index?.takeIf { it in jumps.indices } ?: jumps.indexOfLast { (_, at) -> at <= top }
     ReadableList(rememberLazyListState(), modifier.fillMaxWidth()) { padding ->
@@ -79,28 +77,61 @@ internal fun StickyJumps(
             jumps.map { it.first.label }.toImmutableList(),
             current = selected.coerceAtLeast(0),
             onChoose = { i ->
-                val (jump, at) = jumps[i]
-                val card = jump.card?.let { section -> state.page.cards.firstOrNull { it.section == section } }
-                val opening = card != null && !state.isOpen(card)
-                if (opening) state.eventSink(ActivityDetailEvent.ToggleCard(checkNotNull(card).section))
-                scope.launch {
-                    chosen.jump(i) {
-                        // Opening a strip moves it to a row of its own and the cards after it down, so its place is read again once the
-                        // open card has been laid out.
-                        val target =
-                            if (!opening) at
-                            else
-                                withTimeoutOrNull(OPEN_WAIT_MS) {
-                                    snapshotFlow { latest.isOpen(checkNotNull(card)) }.first { it }
-                                    withFrameNanos {}
-                                    latestPositionOf(jump)
-                                } ?: at
-                        listState.bringToTop(target.index, target.offset, reduced = reduced)
-                    }
-                }
+                scope.launch { chosen.jump(i) { jumper.open(jumps[i].first) } }
             },
             modifier = Modifier.background(MaterialTheme.colorScheme.background).padding(padding),
         )
+    }
+}
+
+/** Scrolls a page's list to a section, opening the strip it names: what the section bar and a tap on the effort picture do. */
+@Stable
+internal class SectionJump(
+    private val listState: LazyListState,
+    private val state: () -> ActivityDetailPage,
+    private val positionOf: () -> (PageJump) -> JumpPosition?,
+    private val cardsItem: () -> Int,
+    private val reduced: () -> Boolean,
+) {
+    suspend fun open(jump: PageJump) {
+        val card = jump.card?.let { section -> state().page.cards.firstOrNull { it.section == section } }
+        val opening = card?.takeUnless { state().isOpen(it) }
+        if (opening != null) {
+            state().eventSink(ActivityDetailEvent.ToggleCard(opening.section))
+            // Opening a strip moves it to a row of its own and the cards after it down, so its place is read once the open card has been
+            // laid out.
+            withTimeoutOrNull(OPEN_WAIT_MS) {
+                snapshotFlow { state().isOpen(opening) }.first { it }
+                withFrameNanos {}
+            }
+        }
+        val at = positionOf()(jump) ?: measured(jump) ?: return
+        listState.bringToTop(at.index, at.offset, reduced = reduced())
+    }
+
+    /** Where [jump] is once the cards' item, still below the screen and so not laid out, has been scrolled to. */
+    private suspend fun measured(jump: PageJump): JumpPosition? {
+        val item = cardsItem().takeIf { it >= 0 && jump.card != null } ?: return null
+        listState.bringToTop(item, reduced = reduced())
+        withFrameNanos {}
+        return positionOf()(jump)
+    }
+}
+
+/** A [SectionJump] over [listState] that always reads the page's latest [state] and places; [cardsItem] is the cards' item in the list. */
+@Composable
+internal fun rememberSectionJump(
+    state: ActivityDetailPage,
+    listState: LazyListState,
+    cardsItem: Int,
+    positionOf: (PageJump) -> JumpPosition?,
+): SectionJump {
+    val latest = rememberUpdatedState(state)
+    val latestPositionOf = rememberUpdatedState(positionOf)
+    val latestCardsItem = rememberUpdatedState(cardsItem)
+    val reduced = rememberUpdatedState(reducesMotion())
+    return remember(listState) {
+        SectionJump(listState, { latest.value }, { latestPositionOf.value }, { latestCardsItem.value }, { reduced.value })
     }
 }
 

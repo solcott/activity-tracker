@@ -160,8 +160,9 @@ class ActivityCardContentTest {
         assertEquals(CardPreview.DEPTH, card.preview)
         assertFalse(card.previewBelow, "the chart moved up to head the card")
         assertFalse(card.separatesPreview)
-        assertNotNull(card.previewChart(UnitSystem.Metric))
-        assertEquals("card_preview_depth", (card.previewTitle() as AppText.Named).name)
+        val picture = assertNotNull(card.picture(UnitSystem.Metric))
+        assertNotNull(picture.chart)
+        assertEquals("card_preview_depth", (picture.title as AppText.Named).name)
     }
 
     @Test
@@ -178,6 +179,40 @@ class ActivityCardContentTest {
         val card = card(ActivityCardSamples.strength)
         assertEquals(ActivityCardHead.None, card.head)
         assertFalse(card.previewBelow)
+        assertTrue(card(ActivityCardSamples.timeOnly).figureStandsAlone(UnitSystem.Metric))
+    }
+
+    @Test
+    fun aStrengthSessionWithSetsOpensWithThem() {
+        val card = card(ActivityCardSamples.sets)
+        assertEquals(ActivityCardHead.Chart, card.head)
+        assertNotNull(card.picture(UnitSystem.Metric)?.sets)
+        assertFalse(card.previewBelow)
+        assertEquals(listOf("stat_time", "stat_heart_rate", "stat_calories"), labels(ActivityCardSamples.sets))
+        assertFalse(card.figureStandsAlone(UnitSystem.Metric))
+    }
+
+    @Test
+    fun photosTakeTheLargeTileBesideThePictureWhichShowsOnce() {
+        val card = card(ActivityCardSamples.setsPhotos)
+        assertEquals(ActivityCardHead.Mosaic, card.head)
+        assertEquals(MediaMosaic(map = false, photos = 2, more = 2, effort = true), card.mosaic)
+        assertFalse(card.previewBelow)
+    }
+
+    @Test
+    fun aHiddenHeartRateLeavesNoPictureAndNoGap() {
+        val card = card(ActivityCardSamples.hiddenHeartRate)
+        assertEquals(ActivityCardHead.None, card.head)
+        assertNull(card.picture(UnitSystem.Metric))
+        assertEquals(listOf("stat_time", "stat_calories"), labels(ActivityCardSamples.hiddenHeartRate))
+    }
+
+    @Test
+    fun aRunWithAMapAndHeartRateShowsOnlyItsMap() {
+        val run = ActivityCardSamples.ride.let { it.copy(record = it.record.copy(heartRateProfile = List(60) { 120 })) }
+        assertFalse(card(run).previewBelow)
+        assertNull(card(run).picture(UnitSystem.Metric))
     }
 
     @Test
