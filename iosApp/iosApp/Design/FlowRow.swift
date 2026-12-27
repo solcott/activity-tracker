@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Views laid out in a row that wraps onto further lines when it runs out of width, leading-aligned, as the shared UI's `FlowRow`
-/// lays out filter chips (ui/ios-design-system). Each view keeps its own size.
+/// lays out filter chips (ui/ios-design-system). Each view keeps its own size, but one wider than the row is fitted
+/// to it, so its text wraps.
 struct FlowRow: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
@@ -18,7 +19,7 @@ struct FlowRow: Layout {
         for line in lines(of: subviews, width: bounds.width) {
             var x = bounds.minX
             for index in line.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = size(of: subviews[index], width: bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y + (line.height - size.height) / 2), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -32,12 +33,18 @@ struct FlowRow: Layout {
         var height: CGFloat = 0
     }
 
-    /// The subviews broken into lines no wider than `width`; a view wider than the whole width has a line to itself.
+    /// A view's own size, or the height it takes in `width` when it is wider than that.
+    private func size(of subview: LayoutSubview, width: CGFloat) -> CGSize {
+        let own = subview.sizeThatFits(.unspecified)
+        return own.width > width ? subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
+    }
+
+    /// The subviews broken into lines no wider than `width`; a view as wide as the whole width has a line to itself.
     private func lines(of subviews: Subviews, width: CGFloat) -> [Line] {
         var lines: [Line] = []
         var line = Line()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = size(of: subviews[index], width: width)
             let needed = line.indices.isEmpty ? size.width : line.width + spacing + size.width
             if needed > width, !line.indices.isEmpty {
                 lines.append(line)

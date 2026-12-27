@@ -710,7 +710,11 @@ private struct ActivitySections {
                     effortGroup(group, first: groupIndex == 0)
                 }
             } header: {
-                SectionHeader(Text(texts.segmentsHeading))
+                SectionHeader(Text(texts.segmentsHeading), help: nil) {
+                    if let summary = texts.segmentsSummary(groups: groups) {
+                        Text(summary).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    }
+                }
             }
         }
         CragSection(page: page)
@@ -957,7 +961,7 @@ private struct ActivityTogether: View {
 }
 
 /// One of the activity's efforts: its segment's name, indented under the effort it's nested in and joined to it by guide lines, why it
-/// isn't ranked and e-bike under it, its rank and PR, and its time, with a bar under it marking its span within its group when the group
+/// isn't ranked, e-bike and its marks under it, and its time, with a bar under it marking its span within its group when the group
 /// has more than one; a tap opens its segment. Its words are Kotlin's (`EffortTexts`), as the shared row's are.
 private struct SegmentEffortRowView: View {
     let row: SegmentEffortRow
@@ -969,8 +973,11 @@ private struct SegmentEffortRowView: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 8) {
-                EffortLine(effort: row.effort, label: Text(verbatim: row.label))
-                    .padding(.leading, CGFloat(row.depth) * EffortGuides.indent)
+                EffortLine(
+                    effort: row.effort, label: Text(verbatim: row.label),
+                    marks: EffortTexts.shared.marks(effort: row.effort).elements(as: EffortMark.self)
+                )
+                .padding(.leading, CGFloat(row.depth) * EffortGuides.indent)
                 if let start = row.spanStart, let end = row.spanEnd {
                     EffortSpanBar(start: CGFloat(start), end: CGFloat(end))
                         .padding(.leading, barIndent)
@@ -1131,7 +1138,7 @@ private struct SpotSection: View {
 }
 
 /// The lap tracks the activity went round (segments/lap-tracks), after its lifts, as the shared `ActivityTracksCard`: a row per track,
-/// its sign's swatch, its name and line ("Circuit · 15 laps · 14:31 on track"), and trailing its rank and PR and its value over what it
+/// its sign's swatch, its name and line ("Circuit · 15 laps · 14:31 on track"), its marks under them, and trailing its value over what it
 /// is ("56.2" over "best lap"), opening the track's page. What each row says is Kotlin's (`TrackSession`).
 private struct TracksSection: View {
     let page: ActivityDetailPage
@@ -1153,14 +1160,8 @@ private struct TracksSection: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: track.name)
                                     Text(track.line).font(.footnote).foregroundStyle(.secondary)
+                                    EffortMarks(marks: track.marks.elements(as: EffortMark.self))
                                 }
-                            }
-                        } marks: {
-                            if let rank = track.rank {
-                                Text(rank).font(.footnote.weight(.bold))
-                            }
-                            if let pr = track.pr {
-                                Text(pr).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
                             }
                         }
                         .foregroundStyle(.primary)

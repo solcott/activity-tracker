@@ -288,17 +288,21 @@ private struct SegmentFooter: View {
     }
 }
 
-/// One of the viewer's efforts as a row: its date, why leaderboards don't rank it and e-bike under it, its rank in the top 10, PR on
-/// their fastest, and its time; a tap opens its activity. Its words are Kotlin's (`EffortTexts`), as the shared row's are.
+/// One of the viewer's efforts as a row: its date, why leaderboards don't rank it and e-bike under it, then its marks (Best on
+/// their fastest, PR on one that was, its place), and its time; a tap opens its activity. Its words are Kotlin's (`EffortTexts`), as the
+/// shared row's are.
 struct EffortRowView: View {
     let effort: EffortView
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
-            EffortLine(effort: effort, label: Text(EffortTexts.shared.date(effort: effort)))
-                .foregroundStyle(.primary)
-                .contentShape(Rectangle())
+            EffortLine(
+                effort: effort, label: Text(EffortTexts.shared.date(effort: effort)),
+                marks: EffortTexts.shared.marksOnSegment(effort: effort).elements(as: EffortMark.self)
+            )
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -307,12 +311,13 @@ struct EffortRowView: View {
 }
 
 /// An effort's line, as a segment's efforts and an activity's list it: `label` (its date, or the segment's name) with why leaderboards
-/// don't rank it and e-bike under it (a track session's laps and time on the track first), its rank in the top 10, PR on the athlete's
-/// fastest, and its time (on a lap track its best lap or time on the track, named under it). Its words are Kotlin's
+/// don't rank it and e-bike under it (a track session's laps and time on the track first), then its `marks`, and its time
+/// (on a lap track its best lap or time on the track, named under it). Its words are Kotlin's
 /// (`EffortTexts`), as the shared rows' are.
 struct EffortLine: View {
     let effort: EffortView
     let label: Text
+    let marks: [EffortMark]
 
     var body: some View {
         let texts = EffortTexts.shared
@@ -328,13 +333,7 @@ struct EffortLine: View {
                 ) {
                     _, note in Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
-            }
-        } marks: {
-            if let rank = texts.rank(effort: effort) {
-                Text(rank).font(.footnote.weight(.bold))
-            }
-            if let pr = texts.pr(effort: effort) {
-                Text(pr).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+                EffortMarks(marks: marks)
             }
         }
     }
