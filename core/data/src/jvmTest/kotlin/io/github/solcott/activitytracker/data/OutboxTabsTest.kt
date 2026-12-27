@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.data.activity.BulkWrites
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
 import io.github.solcott.activitytracker.data.activity.OutboxPacing
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
+import io.github.solcott.activitytracker.data.activity.TestBrowser
 import io.github.solcott.activitytracker.data.activity.UploadQueue
 import io.github.solcott.activitytracker.data.db.fileDatabase
 import io.github.solcott.activitytracker.data.di.signedInTestSession
@@ -31,16 +32,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -63,64 +57,6 @@ class OutboxTabsTest {
             override fun now() = base + testScheduler.currentTime.milliseconds
         }
 
-    /** A browser's locks and channel, as its tabs see them. */
-    private class Browser {
-        private val locks = mutableMapOf<String, Mutex>()
-        private val sent = MutableSharedFlow<Pair<AppTabs, String>>(extraBufferCapacity = 1_000)
-
-        private val waiting = mutableListOf<AppTabs>()
-        private val leads = mutableMapOf<AppTabs, (Boolean) -> Unit>()
-        private var leader: AppTabs? = null
-
-        /** The athlete switches to [tab], which takes over from the leader. */
-        fun show(tab: AppTabs) = appoint(tab)
-
-        private fun appoint(tab: AppTabs?) {
-            if (tab === leader) return
-            leader?.let { old -> leads[old]?.invoke(false) }
-            leader = tab
-            tab?.let { leads.getValue(it)(true) }
-        }
-
-        fun tab(): AppTabs =
-            object : AppTabs {
-                override suspend fun lead(name: String, leads: (Boolean) -> Unit): Nothing {
-                    this@Browser.leads[this] = leads
-                    waiting += this
-                    if (leader == null) appoint(this)
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        waiting -= this
-                        if (leader === this) appoint(waiting.firstOrNull())
-                    }
-                }
-
-                override val shared = true
-
-                override suspend fun <T> withLock(name: String, block: suspend () -> T): T = lock(name).withLock { block() }
-
-                override suspend fun <T : Any> tryLock(name: String, block: suspend () -> T?): T? {
-                    val lock = lock(name)
-                    if (!lock.tryLock()) return null
-                    try {
-                        return block()
-                    } finally {
-                        lock.unlock()
-                    }
-                }
-
-                override val messages: Flow<String>
-                    get() = sent.filter { (from, _) -> from !== this }.map { it.second }
-
-                override fun send(message: String) {
-                    check(sent.tryEmit(this to message))
-                }
-            }
-
-        private fun lock(name: String) = locks.getOrPut(name) { Mutex() }
-    }
-
     private class Tab(
         val tabs: AppTabs,
         val session: FakeAthletePds.Session,
@@ -141,7 +77,7 @@ class OutboxTabsTest {
             writer.put(collection, rkey, JsonObject.serializer(), TestRecords.minimal(collection))
     }
 
-    private suspend fun TestScope.tab(pds: FakeAthletePds, browser: Browser): Tab {
+    private suspend fun TestScope.tab(pds: FakeAthletePds, browser: TestBrowser): Tab {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val clock = clock()
         val tabs = browser.tab()
@@ -170,7 +106,7 @@ class OutboxTabsTest {
     @Test
     fun oneTabUploadsAndTheOthersSayWhatsLeft() = runTest {
         val pds = pds().apply { rateLimit = FakeRateLimit(limit = 20, resetAt = base + 1.hours, now = clock()::now) }
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         open(first)
@@ -192,7 +128,7 @@ class OutboxTabsTest {
     @Test
     fun aViewAlreadyOpenInAnotherTabFollowsTheUpload() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         open(first)
@@ -214,7 +150,7 @@ class OutboxTabsTest {
     @Test
     fun theNextTabTakesOverWhenTheUploadingOneCloses() = runTest {
         val pds = pds().apply { rateLimit = FakeRateLimit(limit = 20, resetAt = base + 1.hours, now = clock()::now) }
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         first.import(30)
@@ -234,7 +170,7 @@ class OutboxTabsTest {
     @Test
     fun theTabBeingLookedAtTakesOverMidRun() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         first.import(30)
@@ -254,7 +190,7 @@ class OutboxTabsTest {
     @Test
     fun anotherTabSendsWhatTheAthleteDoesThereAndLeavesItTheImport() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         // The uploader's tab is open but its pacer hasn't reached the queue: only what the second tab sends goes.
@@ -272,7 +208,7 @@ class OutboxTabsTest {
     @Test
     fun anImportSavedInAnotherTabWakesTheUploader() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         open(first)
@@ -289,7 +225,7 @@ class OutboxTabsTest {
     @Test
     fun pausingImportsInAnyTabStopsTheUploader() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         open(first)
@@ -311,7 +247,7 @@ class OutboxTabsTest {
     @Test
     fun aTabOpenedDuringAPauseSaysSo() = runTest {
         val pds = pds().apply { rateLimit = FakeRateLimit(limit = 20, resetAt = base + 1.hours, now = clock()::now) }
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         first.import(30)
         open(first)
@@ -326,7 +262,7 @@ class OutboxTabsTest {
     @Test
     fun twoTabsSendingAtOnceNeverSendAWriteTwice() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val tabs = listOf(tab(pds, browser), tab(pds, browser))
         repeat(20) { tabs.first().like("3klike$it") }
 
@@ -339,7 +275,7 @@ class OutboxTabsTest {
     @Test
     fun aWriteBeingSentInOneTabCantBeCancelledInAnother() = runTest {
         val pds = pds()
-        val browser = Browser()
+        val browser = TestBrowser()
         val first = tab(pds, browser)
         val second = tab(pds, browser)
         second.like()

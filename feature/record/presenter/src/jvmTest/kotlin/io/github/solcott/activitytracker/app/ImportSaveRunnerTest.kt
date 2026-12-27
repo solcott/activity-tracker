@@ -5,14 +5,18 @@ import io.github.solcott.activitytracker.activityfile.ByteArrayImportSource
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.app.record.BatchSaveRunner
 import io.github.solcott.activitytracker.data.account.AccountJobLauncher
+import io.github.solcott.activitytracker.data.activity.TestBrowser
 import io.github.solcott.activitytracker.data.activity.UploadSource
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
 import io.github.solcott.activitytracker.data.db.ImportSaveItemEntity
 import io.github.solcott.activitytracker.data.importsave.ImportCounts
+import io.github.solcott.activitytracker.data.importsave.ImportSaveStore
+import io.github.solcott.activitytracker.data.importsave.KeepNothing
 import io.github.solcott.activitytracker.data.importsave.NewImportSave
 import io.github.solcott.activitytracker.data.importsave.PlannedActivity
 import io.github.solcott.activitytracker.data.importsave.PlannedChoices
 import io.github.solcott.activitytracker.data.importsave.encodePath
+import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -24,10 +28,12 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -215,6 +221,67 @@ class ImportSaveRunnerTest {
         val counts = repos.saveStore.counts.first().single()
         assertEquals(0 to 4, counts.done to counts.total)
         assertEquals(emptyList(), savedRkeys())
+    }
+
+    /** A browser tab over [repos]' database, with the files picked in it alone. */
+    private inner class Tab(repos: SessionTestFixture.Repos, browser: TestBrowser) {
+        val saves = testImportSaves(repos.db, browser.tab())
+        val store = ImportSaveStore(repos.db, repos.clients, KeepNothing, saves, Clock.System)
+        val runner = BatchSaveRunner(store, saves, repos.clients, repos.activities, repos.manager, files)
+
+        suspend fun open() = saves.resume(store.account, store, runner)
+
+        fun close() = saves.cancelAll()
+    }
+
+    @Test
+    fun aTabOpenedMidSaveLeavesTheSaveToTheTabWithItsFiles() = runTest {
+        val repos = fixture.repos()
+        val browser = TestBrowser()
+        val first = Tab(repos, browser)
+        val second = Tab(repos, browser)
+        val gate = CompletableDeferred<Unit>()
+        first.store.start(saveOf("3kbatch", runs(4).mapIndexed { i, source -> if (i == 2) Gated(source, gate) else source }))
+        withContext(Dispatchers.Default) {
+            val saving = launch { first.runner.runAll() }
+            first.store.counts.first { it.single().done == 2 }
+            val following = launch { second.open() }
+            second.runner.runAll()
+            assertEquals(ImportSaveEntity.STATE_RUNNING, second.store.save("3kbatch")?.state, "the second tab has no files to save it from")
+
+            // What the second tab imports is its own to save, whatever the first is doing.
+            second.store.start(saveOf("3kother", runs(1)))
+            first.runner.runAll()
+            second.runner.runAll()
+            assertEquals(ImportCounts(1, 0), second.store.importCounts("3kother"))
+
+            gate.complete(Unit)
+            saving.join()
+            following.cancel()
+        }
+        assertNull(first.store.save("3kbatch"), "a finished save is dropped")
+        assertEquals(ImportCounts(4, 0), first.store.importCounts("3kbatch"))
+    }
+
+    @Test
+    fun aTabClosedMidSaveIsReportedByTheOneStillOpen() = runTest {
+        val repos = fixture.repos()
+        val browser = TestBrowser()
+        val first = Tab(repos, browser)
+        val second = Tab(repos, browser)
+        val gate = CompletableDeferred<Unit>()
+        first.store.start(saveOf("3kbatch", runs(4).mapIndexed { i, source -> if (i == 2) Gated(source, gate) else source }))
+        withContext(Dispatchers.Default) {
+            val following = launch { second.open() }
+            val saving = launch { first.runner.runAll() }
+            first.store.counts.first { it.single().done == 2 }
+            saving.cancelAndJoin()
+            first.close()
+            val stopped = withTimeout(30.seconds) { second.store.counts.first { it.single().state == ImportSaveEntity.STATE_STOPPED } }
+            assertEquals(2 to 4, stopped.single().let { it.done to it.total })
+            following.cancel()
+            second.close()
+        }
     }
 
     @Test

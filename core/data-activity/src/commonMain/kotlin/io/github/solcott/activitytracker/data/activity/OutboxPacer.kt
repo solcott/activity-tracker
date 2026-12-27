@@ -52,7 +52,7 @@ class OutboxPacer(
 
     /** Tells the other tabs of this one's changes to the queue, and takes theirs: the import pause is read again from the device. */
     private suspend fun shareWithTabs() {
-        val changes = db.invalidationTracker.createFlow("outbox", "upload_item", "upload_batch", emitInitialState = false)
+        val changes = db.invalidationTracker.createFlow("outbox", "upload_item", "upload_batch", "import_save", emitInitialState = false)
         val pausedKey = UploadLog.importsPausedKey(clients.did.value)
         pacing.shareWithTabs(changes) {
             runSuspendCatching { pacing.importsPauseSaving.withLock { pacing.pauseImports(db.keyValue().get(pausedKey) != null) } }

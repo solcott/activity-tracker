@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.data.clubs.testClubRepository
 import io.github.solcott.activitytracker.data.clubs.testClubSessions
 import io.github.solcott.activitytracker.data.clubs.testClubSignIns
 import io.github.solcott.activitytracker.data.clubs.testVouchRepository
+import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.export.DataExporter
@@ -1173,6 +1174,7 @@ class SessionTestFixture {
 
     @Suppress("LongParameterList") // One per repository a presenter test needs.
     class Repos(
+        val db: AppDatabase,
         val activities: ActivityRepository,
         val profiles: ProfileRepository,
         val units: UnitsRepository,
@@ -1355,6 +1357,7 @@ class SessionTestFixture {
         val clubModeration = testClubModerationRepository(session, http, sessions = clubSessions, clubs = clubs)
         val inbox = InboxRepository(db, clients, zones.inboxSeen)
         return Repos(
+            db,
             activities,
             profiles,
             units,

@@ -5,6 +5,7 @@ import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.ImportSource
 import io.github.solcott.activitytracker.data.activity.UploadLog
 import io.github.solcott.activitytracker.data.activity.UploadSource
+import io.github.solcott.activitytracker.data.activity.withOtherTabs
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.ImportSaveCounts
 import io.github.solcott.activitytracker.data.db.ImportSaveEntity
@@ -65,34 +66,40 @@ class ImportSaveStore(
 
     /** Each of the athlete's saves with how far it got, for progress and stopped imports. */
     val counts: Flow<List<ImportSaveCounts>>
-        get() = db.importSaves().counts(did)
+        get() = db.importSaves().counts(did).withOtherTabs(clients.pacing)
 
     /**
      * Writes [save] so it survives the process: keeps its picked files where the platform can, writes its items, and lists the import in
      * the upload queue with its selected count. Its picked files stay at hand for runs in this process.
      */
     suspend fun start(save: NewImportSave) {
-        val kept = keeper.keep(save.batchId, save.sources)
-        val sources =
-            save.sources.mapIndexed { idx, source ->
-                ImportSaveSourceEntity(
-                    save.batchId,
-                    idx,
-                    source.name,
-                    source.size,
-                    kept.getOrNull(idx)?.kind?.name,
-                    kept.getOrNull(idx)?.data,
+        var written = false
+        try {
+            saves.hold(save.batchId, save.sources)
+            val kept = keeper.keep(save.batchId, save.sources)
+            val sources =
+                save.sources.mapIndexed { idx, source ->
+                    ImportSaveSourceEntity(
+                        save.batchId,
+                        idx,
+                        source.name,
+                        source.size,
+                        kept.getOrNull(idx)?.kind?.name,
+                        kept.getOrNull(idx)?.data,
+                    )
+                }
+            val now = clock.now()
+            db.importSaves()
+                .plan(
+                    ImportSaveEntity(save.batchId, did, total = save.items.size, createdAt = now.toEpochMilliseconds(), save.choicesJson),
+                    sources,
+                    save.items,
                 )
-            }
-        val now = clock.now()
-        db.importSaves()
-            .plan(
-                ImportSaveEntity(save.batchId, did, total = save.items.size, createdAt = now.toEpochMilliseconds(), save.choicesJson),
-                sources,
-                save.items,
-            )
-        UploadLog.batch(db, did, save.batchId, save.source.encode(), save.items.size, now)
-        saves.hold(save.batchId, save.sources)
+            UploadLog.batch(db, did, save.batchId, save.source.encode(), save.items.size, now)
+            written = true
+        } finally {
+            if (!written) saves.drop(save.batchId)
+        }
     }
 
     /** Where save [batchId]'s next items go, after every item it has. */

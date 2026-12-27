@@ -185,10 +185,12 @@ class BatchSaveRunner(
             // A failed run leaves its save for the next launch: the screen offers saving again, a background job retries. The saves after
             // it still run now, so one that keeps failing holds back no other.
             val failed = mutableSetOf<String>()
-            var next = store.runnable().firstOrNull { it.batchId !in failed }
+            // Another browser tab's save is that tab's to run: only it has the files.
+            suspend fun next() = store.runnable().firstOrNull { it.batchId !in failed && !saves.heldElsewhere(it.batchId) }
+            var next = next()
             while (next != null) {
                 if (!run(next)) failed += next.batchId
-                next = store.runnable().firstOrNull { it.batchId !in failed }
+                next = next()
             }
         }
     }

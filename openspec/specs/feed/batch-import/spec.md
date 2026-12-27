@@ -269,6 +269,14 @@ When a save can't resume because a picked file can no longer be opened, or becau
 - **WHEN** the browser tab closes after 120 of 400 activities were saved, and the athlete opens the app again
 - **THEN** the import says it stopped after 120 of 400 and to pick the files again, and picking them flags those 120 as duplicates
 
+#### Scenario: Another tab opened mid-save
+- **WHEN** the athlete opens the web app in a second tab while the first is saving a batch
+- **THEN** the first tab saves the whole batch, and the second shows it as saving, never as stopped
+
+#### Scenario: Saving tab closed with another open
+- **WHEN** the tab saving a batch closes after 120 of 400 activities were saved, while another tab is open
+- **THEN** the open tab says the import stopped after 120 of 400 and to pick the files again
+
 #### Scenario: File access revoked
 - **WHEN** a picked file was deleted before an interrupted save could resume
 - **THEN** that file's unsaved activities are reported as skipped, and the save goes on with the rest
