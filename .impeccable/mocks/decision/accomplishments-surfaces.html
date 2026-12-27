@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>Accomplishments, option B</title><link rel=stylesheet href=accomplishments.css><body><div class=sheet id=s style="grid-template-columns:repeat(3,392px)"></div><script src=accomplishments-shared.js></script><script>
+const F=(t,u,c,h)=>`<div><p class=cap>${t}</p><p class=sub>${u}</p><div class="ph0 solid ${c}">${h}</div></div>`;
+const firsts=['Rattler (eastbound)','Ghost Falls','Canyon Hollow','Rush › Dreamline','Rush › 2112','Clark\'s Trail','Brock\'s Point'].map((n,i)=>[{name:n,time:['15:08','10:01','7:42','4:18','3:55','9:20','6:31'][i],mark:'first',place:i==5?'8th':''}]);
+s.innerHTML=
+F('Activity summary','PRs lead, then a top 3 place. Trophy in ink, medal in amber.','',story([st('trophy','2 PRs'),st('medal','2nd on Rattler','amber'),st('seg','5 segments'),st('people','with Carol')])+'<div style="height:16px"></div>'+story([st('seg','7 segments')]))+
+F('Segment page: your efforts','Best is the fastest now. PR marks the ones that were records when set.','',card('Your efforts','',[[{name:'December 25, 2026',time:'15:08',mark:'best',place:'2nd'}],[{name:'September 14, 2026',time:'15:20',mark:'past'}],[{name:'October 3, 2026',time:'15:31'}],[{name:'May 9, 2026',time:'15:40'}]]))+
+F('Ranked lap track','The same marks under the track\'s line.','',card('Tracks','',[[{name:'Highland Cycle Circuit',note:'Cycle circuit · 10 laps · 54:00 on track',time:'5:09.9',sub:'best lap',mark:'pr',gain:'1.4 s',place:'3rd'}],[{name:'Highland High Track',note:'Running track · 24 laps',time:'38:20',sub:'on track'}]]))+
+F('Seven first times','Nothing shouts. The heading carries the count.','',card('Segments','7 first times',firsts))+
+F('Largest text','Marks wrap and nothing is cut off.','big',card('Segments',mixedSum,[mixed[0],mixed[1]]))+
+F('One PR, earlier best hidden from this viewer','PR without the time gained. An unranked reason stays its own line.','',card('Segments','1 PR',[[{name:'Ridge Trail',time:'4:05',mark:'pr'}],[{name:'Canyon Hollow',time:'7:42',mark:'third'}],[{name:'Clark\'s Trail',time:'9:20',note:'Not on leaderboards: this activity is excluded',mark:'second'}],[{name:'Brock\'s Point',time:'6:31'}]]))+
+`<div style="grid-column:1/-1"><p class=cap>Wide window</p><p class=sub>The same row in a wide card.</p><div class="ph0 solid wide">${card('Segments',mixedSum,mixed)}</div></div>`</script>
