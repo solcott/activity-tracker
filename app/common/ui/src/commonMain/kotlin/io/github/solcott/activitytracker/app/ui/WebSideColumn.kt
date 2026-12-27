@@ -31,10 +31,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
 
 /** A web page's side column's width (ui/web-shell): what the 1040dp page leaves beside a 720dp list and the gap. */
-private val WEB_SIDE_WIDTH = 296.dp
+internal val WEB_SIDE_WIDTH = 296.dp
 
 /** The gap between a web page's list and its side column. */
-private val WEB_SIDE_GAP = 24.dp
+internal val WEB_SIDE_GAP = 24.dp
 
 /** What a list keeps free on its right for a [WebSideColumn] (`ReadableList`'s `reserve`). */
 val WebSideReserve: Dp = WEB_SIDE_WIDTH + WEB_SIDE_GAP
