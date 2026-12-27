@@ -76,11 +76,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.FooterAtFoot
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -108,13 +110,18 @@ fun ActivityDetailUi(state: ActivityDetailState, modifier: Modifier = Modifier) 
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             // The logbook panel names the page; the bar takes its sport and title once the panel's title has scrolled away (ui/card-pages).
+            // The web's heading names it from the start, and the panel leaves the title out (ui/web-shell).
             val shown = state.content.data?.activity
+            val inSky = LocalWebChrome.current != null
             AppTopBar(
                 title = (shown?.let(ActivityPageTexts::heading) ?: ActivityPageTexts.title).string(),
                 onBack = { state.eventSink(ActivityDetailEvent.Back) },
                 scrollBehavior = scrollBehavior,
-                titleShown = shown == null || headline.gone,
-                titleIcon = shown?.let { activity -> { ActivityTypeIcon(activity.record.activityType, Modifier.size(20.dp)) } },
+                titleShown = inSky || shown == null || headline.gone,
+                titleIcon =
+                    shown?.let { activity ->
+                        { ActivityTypeIcon(activity.record.activityType, Modifier.size(if (inSky) 28.dp else 20.dp)) }
+                    },
                 // Signed out, the page says whose it is under its title (feed/signed-out-pages).
                 subtitle = state.content.data?.takeIf { it.signedOut != null }?.let { ActivityPageTexts.byline(it.activity).string() },
                 actions = {
@@ -344,7 +351,8 @@ private fun PanedPage(
     val dataState = key(state.allData) { rememberLazyListState() }
     val paneList = if (state.allData != null) dataState else paneState
     PanesThenFooter(persistentListOf(paneList, cardsState)) { panes ->
-        Row(panes, horizontalArrangement = Arrangement.Center) {
+        // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
+        Row(panes.readableWidth(SidePaneWidth + CardsMaxWidth, inset = CARD_PADDING)) {
             Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
                 val allData = state.allData
                 if (allData != null) {
@@ -365,12 +373,27 @@ private fun PanedPage(
                         contentPadding = padding,
                         verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
                     ) {
-                        // Over the loaded page: a spinner while it reloads, or why the last reload failed with Retry.
-                        item(key = REFRESH_KEY) {
+                        // Over the loaded page, in the first item so it leaves no gap when idle and the panes' tops line up: a spinner
+                        // while
+                        // it reloads, or why the last reload failed with Retry.
+                        val refresh: @Composable () -> Unit = {
                             RefreshStatus(content, UiError.Kind.LoadActivity, onRetry = { state.eventSink(ActivityDetailEvent.Retry) })
                         }
-                        item(key = MEDIA_KEY) { PageMedia(state) }
-                        item(key = PANEL_KEY) { LogbookPanel(state, logbook, onJump, title.item, onTitleLayout = title::placed) }
+                        val media = MEDIA_KEY in paneKeys
+                        if (media) {
+                            item(key = MEDIA_KEY) {
+                                Column {
+                                    refresh()
+                                    PageMedia(state)
+                                }
+                            }
+                        }
+                        item(key = PANEL_KEY) {
+                            Column(title.item) {
+                                if (!media) refresh()
+                                LogbookPanel(state, logbook, onJump, onTitleLayout = title::placed)
+                            }
+                        }
                         afterPanel(state, editMembers)
                         if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
                     }
@@ -421,11 +444,7 @@ internal fun ManageLines(state: ActivityDetailPage, editMembers: (() -> Unit)?, 
 }
 
 /** Whether the page has a mosaic: a route or photos. */
-@Composable
-private fun hasMedia(state: ActivityDetailPage): Boolean {
-    val media = remember(state.activity) { state.activity.mediaItems() }
-    return remember(media, state.route) { MediaMosaic.of(state.route != null, media.size) } != null
-}
+internal fun hasMedia(state: ActivityDetailPage): Boolean = MediaMosaic.of(state.route != null, state.activity.mediaItems().size) != null
 
 /**
  * The map and photos as the page's mosaic (feed/activity-page-layout), the map marked with the Map category's visibility on the owner's

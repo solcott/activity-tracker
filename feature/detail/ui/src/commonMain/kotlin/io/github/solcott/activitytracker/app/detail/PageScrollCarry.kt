@@ -53,23 +53,21 @@ internal class PageScrollCarry {
             return LazyListState(to.indexOf(sameItem(keys[i], to)), if (i == first) list.firstVisibleItemScrollOffset else 0)
         }
 
-        /** [key] as [to] names it: the column's overview is the pane's media, and the pane's refresh row sits over it. */
+        /** [key] as [to] names it: the column's overview is the pane's media. */
         private fun sameItem(key: String, to: List<String>): String =
             when {
                 key == PageJump.OVERVIEW && MEDIA_KEY in to -> MEDIA_KEY
-                (key == MEDIA_KEY || key == REFRESH_KEY) && PageJump.OVERVIEW in to -> PageJump.OVERVIEW
+                key == MEDIA_KEY && PageJump.OVERVIEW in to -> PageJump.OVERVIEW
                 else -> key
             }
     }
 }
 
 internal const val MEDIA_KEY = "media"
-internal const val REFRESH_KEY = "refresh"
 
 /** The side pane's items in order, while All data isn't open in it. */
 internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<String> = buildList {
-    add(REFRESH_KEY)
-    add(MEDIA_KEY)
+    if (hasMedia(state)) add(MEDIA_KEY)
     add(PANEL_KEY)
     addAll(afterPanelKeys(state))
     if (offersData) add(PageJump.ALL_DATA)

@@ -7,20 +7,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-/** The activity page's heading in the web shell, whose title the logbook panel shows instead (ui/web-shell, ui/card-pages). */
+/** The activity page's heading in the web shell, which holds its title in place of the logbook panel (ui/web-shell, ui/card-pages). */
 @OptIn(ExperimentalTestApi::class)
 class ActivityPageWebHeadingUiTest {
     /**
@@ -59,13 +66,36 @@ class ActivityPageWebHeadingUiTest {
                 }
             assertEquals(1, frames.toSet().size, "the heading's height and the section bar, frame by frame after scroll $step: $frames")
         }
-        onNodeWithTag(SectionBarTags.BAR).assertExists("the page scrolled past the panel's title")
+        onNodeWithTag(SectionBarTags.BAR).assertExists("the page scrolled past the panel")
         assertEquals(full, bar.heightOffsetLimit, "the title isn't added to the heading")
+    }
+
+    /** The heading names the page and the panel doesn't say it again; both panes stand in the shell's row, under the heading. */
+    @Test
+    fun theHeadingNamesTheRideOverPanesInsideTheShellsRow() = runComposeUiTest {
+        val page = ActivityDetailSamples.variants.getValue("ownRide")
+        setContent {
+            AppPreview(platform = UiPlatform.Web, width = null) {
+                CompositionLocalProvider(
+                    LocalWebChrome provides WebChrome(),
+                    LocalContentAlignment provides ContentAlignment.Start(32.dp),
+                ) {
+                    Box(Modifier.requiredSize(1600.dp, 900.dp).testTag(WINDOW)) { ActivityDetailUi(page) }
+                }
+            }
+        }
+        val title = checkNotNull(page.content.data).activity.record.title
+        onAllNodesWithText(checkNotNull(title)).assertCountEquals(1)
+        onNodeWithTag(LogbookTags.TITLE).assertDoesNotExist()
+        // The row starts (1600 - 1104) / 2 + 32 = 280dp in.
+        val left = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().left + 280.dp
+        val panel = onNodeWithTag(LogbookTags.PANEL).getUnclippedBoundsInRoot()
+        assertTrue(abs((panel.left - left).value) < 1.5f, "the panel starts at the heading's edge ($left), was ${panel.left}")
     }
 
     private companion object {
         const val WINDOW = "window"
-        const val STEPS = 180
+        const val STEPS = 420
         const val STEP = 0.4f
         const val SETTLE_FRAMES = 30
         const val FRAMES = 6

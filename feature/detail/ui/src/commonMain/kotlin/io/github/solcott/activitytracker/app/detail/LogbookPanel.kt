@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.VenueSwatch
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
@@ -59,7 +60,8 @@ import kotlinx.collections.immutable.ImmutableList
  * kicker (sport and start, the visibility at its end), the title as the page's heading, the author and device, the club event, dive site
  * and description, the hero figures in a ruled grid, and the story line, each item scrolling to its section through [onJump]. It takes the
  * page's own neutrals, never a place sign's colours. A moderation notice on the activity leads the panel. [onTitleLayout] hears where the
- * title is laid out, so the bar can take the title once it has scrolled away.
+ * title is laid out, so the bar can take the title once it has scrolled away. In the web shell the page's heading in the sky holds the
+ * title, so the panel leaves it out.
  */
 @Composable
 internal fun LogbookPanel(
@@ -85,13 +87,15 @@ internal fun LogbookPanel(
                     warn = ModerationDecision.warnOf(activity.labels, activity.author.labels),
                 )
                 Kicker(state, logbook)
-                SelectableText {
-                    Text(
-                        logbook.title.string(),
-                        Modifier.testTag(LogbookTags.TITLE).semantics { heading() }.onPlaced(onTitleLayout),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
+                if (LocalWebChrome.current == null) {
+                    SelectableText {
+                        Text(
+                            logbook.title.string(),
+                            Modifier.testTag(LogbookTags.TITLE).semantics { heading() }.onPlaced(onTitleLayout),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 AuthorLine(state, logbook)
                 ClubEventLine(state, Modifier.padding(top = 2.dp))

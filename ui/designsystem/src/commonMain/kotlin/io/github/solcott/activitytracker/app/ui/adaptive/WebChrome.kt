@@ -154,9 +154,8 @@ private fun SkyContent(
                         }
                         titleIcon?.invoke()
                         Column(Modifier.weight(1f).semantics { heading() }) {
-                            if (title != null)
-                                TopBarTitle(
-                                    title,
+                            if (title != null) {
+                                val style =
                                     if (compact) {
                                         MaterialTheme.typography.headlineMedium.copy(color = colors.onSky)
                                     } else {
@@ -167,11 +166,15 @@ private fun SkyContent(
                                             lineHeight = SKY_HEADING_LINE,
                                             letterSpacing = SKY_HEADING_TRACKING,
                                         )
-                                    },
-                                    titleMenu,
-                                    // A heading wraps once before it gives up, as a website's would; the bar's copy stays one line.
-                                    maxLines = 2,
-                                )
+                                    }
+                                // A heading wraps once before it gives up, as a website's would; the bar's copy stays one line.
+                                if (titleMenu != null) {
+                                    TopBarTitle(title, style, titleMenu, maxLines = 2)
+                                } else {
+                                    // What names the page can be copied (ui/text-selection).
+                                    SelectableText { TopBarTitle(title, style, null, maxLines = 2) }
+                                }
+                            }
                             subtitle?.let {
                                 Text(
                                     it,
