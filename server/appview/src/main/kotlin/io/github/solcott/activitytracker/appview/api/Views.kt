@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetReposts
 import io.github.solcott.activitytracker.lexicon.app.GetSharedCoreDeletes
 import io.github.solcott.activitytracker.lexicon.app.GetSiteVisits
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
+import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
@@ -654,8 +655,10 @@ class Views(
         val gear = gearOf(uris, viewer, mediaUrls, mediaViewer)
         val labels = labelViews(rows.associate { it[Activities.uri] to it[Activities.cid] })
         val partners = partnersOf(uris, viewer, avatars)
-        val sites = sitesOf(uris, viewer)
-        val ticks = ticksOf(uris, viewer)
+        val marks = pageHighlights(uris)
+        val sites = sitesOf(uris, viewer).mapValues { (uri, visited) -> marks.marked(uri, visited) }
+        val ticks = ticksOf(uris, viewer, marks.of(HighlightKind.HARDEST_SEND))
+        val highlights = highlightsOf(marks, viewer, sites, ticks)
         val clubEvents = viewer?.let { clubEventsOf(uris, it) }.orEmpty()
         // The author's own races, on getActivity alone (segments/race-boards).
         val races =
@@ -704,6 +707,7 @@ class Views(
                     group = partners[uri],
                     clubEvent = clubEvents[uri],
                     goalsMet = goalsMet[uri],
+                    highlights = highlights[uri],
                     ticks = ticks[uri]?.views?.takeIf { withTicks && it.isNotEmpty() },
                     tickSummary = ticks[uri]?.summary,
                 )

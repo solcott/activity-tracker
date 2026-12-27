@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.index.duplicatesResolving
 import io.github.solcott.activitytracker.appview.index.movedSiteUri
 import io.github.solcott.activitytracker.appview.index.routeDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.ticksCounted
+import io.github.solcott.activitytracker.appview.segments.GradedSend
 import io.github.solcott.activitytracker.appview.segments.requireImporter
 import io.github.solcott.activitytracker.appview.todayUtc
 import io.github.solcott.activitytracker.appview.utcDate
@@ -409,19 +410,29 @@ class RouteViews(
     }
 }
 
-/** An activity's ticks as [viewer] may see them: each one's view (only those whose route is served), and the summary. */
-internal data class ActivityTicks(val views: List<TickView>, val summary: TickSummary)
+/**
+ * An activity's ticks as [viewer] may see them: each one's view (only those whose route is served), the summary, and for each that was its
+ * athlete's new [hardest] send whether it is of a boulder problem.
+ */
+internal data class ActivityTicks(val views: List<TickView>, val summary: TickSummary, val hardest: List<Boolean> = emptyList())
 
 /**
  * Each of [activities]' ticks [viewer] may see ([ticksVisibleTo]), from the narrowest record listing them that admits them: their views,
  * with the route resolved to the route it duplicates and whether each send is the athlete's first of that route among the sends [viewer]
- * may see, and the summary (count, sends, first sends, the hardest send's grade).
+ * may see, and the summary (count, sends, first sends, the hardest send's grade). [hardest] are the activities' new hardest sends
+ * (feed/activity-highlights), marked on the ticks they are on.
  */
-internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Map<String, ActivityTicks> {
+internal fun JdbcTransaction.ticksOf(
+    activities: List<String>,
+    viewer: Did?,
+    hardest: List<HighlightRow> = emptyList(),
+): Map<String, ActivityTicks> {
     val rows = activities.inChunks { chunk -> tickRows(viewer, (RouteTicks.activityUri inList chunk) and ticksVisibleTo(viewer)) }
     if (rows.isEmpty()) return emptyMap()
     val routes = resolvedRoutes(rows.map { it.route }, viewer)
     val first = firstSendsAmong(rows, routes, viewer)
+    val records = hardest.map { Triple(it.activity, it.tick, it.subject) }.toSet()
+    fun isRecord(tick: TickRow) = tick.send && Triple(tick.activity, tick.index, tick.route) in records
     val goes =
         goesOf(
             rows.filter { it.send && it.route in routes },
@@ -433,9 +444,17 @@ internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Ma
         .mapValues { (_, ticks) ->
             val ordered = ticks.sortedBy { it.index }
             val views = ordered.mapNotNull { tick ->
-                routes[tick.route]?.let { TickView(tick.tick(), route = it.routeViewBasic(), firstSend = tick in first, go = goes[tick]) }
+                routes[tick.route]?.let {
+                    TickView(
+                        tick.tick(),
+                        route = it.routeViewBasic(),
+                        firstSend = tick in first,
+                        go = goes[tick],
+                        hardestYet = true.takeIf { _ -> isRecord(tick) },
+                    )
+                }
             }
-            val hardest =
+            val hardestSent =
                 ordered
                     .filter { it.send }
                     .mapNotNull { routes[it.route] }
@@ -449,15 +468,36 @@ internal fun JdbcTransaction.ticksOf(activities: List<String>, viewer: Did?): Ma
                     count = ordered.size,
                     sends = ordered.count { it.send },
                     firstSends = ordered.count { it in first },
-                    hardestGrade = hardest?.get(Routes.grade),
-                    hardestSystem = hardest?.get(Routes.gradeSystem),
+                    hardestGrade = hardestSent?.get(Routes.grade),
+                    hardestSystem = hardestSent?.get(Routes.gradeSystem),
                     climbs = climbsOf(ordered, routes),
                 ),
+                hardest = ordered.filter(::isRecord).mapNotNull { routes[it.route] }.map { GradeSystem.isBoulder(it[Routes.gradeSystem]) },
             )
         }
 }
 
 private const val MAX_TICK_VIEWS = 100
+
+/**
+ * [author]'s sends, all their own, Only me ones included, of routes with a grade on a known scale, a duplicate taking the grade of the
+ * route it duplicates: what their new hardest sends are judged over (feed/activity-highlights), whoever may be shown the route.
+ */
+internal fun JdbcTransaction.gradedSends(author: String): List<GradedSend> {
+    val sends =
+        tickRows(Did(author), (RouteTicks.authorDid eq author) and (RouteTicks.isSend eq true) and ticksCounted() and countsForRecords())
+    fun rows(uris: Collection<String>) =
+        uris.distinct().inChunks { chunk -> Routes.selectAll().where { Routes.uri inList chunk }.toList() }.associateBy { it[Routes.uri] }
+    val own = rows(sends.map { it.route })
+    val originals = rows(own.values.mapNotNull { it.duplicated() })
+    return sends.mapNotNull { send ->
+        val route = own[send.route]?.let { row -> row.duplicated()?.let(originals::get) ?: row }
+        val grade = route?.indexedGrade()
+        val system = route?.get(Routes.gradeSystem)
+        if (grade == null || system == null) null
+        else GradedSend(send.activity, send.startedAt, send.index, route = send.route, system = system, grade = grade)
+    }
+}
 
 /** Each of [ticks] whose route is served and graded in a system we know, as its grade and result alone (feed/effort-pictures). */
 private fun climbsOf(ticks: List<TickRow>, routes: Map<String, ResultRow>): List<ClimbResult>? =

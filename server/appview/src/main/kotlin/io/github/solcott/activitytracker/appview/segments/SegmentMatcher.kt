@@ -32,7 +32,9 @@ import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfActivity
 import io.github.solcott.activitytracker.appview.index.dropSegmentUseOfTracks
 import io.github.solcott.activitytracker.appview.index.recheckSiteDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.rederiveGoalMarks
+import io.github.solcott.activitytracker.appview.index.rederivingHighlights
 import io.github.solcott.activitytracker.appview.index.replaceCells
+import io.github.solcott.activitytracker.appview.index.touchVisits
 import io.github.solcott.activitytracker.appview.index.trackOf
 import io.github.solcott.activitytracker.appview.index.updateRouteStatuses
 import io.github.solcott.activitytracker.appview.ops.RoundGuard
@@ -715,7 +717,11 @@ class SegmentMatcher(
      * track only records the venue it starts in as a suggestion ([recordVenueStart]). None when its activity may visit no kind. Each visit
      * keeps the activity's local date and its tiers ([visitTiers]).
      */
-    private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
+    private fun JdbcTransaction.replaceVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) =
+        // First visits are judged again over the sites it visited and now visits (feed/activity-highlights).
+        rederivingHighlights({ touchVisits { activityUri eq track.activity } }) { writeVisit(trackUri, track, pieces, cells) }
+
+    private fun JdbcTransaction.writeVisit(trackUri: String, track: TrackToMatch, pieces: List<List<TimedPoint>>, cells: Set<Long>) {
         SiteVisits.deleteWhere { activityUri eq track.activity }
         ActivityCrags.deleteWhere { activityUri eq track.activity }
         ActivityVenueStarts.deleteWhere { activityUri eq track.activity }
@@ -780,7 +786,7 @@ class SegmentMatcher(
                 jobs.enqueueTrack(trackUri, now)
                 return@tx
             }
-            SiteVisits.deleteWhere { activityUri eq activity }
+            rederivingHighlights({ touchVisits { activityUri eq activity } }) { SiteVisits.deleteWhere { activityUri eq activity } }
             ActivityCrags.deleteWhere { activityUri eq activity }
             ActivityVenueStarts.deleteWhere { activityUri eq activity }
             // A track held for grouping alone means matching is off: no visit.

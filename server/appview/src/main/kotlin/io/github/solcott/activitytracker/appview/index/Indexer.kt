@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.appview.db.ActivityCrags
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
 import io.github.solcott.activitytracker.appview.db.ActivityGear
 import io.github.solcott.activitytracker.appview.db.ActivityGroupPairs
+import io.github.solcott.activitytracker.appview.db.ActivityHighlights
+import io.github.solcott.activitytracker.appview.db.ActivityHighlightsBuilt
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
@@ -544,7 +546,7 @@ class Indexer(
      * then whatever no record names any more (its copies waiting in [RecordShadows], rows held by its origin, and what `self`'s tracks and
      * invites derived).
      */
-    suspend fun dropSpace(space: SpaceUri) = db.tx { deferringGoalMarks(clock) { dropSpaceRows(space) } }
+    suspend fun dropSpace(space: SpaceUri) = db.tx { rederivingHighlights { deferringGoalMarks(clock) { dropSpaceRows(space) } } }
 
     private fun JdbcTransaction.dropSpaceRows(space: SpaceUri) {
         val placement = Placement.of(space)
@@ -559,6 +561,7 @@ class Indexer(
         }
         // Held goals and activities went with the space's origin above, past the deletes' own (deferred) rederives.
         rederiveGoalMarks(space.authority.value, clock)
+        touchHighlightsOf(space.authority.value)
     }
 
     @Suppress("LongParameterList") // The record, where it's from, and what may hold it back.
@@ -617,7 +620,9 @@ class Indexer(
             val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
             deferringGoalMarks(clock) {
                 indexingTextMentions(uri, record, now) {
-                    pairingOwnActivity(collection, author, uri) { upsert(collection, author, uri, cid, record, placement) }
+                    pairingOwnActivity(collection, author, uri) {
+                        judgingHighlights(activity) { upsert(collection, author, uri, cid, record, placement) }
+                    }
                 }
                 if (activity != null) activityChanged(activity, before, segmentJobs, now)
                 if (statDays != null) recomputeStatTotals(author.value, statDays + statDaysOf(uri.value))
@@ -794,6 +799,10 @@ class Indexer(
         }
     }
 
+    /** [change]s [activity], or one of its records, then judges again the highlights it is compared in (feed/activity-highlights). */
+    private fun JdbcTransaction.judgingHighlights(activity: String?, change: () -> Unit) =
+        if (activity == null) change() else rederivingHighlights({ touchActivity(activity) }, change)
+
     /** After the row for [uri] was deleted: the narrowest copy another origin still holds becomes the row. */
     private fun JdbcTransaction.promoteShadow(collection: String, uri: AtUri) {
         val next = takeShadow(uri) ?: return
@@ -823,7 +832,7 @@ class Indexer(
         val activity = effortActivity(collection, uri)
         val before = activity?.let { matchInputs(it) }
         val statDays = if (collection == Nsid.FEED_ACTIVITY) statDaysOf(uri.value) else null
-        pairingOwnActivity(collection, Did(uri.authority), uri) { deleteRecord(collection, uri, placement) }
+        pairingOwnActivity(collection, Did(uri.authority), uri) { judgingHighlights(activity) { deleteRecord(collection, uri, placement) } }
         dropTextMentions(collection, uri)
         if (activity != null) activityChanged(activity, before, segmentJobs, clock.now().toEpochMilliseconds())
         // A promoted shadow may sit on another day; a combined activity's members count again once it's gone.
@@ -1154,6 +1163,9 @@ class Indexer(
                 AccountRows(GearMountRows, GearMountRows.authorDid),
                 // The activities that met goals whose athletes chose to say so, derived from their own (goals/goal-met-marks).
                 AccountRows(GoalMetMarks, GoalMetMarks.authorDid),
+                // What each activity was to its athlete, derived from their own (feed/activity-highlights).
+                AccountRows(ActivityHighlights, ActivityHighlights.authorDid),
+                AccountRows(ActivityHighlightsBuilt, ActivityHighlightsBuilt.did),
                 // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).
                 AccountRows(AthleteDayTotals, AthleteDayTotals.did),
                 AccountRows(AthleteMonthTotals, AthleteMonthTotals.did),

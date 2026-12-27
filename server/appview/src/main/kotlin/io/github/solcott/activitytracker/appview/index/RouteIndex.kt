@@ -80,8 +80,14 @@ private const val MAX_STYLE_LENGTH = 32
  * again: duplicate of the earliest live route at its crag with the same [RouteRecord.normalizedName], else active for the importer's and
  * proposed for anyone else's; the routes that duplicated it are checked again when it changed.
  */
-@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // The record and where it's from; then each rule and part of it.
-internal fun JdbcTransaction.upsertRoute(json: JsonObject, author: Did, uri: AtUri, cid: String, now: Long, importer: Did?) {
+@Suppress("LongParameterList") // The record and where it's from.
+internal fun JdbcTransaction.upsertRoute(json: JsonObject, author: Did, uri: AtUri, cid: String, now: Long, importer: Did?) =
+    rederivingHighlights {
+        writeRoute(json, author, uri, cid, now, importer)
+    }
+
+@Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod") // As [upsertRoute].
+private fun JdbcTransaction.writeRoute(json: JsonObject, author: Did, uri: AtUri, cid: String, now: Long, importer: Did?) {
     val record = AtJson.decodeFromJsonElement(RouteRecord.serializer(), json)
     val name = record.name.trim()
     require(name.isNotEmpty()) { "an empty route name" }
@@ -148,6 +154,8 @@ internal fun JdbcTransaction.upsertRoute(json: JsonObject, author: Did, uri: AtU
         it[firstIndexedAt] = firstIndexed
         it[indexedAt] = now
     }
+    // Its grade is what sends of it, and of the routes duplicating it, are judged by (feed/activity-highlights).
+    if (changed || old[Routes.grade] != grade || old[Routes.gradeSystem] != gradeSystem) touchSendsOf(listOf(uri.value))
     if (old != null && changed) recheckRouteDuplicatesOf(listOf(uri.value), importer)
 }
 
@@ -172,6 +180,10 @@ internal fun JdbcTransaction.routeDuplicatesOf(crag: String, key: String, before
  */
 internal fun JdbcTransaction.recheckRouteDuplicatesOf(originals: List<String>, importer: Did?) {
     if (originals.isEmpty()) return
+    rederivingHighlights { recheckDuplicates(originals, importer) }
+}
+
+private fun JdbcTransaction.recheckDuplicates(originals: List<String>, importer: Did?) {
     val duplicates =
         Routes.selectAll()
             .where { (Routes.status eq SegmentStatus.DUPLICATE) and (Routes.duplicateOf inList originals) }
@@ -186,6 +198,7 @@ internal fun JdbcTransaction.recheckRouteDuplicatesOf(originals: List<String>, i
             it[duplicateOf] = original
         }
     }
+    touchSendsOf(duplicates.map { it[Routes.uri] })
 }
 
 /** A deleted route: it goes, and the routes that duplicated it are checked again. Its ticks stay on their activities. */
@@ -197,11 +210,14 @@ internal fun JdbcTransaction.deleteRoutesBy(author: Did, importer: Did?) =
 
 private fun JdbcTransaction.deleteRoutes(uris: List<String>, importer: Did?) {
     if (uris.isEmpty()) return
-    uris.inChunks { chunk ->
-        Routes.deleteWhere { Routes.uri inList chunk }
-        emptyList<Unit>()
+    rederivingHighlights {
+        touchSendsOf(uris)
+        uris.inChunks { chunk ->
+            Routes.deleteWhere { Routes.uri inList chunk }
+            emptyList<Unit>()
+        }
+        recheckRouteDuplicatesOf(uris, importer)
     }
-    recheckRouteDuplicatesOf(uris, importer)
 }
 
 /**

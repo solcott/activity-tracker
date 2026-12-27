@@ -74,6 +74,7 @@ import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.index.RecordValidation
 import io.github.solcott.activitytracker.appview.index.assignMissingGroups
 import io.github.solcott.activitytracker.appview.index.backfillStatTotals
+import io.github.solcott.activitytracker.appview.index.fillHighlights
 import io.github.solcott.activitytracker.appview.index.fillWaitlists
 import io.github.solcott.activitytracker.appview.index.repathPending
 import io.github.solcott.activitytracker.appview.labels.LabelStore
@@ -414,6 +415,12 @@ private fun Application.startWorkers(supervisor: WorkerSupervisor, lock: Deferre
         supervisor.oneOff(WorkerNames.CLUB_WAITLISTS_FILL) {
             val events = fillWaitlists(db)
             if (events > 0) log.info("Worked out the waitlists of {} club events", events)
+            it.success()
+        }
+        // Activities indexed before highlights were kept get theirs (feed/activity-highlights); indexing keeps them true after.
+        supervisor.oneOff(WorkerNames.HIGHLIGHTS_FILL) {
+            val filled = fillHighlights(db)
+            if (filled > 0) log.info("Worked out the activity highlights of {} athletes", filled)
             it.success()
         }
         if (syncer != null) supervisor.loop(WorkerNames.SPACE_SYNCER) { syncer.run(supervisor.scope, it) }

@@ -87,7 +87,7 @@ internal fun JdbcTransaction.segmentsWithEfforts(athlete: Did): List<SegmentChoi
 }
 
 /** The fewest whole seconds a run may cover [distance] meters in at the run boards' speed cap ([SegmentSportGroup.maxSpeedMmPerS]). */
-private fun fastestRunSeconds(distance: Int): Int {
+internal fun fastestRunSeconds(distance: Int): Int {
     val cap = SegmentSportGroup.maxSpeedMmPerS(SegmentSportGroup.RUN).toLong()
     return ((distance.toLong() * MM_PER_M + cap - 1) / cap).toInt()
 }
