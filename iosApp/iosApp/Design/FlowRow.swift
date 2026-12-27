@@ -33,10 +33,12 @@ struct FlowRow: Layout {
         var height: CGFloat = 0
     }
 
-    /// A view's own size, or the height it takes in `width` when it is wider than that.
+    /// A view's own size, or `width` and the height it takes there when it is wider than that. Not the narrower width its wrapped words
+    /// come to, which could fit beside the view before it, depending on where a line broke.
     private func size(of subview: LayoutSubview, width: CGFloat) -> CGSize {
         let own = subview.sizeThatFits(.unspecified)
-        return own.width > width ? subview.sizeThatFits(ProposedViewSize(width: width, height: nil)) : own
+        guard own.width > width else { return own }
+        return CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
     }
 
     /// The subviews broken into lines no wider than `width`; a view as wide as the whole width has a line to itself.
