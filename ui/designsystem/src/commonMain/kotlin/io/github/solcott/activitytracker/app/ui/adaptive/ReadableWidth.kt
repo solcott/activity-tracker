@@ -188,7 +188,8 @@ fun ScrollbarBox(
 /**
  * A screen's scrolling column of text and cards: [content] in a [readableWidth] column with a 16dp margin, padded by [contentPadding] (a
  * `Scaffold`'s) inside the scroll so it scrolls under the bars, and a [ScrollbarBox] scrollbar. Under a [FootCover] its last rows can
- * scroll above it too. A field being written in stays clear of the bars, the keyboard under them included.
+ * scroll above it too. A field being written in stays clear of the bars, the keyboard under them included. [max] widens the column for a
+ * page that lays more than its text in it (a web form beside its side pane).
  */
 @Composable
 fun ReadableScrollColumn(
@@ -196,6 +197,7 @@ fun ReadableScrollColumn(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     state: ScrollState = rememberScrollState(),
+    max: Dp = ReadableMaxWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cover = LocalFootCover.current
@@ -205,7 +207,7 @@ fun ReadableScrollColumn(
         FooterAtFoot(contentPadding = contentPadding, state = state) {
             Column(
                 Modifier.staysClearOfBars(contentPadding)
-                    .readableWidth(inset = 16.dp)
+                    .readableWidth(max, inset = 16.dp)
                     .padding(16.dp)
                     .padding(bottom = hidden.coerceAtLeast(0.dp)),
                 verticalArrangement = verticalArrangement,

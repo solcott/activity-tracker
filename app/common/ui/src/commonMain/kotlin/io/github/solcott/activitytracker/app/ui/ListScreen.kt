@@ -21,11 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
@@ -39,8 +41,10 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -100,7 +104,10 @@ fun ListScreen(
 /** How a [ListScreen] loads again when asked: whether it is doing so, and what asks. */
 @Immutable class ListRefresh(val isRefreshing: Boolean, val onRefresh: () -> Unit)
 
-/** The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") beside it ([WithSidePane]). */
+/**
+ * The list, with a wide window's [sidePane] (DESIGN.md "Wide windows") beside it ([WithSidePane]). Under the web shell's heading the two
+ * share the shell's row instead ([WebSideColumn]), so the list starts at the heading's edge and the pane ends at the row's.
+ */
 @Composable
 private fun ListWithPane(
     listState: LazyListState,
@@ -111,7 +118,18 @@ private fun ListWithPane(
     sidePane: (@Composable () -> Unit)?,
     items: LazyListScope.() -> Unit,
 ) {
-    WithSidePane(padding, sidePane?.let { pane -> { pane() } }) { ListBody(listState, padding, edgeToEdge, inset, verticalPadding, items) }
+    val webSide = sidePane?.takeIf { contentAlignment() is ContentAlignment.Start }
+    val appSide = sidePane.takeIf { webSide == null }
+    val placement = remember { SidePlacement() }
+    Box(Modifier.fillMaxSize()) {
+        WithSidePane(padding, appSide?.let { pane -> { pane() } }) {
+            val reserve = if (webSide != null) WebSideReserve else 0.dp
+            ListBody(listState, padding, edgeToEdge, inset, verticalPadding, reserve, placement, items)
+        }
+        if (webSide != null) {
+            WebSideColumn(listState, placement, top = padding.calculateTopPadding() + verticalPadding, content = webSide)
+        }
+    }
 }
 
 /**
@@ -204,11 +222,19 @@ private fun ListBody(
     edgeToEdge: Boolean,
     inset: Dp,
     verticalPadding: Dp,
+    reserve: Dp,
+    placement: SidePlacement,
     items: LazyListScope.() -> Unit,
 ) {
     val footer = showsWebFooter()
-    ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = if (edgeToEdge) 0.dp else 16.dp, inset = inset) { listPadding
-        ->
+    ReadableList(
+        listState,
+        placement.list.fillMaxSize(),
+        padding,
+        minSidePadding = if (edgeToEdge) 0.dp else 16.dp,
+        reserve = reserve,
+        inset = inset,
+    ) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -217,7 +243,7 @@ private fun ListBody(
         ) {
             items()
             if (footer) {
-                webFooterItem(listState, verticalPadding, listPadding)
+                webFooterItem(listState, verticalPadding, listPadding, placement)
             }
         }
     }
@@ -226,23 +252,36 @@ private fun ListBody(
 /**
  * Ends a lazy list with the web shell's site footer ([ListFooter]). Add it only where [showsWebFooter], and leave the list no bottom
  * padding under it. [listPadding] is the list's content padding, whose sides the footer reaches across so it still spans the window (the
- * two sides differ once the column stands under the heading).
+ * two sides differ once the column stands under the heading). [side] is the page's [WebSideColumn], when it has one.
  */
-fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, listPadding: PaddingValues) {
+fun LazyListScope.webFooterItem(listState: LazyListState, minGap: Dp, listPadding: PaddingValues, side: SidePlacement? = null) {
     item(key = WEB_FOOTER_KEY) {
         val direction = LocalLayoutDirection.current
-        ListFooter(listState, minGap, listPadding.calculateStartPadding(direction), listPadding.calculateEndPadding(direction))
+        ListFooter(listState, minGap, listPadding.calculateStartPadding(direction), listPadding.calculateEndPadding(direction), side)
     }
 }
 
 /**
  * The web footer closing a list (ui/web-shell): after the last row, or at the window's foot when the rows are shorter than the window. The
  * gap above it is what the window has left once the rows and the footer are laid out, read from [listState]'s last layout, and at least
- * [minGap]; a list longer than the window keeps [minGap].
+ * [minGap]; a list longer than the window keeps [minGap]. Beside a [side] column taller than the rows, the footer waits below the column.
  */
 @Composable
-private fun ListFooter(listState: LazyListState, minGap: Dp, startPadding: Dp, endPadding: Dp) {
+private fun ListFooter(listState: LazyListState, minGap: Dp, startPadding: Dp, endPadding: Dp, side: SidePlacement?) {
     val density = LocalDensity.current
+    // The rows' height, unknown until the footer is in view at the list's top, where its item's offset is all of it. An empty first row
+    // drops out of the visible ones there, so a list starting at a later row counts too, unless it would shrink what is known: that one is
+    // scrolled.
+    var rowsHeight by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo }
+            .collect { rows ->
+                val first = rows.firstOrNull()?.takeIf { it.offset == 0 } ?: return@collect
+                val end = rows.last().takeIf { it.key == WEB_FOOTER_KEY }?.offset ?: Int.MAX_VALUE
+                if (first.index == 0 || rowsHeight == Int.MAX_VALUE || end > rowsHeight) rowsHeight = end
+            }
+    }
+    val besideColumn = side?.let { (it.columnHeight - rowsHeight.toLong()).coerceAtLeast(0).toInt() } ?: 0
     var footerHeight by remember { mutableIntStateOf(0) }
     val gap by remember {
         computedStateOf {
@@ -261,7 +300,14 @@ private fun ListFooter(listState: LazyListState, minGap: Dp, startPadding: Dp, e
         }
     }
     Column {
-        Spacer(Modifier.height(maxOf(minGap, with(density) { gap.toDp() })))
-        WebChromeFooter(Modifier.onSizeChanged { footerHeight = it.height }, startPadding = startPadding, endPadding = endPadding)
+        Spacer(Modifier.height(maxOf(minGap, with(density) { maxOf(gap, besideColumn).toDp() })))
+        WebChromeFooter(
+            Modifier.onSizeChanged {
+                footerHeight = it.height
+                side?.footerHeight = it.height
+            },
+            startPadding = startPadding,
+            endPadding = endPadding,
+        )
     }
 }

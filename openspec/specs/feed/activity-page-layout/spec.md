@@ -651,7 +651,11 @@ The panel's story line SHALL name, in order, the segment PRs the activity holds 
 - **THEN** the story reads "7 segments" and names no PRs
 
 ### Requirement: The bar's title follows the panel's
-The activity page's bar SHALL show no title while the panel's title is on screen, and SHALL show the sport's icon and the title once it has scrolled out of view, as `ui/card-pages`' headline rule says. The title SHALL stay the bar's title for screen readers throughout.
+The activity page's bar SHALL show no title while the panel's title is on screen, and SHALL show the sport's icon and the title once it has scrolled out of view, as `ui/card-pages`' headline rule says. The title SHALL stay the bar's title for screen readers throughout. In the web shell the page's heading in the sky SHALL show the sport's icon and the title from the start instead, and the panel SHALL leave its title out, so the page names itself once.
+
+#### Scenario: On the web
+- **WHEN** alice opens "Afternoon Strength" in the web app
+- **THEN** the sky reads "Afternoon Strength" beside the strength icon, and the logbook panel starts with its sport and date and goes on to the author
 
 #### Scenario: Scrolling down
 - **WHEN** a viewer on a phone scrolls a ride until the panel's title leaves the screen

@@ -73,16 +73,16 @@ class LayoutChangeUiTest {
     fun theCardsPositionWinsGoingBackToTheColumn() {
         // The medium column: the panel sits beside the mosaic in the overview's item.
         val columnKeys = listOf(PageJump.OVERVIEW, SOCIAL_KEY, TRAINING_LOAD_KEY, CARDS_KEY, PageJump.SEGMENTS)
-        val paneKeys = listOf(REFRESH_KEY, MEDIA_KEY, PANEL_KEY, SOCIAL_KEY, TRAINING_LOAD_KEY)
+        val paneKeys = listOf(MEDIA_KEY, PANEL_KEY, SOCIAL_KEY, TRAINING_LOAD_KEY)
         val cardsKeys = listOf(CARDS_KEY, PageJump.SEGMENTS)
         val carry = PageScrollCarry()
-        carry.paned(LazyListState(3, 0), paneKeys, LazyListState(1, 25), cardsKeys)
+        carry.paned(LazyListState(2, 0), paneKeys, LazyListState(1, 25), cardsKeys)
         val column = carry.intoColumn(columnKeys)
         assertEquals(4, column.firstVisibleItemIndex)
         assertEquals(25, column.firstVisibleItemScrollOffset)
 
         // The cards at their top: the pane's panel, which the medium column has no item of its own for, gives way to social.
-        carry.paned(LazyListState(2, 12), paneKeys, LazyListState(), cardsKeys)
+        carry.paned(LazyListState(1, 12), paneKeys, LazyListState(), cardsKeys)
         assertEquals(1, carry.intoColumn(columnKeys).firstVisibleItemIndex)
         assertEquals(0, carry.intoColumn(columnKeys).firstVisibleItemScrollOffset)
     }

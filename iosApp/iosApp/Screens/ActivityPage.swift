@@ -258,6 +258,14 @@ private struct ActivityColumn: View {
             .cardSpacing()
             .stripMotion(PageCard.openKey(page, openings: openings))
             .pendingScroll($pending, proxy: proxy) { follow.shows($0) }
+            // The section bar comes in as a jump scrolls, which stops a section too near the end to reach the top the bar's height short of
+            // the page's end; the list would go the rest of the way when the reader came back from another tab. So the jump is aimed again
+            // once the bar has taken its room, unless the reader has scrolled since.
+            .onScrollGeometryChange(for: CGFloat.self) { scroll in
+                scroll.contentInsets.top
+            } action: { before, now in
+                if now > before, let key = follow.chosen { proxy.scrollTo(key, anchor: .top) }
+            }
             .onScrollPhaseChange { _, phase in
                 follow.scrollPhase(phase)
             }
@@ -409,6 +417,8 @@ extension View {
             for _ in 0..<40 {
                 withMotion { proxy.scrollTo(key, anchor: .top) }
                 try? await Task.sleep(for: .milliseconds(100))
+                // Another jump has taken over, and `pending` is its own.
+                if Task.isCancelled { return }
                 if reached(key) { break }
             }
             pending.wrappedValue = nil

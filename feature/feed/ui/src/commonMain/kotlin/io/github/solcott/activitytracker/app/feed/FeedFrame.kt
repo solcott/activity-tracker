@@ -24,7 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.SidePlacement
 import io.github.solcott.activitytracker.app.ui.SkyWeekHead
+import io.github.solcott.activitytracker.app.ui.WebSideColumn
+import io.github.solcott.activitytracker.app.ui.WebSideReserve
 import io.github.solcott.activitytracker.app.ui.WithSidePane
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
@@ -107,7 +110,7 @@ internal fun FeedBody(
         val alignment = contentAlignment()
         val webSide = LocalWebChrome.current != null && alignment is ContentAlignment.Start && maxWidth >= ContentAlignment.START_MIN
         ReportSideShown(webSide || appSide, state)
-        val reserve = if (webSide) WEB_SIDE_WIDTH + WEB_SIDE_GAP else 0.dp
+        val reserve = if (webSide) WebSideReserve else 0.dp
         val span = readableSpan(maxWidth, alignment, reserve = reserve)
         val placement = remember { SidePlacement() }
         val sidePane: (@Composable ColumnScope.() -> Unit)? = if (appSide) ({ FeedSideColumn(state, web = false) }) else null
@@ -119,6 +122,7 @@ internal fun FeedBody(
                     FeedListPadding(padding, listPadding),
                     filterWidth = if (webSide) span.width else ReadableMaxWidth,
                     reserve = reserve,
+                    side = placement.takeIf { webSide },
                     Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).then(if (webSide) placement.list else Modifier),
                 )
                 if (showsRecord && appSide) {
@@ -130,14 +134,7 @@ internal fun FeedBody(
             }
         }
         if (webSide) {
-            WebSideColumn(
-                state,
-                listState,
-                placement,
-                top = padding.calculateTopPadding() + 8.dp,
-                start = span.start + span.width + WEB_SIDE_GAP,
-                Modifier.then(placement.box),
-            )
+            WebSideColumn(listState, placement, top = padding.calculateTopPadding() + 8.dp) { FeedSideColumn(state, web = true) }
         }
     }
 }

@@ -357,7 +357,7 @@ The trail sign's brown and cream, the paved sign's asphalt, white and yellow, an
 - **THEN** blue appears on its sign only in the rating shape on the cream tile
 
 ### Requirement: A page's title moves to the bar only once its headline is gone
-A page whose content shows its own name (a sign or a headline) SHALL leave its bar without a title while that name is on screen, and SHALL show the name in the bar once it has scrolled out of view, so the page never shows its name twice at once. A page whose name stays on screen (a place sign at a sheet's head) SHALL leave its bar untitled. Screen readers SHALL still read the page's name as its title.
+A page whose content shows its own name (a sign or a headline) SHALL leave its bar without a title while that name is on screen, and SHALL show the name in the bar once it has scrolled out of view, so the page never shows its name twice at once. A page whose name stays on screen (a place sign at a sheet's head) SHALL leave its bar untitled. In the web shell an activity's heading in the sky SHALL hold its name, and its content SHALL leave it out. Screen readers SHALL still read the page's name as its title.
 
 #### Scenario: Scrolling a profile
 - **WHEN** a viewer scrolls a page with a headline until the headline leaves the screen

@@ -181,6 +181,21 @@ From 840dp wide, every web page's content SHALL start at its heading's left edge
 - **WHEN** the window is 760dp wide
 - **THEN** the content is centred, as before
 
+### Requirement: Side panes stay inside the page width
+From 840dp wide, a web page with a side pane SHALL lay its list or cards and the pane inside the shell's page width: the first starting at the heading's left edge, the last ending no further right than the page's.
+
+#### Scenario: An import's activities
+- **WHEN** alice opens her imported activities in a 1,900dp-wide window
+- **THEN** the cards start under the heading and the month grid stands 24dp right of them, ending where the header's row does
+
+#### Scenario: An activity
+- **WHEN** alice opens a ride in a 1,900dp-wide window
+- **THEN** the side pane starts under the heading and the charts end where the header's row does
+
+#### Scenario: Editing an activity
+- **WHEN** alice edits a ride in a 1,900dp-wide window and scrolls down the form
+- **THEN** the form starts under the heading, the Save panel ends where the header's row does and stays in view, and the footer comes after both
+
 ### Requirement: The web feed's side column
 From 840dp wide, the web's own feed SHALL show a side column beside its cards, as wide as the page leaves beside them: Your week (a compact dusk card with the week's time, distance and activities and no bars, since the sky draws its days, opening Goals), Your clubs (each club's logo and name, opening its page), Coming up and Find athletes (`feed/feed-cards`). It SHALL rise with the sky as the page scrolls, then stay in view under the header.
 

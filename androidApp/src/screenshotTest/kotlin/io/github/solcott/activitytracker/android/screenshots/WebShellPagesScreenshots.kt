@@ -7,8 +7,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeUi
+import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
+import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
+import io.github.solcott.activitytracker.app.edit.EditActivitySamples
+import io.github.solcott.activitytracker.app.edit.EditActivityUi
 import io.github.solcott.activitytracker.app.feed.FeedSamples
 import io.github.solcott.activitytracker.app.feed.FeedUi
+import io.github.solcott.activitytracker.app.feed.ImportBatchSamples
+import io.github.solcott.activitytracker.app.feed.ImportBatchUi
+import io.github.solcott.activitytracker.app.gear.EditGearSamples
+import io.github.solcott.activitytracker.app.gear.EditGearUi
 import io.github.solcott.activitytracker.app.preview.SessionPreviewSubUis
 import io.github.solcott.activitytracker.app.profile.EditProfileSamples
 import io.github.solcott.activitytracker.app.profile.EditProfileUi
@@ -67,4 +75,36 @@ private fun WebClubsHome() {
 @Composable
 private fun WebEditProfile() {
     WebShellPreview { EditProfileUi(EditProfileSamples.all.loaded()) }
+}
+
+/** A list with a side pane: the cards under the heading, the month grid ending where the shell's row does. */
+@PreviewTest
+@PreviewWebSize
+@Composable
+private fun WebImportBatch() {
+    WebShellPreview { ImportBatchUi(ImportBatchSamples.all.loaded()) }
+}
+
+/** The activity page: its title in the sky, not on the panel, and both panes inside the shell's row. */
+@PreviewTest
+@PreviewWebSize
+@Composable
+private fun WebActivity() {
+    WebShellPreview { ActivityDetailUi(ActivityDetailSamples.all.loaded()) }
+}
+
+/** An edit form with a side pane: its cards under the heading, Save beside them where the shell's row ends. */
+@PreviewTest
+@PreviewWebSize
+@Composable
+private fun WebEditActivity() {
+    WebShellPreview { EditActivityUi(EditActivitySamples.all.loaded()) }
+}
+
+/** An edit form whose pane is Save alone. */
+@PreviewTest
+@PreviewWebSize
+@Composable
+private fun WebEditGear() {
+    WebShellPreview { EditGearUi(EditGearSamples.all.loaded()) }
 }
