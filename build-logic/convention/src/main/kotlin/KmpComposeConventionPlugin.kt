@@ -7,6 +7,7 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.compose.ComposeExtension
+import org.jetbrains.compose.DependencyCompatibilityExtension
 import org.jetbrains.compose.resources.ResourcesExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
@@ -45,7 +46,19 @@ class KmpComposeConventionPlugin : Plugin<Project> {
             (extensions.getByType<ComposeExtension>() as ExtensionAware).extensions.configure<ResourcesExtension> {
                 packageOfResClass = "$derivedNamespace.resources"
             }
+            allowZoomImageSkiko()
         }
+}
+
+/**
+ * Leaves ZoomImage out of the Compose plugin's Skiko version check, in a module that applies that plugin. ZoomImage 1.7.0, its latest, is
+ * built against Skiko 0.150.1 and runs on the 0.156.1 Compose Multiplatform 1.13.0 brings, which still has everything it calls. Every other
+ * library stays checked. Remove once a ZoomImage release is built against Compose's Skiko.
+ */
+fun Project.allowZoomImageSkiko() {
+    (extensions.getByType<ComposeExtension>() as ExtensionAware).extensions.configure<DependencyCompatibilityExtension> {
+        exclude("io.github.panpf.zoomimage")
+    }
 }
 
 /** `composeUiTests { }` in a module script. */

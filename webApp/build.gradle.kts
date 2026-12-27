@@ -8,6 +8,8 @@ plugins {
     id("activitytracker.native.oauth")
 }
 
+allowZoomImageSkiko()
+
 // Web application shell (the wasmJs counterpart of :androidApp / iosApp): owns the Metro graph,
 // main(), index.html and dev-server config. Shared UI and web actuals live in :composeApp.
 kotlin {

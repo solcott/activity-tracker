@@ -44,6 +44,8 @@ dependencies {
     runtimeOnly(maplibreDesktopRuntime())
 }
 
+allowZoomImageSkiko()
+
 compose.desktop {
     application {
         mainClass = "io.github.solcott.activitytracker.desktop.MainKt"
