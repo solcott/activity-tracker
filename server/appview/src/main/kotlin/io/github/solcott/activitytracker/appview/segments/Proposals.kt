@@ -54,7 +54,7 @@ interface VotingRules {
     val cooldownDays: Int
 
     /** The up votes that adopt a proposal on a subject with [riders] distinct athletes in the last 365 days. */
-    fun upNeeded(riders: Long): Long = maxOf(minUp.toLong(), (riders * riderPercent + PERCENT - 1) / PERCENT)
+    fun upNeeded(riders: Long): Long = maxOf(minUp.toLong(), Math.ceilDiv(riders * riderPercent, PERCENT))
 }
 
 private const val PERCENT = 100
