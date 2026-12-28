@@ -728,4 +728,40 @@ class ActivityStreamsTest {
         assertEquals(0, leg.elapsed)
         assertEquals(0, leg.calories)
     }
+
+    @Test
+    fun typedSetsAreServedWithoutTimesAndOnlyWithinTheirTier() = testApplication {
+        start()
+        // A manual entry: sets and no samples at all.
+        val typed = ActivityStreamData(time = emptyList(), sets = listOf(WorkoutSet(category = "squat", reps = 10, weight = 60_000)))
+        blobs["bafktyped"] = AtJson.encodeToString(ActivityStreamData.serializer(), typed).encodeToByteArray()
+        streams(Visibility.PUBLIC, blob = "bafktyped", channels = typed.channels)
+        assertEquals(typed, client.streamsFor(null).output().data)
+
+        // Narrowed: gone from the repo, in the followers tier's space.
+        commit(alice, Nsid.FEED_ACTIVITY_STREAMS, "3kride", record = null, op = "delete")
+        streams(Visibility.FOLLOWERS, blob = "bafktyped", channels = typed.channels)
+        assertEquals(typed, client.streamsFor(carol).output().data)
+        client.streamsFor(null).assertNotFound()
+    }
+
+    @Test
+    fun narrowerSetsJoinTheChartsOnlyForWhoTheirTierAdmits() = testApplication {
+        start()
+        streams(Visibility.PUBLIC)
+        val sets = ActivityStreamData(time = emptyList(), sets = listOf(WorkoutSet(category = "row", reps = 8)), setsEdited = true)
+        blobs["bafksets"] = AtJson.encodeToString(ActivityStreamData.serializer(), sets).encodeToByteArray()
+        streams(Visibility.MUTUALS, blob = "bafksets", channels = sets.channels)
+        assertEquals(data.copy(sets = sets.sets, setsEdited = true), client.streamsFor(bob).output().data)
+        val stranger = client.streamsFor(carol).output()
+        assertEquals(data, stranger.data)
+        assertTrue(StreamChannel.SETS !in stranger.channels)
+    }
+
+    @Test
+    fun aTypedSetIsBoundedWithoutGainingATime() {
+        val bounded =
+            ActivityStreamsViews.bounded(data.copy(sets = listOf(WorkoutSet(category = "squat", reps = -1), WorkoutSet(elapsed = -5))))
+        assertEquals(listOf(WorkoutSet(category = "squat", reps = 0), WorkoutSet(elapsed = 0)), bounded.sets)
+    }
 }

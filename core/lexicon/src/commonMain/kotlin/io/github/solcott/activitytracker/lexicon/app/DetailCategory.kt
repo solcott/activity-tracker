@@ -25,9 +25,10 @@ object DetailCategory {
     const val DIVE = "dive"
     const val GEAR = "gear"
     const val TICKS = "ticks"
+    const val SETS = "sets"
 
     /** Every known category, in the order pickers list them. */
-    val all = listOf(START_TIME, HEART_RATE, POWER, SPEED, CALORIES, MAP, PHYSIOLOGY, CADENCE, DIVE, GEAR, TICKS)
+    val all = listOf(START_TIME, HEART_RATE, POWER, SPEED, CALORIES, MAP, PHYSIOLOGY, CADENCE, DIVE, GEAR, TICKS, SETS)
 
     /**
      * The tier [category] starts at when nothing sets it, for an activity at [activity]: the activity's, except [GEAR], which starts at
@@ -261,6 +262,33 @@ object DetailCategory {
                 { r, d -> d.powerProfile?.let { r.copy(powerProfile = it) } ?: r },
                 { it.powerProfile != null },
             ),
+            SummaryField(
+                "setPreview",
+                SETS,
+                { it.setPreview != null },
+                { it.copy(setPreview = null) },
+                { d, r -> d.copy(setPreview = r.setPreview) },
+                { r, d -> d.setPreview?.let { r.copy(setPreview = it) } ?: r },
+                { it.setPreview != null },
+            ),
+            SummaryField(
+                "setCount",
+                SETS,
+                { it.setCount != null },
+                { it.copy(setCount = null) },
+                { d, r -> d.copy(setCount = r.setCount) },
+                { r, d -> d.setCount?.let { r.copy(setCount = it) } ?: r },
+                { it.setCount != null },
+            ),
+            SummaryField(
+                "setVolume",
+                SETS,
+                { it.setVolume != null },
+                { it.copy(setVolume = null) },
+                { d, r -> d.copy(setVolume = r.setVolume) },
+                { r, d -> d.setVolume?.let { r.copy(setVolume = it) } ?: r },
+                { it.setVolume != null },
+            ),
         )
 
     /** [ActivityRecord] fields in no category, always at the activity's tier, by serial name. */
@@ -298,9 +326,6 @@ object DetailCategory {
             "createdAt",
             "importBatch",
             "skiRuns",
-            "setPreview",
-            "setCount",
-            "setVolume",
             "lengthTimes",
             "lengthRests",
             "lengthCount",
@@ -356,6 +381,7 @@ object DetailCategory {
                     StreamChannel.DIVE_ALERTS,
                     StreamChannel.TANK_PRESSURES,
                 ),
+            SETS to setOf(StreamChannel.SETS),
         )
 
     /** The [CADENCE] channels that are running form rather than cadence itself, which name the category "Cadence and running form". */
@@ -375,7 +401,6 @@ object DetailCategory {
             StreamChannel.EBIKE_ASSIST_LEVEL,
             StreamChannel.LAPS,
             StreamChannel.LENGTHS,
-            StreamChannel.SETS,
             StreamChannel.LEGS,
         )
 

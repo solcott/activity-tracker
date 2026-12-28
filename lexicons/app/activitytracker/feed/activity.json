@@ -149,7 +149,7 @@
             "type": "array",
             "maxLength": 60,
             "items": { "type": "ref", "ref": "#cardSet" },
-            "description": "A strength, HIIT or cardio workout's sets, in order (rests left out), at most 60, for the activity's sets picture (feed/effort-pictures). The client writes it from the activity's sets."
+            "description": "A strength, HIIT or cardio workout's sets, in order (rests left out), at most 60, for the activity's sets picture (feed/effort-pictures). The client writes it from the activity's sets. Here only while the sets category is at the activity's tier; otherwise, with setCount and setVolume, on that tier's app.activitytracker.feed.activityDetails."
           },
           "setCount": { "type": "integer", "minimum": 0, "description": "All the workout's sets, rests left out, those past setPreview's 60 included." },
           "setVolume": { "type": "integer", "minimum": 0, "description": "Grams: each set's weight times its reps, summed over every set that has both. Absent when none does." },

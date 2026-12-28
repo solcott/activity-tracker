@@ -37,7 +37,8 @@
         "cadence": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "Cadence and running form: summary, charts, and lap and leg values." },
         "dive": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A dive's depth, ppO2, CNS, N2 load, NDL, deco, TTS, gas switch, dive alert and tank pressure data. The dive summary is core." },
         "gear": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "The list of gear used. Starts at self when left out." },
-        "ticks": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A climb's ticks: the routes climbed and how." }
+        "ticks": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A climb's ticks: the routes climbed and how." },
+        "sets": { "type": "string", "maxLength": 16, "knownValues": ["public", "followers", "mutuals", "self"], "description": "A workout's sets, their rests, and the summary, count and total weight its picture shows." }
       }
     }
   }

@@ -20,13 +20,14 @@ object VisibilityTexts {
         if (category == DetailCategory.CADENCE && !fields.runningForm) AppText.named("detail_category_cadence_only")
         else LabelText.detailCategory(category)
 
-    /** What a detail category covers, for the four whose name doesn't say it; null for the others. */
+    /** What a detail category covers, for the five whose name doesn't say it; null for the others. */
     fun categoryHelp(category: String): AppText? =
         when (category) {
             DetailCategory.START_TIME -> AppText.named("detail_category_startTime_help")
             DetailCategory.PHYSIOLOGY -> AppText.named("detail_category_physiology_help")
             DetailCategory.DIVE -> AppText.named("detail_category_dive_help")
             DetailCategory.GEAR -> AppText.named("detail_category_gear_help")
+            DetailCategory.SETS -> AppText.named("detail_category_sets_help")
             else -> null
         }
 

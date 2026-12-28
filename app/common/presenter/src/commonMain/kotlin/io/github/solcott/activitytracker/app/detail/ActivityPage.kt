@@ -169,6 +169,7 @@ object ActivityPage {
             DetailSection.Depth,
             DetailSection.Oxygen,
             DetailSection.TankPressure -> DetailCategory.DIVE
+            DetailSection.Sets -> DetailCategory.SETS
             else -> null
         }
 }

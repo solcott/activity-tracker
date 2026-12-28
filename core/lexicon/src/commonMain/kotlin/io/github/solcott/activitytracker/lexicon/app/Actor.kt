@@ -77,6 +77,7 @@ operator fun DetailVisibilities.get(category: String): String? =
         DetailCategory.DIVE -> dive
         DetailCategory.GEAR -> gear
         DetailCategory.TICKS -> ticks
+        DetailCategory.SETS -> sets
         else -> null
     }
 
@@ -94,6 +95,7 @@ fun DetailVisibilities.Companion.of(values: Map<String, String>): DetailVisibili
         dive = values[DetailCategory.DIVE],
         gear = values[DetailCategory.GEAR],
         ticks = values[DetailCategory.TICKS],
+        sets = values[DetailCategory.SETS],
     )
 
 // Privacy zones.

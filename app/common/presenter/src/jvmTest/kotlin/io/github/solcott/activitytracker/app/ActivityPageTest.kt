@@ -284,6 +284,16 @@ class ActivityPageTest {
         assertTrue(page.cards.filter { it.section != DetailSection.HeartRate }.all { it.mark == null })
     }
 
+    /** feed/detail-visibility: Sets has its own audience, marked on its card. */
+    @Test
+    fun `the owner sees narrower sets marked on their card`() {
+        val sets =
+            persistentListOf(SetRow(1, rest = false, category = "squat", exercise = null, reps = 10, weightGrams = 80_000, seconds = null))
+        val marks = mapOf(DetailCategory.SETS to Visibility.SELF)
+        val page = ActivityPage.build(record(Sport.STRENGTH), charts().copy(sets = sets), marks)
+        assertEquals(Visibility.SELF, page.cards.single { it.section == DetailSection.Sets }.mark)
+    }
+
     @Test
     fun `the owner sees a narrower start time and map where they show`() {
         val marks = mapOf(DetailCategory.START_TIME to Visibility.FOLLOWERS, DetailCategory.MAP to Visibility.SELF)

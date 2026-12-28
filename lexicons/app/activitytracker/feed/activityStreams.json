@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "record",
-      "description": "Per-sample data recorded during an activity, for charts. Its rkey is its activity's. An activity has one per tier that holds any of its channels: each holds time plus the channels and lap and leg fields whose detail category is at its tier, and the activity's own tier also holds the core channels, lengths, sets and lap and leg structure. A record holding any field of a lap or leg also holds its start and elapsed. Where it's stored is who may see it: public streams are a record in the athlete's repo; followers, mutuals or self streams are a record in the athlete's app.activitytracker.space.athlete space for that tier. Never more visible than its activity. The AppView serves it only to the viewers its place allows. Its zones are a separate app.activitytracker.feed.activityZones record, since they can be narrower. Reuse: keep ours, weighed against space.for-my.activity (which the app mirrors Public activities to, feed/formy-mirror) and the single-app fitness lexicons (fit.jogga, social.pace, world.treeline, app.attrails, app.fitsky), which it doesn't follow; none has visibility tiers, detail categories or streams.",
+      "description": "Per-sample data recorded during an activity, for charts. Its rkey is its activity's. An activity has one per tier that holds any of its channels: each holds time plus the channels and lap and leg fields whose detail category is at its tier, and the activity's own tier also holds the core channels, lengths and lap and leg structure. A record holding any field of a lap or leg also holds its start and elapsed. Where it's stored is who may see it: public streams are a record in the athlete's repo; followers, mutuals or self streams are a record in the athlete's app.activitytracker.space.athlete space for that tier. Never more visible than its activity. The AppView serves it only to the viewers its place allows. Its zones are a separate app.activitytracker.feed.activityZones record, since they can be narrower. Reuse: keep ours, weighed against space.for-my.activity (which the app mirrors Public activities to, feed/formy-mirror) and the single-app fitness lexicons (fit.jogga, social.pace, world.treeline, app.attrails, app.fitsky), which it doesn't follow; none has visibility tiers, detail categories or streams.",
       "key": "tid",
       "record": {
         "type": "object",
@@ -80,6 +80,7 @@
         "laps": { "type": "array", "items": { "type": "ref", "ref": "#lap" }, "description": "The recording's laps, in order. Absent when its only lap spans the activity. A ski or snowboard activity's laps are its runs and lift rides, a lift as a rest lap." },
         "lengths": { "type": "array", "items": { "type": "ref", "ref": "#length" }, "description": "A pool swim's lengths, in order, rests included." },
         "sets": { "type": "array", "items": { "type": "ref", "ref": "#set" }, "description": "A workout's sets, in order, rests included." },
+        "setsEdited": { "type": "boolean", "description": "On a combined activity, true once the athlete edited its sets, so a rebuild keeps them (an empty list included) rather than take its members' again. With sets, at their tier." },
         "legs": { "type": "array", "items": { "type": "ref", "ref": "#leg" }, "description": "A multisport activity's legs, in order, transitions included. Absent when the recording has one sport." }
       }
     },
@@ -164,11 +165,10 @@
     },
     "set": {
       "type": "object",
-      "description": "One set of a strength, HIIT or cardio workout, or a rest between sets. Category and exercise are the FIT profile's tokens in snake case (bench_press, single_arm_cable_row).",
-      "required": ["start", "elapsed"],
+      "description": "One set of a strength, HIIT or cardio workout, or a rest between sets. Category and exercise are the FIT profile's tokens in snake case (bench_press, single_arm_cable_row). A set a device recorded has its start and elapsed; one the athlete typed has no start, and an elapsed only when it is a hold (feed/set-editor).",
       "properties": {
-        "start": { "type": "integer", "description": "Seconds since the activity's startedAt." },
-        "elapsed": { "type": "integer", "minimum": 0, "description": "Seconds." },
+        "start": { "type": "integer", "description": "Seconds since the activity's startedAt. Absent when nothing recorded when the set was done." },
+        "elapsed": { "type": "integer", "minimum": 0, "description": "Seconds. Absent when nobody timed the set." },
         "rest": { "type": "boolean", "description": "True for a rest between sets." },
         "category": { "type": "string", "maxLength": 64, "description": "Exercise category, such as bench_press or squat." },
         "exercise": { "type": "string", "maxLength": 64, "description": "Exercise name within its category." },
