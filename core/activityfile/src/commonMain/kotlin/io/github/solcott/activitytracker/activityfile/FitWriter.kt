@@ -10,9 +10,9 @@ import io.github.solcott.activitytracker.lexicon.app.GearChange
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.Length
+import io.github.solcott.activitytracker.lexicon.app.PoolLengths
 import io.github.solcott.activitytracker.lexicon.app.WaterType
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
-import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -152,8 +152,7 @@ object FitWriter {
     private fun poolFields(activity: ExportActivity): List<FitField> =
         with(FitProfile.Session) {
             val pool = activity.poolLengthCentimeters
-            val yards = pool?.let { it / CM_PER_YARD }
-            val statute = pool != null && pool % CENTI.toInt() != 0 && yards != null && abs(yards - yards.roundToLong()) < YARD_TOLERANCE
+            val statute = pool != null && PoolLengths.wholeYards(pool) != null
             listOf(
                 POOL_LENGTH(pool?.toLong()),
                 POOL_LENGTH_UNIT(pool?.let { if (statute) UNIT_STATUTE else UNIT_METRIC }),
@@ -569,7 +568,4 @@ object FitWriter {
     private const val MAX_UINT8 = 254L
     private const val MAX_UINT16 = 65_534L
     private const val SEMICIRCLES_PER_DEGREE = 2_147_483_648.0 / 180.0
-    private const val CM_PER_YARD = 91.44
-    /** A pool length within this of a whole number of yards (and not of meters) is a yard pool. */
-    private const val YARD_TOLERANCE = 0.02
 }

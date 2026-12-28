@@ -2,12 +2,11 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.lexicon.app.PoolLengths
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.admits
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 
 /**
@@ -67,15 +66,10 @@ object VenueTexts {
         return facility(facility)?.let { word -> length?.let(::poolLength) ?: word }
     }
 
-    /** "Pool 25 yd" for a length within 1 cm of whole yards, else "Pool 50 m" in whole metres. */
-    fun poolLength(centimetres: Int): AppText {
-        val yards = (centimetres / CM_PER_YARD).roundToInt()
-        return if (yards > 0 && abs(yards * CM_PER_YARD - centimetres) <= 1.0) {
-            AppText.named("venue_chip_pool_yd", AppText.whole(yards))
-        } else {
-            AppText.named("venue_chip_pool_m", AppText.whole((centimetres / CM_PER_M).roundToInt()))
-        }
-    }
+    /** "Pool 25 yd" for a yard pool, else "Pool 50 m" in whole metres ([PoolLengths]). */
+    fun poolLength(centimetres: Int): AppText =
+        PoolLengths.wholeYards(centimetres)?.let { AppText.named("venue_chip_pool_yd", AppText.whole(it)) }
+            ?: AppText.named("venue_chip_pool_m", AppText.whole(PoolLengths.wholeMeters(centimetres)))
 
     /** The sign's chips: one per known facility, with its glyph and word. */
     fun chips(venue: SiteVenue?): List<SignChip> = facilities(venue).mapNotNull { f -> chipWord(f, venue)?.let { SignChip(glyph(f), it) } }
@@ -86,7 +80,4 @@ object VenueTexts {
 
     /** Sub-sports a facility may admit a sport under, for [facilityFor]: none, then a pool's dives. */
     private val SUB_SPORTS = persistentListOf(null, SubSport.POOL, SubSport.POOL_APNEA)
-
-    private const val CM_PER_YARD = 91.44
-    private const val CM_PER_M = 100.0
 }

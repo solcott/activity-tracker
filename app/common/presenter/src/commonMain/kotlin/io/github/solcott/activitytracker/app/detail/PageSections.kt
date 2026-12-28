@@ -1,10 +1,8 @@
 package io.github.solcott.activitytracker.app.detail
 
-import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import io.github.solcott.activitytracker.lexicon.app.PoolLengths
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -49,14 +47,9 @@ fun detailSections(record: ActivityRecord, charts: ActivityCharts?, hasGear: Boo
 /** A pool length of [centimeters] in whole meters, or in whole yards when it's a yard pool; null for none. */
 fun poolLength(centimeters: Int?): PoolLength? {
     if (centimeters == null || centimeters <= 0) return null
-    val yards = centimeters / CM_PER_YARD
-    val wholeYards = yards.roundToInt()
-    return if (centimeters % CM_PER_M != 0 && abs(yards - wholeYards) < YARD_TOLERANCE) PoolLength(wholeYards, yards = true)
-    else PoolLength((centimeters / CM_PER_M.toDouble()).roundToInt(), yards = false)
+    return PoolLengths.wholeYards(centimeters)?.let { PoolLength(it, yards = true) }
+        ?: PoolLength(PoolLengths.wholeMeters(centimeters), yards = false)
 }
-
-private const val CM_PER_YARD = 91.44
-private const val YARD_TOLERANCE = 0.02
 
 /** The lines the running dynamics section charts. */
 val RUNNING_DYNAMICS =
