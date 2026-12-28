@@ -113,6 +113,10 @@ activitytracker:
   # Use runSuspendCatching (and Result.throwIf) from :core-coroutines instead of manually catching and rethrowing CancellationException.
   UseRunSuspendCatching:
     active: true
+  # The AppView's tests take their H2 database from the TestH2 rule, which drops it after each test: one left open stays in the test JVM's
+  # heap until the run ends, and about a thousand of them filled it.
+  UseTestH2:
+    active: true
   # Calls into the generated lexicon namespaces name every argument after the first: the generator orders fields required first, so a
   # lexicon bump can move one, and a positional value of the same type would land in the wrong field (dev/lexicon-mirror).
   NameGeneratedLexiconArguments:
