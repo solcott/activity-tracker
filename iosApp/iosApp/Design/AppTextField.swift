@@ -14,6 +14,10 @@ struct TextFieldOptions {
     /// Whether the presenter follows the cursor (a field that takes mentions), which SwiftUI's field can't report soundly, so the text is
     /// then a `CursorTextField`.
     var reportsCursor = false
+    /// What VoiceOver calls the field where its label is an abbreviation ("Distance in kilometers" for "Distance (km)").
+    var spokenLabel: Text?
+    /// A row's long label wraps beside its value, which keeps room for a number, instead of staying on one line.
+    var wrapsLabel = false
 
     /// Whether the keyboard has no Return key of its own (the number and phone pads), so the field adds a Done above it to put it
     /// away.
@@ -41,6 +45,7 @@ struct TextFieldOptions {
 struct AppTextField: View {
     /// Whether this field has the keyboard, so only its own Done shows over a number pad (each field's keyboard bar item would
     /// otherwise show at once).
+    @ScaledMetric(relativeTo: .body) private var scaledValueWidth: CGFloat = 72
     @FocusState private var focused: Bool
 
     enum Layout {
@@ -132,9 +137,12 @@ struct AppTextField: View {
                 HStack(spacing: 12) {
                     label
                         .foregroundStyle(isError ? AnyShapeStyle(.error) : AnyShapeStyle(.primary))
-                        .fixedSize()
+                        .fixedSize(horizontal: !options.wrapsLabel, vertical: true)
+                        .layoutPriority(options.wrapsLabel ? 1 : 0)
                         .accessibilityHidden(true)
-                    field(axis: .horizontal).multilineTextAlignment(.trailing)
+                    field(axis: .horizontal)
+                        .multilineTextAlignment(.trailing)
+                        .frame(minWidth: options.wrapsLabel ? valueWidth : nil)
                 }
             case .multiline:
                 caption
@@ -172,6 +180,9 @@ struct AppTextField: View {
     /// The lines of a field of several.
     private static let manyLines = 3...12
 
+    /// What a wrapping label leaves for its row's value: room for a long number at the text size, short of crowding the label out.
+    private var valueWidth: CGFloat { min(scaledValueWidth, 150) }
+
     private var caption: some View {
         label
             .font(.caption)
@@ -195,7 +206,7 @@ struct AppTextField: View {
     private func systemField(axis: Axis) -> some View {
         TextField(text: model.binding, prompt: hint ?? Text(verbatim: ""), axis: axis) { label }
             // Said outright: with a prompt, even an empty one, the system's field doesn't tell VoiceOver its label.
-            .accessibilityLabel(label)
+            .accessibilityLabel(options.spokenLabel ?? label)
             .keyboardType(options.keyboard)
             .textInputAutocapitalization(options.capitalization)
             .autocorrectionDisabled(!options.autocorrection)

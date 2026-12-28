@@ -1108,7 +1108,12 @@ typealias PhotoDescriptionTexts = EditPackage.PhotoDescriptionTexts
 typealias ManualActivityScreen = RecordPackage.ManualActivityScreen
 typealias ManualActivityState = RecordPackage.ManualActivityState
 typealias ManualActivityEvent = RecordPackage.ManualActivityEvent
-typealias ManualActivityTexts = RecordPackage.ManualActivityTexts
+// A manual entry's date and figures (record/manual-entry).
+typealias EntryFields = RecordPackage.EntryFields
+typealias EntryFigure = RecordPackage.EntryFigure
+typealias EntryFigureField = RecordPackage.EntryFigureField
+typealias EntryEvent = RecordPackage.EntryEvent
+typealias EntryTexts = RecordPackage.EntryTexts
 typealias ActivityTypeField = RecordPackage.ActivityTypeField
 typealias ActivityTypeEvent = RecordPackage.ActivityTypeEvent
 typealias GearField = RecordPackage.GearField

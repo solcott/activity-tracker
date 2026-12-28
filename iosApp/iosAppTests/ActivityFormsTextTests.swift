@@ -39,12 +39,31 @@ struct ActivityFormsTextTests {
     }
 
     @Test func manualEntryLabelsItsUnitsAndSavesOnceADurationIsEntered() throws {
-        #expect(read(ManualActivityTexts.shared.distanceLabel(units: .Metric)) == "Distance (km)")
-        #expect(read(ManualActivityTexts.shared.temperatureLabel(units: .Imperial)) == "Temperature (°F)")
+        let texts = EntryTexts.shared
+        #expect(read(texts.label(figure: .Distance, units: .Metric)) == "Distance (km)")
+        #expect(read(texts.label(figure: .Temperature, units: .Imperial)) == "Temperature (°F)")
+        #expect(read(texts.spokenLabel(figure: .Distance, units: .Imperial)) == "Distance in miles")
         let loaded = try #require(Samples.manualActivity["loaded"])
         let invalid = try #require(Samples.manualActivity["invalid"])
         #expect(loaded.valid)
         #expect(!invalid.valid)
+        #expect(read(invalid.publishLine) == "Enter a duration to save")
+    }
+
+    /// record/manual-entry: what the strips, the duration's wheels and the save bar read from the entry.
+    @Test func aManualEntrySaysWhenItWasAndWhatIsWrong() throws {
+        let run = try #require(Samples.entries["run"])
+        #expect((run.wholeHours, run.minutesLeft, run.secondsLeft) == (0, 52, 30))
+        #expect(CalendarDay(run.date) == CalendarDay(year: 2026, month: 5, day: 31))
+        #expect(read(EntryTexts.shared.figuresSummary(fields: run)) == "10.20 km · 52:30 · 5:09 /km")
+        #expect(read(EntryTexts.shared.whenSummary(fields: run))?.hasPrefix("Yesterday · ") == true)
+        let wrong = try #require(Samples.editActivityVariants["figuresWrong"])
+        #expect(!wrong.canSave)
+        #expect(read(wrong.changesTitle) == "Can’t save yet")
+        let unreadable = try #require(Samples.editActivityVariants["figuresUnreadable"]?.entry)
+        #expect(read(EntryTexts.shared.whenSummary(fields: unreadable)) == read(EntryTexts.shared.figuresSummary(fields: unreadable)))
+        let recording = try #require(Samples.editActivityVariants["full"])
+        #expect(recording.entry == nil)
     }
 
     @Test func theTypePickerOffersTheRidesSubSportsAndMatchesASearch() throws {

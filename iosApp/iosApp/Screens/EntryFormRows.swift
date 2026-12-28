@@ -1,0 +1,297 @@
+import SwiftUI
+
+/// A manual entry's date and figures as rows of a grouped form (record/manual-entry; DESIGN.md "Activity form"): Add activity's figures card,
+/// and Edit activity's When and Figures strips. The labels, limits, summaries and what is wrong are Kotlin's (`EntryTexts`), shared with the
+/// Compose form; the date and start are the system's pickers, the duration its wheels, and each figure's value sits at the trailing edge.
+
+/// Add activity's figures card: the units, when, how long and how far, with the rest under More figures.
+struct EntryFormSection: View {
+    let fields: EntryFields
+    var enabled = true
+
+    var body: some View {
+        Section {
+            EntryUnitsRow(fields: fields)
+            EntryWhenRows(fields: fields)
+            EntryDurationRow(fields: fields)
+            EntryFigureRows(fields: fields, figures: EntryFigureRows.main)
+            Button {
+                withAnimation { fields.eventSink(EntryEvent.MoreChanged(open: !fields.moreOpen)) }
+            } label: {
+                Text(fields.moreOpen ? EntryTexts.shared.less : EntryTexts.shared.more)
+            }
+            if fields.moreOpen {
+                EntryFigureRows(fields: fields, figures: EntryFigureRows.more)
+            }
+        } footer: {
+            EntryEndsLine(fields: fields)
+        }
+        .disabled(!enabled)
+    }
+}
+
+/// Edit activity's When strip: a manual entry's date and start.
+struct EntryWhenStrip: View {
+    let fields: EntryFields
+    @Binding var isOpen: Bool
+    var enabled = true
+
+    var body: some View {
+        EntryStrip(
+            title: EntryTexts.shared.whenTitle, summary: EntryTexts.shared.whenSummary(fields: fields), fields: fields, isOpen: $isOpen,
+            enabled: enabled
+        ) {
+            EntryWhenRows(fields: fields)
+        }
+    }
+}
+
+/// Edit activity's Figures strip: every figure of a manual entry.
+struct EntryFiguresStrip: View {
+    let fields: EntryFields
+    @Binding var isOpen: Bool
+    var enabled = true
+
+    var body: some View {
+        EntryStrip(
+            title: EntryTexts.shared.figuresTitle, summary: EntryTexts.shared.figuresSummary(fields: fields), fields: fields,
+            isOpen: $isOpen, enabled: enabled
+        ) {
+            EntryUnitsRow(fields: fields)
+            EntryDurationRow(fields: fields)
+            EntryFigureRows(fields: fields, figures: EntryFigureRows.main + EntryFigureRows.more)
+        }
+    }
+}
+
+/// A strip of an entry's fields over when it ends and its pace. One that couldn't be read says so and opens nothing.
+private struct EntryStrip<Rows: View>: View {
+    let title: any AppText
+    let summary: any AppText
+    let fields: EntryFields
+    @Binding var isOpen: Bool
+    let enabled: Bool
+    @ViewBuilder let rows: () -> Rows
+
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let label = StripLabel(Text(title), summary: clock.text(summary))
+        if fields.unreadable {
+            label.accessibilityElement(children: .combine)
+        } else {
+            DisclosureGroup(isExpanded: $isOpen) {
+                Group {
+                    rows()
+                    EntryEndsLine(fields: fields)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .disabled(!enabled)
+            } label: {
+                label
+            }
+        }
+    }
+}
+
+/// When it ends and its pace or speed; nothing while there is nothing to say.
+private struct EntryEndsLine: View {
+    let fields: EntryFields
+
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        if let line = EntryTexts.shared.endsLine(fields: fields) {
+            clock.text(line)
+        }
+    }
+}
+
+private struct EntryUnitsRow: View {
+    let fields: EntryFields
+
+    var body: some View {
+        Picker(selection: Binding(get: { fields.units }, set: { fields.eventSink(EntryEvent.UnitsChanged(value: $0)) })) {
+            UnitSystemChoices()
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+/// The day and the time of day it started, as the system's pickers. They read on the entry's own clock, so both work on a calendar with no
+/// zone's rules in it: a time the device's clocks skip can still be picked, and Kotlin moves it.
+private struct EntryWhenRows: View {
+    let fields: EntryFields
+
+    /// The Gregorian calendar at UTC, which has every time of every day.
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = .autoupdatingCurrent
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    var body: some View {
+        let calendar = Self.calendar
+        Group {
+            DatePicker(
+                selection: .day(fields.date, in: calendar) { fields.eventSink(EntryEvent.DatePicked(date: $0)) },
+                in: .days(
+                    from: EntryFields.Companion.shared.EPOCH, through: CalendarDay(fields.today).date(in: calendar), in: calendar),
+                displayedComponents: .date
+            ) {
+                Text(EntryTexts.shared.date)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                DatePicker(selection: start, displayedComponents: .hourAndMinute) {
+                    Text(EntryTexts.shared.started).entryLabel(wrong: fields.startProblem != nil)
+                }
+                EntryProblem(problem: fields.startProblem)
+            }
+        }
+        .environment(\.calendar, calendar)
+        .environment(\.timeZone, .gmt)
+    }
+
+    private var start: Binding<Date> {
+        let calendar = Self.calendar
+        let minutes = TimeInterval((Int(fields.hour) * 60 + Int(fields.minute)) * 60)
+        return Binding(
+            get: { CalendarDay(fields.date).date(in: calendar).addingTimeInterval(minutes) },
+            set: {
+                let picked = calendar.dateComponents([.hour, .minute], from: $0)
+                fields.eventSink(EntryEvent.TimePicked(hour: Int32(picked.hour ?? 0), minute: Int32(picked.minute ?? 0)))
+            })
+    }
+}
+
+/// The duration on one row, opening to wheels of hours, minutes and seconds.
+private struct EntryDurationRow: View {
+    let fields: EntryFields
+
+    @State private var isOpen = false
+
+    var body: some View {
+        let texts = EntryTexts.shared
+        Button {
+            withAnimation { isOpen.toggle() }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                // Not `LabeledContent`, which drops the value under its label in the largest text sizes.
+                HStack(spacing: 12) {
+                    Text(texts.duration)
+                        .entryLabel(wrong: fields.durationProblem != nil)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(texts.durationValue(fields: fields))
+                        .foregroundStyle(isOpen ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary))
+                        .fixedSize()
+                }
+                EntryProblem(problem: fields.durationProblem)
+            }
+        }
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        if isOpen {
+            let names: [any AppText] = [texts.hours, texts.minutes, texts.seconds]
+            VStack(spacing: 4) {
+                HStack(spacing: 0) {
+                    ForEach(names.indices, id: \.self) { Text(names[$0]).frame(maxWidth: .infinity) }
+                }
+                .font(.caption)
+                // The wheels' numbers don't grow with the text, and a name grown past its wheel would break.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+                // Over the wheels, which the system insets.
+                .padding(.horizontal, DurationWheels.inset)
+                DurationWheels(seconds: fields.durationSeconds, names: names.map(AppStrings.string)) {
+                    fields.eventSink(EntryEvent.DurationPicked(seconds: $0))
+                }
+                .frame(height: 120)
+            }
+            // Else the line under it starts at the first wheel's name.
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        }
+    }
+}
+
+/// `figures` in order, each a row with its value trailing.
+private struct EntryFigureRows: View {
+    let fields: EntryFields
+    let figures: [EntryFigure]
+
+    static let main: [EntryFigure] = [.Distance, .ElevationGain, .Temperature]
+    static let more: [EntryFigure] = [.AvgHeartRate, .MaxHeartRate, .AvgPower, .Calories]
+
+    var body: some View {
+        ForEach(figures, id: \.self) { EntryFigureRow(figure: $0, field: fields.field(figure: $0), units: fields.units) }
+    }
+}
+
+private struct EntryFigureRow: View {
+    let figure: EntryFigure
+    let field: EntryFigureField
+    let units: UnitSystem
+
+    @State private var model: TextFieldModel
+
+    init(figure: EntryFigure, field: EntryFigureField, units: UnitSystem) {
+        self.figure = figure
+        self.field = field
+        self.units = units
+        _model = State(initialValue: TextFieldModel(field.text))
+    }
+
+    var body: some View {
+        AppTextField(
+            label: EntryTexts.shared.label(figure: figure, units: units), model: model, state: field.text, layout: .row,
+            options: TextFieldOptions(
+                keyboard: keyboard, spokenLabel: Text(EntryTexts.shared.spokenLabel(figure: figure, units: units)), wrapsLabel: true),
+            hint: Text(EntryTexts.shared.optional), supportingText: field.problem.map { AppStrings.string($0) },
+            isError: field.problem != nil)
+    }
+
+    private var keyboard: UIKeyboardType {
+        switch figure {
+        case .Distance: .decimalPad
+        // Not the decimal pad: some have no minus key.
+        case .Temperature: .numbersAndPunctuation
+        default: .numberPad
+        }
+    }
+}
+
+extension View {
+    /// A row's label, in the error colour while its value is `wrong`.
+    fileprivate func entryLabel(wrong: Bool) -> some View {
+        foregroundStyle(wrong ? AnyShapeStyle(.error) : AnyShapeStyle(Color.primary))
+    }
+}
+
+/// What is wrong with the row it sits in.
+private struct EntryProblem: View {
+    let problem: (any AppText)?
+
+    var body: some View {
+        if let problem {
+            Text(problem).font(.caption).foregroundStyle(.error)
+        }
+    }
+}
+
+#if DEBUG
+    #Preview("Manual entry figures") {
+        if let fields = Samples.entries["more"] { Form { EntryFormSection(fields: fields) } }
+    }
+
+    #Preview("Manual entry strips") {
+        if let fields = Samples.entries["more"] {
+            Form {
+                EntryWhenStrip(fields: fields, isOpen: .constant(true))
+                EntryFiguresStrip(fields: fields, isOpen: .constant(true))
+            }
+        }
+    }
+#endif

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Editing the athlete's activity (DESIGN.md "Edit activity"; feed/activity-visibility), a grouped form over the states
-/// `EditActivityPresenter` publishes, in three headed sections by what each changes: About it (the sport, title and description, a
+/// `EditActivityPresenter` publishes, in three headed sections by what each changes: About it (the sport, a manual entry's date and figures, title and description, a
 /// climb's crag and its ticks (the Routes strip and its tick sheet), a workout's sets, photos, gear and a dive's site, each a strip folded to one line), Who sees it (the activity's audience, then each detail category with its
 /// mark, each opening to its choices) and The recording (Trim, Combine and People, unavailable under "Save your changes first" while
 /// anything is unsaved, and Leave out of leaderboards). Save sits in `SaveBar`, naming what changed: at the bottom, or once a side pane fits
@@ -10,7 +10,8 @@ import SwiftUI
 /// narrow a Public activity or widen its core charts, as the shared form does. What follows a rule is Kotlin's (`EditActivityTexts`).
 struct EditActivityView: View {
     let state: EditActivityState
-    /// The strip open when the form first shows ("crag" for the Crag strip, "venue" for Venue, "routes" for Routes, "sets" for Sets), for previews and snapshots; nil, as the app opens it.
+    /// The strip open when the form first shows ("crag" for the Crag strip, "venue" for Venue, "routes" for Routes, "sets" for Sets, "when" and
+    /// "figures" for a manual entry's), for previews and snapshots; nil, as the app opens it.
     var openStrip: String?
 
     var body: some View {
@@ -82,6 +83,8 @@ private struct EditActivityForm: View {
     @Environment(\.stats) private var stats
 
     private static let sportStrip = "sport"
+    private static let whenStrip = "when"
+    private static let figuresStrip = "figures"
     private static let titleStrip = "title"
     private static let photosStrip = "photos"
     private static let diveSiteStrip = "diveSite"
@@ -102,6 +105,11 @@ private struct EditActivityForm: View {
                         ActivityTypeRow(field: sport, enabled: enabled)
                     },
                     isOpen: .strip(Self.sportStrip, of: $open), enabled: enabled)
+                // A manual entry's date and figures, after its sport (record/manual-entry).
+                if let entry = state.entry {
+                    EntryWhenStrip(fields: entry, isOpen: .strip(Self.whenStrip, of: $open), enabled: enabled)
+                    EntryFiguresStrip(fields: entry, isOpen: .strip(Self.figuresStrip, of: $open), enabled: enabled)
+                }
                 ActivityFormTitleStrip(
                     title: state.title, titleHint: LabelText.shared.activityType(type: type), details: details,
                     isOpen: Binding(

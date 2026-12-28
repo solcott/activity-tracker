@@ -18,10 +18,12 @@ struct ActivityFormsSnapshotTests {
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
         "strength", "strengthSheet", "strengthUnreadable",
+        "figuresChanged", "figuresWrong", "figuresUnreadable",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = [
         "full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain", "strength",
+        "moreFigures", "figuresWrong", "everyFigureWrong",
     ]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [
@@ -90,6 +92,24 @@ struct ActivityFormsSnapshotTests {
         let state = try #require(Samples.manualActivity[sample] ?? Samples.manualActivityVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { ManualActivityView(state: state) }, size: Self.manualSize, named: sample)
+    }
+
+    /// Add's figures card and Edit's strips opened (record/manual-entry), at the usual and an accessibility text size.
+    @Test(arguments: ["empty", "more", "wrong", "long"])
+    func entryCard(sample: String) throws {
+        let fields = try #require(Samples.entries[sample])
+        let form = Form { EntryFormSection(fields: fields) }.environment(\.clock, Samples.clock)
+        assertAppSnapshot(of: form, size: CGSize(width: 393, height: 900), named: sample)
+        assertAppSnapshot(
+            of: form.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 2_000), named: "\(sample)-largeText")
+    }
+
+    @Test(arguments: ["when", "figures"])
+    func entryStripOpen(strip: String) throws {
+        let state = try #require(Samples.editActivityVariants["figuresChanged"])
+        assertAppSnapshot(
+            of: NavigationStack { EditActivityView(state: state, openStrip: strip) }.environment(\.clock, Samples.clock),
+            size: Self.editSize, named: strip)
     }
 
     @Test(arguments: siteSamples + siteVariants)

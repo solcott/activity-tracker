@@ -16,6 +16,8 @@ struct SaveBar: View {
     var busy = false
     let save: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var textSize
+
     init(
         title: Text, line: Text?, saveLabel: any AppText, enabled: Bool = true, inPane: Bool = false, busy: Bool = false,
         save: @escaping () -> Void
@@ -58,7 +60,7 @@ struct SaveBar: View {
             VStack(alignment: .leading, spacing: 2) {
                 title.font(.subheadline.weight(.semibold))
                 if let line {
-                    line.font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    line.font(.footnote).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? 3 : 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
