@@ -36,12 +36,9 @@ object TrimTexts {
 
     /**
      * The seconds the [repeat]-th nudge of a held button moves an end by time (0 the first press): 1 s, then 10 s, then a minute, so a hold
-     * crosses minutes quickly once the athlete has seen it move. A manual entry's clock shows minutes, so its steps are 1, 5 and 15 min.
+     * crosses minutes quickly once the athlete has seen it move.
      */
-    fun nudgeSeconds(editor: TrimEditor, repeat: Int): Int {
-        val steps = if (editor.manual) MANUAL_NUDGE_SECONDS else TIME_NUDGE_SECONDS
-        return steps[nudgeTier(repeat)]
-    }
+    fun nudgeSeconds(repeat: Int): Int = TIME_NUDGE_SECONDS[nudgeTier(repeat)]
 
     /** The meters the [repeat]-th nudge moves an end by distance: a hundredth, a tenth, then one km or mi. */
     fun nudgeMeters(repeat: Int, units: UnitSystem): Double = UnitConversions.fromDistanceUnit(DISTANCE_NUDGES[nudgeTier(repeat)], units)
@@ -86,7 +83,6 @@ object TrimTexts {
         }
 
     private val TIME_NUDGE_SECONDS = persistentListOf(1, 10, 60)
-    private val MANUAL_NUDGE_SECONDS = persistentListOf(60, 300, 900)
     private val DISTANCE_NUDGES = persistentListOf(0.01, 0.1, 1.0)
     private const val NUDGE_TIER_TWO = 8
     private const val NUDGE_TIER_THREE = 20
@@ -123,10 +119,7 @@ object TrimTexts {
         else AppText.named("trim_cut_time", time)
     }
 
-    /**
-     * The totals before and after: distance, moving time, elapsed time, and the elevation gain, else the average rate; a manual entry's
-     * elapsed time and its distance, unchanged.
-     */
+    /** The totals before and after: distance, moving time, elapsed time, and the elevation gain, else the average rate. */
     fun totals(editor: TrimEditor, units: UnitSystem): List<TrimTotalRow> {
         val before = editor.before
         val after = editor.after
@@ -137,7 +130,6 @@ object TrimTexts {
         }
         val distance = row(AppText.named("stat_distance")) { StatText.distance(it.distanceMeters, units) }
         val elapsed = row(AppText.named("page_elapsed_time")) { AppText.written(StatText.duration(it.elapsedSeconds)) }
-        if (editor.manual) return listOf(elapsed, distance)
         val moving =
             row(AppText.named("stat_moving_time")) { t ->
                 t.movingSeconds?.let { AppText.written(StatText.duration(it)) } ?: StatText.missing
@@ -236,10 +228,9 @@ object TrimTexts {
         }
     }
 
-    /** The exact value's label: a time into the activity, a distance in the athlete's unit, or for a manual entry a clock time. */
+    /** The exact value's label: a time into the activity, or a distance in the athlete's unit. */
     fun exactLabel(editor: TrimEditor, units: UnitSystem): AppText =
         when {
-            editor.manual -> AppText.named("trim_exact_clock")
             editor.byDistance && editor.offersDistance ->
                 AppText.named(if (units == UnitSystem.Metric) "trim_exact_distance_km" else "trim_exact_distance_mi")
             else -> AppText.named("trim_exact_time")
@@ -247,9 +238,9 @@ object TrimTexts {
 
     /**
      * The profile the handles move along, on the activity's time, its x labels the time into it or, [TrimEditor.byDistance], the distance
-     * there; the parts the trim cuts shaded. Null for a manual entry or a profile of fewer than two points.
+     * there; the parts the trim cuts shaded. Null without a profile or with fewer than two points.
      */
-    @Suppress("ReturnCount") // A manual entry, or too few points to draw.
+    @Suppress("ReturnCount") // No profile, or too few points to draw.
     fun profile(editor: TrimEditor, units: UnitSystem): LineChart? {
         val profile = editor.profile ?: return null
         val kind = if (profile.elevation) StreamKind.Elevation else StreamKind.Speed

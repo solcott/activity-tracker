@@ -84,8 +84,8 @@ class TrimUiTest {
     }
 
     @Test
-    fun manualEntryShowsDistanceDisabledWithItsReason() = runComposeUiTest {
-        setContent { AppPreview { TrimUi(TrimSamples.manual) } }
+    fun aRecordingWithoutDistanceShowsItDisabledWithItsReason() = runComposeUiTest {
+        setContent { AppPreview { TrimUi(TrimSamples.noDistance) } }
         onNodeWithText("Distance needs a recorded distance or GPS, which this activity doesn't have.").assertExists()
         onAllNodes(hasClickAction() and hasText("Distance")).onFirst().assertIsNotEnabled()
     }

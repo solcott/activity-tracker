@@ -9,7 +9,7 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct TrimSnapshotTests {
     nonisolated private static let samples = [
-        "loading", "failed", "loaded", "trimmed", "byDistance", "indoor", "manual", "confirming", "exactValue", "draft", "notSent",
+        "loading", "failed", "loaded", "trimmed", "byDistance", "indoor", "noDistance", "confirming", "exactValue", "draft", "notSent",
         "saveFailed",
     ]
 

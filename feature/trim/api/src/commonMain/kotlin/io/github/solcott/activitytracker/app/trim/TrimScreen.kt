@@ -40,7 +40,7 @@ data class TrimProfile(
 
 /**
  * The trim being chosen: the kept span [from] to [to] (seconds since the start, of [elapsed] in all), chosen [byDistance] or by time, and
- * what it shows. A [manual] entry has no samples, so only its times move.
+ * what it shows.
  */
 @Immutable
 data class TrimEditor(
@@ -50,7 +50,6 @@ data class TrimEditor(
     val byDistance: Boolean,
     /** Distance can be chosen: the activity's streams or route say how far the athlete went. */
     val offersDistance: Boolean,
-    val manual: Boolean,
     /** When the activity started, and the UTC offset its clock reads in (null: the device's). */
     val startedAtEpochSeconds: Long,
     val utcOffsetMinutes: Int?,
@@ -62,7 +61,7 @@ data class TrimEditor(
     val sport: String,
     val before: TrimTotals,
     val after: TrimTotals,
-    /** Null for a manual entry. */
+    /** Null without elevation or speed. */
     val profile: TrimProfile?,
     /** The athlete's whole route (an encoded polyline), and the kept part of it; null without GPS. */
     val polyline: String?,

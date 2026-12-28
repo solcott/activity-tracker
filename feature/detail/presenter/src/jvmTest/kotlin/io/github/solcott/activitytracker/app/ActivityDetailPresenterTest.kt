@@ -303,6 +303,23 @@ class ActivityDetailPresenterTest : ActivityDetailTestBase() {
     }
 
     @Test
+    fun aTrimIsOfferedOnlyWithSomethingRecorded() = runTest {
+        author = staleAlice
+        streams = """{"uri":"$activityUri","visibility":"public","channels":["heartRate"],"data":{"time":[0,60],"heartRate":[100,150]}}"""
+        detail(repos()) {
+            awaitUntil { it.page()?.canTrim == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+        streams =
+            """{"uri":"$activityUri","visibility":"public","channels":["sets"],"data":{"time":[],"sets":[{"category":"squat","reps":10}]}}"""
+        detail(repos()) {
+            val typed = awaitUntil { state -> state.page()?.page?.cards.orEmpty().any { it.section == DetailSection.Sets } }.page()!!
+            assertFalse(typed.canTrim, "a manual entry (feed/activity-trim)")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun noStreamsMeansNoCharts() = runTest {
         val r = repos()
         presenterTestOf({
