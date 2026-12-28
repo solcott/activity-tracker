@@ -152,6 +152,15 @@ class EffortPicturesTest {
     }
 
     @Test
+    fun aHoldAmongBodyweightSetsIsShortAndOutlined() {
+        val rows = card(record().copy(setPreview = listOf(set("push_up", 20), set("plank", reps = null))))!!.sets!!.rows
+        assertEquals(1.0, rows[0].blocks.single().length)
+        assertTrue(!rows[0].blocks.single().outlined)
+        assertTrue(rows[1].blocks.single().outlined)
+        assertTrue(rows[1].blocks.single().length < 0.5)
+    }
+
+    @Test
     fun aCircuitIsOneRowPerExercise() {
         val rounds = List(3) { listOf(set("squat", kg = 60), set("row", kg = 40)) }.flatten()
         assertEquals(listOf(3, 3), card(record().copy(setPreview = rounds))!!.sets!!.rows.map { it.blocks.size })

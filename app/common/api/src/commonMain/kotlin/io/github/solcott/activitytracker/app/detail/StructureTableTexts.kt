@@ -42,22 +42,26 @@ object StructureTableTexts {
         return table(headers, rows, wideColumn = 1)
     }
 
-    /** A workout's sets: each one's number, exercise, reps, weight and time; a rest, its time only. */
+    /** A workout's sets: each one's number, exercise, reps, weight and, when any set has one, time; a rest, its time only. */
     fun sets(sets: List<SetRow>, units: UnitSystem): DetailTable {
-        val headers = listOf("set_number", "set_exercise", "set_reps", "set_weight", "lap_time").map(AppText::named)
+        val timed = sets.any { it.seconds != null }
+        val headers =
+            (listOf("set_number", "set_exercise", "set_reps", "set_weight") + listOfNotNull("lap_time".takeIf { timed })).map(
+                AppText::named,
+            )
         val rows = sets.map { set ->
-            val time = time(set.seconds)
-            if (set.rest) {
-                listOf(rest, missing, missing, missing, time)
-            } else {
-                listOf(
-                    AppText.written("${set.number}"),
-                    exercise(set),
-                    whole(set.reps),
-                    set.weightGrams?.let { StatText.weight(it.toLong(), units) } ?: missing,
-                    time,
-                )
-            }
+            val cells =
+                if (set.rest) {
+                    listOf(rest, missing, missing, missing)
+                } else {
+                    listOf(
+                        AppText.written("${set.number}"),
+                        exercise(set),
+                        whole(set.reps),
+                        set.weightGrams?.let { StatText.weight(it.toLong(), units) } ?: missing,
+                    )
+                }
+            if (timed) cells + (set.seconds?.let(::time) ?: missing) else cells
         }
         return table(headers, rows, wideColumn = 1)
     }

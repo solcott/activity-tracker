@@ -257,7 +257,7 @@ data class LengthRow(val number: Int?, val stroke: String?, val seconds: Int, va
 
 /**
  * A set of a workout: an active one numbered from 1, with its [exercise] and [category] tokens (the FIT profile's, in snake case), reps and
- * weight in grams as recorded; a rest has only its time.
+ * weight in grams as recorded, and its time when it has one; a rest has only its time.
  */
 @Immutable
 data class SetRow(
@@ -267,7 +267,7 @@ data class SetRow(
     val exercise: String?,
     val reps: Int?,
     val weightGrams: Int?,
-    val seconds: Int,
+    val seconds: Int?,
 )
 
 /**

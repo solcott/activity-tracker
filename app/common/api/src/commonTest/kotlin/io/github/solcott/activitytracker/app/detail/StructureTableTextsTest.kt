@@ -45,6 +45,18 @@ class StructureTableTextsTest {
     }
 
     @Test
+    fun setsWithNoTimesHaveNoTimeColumn() {
+        val typed = SetRow(1, rest = false, category = "squat", exercise = "squat", reps = 10, weightGrams = 60_000, seconds = null)
+        val table = StructureTableTexts.sets(listOf(typed, typed.copy(number = 2)), UnitSystem.Metric)
+        assertEquals(4, table.headers.size)
+        assertEquals(listOf(4, 4), table.rows.map { it.cells.size })
+        val held = typed.copy(number = 2, reps = null, seconds = 60)
+        val mixed = StructureTableTexts.sets(listOf(typed, held), UnitSystem.Metric)
+        assertEquals(5, mixed.headers.size)
+        assertEquals(listOf(StatText.missing, written("1:00")), mixed.rows.map { it.cells.last() })
+    }
+
+    @Test
     fun aLegHasItsSportAndRateAndATransitionOnlyItsTime() {
         val table =
             StructureTableTexts.legs(
