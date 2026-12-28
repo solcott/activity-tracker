@@ -68,21 +68,8 @@ internal fun JdbcTransaction.rederiveGoalMarks(author: String, clock: Clock = Cl
  * or an activity whose delete also drops its efforts, would otherwise read all of an athlete's counted activities again for every step.
  * Nested calls join the outermost.
  */
-internal fun <T> JdbcTransaction.deferringGoalMarks(clock: Clock = Clock.System, block: () -> T): T {
-    if (getUserData(DEFERRED_MARKS) != null) return block()
-    val pending = linkedSetOf<String>()
-    putUserData(DEFERRED_MARKS, pending)
-    val result =
-        try {
-            block()
-        } finally {
-            removeUserData(DEFERRED_MARKS)
-        }
-    // Every athlete held at once, in DID order ([lockBoardAuthors]), so two transactions rederiving several never wait on each other.
-    lockBoardAuthors(pending)
-    pending.forEach { rederiveNow(it, clock) }
-    return result
-}
+internal fun <T> JdbcTransaction.deferringGoalMarks(clock: Clock = Clock.System, block: () -> T): T =
+    deferring(DEFERRED_MARKS, linkedSetOf(), { it }, { pending -> pending.forEach { rederiveNow(it, clock) } }, block)
 
 private val DEFERRED_MARKS = Key<MutableSet<String>>()
 
