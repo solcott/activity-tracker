@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearSheet
+import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
@@ -82,8 +83,8 @@ class ActivityFormSport(
  * activity and a single-file import. Edit activity groups the same strips (its parts, `ActivityForm*Strip`) by what they change. In order:
  * 1. a card of the activity's [map] over its [figures] (figures only when it has no route);
  * 2. Photos, from [details], with Add up to the activity's limit;
- * 3. strips for the [sport], the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]),
- *    each summarising its value on one line and opening in place.
+ * 3. strips for the [sport], the [title] and description (blank saves as [titlePlaceholder]), a workout's [sets], the [gear] and who sees
+ *    it ([visibility]), each summarising its value on one line and opening in place.
  *
  * A form whose activity takes no photos or description (Join activity's copy, feed/activity-invites) passes no [details]: it has no Photos
  * card, and its title strip holds the title alone.
@@ -103,6 +104,7 @@ fun ActivityForm(
     map: (@Composable () -> Unit)? = null,
     gear: GearField? = null,
     visibility: VisibilityFields? = null,
+    sets: SetsField? = null,
     enabled: Boolean = true,
     figureFields: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -125,6 +127,16 @@ fun ActivityForm(
                 enabled,
                 onToggle = { toggle(ActivityFormTags.TITLE) },
             )
+            // A workout's sets (feed/set-editor).
+            sets?.let {
+                AppStripDivider()
+                ActivityFormSetsStrip(
+                    it,
+                    open == ActivityFormSetsTags.STRIP,
+                    enabled,
+                    onToggle = { toggle(ActivityFormSetsTags.STRIP) },
+                )
+            }
             gear?.let {
                 AppStripDivider()
                 ActivityFormGearStrip(it, enabled)
