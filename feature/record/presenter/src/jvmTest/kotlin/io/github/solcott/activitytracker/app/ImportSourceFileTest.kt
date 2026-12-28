@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.activityfile.DecodedActivity
+import io.github.solcott.activitytracker.activityfile.DecodedSample
 import io.github.solcott.activitytracker.activityfile.DecodedSummary
 import io.github.solcott.activitytracker.app.record.BatchSaveRunner
 import io.github.solcott.activitytracker.app.record.ImportActivityEvent
@@ -56,6 +57,15 @@ class ImportSourceFileTest {
             records = emptyList(),
         )
 
+    /** [run] with a heart rate sample a minute, so there's something to trim. */
+    private val sampled =
+        run.copy(
+            records =
+                (0L..30L).map { i ->
+                    DecodedSample(start.toEpochMilliseconds() + i * 60_000, null, null, null, 140, 80, null, null, null, null)
+                },
+        )
+
     /** Just a FIT header: the reader picks the decoder by the ".FIT" signature at byte 8, and the fake decoder ignores the rest. */
     private val bytes = ByteString(14, 16, 0, 0, 0, 0, 0, 0, '.'.code.toByte(), 'F'.code.toByte(), 'I'.code.toByte(), 'T'.code.toByte())
 
@@ -97,6 +107,7 @@ class ImportSourceFileTest {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
             val read = awaitUntil { it.preview != null }
             assertFalse(read.originalTooLarge)
+            assertNull(read.trim, "a file with only totals has nothing to cut (feed/activity-trim)")
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -127,7 +138,7 @@ class ImportSourceFileTest {
                 navigator,
                 repos.activities,
                 repos.manager,
-                ActivityFileReader { run },
+                ActivityFileReader { sampled },
                 repos.typeChoices,
                 repos.gearChoices,
                 repos.newDeviceChoices,
@@ -144,7 +155,7 @@ class ImportSourceFileTest {
                     repos.clients,
                     repos.activities,
                     repos.manager,
-                    ActivityFileReader { run },
+                    ActivityFileReader { sampled },
                 ),
                 drafts,
                 repos.auth,

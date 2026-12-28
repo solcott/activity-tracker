@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.activityfile.ImportedDevices
 import io.github.solcott.activitytracker.activityfile.ImportedDive
 import io.github.solcott.activitytracker.activityfile.StreamBuilder
 import io.github.solcott.activitytracker.activityfile.TimeZones
+import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -193,11 +194,7 @@ data class ActivityDraft(
                 movingTime = movingSeconds,
                 distance = distanceMeters?.roundToLong(),
                 elevationGain = elevationGainMeters?.roundToLong(),
-                avgSpeed =
-                    distanceMeters?.let { d ->
-                        val seconds = movingSeconds ?: elapsed.inWholeSeconds
-                        if (seconds > 0) (d / seconds * MM_PER_M).roundToLong() else null
-                    },
+                avgSpeed = UnitConversions.averageSpeed(distanceMeters, movingSeconds ?: elapsed.inWholeSeconds),
                 maxSpeed = maxSpeedMps?.let { (it * MM_PER_M).roundToLong() },
                 avgTemperature = avgTemperatureCelsius?.let { (it * TENTHS_PER_DEGREE).roundToLong() },
                 avgHeartRate = avgHeartRate,

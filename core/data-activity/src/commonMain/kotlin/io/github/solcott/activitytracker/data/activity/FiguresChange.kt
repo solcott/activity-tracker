@@ -1,0 +1,88 @@
+package io.github.solcott.activitytracker.data.activity
+
+import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import kotlin.time.Instant
+import kotlinx.serialization.Serializable
+
+/** A figure as an edit leaves it: its new [value] in the record's own unit, or null for one the athlete cleared. */
+@Serializable data class FigureEdit(val value: Long? = null)
+
+/**
+ * The figures of a manual entry an edit changed (record/manual-entry), each null when it didn't, so two devices' changes to different
+ * figures both last. Units are the record's: seconds, meters, tenths of a degree, beats per minute, watts and kilocalories.
+ */
+@Serializable
+data class FiguresChange(
+    val startedAt: Instant? = null,
+    /** Never cleared: every activity has a duration. */
+    val elapsedTime: Long? = null,
+    val distance: FigureEdit? = null,
+    val elevationGain: FigureEdit? = null,
+    val avgTemperature: FigureEdit? = null,
+    val avgHeartRate: FigureEdit? = null,
+    val maxHeartRate: FigureEdit? = null,
+    val avgPower: FigureEdit? = null,
+    val calories: FigureEdit? = null,
+) {
+    val isEmpty: Boolean
+        get() = this == NONE
+
+    /** This change followed by a [later] one, whose figures win. */
+    fun then(later: FiguresChange): FiguresChange =
+        FiguresChange(
+            startedAt = later.startedAt ?: startedAt,
+            elapsedTime = later.elapsedTime ?: elapsedTime,
+            distance = later.distance ?: distance,
+            elevationGain = later.elevationGain ?: elevationGain,
+            avgTemperature = later.avgTemperature ?: avgTemperature,
+            avgHeartRate = later.avgHeartRate ?: avgHeartRate,
+            maxHeartRate = later.maxHeartRate ?: maxHeartRate,
+            avgPower = later.avgPower ?: avgPower,
+            calories = later.calories ?: calories,
+        )
+
+    private companion object {
+        val NONE = FiguresChange()
+    }
+}
+
+/**
+ * An entry as an edit of its figures leaves it, every detail laid over, for the athlete's own week until the change is sent. It stays in
+ * the outbox on this device and is never written anywhere.
+ */
+@Serializable internal data class EditedEntry(val record: ActivityRecord, val combinedInto: AtUri? = null)
+
+/**
+ * This record, whole and exact, with [change]'s figures in place of its own, or as it is when [change] is null. A new duration is the
+ * moving time too, and a change to either duration or distance works the speed out again; otherwise both stay as stored, since an invite's
+ * copy brought its own.
+ */
+fun ActivityRecord.withFigures(change: FiguresChange?): ActivityRecord {
+    if (change == null) return this
+    val figures =
+        copy(
+            startedAt = change.startedAt ?: startedAt,
+            elapsedTime = change.elapsedTime ?: elapsedTime,
+            movingTime = change.elapsedTime ?: movingTime,
+            distance = change.distance.over(distance),
+            elevationGain = change.elevationGain.over(elevationGain),
+            avgTemperature = change.avgTemperature.over(avgTemperature),
+            avgHeartRate = change.avgHeartRate.over(avgHeartRate),
+            maxHeartRate = change.maxHeartRate.over(maxHeartRate),
+            avgPower = change.avgPower.over(avgPower),
+            calories = change.calories.over(calories),
+        )
+    return if (change.elapsedTime == null && change.distance == null) figures
+    else
+        figures.copy(
+            avgSpeed = UnitConversions.averageSpeed(figures.distance?.toDouble(), figures.movingTime ?: figures.elapsedTime),
+            maxSpeed = maxSpeed.takeIf { figures.distance != null },
+            bestEfforts = null,
+        )
+}
+
+private fun FigureEdit?.over(stored: Long?): Long? = if (this == null) stored else value
+
+private fun FigureEdit?.over(stored: Int?): Int? = if (this == null) stored else value?.toInt()

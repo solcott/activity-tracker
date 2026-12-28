@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -128,6 +129,18 @@ class EditRulesTest {
             )
         assertFalse(recording.offersTrim)
         assertNull(recording.peopleSummary())
+    }
+
+    @Test
+    fun onlyAnActivityWithSomethingRecordedOffersATrim() {
+        fun offers(record: ActivityRecord, streams: ActivityStreamData?) =
+            EditRecording.of(view(record), true, streams, canCombine = true, canInvite = false, null, false)?.offersTrim
+        assertEquals(true, offers(ride, null), "a track alone")
+        val typed = ride.copy(polyline = null, device = null)
+        assertEquals(true, offers(typed, ActivityStreamData(time = listOf(0, 60), heartRate = listOf(90, 95))))
+        assertEquals(false, offers(typed, null), "a manual entry")
+        val sets = ActivityStreamData(time = emptyList(), sets = listOf(WorkoutSet(category = "squat", reps = 10)))
+        assertEquals(false, offers(typed, sets), "typed sets aren't a recording")
     }
 
     @Test

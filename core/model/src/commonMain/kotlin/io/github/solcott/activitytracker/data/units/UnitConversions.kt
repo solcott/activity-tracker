@@ -43,6 +43,13 @@ object UnitConversions {
             UnitSystem.Imperial -> meters / METERS_PER_FOOT
         }
 
+    /** Meters, from meters, or feet for imperial: [toElevationUnit] turned round. */
+    fun fromElevationUnit(value: Double, units: UnitSystem): Double =
+        when (units) {
+            UnitSystem.Metric -> value
+            UnitSystem.Imperial -> value * METERS_PER_FOOT
+        }
+
     /** Average speed in mm/s, the record's unit; null without a distance or a positive duration. */
     fun averageSpeed(meters: Double?, seconds: Long?): Long? =
         if (meters != null && seconds != null && seconds > 0) (meters * MM_PER_M / seconds).roundToLong() else null

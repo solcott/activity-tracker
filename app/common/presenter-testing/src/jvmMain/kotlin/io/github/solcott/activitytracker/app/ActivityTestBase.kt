@@ -511,10 +511,10 @@ open class ActivityTestBase {
         val writer = OutboxWriter(db, clients, Clock.System)
         val zones = ActivityZonesStore(db, writer, clients, Clock.System, Logger, ProfileTrainingVisibility(db, clients, Clock.System))
         val places = ActivityPlaces(clients, Clock.System, Logger)
-        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, testFormy(db, clients))
         val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
         val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
+        moves = ActivityMoves(db, clients, places, zones, sources, tracks, feed.state, Clock.System, testFormy(db, clients))
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val activities =

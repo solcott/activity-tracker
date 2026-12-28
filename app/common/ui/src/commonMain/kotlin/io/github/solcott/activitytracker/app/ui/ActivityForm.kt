@@ -90,8 +90,8 @@ class ActivityFormSport(
  * card, and its title strip holds the title alone.
  *
  * Anything only one entry needs (a file's From card, a duplicate notice) goes above the form, never inside it. An entry whose figures the
- * athlete types (Manual's distance, time and temperature) passes them as [figureFields], drawn in the figures card in their place. Every
- * change goes to the fields' own sinks.
+ * athlete types (Manual's, `EntryFigures`) passes them as [figureFields], drawn in the figures card in their place. Every change goes to
+ * the fields' own sinks.
  */
 @Composable
 fun ActivityForm(

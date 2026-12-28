@@ -6,6 +6,8 @@ import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
+import io.github.solcott.activitytracker.app.record.EntryEvent
+import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.ManualActivityEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityPresenter
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
@@ -37,10 +39,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
 import kotlinx.datetime.offsetAt
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -71,11 +79,11 @@ class ManualActivityPresenterTest {
             )
         }) {
             val initial = awaitItem()
-            assertEquals(UnitSystem.Imperial, initial.units)
+            assertEquals(UnitSystem.Imperial, initial.entry.units)
 
-            initial.distance.setTextAndPlaceCursorAtEnd("3.1")
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
-            initial.temperature.setTextAndPlaceCursorAtEnd("50")
+            initial.entry.distance.text.setTextAndPlaceCursorAtEnd("3.1")
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
+            initial.entry.temperature.text.setTextAndPlaceCursorAtEnd("50")
             initial.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             val opened = navigator.awaitNextScreen() as ActivityDetailScreen
@@ -87,6 +95,134 @@ class ManualActivityPresenterTest {
         val record = fixture.putRecords.single()
         assertEquals(4989L, record.getValue("distance").jsonPrimitive.long) // 3.1 mi
         assertEquals(100L, record.getValue("avgTemperature").jsonPrimitive.long) // 50 °F = 10.0 °C
+    }
+
+    private object Evening : Clock {
+        override fun now(): Instant = Instant.parse("2026-12-26T20:35:20Z")
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Form(repos: SessionTestFixture.Repos, navigator: FakeNavigator): ManualActivityState =
+        ManualActivityPresenter(
+            navigator,
+            repos.activities,
+            repos.units,
+            repos.typeChoices,
+            repos.gearChoices,
+            repos.defaults,
+            Evening,
+            repos.auth,
+            repos.photoReminder,
+            repos.mentions,
+            repos.feed,
+        )
+
+    private fun JsonObject.long(name: String): Long? = get(name)?.jsonPrimitive?.long
+
+    /** record/manual-entry, Just finished: with no date or start picked, the entry ends as it's saved. */
+    @Test
+    fun anUntouchedStartEndsTheEntryNow() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({ Form(repos, navigator) }) {
+            val form = awaitItem()
+            assertTrue(form.entry.endsNow)
+            form.entry.minutes.setTextAndPlaceCursorAtEnd("45")
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.single()
+        assertEquals(Evening.now() - 45.minutes, Instant.parse(record.getValue("startedAt").jsonPrimitive.content))
+        assertEquals(2_700, record.long("elapsedTime"))
+        assertEquals(2_700, record.long("movingTime"))
+    }
+
+    /** record/manual-entry, Yesterday's run: the date and start picked, and every figure saved. */
+    @Test
+    fun yesterdaysRunIsSavedWithEveryFigure() = runTest {
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(ManualActivityScreen)
+        val zone = TimeZones.device()
+        val yesterday = Evening.now().toLocalDateTime(zone).date.minus(1, DateTimeUnit.DAY)
+        presenterTestOf({ Form(repos, navigator) }) {
+            awaitItem().entry.eventSink(EntryEvent.DatePicked(yesterday))
+            awaitUntil { it.entry.date == yesterday }.entry.eventSink(EntryEvent.TimePicked(7, 10))
+            val picked = awaitUntil { it.entry.hour == 7 && it.entry.minute == 10 }
+            assertFalse(picked.entry.endsNow)
+            with(picked.entry) {
+                minutes.setTextAndPlaceCursorAtEnd("52")
+                seconds.setTextAndPlaceCursorAtEnd("30")
+                distance.text.setTextAndPlaceCursorAtEnd("10.2")
+                elevationGain.text.setTextAndPlaceCursorAtEnd("84")
+                temperature.text.setTextAndPlaceCursorAtEnd("16")
+                avgHeartRate.text.setTextAndPlaceCursorAtEnd("148")
+                maxHeartRate.text.setTextAndPlaceCursorAtEnd("172")
+                avgPower.text.setTextAndPlaceCursorAtEnd("265")
+                calories.text.setTextAndPlaceCursorAtEnd("640")
+            }
+            awaitUntil { it.canSave && it.visibility.tierOf(DetailCategory.CALORIES) != null }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.single()
+        assertEquals(yesterday.atTime(7, 10).toInstant(zone), Instant.parse(record.getValue("startedAt").jsonPrimitive.content))
+        val saved =
+            listOf("elapsedTime", "distance", "elevationGain", "avgTemperature", "avgHeartRate", "maxHeartRate", "avgPower", "calories")
+        assertEquals(listOf<Long?>(3_150, 10_200, 84, 160, 148, 172, 265, 640), saved.map { record.long(it) })
+        assertTrue("avgSpeed" in record)
+    }
+
+    /** record/manual-entry, each error: the bar says what to check, and Save saves nothing until it's put right. */
+    @Test
+    fun aFigureThatCantBeSavedHoldsSaveBack() = runTest {
+        val repos = fixture.repos()
+        val today = Evening.now().toLocalDateTime(TimeZones.device())
+        presenterTestOf({ Form(repos, FakeNavigator(ManualActivityScreen)) }) {
+            val form = awaitItem()
+            form.entry.minutes.setTextAndPlaceCursorAtEnd("30")
+            form.entry.avgHeartRate.text.setTextAndPlaceCursorAtEnd("172")
+            form.entry.maxHeartRate.text.setTextAndPlaceCursorAtEnd("165")
+            val belowAverage = awaitUntil { it.entry.maxHeartRate.problem != null }
+            assertEquals(EntryTexts.maxBelowAverage, belowAverage.entry.maxHeartRate.problem)
+            assertEquals(EntryTexts.cantSave, belowAverage.publishTitle)
+            assertEquals(belowAverage.entry.blocked, belowAverage.publishLine)
+            assertFalse(belowAverage.canSave)
+            belowAverage.eventSink(ManualActivityEvent.Save)
+
+            form.entry.maxHeartRate.text.setTextAndPlaceCursorAtEnd("180")
+            awaitUntil { it.canSave }.entry.eventSink(EntryEvent.TimePicked(23, 59))
+            val later = awaitUntil { it.entry.startProblem != null || today.hour == 23 }
+            assertEquals(EntryTexts.startInFuture, later.entry.startProblem)
+            later.eventSink(ManualActivityEvent.Save)
+            later.entry.eventSink(EntryEvent.TimePicked(0, 0))
+            awaitUntil { it.canSave }.entry.distance.text.setTextAndPlaceCursorAtEnd("20000")
+            assertFalse(awaitUntil { it.entry.distance.problem != null }.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(fixture.putRecords.isEmpty(), "nothing saved while a figure is wrong")
+    }
+
+    /** feed/activity-visibility: heart rate is offered from its first figure, at the athlete's default, and stays out of the record. */
+    @Test
+    fun theFirstHeartRateOffersItsAudienceAtTheDefault() = runTest {
+        fixture.activityDefaults = """{"visibility":"public","details":{"heartRate":"self"}}"""
+        val repos = fixture.repos()
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({ Form(repos, navigator) }) {
+            val form = awaitUntil { it.visibility.defaults != null }
+            assertEquals(null, form.visibility.tierOf(DetailCategory.HEART_RATE))
+            form.entry.minutes.setTextAndPlaceCursorAtEnd("30")
+            form.entry.avgHeartRate.text.setTextAndPlaceCursorAtEnd("148")
+            val typed = awaitUntil { it.visibility.tierOf(DetailCategory.HEART_RATE) != null && it.canSave }
+            assertEquals(Visibility.SELF, typed.visibility.tierOf(DetailCategory.HEART_RATE))
+            typed.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertFalse("avgHeartRate" in fixture.putRecords.single())
+        val details = fixture.spacePuts.single { (_, record) -> "avgHeartRate" in record }
+        assertEquals(Visibility.SELF, details.first)
     }
 
     @Test
@@ -138,9 +274,9 @@ class ManualActivityPresenterTest {
             )
         }) {
             val initial = awaitItem()
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             initial.details.description.setTextAndPlaceCursorAtEnd("x".repeat(1_001))
-            val tooLong = awaitUntil { it.durationEntered && !it.textsFit }
+            val tooLong = awaitUntil { it.entry.durationSeconds > 0 && !it.textsFit }
             assertFalse(tooLong.valid, "a new state follows typing past the limit, for a native Save")
             tooLong.eventSink(ManualActivityEvent.Save)
 
@@ -182,7 +318,7 @@ class ManualActivityPresenterTest {
             initial.details.eventSink(
                 io.github.solcott.activitytracker.app.edit.DetailsEvent.PhotosPicked(kotlinx.collections.immutable.persistentListOf(photo)),
             )
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             // feed/photo-descriptions: the reminder points the photo out until it's described, and the description is saved with it.
             val picked = awaitUntil { it.details.media.size == 1 && it.canSave && it.details.descriptions.remind }
             picked.details.descriptions.eventSink(io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent.Open(0))
@@ -268,7 +404,7 @@ class ManualActivityPresenterTest {
             val initial = awaitItem()
             initial.title.setTextAndPlaceCursorAtEnd(title)
             initial.details.description.setTextAndPlaceCursorAtEnd(description)
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             initial.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -296,11 +432,11 @@ class ManualActivityPresenterTest {
             )
         }) {
             val initial = awaitItem()
-            assertFalse(initial.durationEntered)
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("45")
-            assertTrue(awaitUntil { it.durationEntered }.canSave, "a new state follows typing, for a native Save")
-            initial.durationMinutes.setTextAndPlaceCursorAtEnd("0")
-            assertFalse(awaitUntil { !it.durationEntered }.canSave)
+            assertTrue(initial.entry.needsDuration)
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("45")
+            assertTrue(awaitUntil { it.entry.durationSeconds > 0 }.canSave, "a new state follows typing, for a native Save")
+            initial.entry.minutes.setTextAndPlaceCursorAtEnd("0")
+            assertFalse(awaitUntil { it.entry.durationSeconds == 0L }.canSave)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -324,12 +460,12 @@ class ManualActivityPresenterTest {
                 repos.feed,
             )
         }) {
-            awaitItem().eventSink(ManualActivityEvent.UnitsChanged(UnitSystem.Metric))
-            val metric = awaitItem()
-            assertEquals(UnitSystem.Metric, metric.units)
-            metric.distance.setTextAndPlaceCursorAtEnd("5")
-            metric.durationMinutes.setTextAndPlaceCursorAtEnd("25")
-            metric.temperature.setTextAndPlaceCursorAtEnd("-5.5")
+            awaitItem().entry.eventSink(EntryEvent.UnitsChanged(UnitSystem.Metric))
+            val metric = awaitUntil { it.entry.units == UnitSystem.Metric }
+            assertEquals(UnitSystem.Metric, metric.entry.units)
+            metric.entry.distance.text.setTextAndPlaceCursorAtEnd("5")
+            metric.entry.minutes.setTextAndPlaceCursorAtEnd("25")
+            metric.entry.temperature.text.setTextAndPlaceCursorAtEnd("-5.5")
             metric.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -360,10 +496,11 @@ class ManualActivityPresenterTest {
             )
         }) {
             val form = awaitItem()
-            form.distance.setTextAndPlaceCursorAtEnd("5,2")
-            form.durationMinutes.setTextAndPlaceCursorAtEnd("30,5")
+            form.entry.distance.text.setTextAndPlaceCursorAtEnd("5,2")
+            form.entry.minutes.setTextAndPlaceCursorAtEnd("30")
+            form.entry.seconds.setTextAndPlaceCursorAtEnd("30")
             assertTrue(awaitUntil { it.valid }.valid)
-            form.temperature.setTextAndPlaceCursorAtEnd("-2,5")
+            form.entry.temperature.text.setTextAndPlaceCursorAtEnd("-2,5")
             form.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -371,7 +508,7 @@ class ManualActivityPresenterTest {
 
         val record = fixture.putRecords.single()
         assertEquals(5200L, record.getValue("distance").jsonPrimitive.long)
-        assertEquals(1830L, record.getValue("movingTime").jsonPrimitive.long) // 30.5 min
+        assertEquals(1830L, record.getValue("movingTime").jsonPrimitive.long) // 30:30
         assertEquals(-25L, record.getValue("avgTemperature").jsonPrimitive.long)
     }
 
@@ -401,7 +538,7 @@ class ManualActivityPresenterTest {
 
             initial.type.eventSink(ActivityTypeEvent.Select(gravel))
             val chosen = awaitUntil { it.type.selected == gravel }
-            chosen.durationMinutes.setTextAndPlaceCursorAtEnd("90")
+            chosen.entry.minutes.setTextAndPlaceCursorAtEnd("90")
             chosen.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -455,7 +592,7 @@ class ManualActivityPresenterTest {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
             defaulted.visibility.eventSink(VisibilityEvent.ActivityChanged(Visibility.PUBLIC))
             val public = awaitUntil { it.visibility.activity == Visibility.PUBLIC }
-            public.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            public.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             public.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -496,7 +633,7 @@ class ManualActivityPresenterTest {
             assertEquals(Visibility.FOLLOWERS, state.visibility.tierOf(DetailCategory.START_TIME), "widening leaves categories")
             state.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.START_TIME, Visibility.PUBLIC))
             state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) == Visibility.PUBLIC }
-            state.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            state.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             state.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -526,7 +663,7 @@ class ManualActivityPresenterTest {
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
-            defaulted.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            defaulted.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             defaulted.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -560,7 +697,7 @@ class ManualActivityPresenterTest {
             assertEquals(Visibility.PUBLIC, form.visibility.activity, "the Followers default isn't read from a space the PDS can't host")
             assertFalse(form.visibility.canChoose)
             assertTrue(form.visibility.spacesUnsupported, "so the form says the server can't, not to sign in again")
-            form.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            form.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             form.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -642,22 +779,22 @@ class ManualActivityPresenterTest {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
             assertEquals(listOf(DetailCategory.START_TIME), state.visibility.categories.map { it.category }, "no distance, no pace")
             // A pace needs a time as well as a distance.
-            state.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            state.entry.minutes.setTextAndPlaceCursorAtEnd("30")
 
-            state.distance.setTextAndPlaceCursorAtEnd("5")
+            state.entry.distance.text.setTextAndPlaceCursorAtEnd("5")
             state = awaitUntil { it.visibility.tierOf(DetailCategory.SPEED) != null }
             assertEquals(listOf(DetailCategory.START_TIME, DetailCategory.SPEED), state.visibility.categories.map { it.category })
             state.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.SPEED, Visibility.SELF))
             state = awaitUntil { it.visibility.tierOf(DetailCategory.SPEED) == Visibility.SELF }
 
-            state.distance.clearText()
+            state.entry.distance.text.clearText()
             state = awaitUntil { it.visibility.tierOf(DetailCategory.SPEED) == null }
             state.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.SPEED, Visibility.PUBLIC))
-            state.distance.setTextAndPlaceCursorAtEnd("5")
+            state.entry.distance.text.setTextAndPlaceCursorAtEnd("5")
             state = awaitUntil { it.visibility.tierOf(DetailCategory.SPEED) != null }
             assertEquals(Visibility.SELF, state.visibility.tierOf(DetailCategory.SPEED), "kept while hidden; changes to it ignored")
 
-            state.distance.clearText()
+            state.entry.distance.text.clearText()
             state = awaitUntil { it.visibility.tierOf(DetailCategory.SPEED) == null }
             state.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
@@ -703,7 +840,7 @@ class ManualActivityPresenterTest {
             val public = awaitUntil { s ->
                 s.visibility.categories.any { it.category == DetailCategory.GEAR && it.visibility == Visibility.PUBLIC }
             }
-            public.durationMinutes.setTextAndPlaceCursorAtEnd("60")
+            public.entry.minutes.setTextAndPlaceCursorAtEnd("60")
             public.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
@@ -762,9 +899,9 @@ class ManualActivityPresenterTest {
         }) {
             val ready = awaitUntil(until)
             before(ready)
-            ready.durationMinutes.setTextAndPlaceCursorAtEnd("30")
+            ready.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             // The switch is the presenter's own state, so Save reads it as [before] left it.
-            awaitUntil { it.durationEntered }.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.entry.durationSeconds > 0 }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -805,8 +942,8 @@ class ManualActivityPresenterTest {
             typed.eventSink(SetsEvent.AddSet)
             typed.eventSink(SetsEvent.Confirm)
             val added = awaitUntil { it.sets?.setCount == 2 && it.visibility.categories.any { c -> c.category == DetailCategory.SETS } }
-            added.durationMinutes.setTextAndPlaceCursorAtEnd("52")
-            awaitUntil { it.durationEntered }.eventSink(ManualActivityEvent.Save)
+            added.entry.minutes.setTextAndPlaceCursorAtEnd("52")
+            awaitUntil { it.entry.durationSeconds > 0 }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }

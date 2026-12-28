@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.DiveTypes
+import io.github.solcott.activitytracker.app.record.EntrySamples
 import io.github.solcott.activitytracker.app.record.FormSamples
 import io.github.solcott.activitytracker.app.record.SetsSamples
 import io.github.solcott.activitytracker.app.record.TickRow
@@ -328,7 +329,17 @@ object EditActivitySamples {
 
     /** A manual entry with nothing to trim, combine, add people to or rank: no The recording card. */
     private val noRecording: EditActivityState
-        get() = full.copy(recording = null, leaderboardExclusion = null, preview = null)
+        get() = full.copy(entry = EntrySamples.run, recording = null, leaderboardExclusion = null, preview = null)
+
+    /** [noRecording] as a run whose date and figures changed (record/manual-entry). */
+    private val figuresChanged: EditActivityState
+        get() =
+            noRecording.copy(
+                sport = sport(ActivityType(Sport.RUN)),
+                title = textFieldStateOf("Morning Run"),
+                entry = EntrySamples.more,
+                changes = EditChange.of(setOf(EditPart.When, EditPart.Figures)),
+            )
 
     /** A description past its limit: its strip stays open, and Save waits. */
     private val pastLimit: EditActivityState
@@ -348,6 +359,9 @@ object EditActivitySamples {
                 "twoChanges" to twoChanges,
                 "dive" to dive,
                 "noRecording" to noRecording,
+                "figuresChanged" to figuresChanged,
+                "figuresWrong" to figuresChanged.copy(entry = EntrySamples.wrong),
+                "figuresUnreadable" to noRecording.copy(entry = EntrySamples.unreadable),
                 "pastLimit" to pastLimit,
                 "cragPicker" to cragPicker,
                 "venuePicker" to venuePicker,

@@ -63,7 +63,7 @@ class RecordMentionsTest {
             )
         }) {
             val initial = awaitItem()
-            initial.durationMinutes.edit { append("30") }
+            initial.entry.minutes.edit { append("30") }
             val written = typeMention(initial.details.description, "With @dan", "did:plc:dana") { it.details.mentions }
             assertNull(written.visibility.unseenMentions, "everyone sees it")
             written.visibility.eventSink(VisibilityEvent.ActivityChanged(Visibility.MUTUALS))

@@ -880,9 +880,10 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             val places = ActivityPlaces(clients, Clock.System, Logger)
             val formy = FormyMirror(db, clients, Clock.System)
             val tracks = PdsActivityTrackStore(db, writer, clients, Clock.System)
-            kinds += FormySync(db, clients, tracks, Clock.System, Logger)
-            kinds += FormyBulk(clients, tracks)
-            val moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, formy).also { kinds += it }
+            kinds += FormySync(db, clients, tracks, places, Clock.System, Logger)
+            kinds += FormyBulk(clients, tracks, places)
+            val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
+            val moves = ActivityMoves(db, clients, places, zones, sources, tracks, feed.state, Clock.System, formy).also { kinds += it }
             val profileSaves = ProfileSaves(db, clients, Clock.System, zones, Logger).also { kinds += it }
             val gearDefaults = GearDefaults(db, clients, Clock.System).also { kinds += it }
             val gearCollections = GearCollections(db, clients, Clock.System).also { kinds += it }
@@ -892,7 +893,6 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
             val blueskyPosts = BlueskyPostOperation(db, clients, Clock.System).also { kinds += it }
             val blueskyDeletes = BlueskyPostDelete(db, clients, Clock.System).also { kinds += it }
             val streams = PdsActivityStreamsStore(writer, clients, Clock.System, zones)
-            val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
             val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
             val privacy = PrivacyZones(clients, Clock.System, Logger)
             val routes = RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, formy)

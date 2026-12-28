@@ -235,6 +235,14 @@
         }
         /// The activity forms' Sets strip, an exercise's sheet and the exercise list (feed/set-editor) in each state they show.
         static var sets: SetsField { RecordPackage.SetsSamples.shared.three }
+        /// A manual entry's date and figures (record/manual-entry) in each state its card and strips show.
+        static var entries: [String: EntryFields] {
+            let samples = RecordPackage.EntrySamples.shared
+            return [
+                "empty": samples.empty, "run": samples.run, "more": samples.more, "imperial": samples.imperial, "wrong": samples.allWrong,
+                "long": samples.long, "unreadable": samples.unreadable,
+            ]
+        }
         static var setsStrips: [String: SetsField] {
             let samples = RecordPackage.SetsSamples.shared
             return [

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
@@ -36,6 +37,7 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -231,6 +233,37 @@ class DetailVisibilityTest {
         }
         val blocked = client.raw(GetActivity.method.nsid, carol, "?uri=${activityUri.encodeURLParameter()}")
         assertEquals(HttpStatusCode.BadRequest, blocked.status)
+    }
+
+    /** A manual entry's figures, typed again at narrower tiers (record/manual-entry). */
+    @Test
+    fun typedFiguresGoOnlyToTheirTierAfterAnEdit() = testApplication {
+        start()
+        activity()
+        details(Visibility.FOLLOWERS, """"avgHeartRate":142,"calories":380,""")
+        details(Visibility.SELF, """"avgPower":210,"startedAt":"2026-10-05T06:12:00Z",""")
+        // The athlete corrects them: each place is rewritten.
+        details(Visibility.FOLLOWERS, """"avgHeartRate":150,"calories":400,""")
+        details(Visibility.SELF, """"avgPower":220,"startedAt":"2026-10-05T07:10:00Z",""")
+        activity()
+        fun ActivityRecord.typed() = "$avgHeartRate $calories $avgPower $startedAt"
+        assertEquals("150 400 220 2026-10-05T07:10:00Z", client.view(alice).effectiveRecord().typed())
+        assertEquals("150 400 null 2026-10-05T00:00:00Z", client.view(carol).effectiveRecord().typed())
+        for (viewer in listOf(dave, null)) {
+            assertEquals("null null null 2026-10-05T00:00:00Z", client.view(viewer).effectiveRecord().typed(), viewer)
+            val raw = client.raw(GetActivity.method.nsid, viewer, "?uri=${activityUri.encodeURLParameter()}").bodyAsText()
+            listOf("150", "400", "220", "07:10").forEach { assertFalse(it in raw, "$it reached $viewer") }
+        }
+
+        runBlocking {
+            val interactions = SpaceUri.of(Did(alice), Nsid.SPACE_ATHLETE, AthleteSpace.INTERACTIONS)
+            val block = AtJson.parseToJsonElement("""{"subject":"$carol","createdAt":"2026-10-05T09:00:00Z"}""").jsonObject
+            indexer.spaceWrite(interactions, Nsid.GRAPH_BLOCK, carol, "bafyblock", block)
+        }
+        assertEquals(
+            HttpStatusCode.BadRequest,
+            client.raw(GetActivity.method.nsid, carol, "?uri=${activityUri.encodeURLParameter()}").status,
+        )
     }
 
     @Test

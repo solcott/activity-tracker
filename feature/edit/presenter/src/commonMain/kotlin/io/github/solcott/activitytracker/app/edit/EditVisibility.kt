@@ -40,6 +40,8 @@ internal constructor(
     private val spacesUnsupported: Boolean = false,
     private val namesVenue: () -> Boolean = { false },
     private val listsSets: () -> Boolean? = { null },
+    /** The categories a manual entry's figures are in, as typed so far; null for a recording, or while they can't be read. */
+    private val entryHolds: () -> Set<String>? = { null },
 ) {
     private var saved by mutableStateOf<VisibilityChoice?>(null)
     private var choice by mutableStateOf<VisibilityChoice?>(null)
@@ -87,8 +89,10 @@ internal constructor(
             val ticks = listsTicks()
             val venue = namesVenue()
             val sets = listsSets()
+            val figures = entryHolds()
             return DetailCategory.all.filter {
-                (it in offered && !(it == DetailCategory.SETS && sets == false)) ||
+                (it in offered && !(it == DetailCategory.SETS && sets == false) && !(it in FIGURES && figures?.contains(it) == false)) ||
+                    figures?.contains(it) == true ||
                     (sets == true && it == DetailCategory.SETS) ||
                     (gear && it == DetailCategory.GEAR) ||
                     (ticks && it == DetailCategory.TICKS) ||
@@ -98,13 +102,15 @@ internal constructor(
 
     /**
      * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at
-     * the athlete's Map default (capped at the activity), as a new activity's would, and Sets does from the first set. Once the venue is
-     * unnamed again, or no set is left, the category leaves the choice with it, even after another change kept its prefill.
+     * the athlete's Map default (capped at the activity), as a new activity's would, and Sets does from the first set. Each category a
+     * manual entry's figures are in does from the first of them (record/manual-entry). Once the venue is unnamed again, or no set or figure
+     * is left, the category leaves the choice with it, even after another change kept its prefill.
      */
     private val shown: VisibilityChoice?
         get() {
             var now = choice ?: return null
-            for ((category, listed) in listOf(DetailCategory.MAP to namesVenue(), DetailCategory.SETS to (listsSets() == true))) {
+            val figures = entryHolds()?.let { held -> FIGURES.map { it to (it in held) } }.orEmpty()
+            for ((category, listed) in listOf(DetailCategory.MAP to namesVenue(), DetailCategory.SETS to (listsSets() == true)) + figures) {
                 if (category in offered) continue
                 val default = defaults?.tiers?.get(category)
                 now =
@@ -197,7 +203,8 @@ internal constructor(
             !canChoose -> Unit
             event is VisibilityEvent.CategoryChanged && event.category !in offeredNow -> Unit
             else -> {
-                chosen = chosen + PREFILLED.filter { sets(event, it) && it in offeredNow }
+                // One that's gone from the form is forgotten: back again, it starts at the default, never at the activity's audience.
+                chosen = chosen.filterTo(mutableSetOf()) { it in offeredNow } + PREFILLED.filter { sets(event, it) && it in offeredNow }
                 choice = shown?.after(event, offeredNow, defaults)
             }
         }
@@ -205,7 +212,8 @@ internal constructor(
 }
 
 /** The categories a form's own field may offer, which start at the athlete's default. */
-private val PREFILLED = listOf(DetailCategory.MAP, DetailCategory.SETS)
+private val FIGURES = listOf(DetailCategory.HEART_RATE, DetailCategory.POWER, DetailCategory.SPEED, DetailCategory.CALORIES)
+private val PREFILLED = listOf(DetailCategory.MAP, DetailCategory.SETS) + FIGURES
 
 /** Whether [event] sets [category]'s audience: choosing it, or matching or defaulting every category. */
 private fun sets(event: VisibilityEvent, category: String): Boolean =
@@ -225,9 +233,19 @@ internal fun rememberEditVisibility(
     listsTicks: () -> Boolean = { false },
     namesVenue: () -> Boolean = { false },
     listsSets: () -> Boolean? = { null },
+    entryHolds: () -> Set<String>? = { null },
 ): EditVisibility {
     val state = remember {
-        EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported, namesVenue, listsSets)
+        EditVisibility(
+            defaults.canChoose,
+            approvesFollowers,
+            listsGear,
+            listsTicks,
+            defaults.spacesUnsupported,
+            namesVenue,
+            listsSets,
+            entryHolds,
+        )
     }
     LaunchedEffect(state) {
         state.defaults = runSuspendCatching { defaults.load() }.getOrNull()

@@ -14,8 +14,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
 /** Log an activity without GPS (also handy for testing on web and simulators). */
@@ -27,13 +25,8 @@ data class ManualActivityState(
     val title: TextFieldState,
     /** What the athlete writes about it (blank saves none) and its photos, as the shared activity form takes them. */
     val details: ActivityDetailsFields,
-    /** In kilometers or miles, per [units]. */
-    val distance: TextFieldState,
-    val durationMinutes: TextFieldState,
-    /** In °C or °F, per [units]. Optional. */
-    val temperature: TextFieldState,
-    /** Units for this form's entries; starts at the athlete's preference. */
-    val units: UnitSystem,
+    /** When it happened and its figures; its units start at the athlete's preference (record/manual-entry). */
+    val entry: EntryFields,
     val saving: Boolean,
     val error: UiError?,
     /** Who may see the activity and each detail category; starts at the athlete's defaults. */
@@ -42,11 +35,6 @@ data class ManualActivityState(
     val gear: GearField = GearField(),
     /** The sets typed so far, in [units] (feed/set-editor); null for a sport without sets while there are none. */
     val sets: SetsField? = null,
-    /**
-     * A duration above zero is entered. The presenter fills it from [durationMinutes] as it changes, so a new state follows typing (a
-     * native Save redraws only on one).
-     */
-    val durationEntered: Boolean = (parseDecimal(durationMinutes.text.toString()) ?: 0.0) > 0,
     /**
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).
@@ -59,9 +47,9 @@ data class ManualActivityState(
         get() = SignInAgainNotice.forFailure(error)
 
     val valid: Boolean
-        get() = durationEntered && textsFit
+        get() = entry.complete && textsFit
 
-    /** Save can be pressed: a duration is entered, the title and description fit, and nothing is saving. */
+    /** Save can be pressed: a duration is entered and every figure fits, the title and description fit, and nothing is saving. */
     val canSave: Boolean
         get() = valid && !saving
 
@@ -69,18 +57,13 @@ data class ManualActivityState(
     val about: TextFieldState
         get() = details.about
 
-    /** The bar (DESIGN.md "Save bar"): "Saves to your log". */
+    /** The bar (DESIGN.md "Save bar"): "Saves to your log", or "Can't save yet" while a figure can't be saved as typed. */
     override val publishTitle: AppText
-        get() = ActivityFormTexts.publishTitle
+        get() = if (entry.hasProblem) EntryTexts.cantSave else ActivityFormTexts.publishTitle
 
-    /** The sport, who sees it and how many photos, or, until a duration is entered, that one is needed. */
+    /** The sport, who sees it and how many photos, or what to check or enter first. */
     override val publishLine: AppText
-        get() =
-            if (durationEntered) {
-                ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
-            } else {
-                ManualActivityTexts.needsDuration
-            }
+        get() = entry.blocked ?: ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
 
     override val publishLabel: AppText
         get() = LabelText.save(saving)
@@ -92,32 +75,9 @@ data class ManualActivityState(
         get() = canSave
 }
 
-/** What manual entry says (dev/shared-display-text), chosen here for the shared and the native form. */
-object ManualActivityTexts {
-    /** Why Save waits: "Enter a duration to save". */
-    val needsDuration: AppText
-        get() = AppText.named("manual_publish_needs_duration")
-
-    /** The distance field's label, in kilometers or miles. */
-    fun distanceLabel(units: UnitSystem): AppText =
-        when (units) {
-            UnitSystem.Metric -> AppText.named("manual_distance_label_km")
-            UnitSystem.Imperial -> AppText.named("manual_distance_label_mi")
-        }
-
-    /** The temperature field's label, in °C or °F. */
-    fun temperatureLabel(units: UnitSystem): AppText =
-        when (units) {
-            UnitSystem.Metric -> AppText.named("manual_temperature_label_c")
-            UnitSystem.Imperial -> AppText.named("manual_temperature_label_f")
-        }
-}
-
 sealed interface ManualActivityEvent {
     /** Sign in again, from the notice a refused save shows. */
     data object SignInAgain : ManualActivityEvent
-
-    data class UnitsChanged(val value: UnitSystem) : ManualActivityEvent
 
     data object Save : ManualActivityEvent
 

@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailState
 import io.github.solcott.activitytracker.data.activity.CombineCue
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.uistate.isLoading
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,6 +93,22 @@ class CombineSuggestionsTest : CombineTestBase() {
             byStartAsked.await()
             val after = cancelAndConsumeRemainingEvents().filterIsInstance<Event.Item<ActivityDetailState>>().map { it.value }
             assertTrue(after.none { it.suggestion() != null })
+        }
+    }
+
+    @Test
+    fun aCorrectedStartIsLookedUpAgain() = runTest {
+        records["3kam"] = ride("2026-10-14T09:00:00Z", minutes = 165)
+        records["3kpm"] = ride("2026-10-10T13:00:00Z", minutes = 120)
+        val g = graph()
+        presenterTestOf(detail(uri("3kpm"), FakeNavigator(ActivityDetailScreen(uri("3kpm"))), shared = g)) {
+            assertNull(awaitLoaded().combineSuggestion, "days apart")
+            byStartAsked.await()
+            val corrected = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), ride("2026-10-14T13:00:00Z", minutes = 120))
+            g.feed.rewrites.set(AtUri(uri("3kpm")), corrected)
+            val found = awaitUntil { it.suggestion() != null }.suggestion()!!
+            assertEquals(uri("3kam"), found.other.uri.value, "before the AppView has the edit")
+            cancelAndIgnoreRemainingEvents()
         }
     }
 

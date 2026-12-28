@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.record.DiveTypes
+import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
@@ -18,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.publishedTitle
 import kotlin.time.Instant
@@ -37,6 +39,12 @@ object EditSport {
 /** A part of Edit a change is in, as the save bar names it: a strip of About it, Who sees it, or the leaderboard switch. */
 enum class EditPart {
     Sport,
+
+    /** A manual entry's date and start (record/manual-entry). */
+    When,
+
+    /** A manual entry's duration, distance and other figures. */
+    Figures,
 
     /** The title or the description. */
     Title,
@@ -71,6 +79,8 @@ data class EditChange(val part: EditPart) {
         get() =
             when (part) {
                 EditPart.Sport -> AppText.named("edit_change_sport")
+                EditPart.When -> EntryTexts.whenTitle
+                EditPart.Figures -> EntryTexts.figuresTitle
                 EditPart.Title -> AppText.named("edit_change_title")
                 EditPart.Crag -> AppText.named("edit_change_crag")
                 EditPart.Venue -> AppText.named("edit_change_venue")
@@ -147,7 +157,8 @@ data class EditRecording(
         ): EditRecording? {
             val record: ActivityRecord = view.record
             val canTrim =
-                streamsAnswered && TrimRules.canTrim(record, isOwner = true, isCombinedMember = view.combinedInto != null, streams)
+                streamsAnswered &&
+                    TrimRules.canTrim(view.effectiveRecord(), isOwner = true, isCombinedMember = view.combinedInto != null, streams)
             return EditRecording(
                     offersTrim = canTrim,
                     offersCombine = canCombine,

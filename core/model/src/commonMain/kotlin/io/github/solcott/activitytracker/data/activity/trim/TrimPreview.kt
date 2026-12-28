@@ -14,7 +14,7 @@ class TrimPreview private constructor(val input: TrimInput, private val series: 
     /** Seconds from the start to the end of the recording, the handles' range. */
     val elapsed: Int = input.endSeconds
 
-    /** Seconds from the start of each sample; empty for a manual entry. */
+    /** Seconds from the start of each sample; empty for one with only lengths or laps. */
     val time: List<Int>
         get() = series?.time.orEmpty()
 

@@ -52,3 +52,17 @@ Shared with Add activity. Strength, HIIT and cardio, and any activity that holds
 Direction, chosen from three: one sheet per exercise. Editing inside the strip folded forms within a fold, and typed shorthand ("10 @ 80, 90") had to be learned. The sheet: title with Cancel and Done (Add for a new exercise), Reps or Time, one row of fields per set under column names, Add set beside what it copies, Change exercise, Remove exercise in the destructive pill. The exercise list (Recent, then All exercises, or a search's results) is in the same modal, so a pick turns the list into its sheet.
 
 Wide windows show it as a dialog that a stray click outside doesn't close (`AppFormSheet`). Tab goes along the fields, reps then weight then the next set, and reaches the remove buttons after the last field. Recorded times are shown, never edited: quiet text under the set on a phone, a column on a wide sheet. iOS uses its own sheet with grouped rows and swipe to delete.
+
+## Manual entry figures (planned 2026-12-27, `edit-manual-entries`)
+
+Shared with Add activity, for activities with nothing recorded.
+
+Direction, chosen from three: the open card. Folding the date in Add is how yesterday's run lands on today, and a sheet per figure costs two taps each. Add shows the figures card open at the top: units, Date and Started, Hours, Minutes and Seconds, Distance and Elev. gain, Temperature, then one quiet line, "Ends 8:02 AM · 5:09 /km" ("Ends now" until a date or start is picked). More figures opens average and max heart rate, average power and calories in place.
+
+Edit folds the same fields into two strips in About it, after Sport: When ("Yesterday · 7:10 – 8:02 AM") and Figures ("10.2 km · 52:30 · 5:09 /km"). Figures open shows every field, with no More. The save bar names "When" and "Figures".
+
+Errors sit under their field in the Error color with the error stroke, and the bar says why Save waits: "Can't save yet · Check the start time and heart rate". Pace is never a field.
+
+Large text stacks paired fields in one column. Wide windows put four across, with Edit's preview beside. iOS uses grouped rows with controls trailing, the system's pickers, "Optional" as the placeholder, and the ends and pace line as the section's footer.
+
+Mockups (working material, not committed): `.impeccable/mocks/decision/manual-entry-options.html`, `manual-entry-details.html`.

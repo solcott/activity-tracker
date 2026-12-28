@@ -251,15 +251,15 @@ On iOS editing an activity SHALL be drawn with the system's own grouped form in 
 - **THEN** the bottom bar reads "1 change" over "Gear" beside Save
 
 ### Requirement: Entering an activity by hand is native on iOS
-On iOS manual entry SHALL be drawn with the system's own grouped form: the type, the title, the description, the units, distance, duration and temperature with the units in their labels, the gear and who sees the activity and each category. Save SHALL be in the bar and enabled only once a duration above zero is entered and nothing is saving; a failed save SHALL show at the top.
+On iOS manual entry SHALL be drawn with the system's own grouped form: the type, the title, the description, the units, the date, start and duration, the other figures (`record/manual-entry`) with the units in their labels, the gear and who sees the activity and each category. Save SHALL be in the bar and enabled only once a duration above zero is entered, every figure is within its limits and nothing is saving; a failed save SHALL show at the top.
 
 #### Scenario: No duration
 - **WHEN** alice has typed no duration
-- **THEN** Save is disabled, and typing 45 enables it
+- **THEN** Save is disabled, and choosing 45 minutes enables it
 
 #### Scenario: Imperial units
 - **WHEN** alice switches the form to imperial
-- **THEN** distance reads in miles and temperature in °F
+- **THEN** distance reads in miles, elevation gain in feet and temperature in °F
 
 ### Requirement: Manual entry is saved with its description
 Manual entry SHALL offer the details form's description field under the title, on every platform. Saving SHALL save what is typed there, trimmed, as the activity's description; a blank one SHALL save none.
@@ -273,7 +273,7 @@ Manual entry SHALL offer the details form's description field under the title, o
 - **THEN** the saved activity has no description
 
 ### Requirement: Edit activity groups what it changes in three cards
-Edit activity SHALL show three headed cards on every platform, each strip or row summarising its value on one line and folded until opened: About it (Sport, Title and description, Photos, Gear, and Dive site for a dive), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
+Edit activity SHALL show three headed cards on every platform, each strip or row summarising its value on one line and folded until opened: About it (Sport, Title and description, Photos, Gear, Dive site for a dive, and When and Figures for a manual entry), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
 
 #### Scenario: A ride with heart rate and power
 - **WHEN** alice opens Edit on her Followers ride with a route, heart rate and power, three photos and a bike
@@ -286,6 +286,14 @@ Edit activity SHALL show three headed cards on every platform, each strip or row
 #### Scenario: Nothing to open in The recording
 - **WHEN** alice's manual entry can't be trimmed, combined or ranked on leaderboards, and invites can't be sent from this session
 - **THEN** Edit shows no The recording card
+
+#### Scenario: A manual entry
+- **WHEN** alice opens Edit on a 10.2 km run she entered by hand
+- **THEN** About it shows When and Figures after Sport, each folded with its value on one line
+
+#### Scenario: A recording
+- **WHEN** alice opens Edit on a run her watch recorded
+- **THEN** About it shows neither When nor Figures
 
 ### Requirement: Edit activity changes the sport
 Edit activity SHALL let the athlete choose the activity's sport with the same picker the activity form uses. A dive SHALL be offered only dive types, and an activity that isn't a dive SHALL NOT be offered a dive type. Saving a new sport SHALL rewrite the activity with it, and its segment efforts and group pairs SHALL follow the new sport.

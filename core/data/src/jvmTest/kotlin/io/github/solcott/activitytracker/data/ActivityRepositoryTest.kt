@@ -212,7 +212,7 @@ class ActivityRepositoryTest {
         val sources = PdsActivitySourceStore(db, writer, clients, Clock.System)
         val devices = PdsActivityDevicesStore(db, writer, clients, Clock.System)
         val places = ActivityPlaces(clients, Clock.System, logger)
-        moves = ActivityMoves(db, clients, places, zones, feed.state, Clock.System, testFormy(db, clients))
+        moves = ActivityMoves(db, clients, places, zones, sources, tracks, feed.state, Clock.System, testFormy(db, clients))
         val privacy = PrivacyZones(clients, Clock.System, Logger)
         val activities =
             ActivityRepository(

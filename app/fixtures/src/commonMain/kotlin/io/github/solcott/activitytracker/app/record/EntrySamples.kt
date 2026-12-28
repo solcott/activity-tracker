@@ -1,0 +1,118 @@
+package io.github.solcott.activitytracker.app.record
+
+import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.textfield.textFieldStateOf
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+
+/** A manual entry's date and figures (record/manual-entry), as Add activity's card and Edit's two strips draw them. */
+object EntrySamples {
+    private val today = LocalDate(2026, 6, 1)
+
+    private fun figure(text: String, problem: AppText? = null) = EntryFigureField(textFieldStateOf(text), problem)
+
+    /** A form just opened: it ends now, and Save waits for a duration. */
+    val empty: EntryFields
+        get() =
+            EntryFields(
+                date = today,
+                hour = 12,
+                startSeconds = Instant.parse("2026-06-01T12:00:00Z").epochSeconds,
+                today = today,
+                endsNow = true,
+            )
+
+    /** Yesterday's run, 7:10 to 8:02 AM. */
+    val run: EntryFields
+        get() =
+            empty.copy(
+                date = LocalDate(2026, 5, 31),
+                hour = 7,
+                minute = 10,
+                startSeconds = Instant.parse("2026-05-31T07:10:00Z").epochSeconds,
+                endsNow = false,
+                minutes = textFieldStateOf("52"),
+                seconds = textFieldStateOf("30"),
+                durationSeconds = 3_150,
+                needsDuration = false,
+                distance = figure("10.2"),
+                elevationGain = figure("84"),
+                temperature = figure("16"),
+                distanceMeters = 10_200,
+                rate = AppText.named("unit_pace_per_km", AppText.written("5:09")),
+            )
+
+    /** [run] with More figures open and every figure typed. */
+    val more: EntryFields
+        get() =
+            run.copy(
+                avgHeartRate = figure("148"),
+                maxHeartRate = figure("172"),
+                avgPower = figure("265"),
+                calories = figure("640"),
+                moreOpen = true,
+            )
+
+    /** [more] in miles, feet and °F. */
+    val imperial: EntryFields
+        get() =
+            more.copy(
+                units = UnitSystem.Imperial,
+                distance = figure("6.34"),
+                elevationGain = figure("276"),
+                temperature = figure("60.8"),
+                rate = AppText.named("unit_pace_per_mi", AppText.written("8:17")),
+            )
+
+    /** A start later today and a max heart rate under the average. */
+    val wrong: EntryFields
+        get() =
+            more.copy(
+                date = today,
+                hour = 18,
+                startSeconds = Instant.parse("2026-06-01T18:10:00Z").epochSeconds,
+                startProblem = EntryTexts.startInFuture,
+                maxHeartRate = figure("120", EntryTexts.maxBelowAverage),
+            )
+
+    /** Every figure past its limit, and too long. */
+    val allWrong: EntryFields
+        get() =
+            wrong.copy(
+                hours = textFieldStateOf("800"),
+                durationSeconds = 0,
+                durationProblem = EntryTexts.wrongDuration,
+                rate = null,
+                distance = figure("20000", EntryTexts.wrong(EntryFigure.Distance, UnitSystem.Metric)),
+                elevationGain = figure("200000", EntryTexts.wrong(EntryFigure.ElevationGain, UnitSystem.Metric)),
+                temperature = figure("900", EntryTexts.wrong(EntryFigure.Temperature, UnitSystem.Metric)),
+                avgHeartRate = figure("5", EntryTexts.wrong(EntryFigure.AvgHeartRate, UnitSystem.Metric)),
+                avgPower = figure("9000", EntryTexts.wrong(EntryFigure.AvgPower, UnitSystem.Metric)),
+                calories = figure("99999", EntryTexts.wrong(EntryFigure.Calories, UnitSystem.Metric)),
+            )
+
+    /** The longest values, ending days later, and what's wrong in a language with long words. */
+    val long: EntryFields
+        get() =
+            more.copy(
+                hours = textFieldStateOf("719"),
+                minutes = textFieldStateOf("59"),
+                seconds = textFieldStateOf("59"),
+                durationSeconds = 2_591_999,
+                distance = figure("9999.99"),
+                elevationGain = figure("99999"),
+                maxHeartRate =
+                    figure(
+                        "120",
+                        AppText.written("Die maximale Herzfrequenz muss mindestens so hoch wie die durchschnittliche Herzfrequenz sein"),
+                    ),
+                calories = figure("99999", AppText.written("Geben Sie einen Kalorienverbrauch zwischen 1 und 50.000 Kilokalorien ein")),
+                distanceMeters = 9_999_990,
+                rate = AppText.written("Durchschnittsgeschwindigkeit 13,9 Kilometer pro Stunde"),
+            )
+
+    /** Offline, or a failed read: both strips say so and don't open. */
+    val unreadable: EntryFields
+        get() = EntryFields(unreadable = true)
+}

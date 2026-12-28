@@ -18,7 +18,6 @@ class TrimCutSummaryTest {
             to = to,
             byDistance = false,
             offersDistance = true,
-            manual = false,
             startedAtEpochSeconds = 1_790_000_000,
             utcOffsetMinutes = -240,
             fromMeters = 0.0,

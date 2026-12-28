@@ -201,7 +201,11 @@ class FormyMirror(private val db: AppDatabase, private val clients: SessionClien
 }
 
 /** What the athlete's own for-my records and activities read as, for [FormySync] and [FormyBulk]. */
-internal class FormyReads(private val clients: SessionClients, private val tracks: ActivityTrackStore) {
+internal class FormyReads(
+    private val clients: SessionClients,
+    private val tracks: ActivityTrackStore,
+    private val places: ActivityPlaces,
+) {
     fun isOurs(record: FormyActivityRecord?): Boolean = clients.isOurFormy(record)
 
     fun formy(value: JsonObject?): FormyActivityRecord? = formyRecordOf(value)
@@ -216,19 +220,20 @@ internal class FormyReads(private val clients: SessionClients, private val track
         return FormyProjection.of(record, !FormyProjection.hidesStart(record), source, clients.formyClientId, track)
     }
 
-    /** Where [uri]'s data came from, from its `feed.activitySource` (in `self`) and track. */
-    suspend fun source(uri: AtUri, record: ActivityRecord): FormySource {
-        val rkey = requireNotNull(uri.rkey)
-        val stored = clients.readOwn(Nsid.FEED_ACTIVITY_SOURCE, rkey, clients.selfSpace)
-        return sourceOf(stored, hasTrack = record.polyline != null || tracks.read(uri) != null)
-    }
+    /** Where [uri]'s data came from, from its `feed.activitySource` (in `self`), track and streams. */
+    suspend fun source(uri: AtUri, record: ActivityRecord): FormySource =
+        source(uri, record, clients.readOwn(Nsid.FEED_ACTIVITY_SOURCE, requireNotNull(uri.rkey), clients.selfSpace))
 
-    /** The source a `feed.activitySource` record [stored] gives (null: none), for an activity with a track or not. */
-    fun sourceOf(stored: JsonObject?, hasTrack: Boolean): FormySource =
+    /**
+     * Where [uri]'s data came from, given its `feed.activitySource` record [stored] (null: none): entered by hand only when nothing
+     * recorded stands behind it ([ManualEntries]), a map or charts kept narrower than [record], its repo copy, included.
+     */
+    suspend fun source(uri: AtUri, record: ActivityRecord, stored: JsonObject?): FormySource =
         when {
             stored != null -> FormySource.Imported(AtJson.decodeOrNull(ActivitySourceRecord.serializer(), stored)?.sha256)
-            hasTrack -> FormySource.Recorded
-            else -> FormySource.Manual
+            record.polyline != null || tracks.read(uri) != null -> FormySource.Recorded
+            ManualEntries.nothingRecorded(hasSource = false, hasTrack = false, places.read(uri).data) -> FormySource.Manual
+            else -> FormySource.Recorded
         }
 }
 
@@ -240,14 +245,21 @@ internal class FormyReads(private val clients: SessionClients, private val track
 @ContributesIntoMap(SessionScope::class)
 @StringKey(FormySync.KIND)
 @Inject
-class FormySync(db: AppDatabase, private val clients: SessionClients, tracks: ActivityTrackStore, clock: Clock, logger: Logger) :
-    OutboxOperation {
+@Suppress("LongParameterList") // What it reads and writes.
+class FormySync(
+    db: AppDatabase,
+    private val clients: SessionClients,
+    tracks: ActivityTrackStore,
+    places: ActivityPlaces,
+    clock: Clock,
+    logger: Logger,
+) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Activity
 
     private val log = logger.withTag("FormySync")
     private val payloads = OutboxPayloads(db, clients.did.value, clock, KIND, FormySyncPayload.serializer())
-    private val reads = FormyReads(clients, tracks)
+    private val reads = FormyReads(clients, tracks, places)
 
     override suspend fun apply(row: OutboxEntity) {
         val payload = payloads.of(row)
@@ -299,11 +311,11 @@ class FormySync(db: AppDatabase, private val clients: SessionClients, tracks: Ac
 @ContributesIntoMap(SessionScope::class)
 @StringKey(FormyBulk.KIND)
 @Inject
-class FormyBulk(private val clients: SessionClients, tracks: ActivityTrackStore) : OutboxOperation {
+class FormyBulk(private val clients: SessionClients, tracks: ActivityTrackStore, places: ActivityPlaces) : OutboxOperation {
     override val kind = KIND
     override val changeKind = RejectedChange.Kind.Settings
 
-    private val reads = FormyReads(clients, tracks)
+    private val reads = FormyReads(clients, tracks, places)
 
     override suspend fun apply(row: OutboxEntity) {
         val formy = clients.listOwn(Nsid.FORMY_ACTIVITY, null)
@@ -340,7 +352,7 @@ class FormyBulk(private val clients: SessionClients, tracks: ActivityTrackStore)
             .sortedByDescending { (rkey, _) -> rkey }
             .mapNotNull { (rkey, record) ->
                 val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey)
-                val source = reads.sourceOf(sources[rkey], hasTrack = record.polyline != null)
+                val source = reads.source(uri, record, sources[rkey])
                 reads.projection(uri, record, source)?.let { rkey to it }
             }
             .toMap()

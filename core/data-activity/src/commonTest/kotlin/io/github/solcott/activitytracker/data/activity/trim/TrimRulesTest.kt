@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.Leg
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.test.Test
@@ -19,8 +20,9 @@ class TrimRulesTest {
         record: io.github.solcott.activitytracker.lexicon.app.ActivityRecord = ride,
         owner: Boolean = true,
         member: Boolean = false,
-        streams: ActivityStreamData? = null,
-    ) = TrimRules.refusal(record, owner, member, streams)
+        streams: ActivityStreamData? = TrimFixtures.streams,
+        hasTrack: Boolean = false,
+    ) = TrimRules.refusal(record, owner, member, streams, hasTrack)
 
     @Test fun ownersRideCanBeTrimmed() = assertNull(refusal())
 
@@ -46,5 +48,17 @@ class TrimRulesTest {
         assertEquals(null, refusal(streams = ActivityStreamData(time = listOf(0), sets = typed)), "typed sets have no times to cut")
         val mixed = typed + WorkoutSet(0, elapsed = 30)
         assertEquals(Refusal.Sets, refusal(streams = ActivityStreamData(time = listOf(0), sets = mixed)))
+    }
+
+    @Test
+    fun notOneWithNothingRecorded() {
+        val typed = ride.copy(polyline = null)
+        assertEquals(Refusal.NothingRecorded, refusal(typed, streams = null), "a manual entry, or a file with only totals")
+        val sets = ActivityStreamData(time = emptyList(), sets = listOf(WorkoutSet(category = "squat", reps = 10)))
+        assertEquals(Refusal.NothingRecorded, refusal(typed, streams = sets))
+        assertNull(refusal(typed, streams = null, hasTrack = true), "a track its zones hide whole")
+        assertNull(refusal(ride.copy(polyline = "_p~iF~ps|U"), streams = null))
+        val swim = ActivityStreamData(time = emptyList(), lengths = listOf(Length(start = 0, elapsed = 30)))
+        assertNull(refusal(typed, streams = swim), "a swim with only its lengths")
     }
 }

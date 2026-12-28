@@ -1,0 +1,207 @@
+package io.github.solcott.activitytracker.app.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.record.EntryEvent
+import io.github.solcott.activitytracker.app.record.EntryFields
+import io.github.solcott.activitytracker.app.record.EntryFigure
+import io.github.solcott.activitytracker.app.record.EntrySamples
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
+import io.github.solcott.activitytracker.data.units.UnitSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.datetime.LocalDate
+
+/** A manual entry's fields (record/manual-entry): Add activity's card, and Edit's When and Figures strips. */
+@OptIn(ExperimentalTestApi::class)
+class EntryFieldsUiTest {
+    private val events = mutableListOf<EntryEvent>()
+
+    private fun ComposeUiTest.card(fields: EntryFields, width: WindowWidth = WindowWidth.Compact) = setContent {
+        AppPreview(platform = UiPlatform.Desktop, width = width, use24Hour = false) {
+            EntryFigures(fields.copy(eventSink = { events += it }), enabled = true)
+        }
+    }
+
+    private fun ComposeUiTest.strips(fields: EntryFields) = setContent {
+        AppPreview(use24Hour = false) {
+            AppStripCard {
+                Column {
+                    EntryWhenStrip(fields, isOpen = false, enabled = true, onToggle = {})
+                    EntryFiguresStrip(fields, isOpen = false, enabled = true, onToggle = {})
+                }
+            }
+        }
+    }
+
+    /** Tab from the date on: each stop's tag, or what a picker's button says. */
+    private fun ComposeUiTest.tabStops(count: Int): List<String> {
+        onNodeWithTag(EntryTags.DATE).requestFocus()
+        return List(count) {
+            val focused = onNode(isFocused())
+            val config = focused.fetchSemanticsNode().config
+            val stop =
+                config.getOrElse(SemanticsProperties.TestTag) {
+                    config.getOrElse(SemanticsProperties.ContentDescription) { listOf("?") }.first()
+                }
+            focused.performKeyInput { pressKey(Key.Tab) }
+            waitForIdle()
+            stop
+        }
+    }
+
+    private val inOrder =
+        listOf(
+            EntryTags.DATE,
+            "Choose the date",
+            EntryTags.START,
+            "Choose the start time",
+            EntryTags.HOURS,
+            EntryTags.MINUTES,
+            EntryTags.SECONDS,
+            EntryTags.figure(EntryFigure.Distance),
+            EntryTags.figure(EntryFigure.ElevationGain),
+            EntryTags.figure(EntryFigure.Temperature),
+            EntryTags.MORE,
+            EntryTags.figure(EntryFigure.AvgHeartRate),
+            EntryTags.figure(EntryFigure.MaxHeartRate),
+            EntryTags.figure(EntryFigure.AvgPower),
+            EntryTags.figure(EntryFigure.Calories),
+        )
+
+    @Test
+    fun tabGoesThroughTheFieldsInReadingOrder() = runComposeUiTest {
+        card(EntrySamples.more)
+        assertEquals(inOrder, tabStops(inOrder.size))
+    }
+
+    @Test
+    fun tabGoesThroughAWideCardInTheSameOrder() = runComposeUiTest {
+        card(EntrySamples.more, WindowWidth.Expanded)
+        assertEquals(inOrder, tabStops(inOrder.size))
+    }
+
+    /** Accessible names: each field is read with its unit in full, in the units chosen. */
+    @Test
+    fun eachFigureIsReadWithItsUnit() = runComposeUiTest {
+        card(EntrySamples.more)
+        val spoken =
+            mapOf(
+                EntryFigure.Distance to "Distance in kilometers",
+                EntryFigure.ElevationGain to "Elevation gain in meters",
+                EntryFigure.Temperature to "Temperature in degrees Celsius",
+                EntryFigure.AvgHeartRate to "Average heart rate in beats per minute",
+                EntryFigure.MaxHeartRate to "Max heart rate in beats per minute",
+                EntryFigure.AvgPower to "Average power in watts",
+                EntryFigure.Calories to "Calories in kilocalories",
+            )
+        val read = EntryFigure.entries.associateWith { nameOf(EntryTags.figure(it)) }
+        assertEquals(spoken, read)
+        assertEquals(
+            listOf("Hours", "Minutes", "Seconds"),
+            listOf(EntryTags.HOURS, EntryTags.MINUTES, EntryTags.SECONDS).map { nameOf(it) },
+        )
+    }
+
+    @Test
+    fun imperialFiguresAreReadInTheirOwnUnits() = runComposeUiTest {
+        card(EntrySamples.imperial)
+        assertEquals("Distance in miles", nameOf(EntryTags.figure(EntryFigure.Distance)))
+        assertEquals("Elevation gain in feet", nameOf(EntryTags.figure(EntryFigure.ElevationGain)))
+        onNodeWithText("Metric").performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.UnitsChanged(UnitSystem.Metric)), events)
+    }
+
+    private fun ComposeUiTest.nameOf(tag: String): String? =
+        onNodeWithTag(tag).fetchSemanticsNode().config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.firstOrNull()
+
+    private fun reads(error: String) = SemanticsMatcher.expectValue(SemanticsProperties.Error, error)
+
+    /** What's wrong is under its field and read out with it; the duration's is said by each of its three. */
+    @Test
+    fun whatIsWrongIsReadWithItsField() = runComposeUiTest {
+        card(EntrySamples.allWrong)
+        onNodeWithTag(EntryTags.START).assert(reads("That hasn’t happened yet"))
+        for (tag in listOf(EntryTags.HOURS, EntryTags.MINUTES, EntryTags.SECONDS)) {
+            onNodeWithTag(tag).assert(reads("Enter a duration up to 720 hours"))
+        }
+        onNodeWithText("Enter a duration up to 720 hours").assertExists()
+        onNodeWithTag(EntryTags.figure(EntryFigure.MaxHeartRate)).assert(reads("Max can’t be below the average"))
+        for (figure in EntryFigure.entries) {
+            onNodeWithTag(EntryTags.figure(figure)).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        }
+    }
+
+    @Test
+    fun aDateIsPickedFromTheCalendar() = runComposeUiTest {
+        card(EntrySamples.run)
+        onNodeWithTag(EntryTags.DATE).assertTextContains("Yesterday")
+        onNodeWithContentDescription("Choose the date").performClick()
+        waitForIdle()
+        onNodeWithText("Saturday, May 16, 2026").performClick()
+        onNodeWithText("OK").performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.DatePicked(LocalDate(2026, 5, 16))), events)
+        onNodeWithText("OK").assertDoesNotExist()
+    }
+
+    @Test
+    fun aStartIsPickedFromTheClock() = runComposeUiTest {
+        card(EntrySamples.run)
+        onNodeWithTag(EntryTags.START).assertTextContains("7:10", substring = true)
+        onNodeWithContentDescription("Choose the start time").performClick()
+        waitForIdle()
+        val typed = onAllNodes(hasSetTextAction())
+        val count = typed.fetchSemanticsNodes().size
+        typed[count - 2].performTextReplacement("6")
+        waitForIdle()
+        onAllNodes(hasSetTextAction())[count - 1].performTextReplacement("30")
+        onNodeWithText("OK").performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.TimePicked(6, 30)), events)
+    }
+
+    @Test
+    fun moreFiguresOpensTheRest() = runComposeUiTest {
+        card(EntrySamples.run)
+        onNodeWithTag(EntryTags.figure(EntryFigure.AvgHeartRate)).assertDoesNotExist()
+        onNodeWithTag(EntryTags.MORE).performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.MoreChanged(true)), events)
+    }
+
+    /** Closed, the strips say when it was and what it came to; ones that couldn't be read say so and don't open. */
+    @Test
+    fun theStripsReadOnOneLine() = runComposeUiTest {
+        strips(EntrySamples.run)
+        onNodeWithTag(EntryTags.WHEN).assertTextContains("Yesterday", substring = true)
+        onNodeWithTag(EntryTags.FIGURES).assertTextContains("52:30", substring = true)
+        onNodeWithTag(EntryTags.FIGURES).requestFocus().assertIsFocused()
+    }
+
+    @Test
+    fun stripsThatCouldNotBeReadDoNotOpen() = runComposeUiTest {
+        strips(EntrySamples.unreadable)
+        for (tag in listOf(EntryTags.WHEN, EntryTags.FIGURES)) {
+            onNodeWithTag(tag).assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.OnClick))
+        }
+    }
+}

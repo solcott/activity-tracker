@@ -178,7 +178,7 @@ fun ActivityDetailPresenter(
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }
     val suggestion =
         rememberCombineSuggestion(
-            activity.takeIf { managesRecord },
+            served.takeIf { managesRecord },
             extrasKey,
             screen.suggestOnOpen,
             suggestions,

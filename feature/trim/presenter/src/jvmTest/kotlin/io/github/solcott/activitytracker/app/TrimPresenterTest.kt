@@ -63,7 +63,8 @@ class TrimPresenterTest {
             ),
             emptyList(),
         )
-    private val manual = TrimInput(start, 3_600, null, emptyList())
+    private val heartOnly =
+        TrimInput(start, 3_600, ActivityStreamData(time = listOf(0, 1_800, 3_600), heartRate = listOf(90, 110, 95)), emptyList())
 
     private suspend fun presenter(
         screen: TrimScreen,
@@ -192,17 +193,6 @@ class TrimPresenterTest {
     }
 
     @Test
-    fun aManualEntryNudgesByMinutes() = runTest {
-        offer(manual)
-        presenterTestOf(presenter(TrimScreen(draftId = DRAFT))) {
-            val loaded = awaitEditor()
-            loaded.eventSink(TrimEvent.Nudge(start = false, later = false, repeat = 0, UnitSystem.Metric))
-            assertEquals(3_600 - 60, awaitUntil { it.editor?.to != 3_600 }.editor!!.to)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
     fun aDistanceThatIsntAFiniteNumberIsRefused() = runTest {
         offer()
         presenterTestOf(presenter(TrimScreen(draftId = DRAFT))) {
@@ -220,40 +210,16 @@ class TrimPresenterTest {
     }
 
     @Test
-    fun aManualEntryMovesItsTimesOnlyAndTakesAClockTime() = runTest {
-        offer(manual)
+    fun aRecordingWithoutDistanceIsCutByTimeOnly() = runTest {
+        offer(heartOnly)
         presenterTestOf(presenter(TrimScreen(draftId = DRAFT))) {
             val loaded = awaitEditor()
-            val editor = loaded.editor!!
-            assertTrue(editor.manual)
-            assertFalse(editor.offersDistance)
+            assertFalse(loaded.editor!!.offersDistance)
             loaded.eventSink(TrimEvent.ModeChanged(byDistance = true))
-            loaded.eventSink(TrimEvent.EditExact(start = true, UnitSystem.Metric))
-            val opened = awaitUntil { it.exact != null }
-            val open = assertNotNull(opened.exact)
-            assertFalse(opened.editor!!.byDistance, "a manual entry has no distance to choose by")
-            // The UTC offset is unknown, so the device's clock reads the start; ten minutes after it is 600 s.
-            val startClock = open.field.text.toString()
-            val (h, m) = startClock.split(':').map(String::toInt)
-            val later = (h * 60 + m + 10).let { "${(it / 60 % 24).toString().padStart(2, '0')}:${(it % 60).toString().padStart(2, '0')}" }
-            open.field.setTextAndPlaceCursorAtEnd(later)
-            loaded.eventSink(TrimEvent.ApplyExact(UnitSystem.Metric))
-            assertEquals(600, awaitUntil { it.exact == null }.editor!!.from)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun aManualEntryStartingMidMinuteKeepsItsStartWhenTheShownTimeIsApplied() = runTest {
-        val midMinute = TrimInput(Instant.parse("2026-11-22T07:36:45Z"), 3_600, null, emptyList())
-        drafts.offer(DRAFT, midMinute, TrimTotals(null, null, 3_600, null), sport = "ride", utcOffsetMinutes = 0)
-        presenterTestOf(presenter(TrimScreen(draftId = DRAFT))) {
-            val loaded = awaitEditor()
-            loaded.eventSink(TrimEvent.EditExact(start = true, UnitSystem.Metric))
-            val opened = awaitUntil { it.exact != null }
-            assertEquals("07:36", opened.exact!!.field.text.toString())
-            opened.eventSink(TrimEvent.ApplyExact(UnitSystem.Metric))
-            assertEquals(0, awaitUntil { it.exact == null }.editor!!.from)
+            loaded.eventSink(TrimEvent.Nudge(start = false, later = false, repeat = 0, UnitSystem.Metric))
+            val nudged = awaitUntil { it.editor?.to != 3_600 }.editor!!
+            assertEquals(3_600 - 1, nudged.to)
+            assertFalse(nudged.byDistance, "there's no distance to choose by")
             cancelAndIgnoreRemainingEvents()
         }
     }

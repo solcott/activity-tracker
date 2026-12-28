@@ -16,11 +16,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.record.CragEvent
+import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.VenueEvent
 import io.github.solcott.activitytracker.app.record.VenueNearby
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormTicksTags
+import io.github.solcott.activitytracker.app.ui.EntryTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
@@ -49,6 +51,26 @@ class EditActivityUiTest {
         onNodeWithText("Title, Who sees it").assertExists()
         onNodeWithTag(AppSaveBarTags.SAVE).assertIsEnabled().performClick()
         assertEquals(listOf<EditActivityEvent>(EditActivityEvent.Save), events)
+    }
+
+    /** record/manual-entry: one strip is open at a time, and the save bar names both; a recording has neither. */
+    @Test
+    fun aManualEntrysStripsOpenOneAtATime() = runComposeUiTest {
+        var state by mutableStateOf(EditActivitySamples.variants.getValue("figuresChanged"))
+        setContent { AppPreview { EditActivityUi(state) } }
+        onNodeWithText("When, Figures").assertExists()
+        onNodeWithTag(EntryTags.WHEN).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithTag(EntryTags.DATE).assertExists()
+        onNodeWithTag(EntryTags.FIGURES).performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithTag(EntryTags.figure(EntryFigure.Calories)).assertExists()
+        onNodeWithTag(EntryTags.DATE).assertDoesNotExist()
+        state = EditActivitySamples.variants.getValue("figuresWrong")
+        onNodeWithText("Can’t save yet").assertExists()
+        onNodeWithTag(AppSaveBarTags.SAVE).assertIsNotEnabled()
+        state = EditActivitySamples.variants.getValue("full")
+        onNodeWithTag(EntryTags.WHEN).assertDoesNotExist()
     }
 
     /** feed/bluesky-cross-post: only a posted activity's narrowing question offers to delete the post too. */

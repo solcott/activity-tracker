@@ -2,7 +2,7 @@
 
 A suggested order for the open changes in `openspec/changes/`. Update it when a change is archived, added or reordered.
 
-The changes fall into five tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
+The changes fall into six tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
 **In progress:** `ios-shell-dock` and `desktop-shell-dock` (track A, A3). `athlete-week-summary`, `app-shell-foundation`, `android-shell-bar`, `cave-dive-sites`, `noaa-wrecks`, `club-goals` and `peaks-and-passes` are archived. Planned in full and queued after A3: `feed-side-column`, `settings-split-heading`, `web-live-ranges`, `web-footer-everywhere`, then `web-signed-out-site`, then `web-shared-pages-signed-out`.
 
@@ -71,6 +71,23 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | E2 | `inbox-mentions-and-replies` | archived | So every later place reaches people the day it ships. Comments on the athlete's own activities and posts were added in its design round. Adds a private record, so the oldest sign-ins must sign in again once. Still to do: look at it on a live iPad. |
 | E3 | `mentions-in-posts-and-reports` | archived | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. Also gave a crag's and a water spot's reports their list. |
 | E4 | `mentions-in-clubs` | archived | Threads, the comments on them and a club's description. Adds the clubmates rule and keeps membership hidden from non-members. |
+
+## Track F: typing and correcting activities
+
+What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 is built and archived. The others are proposals only: each gets its design round, design, specs and tasks when its turn comes.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| F1 | `edit-manual-entries` | archived | The date, start time and basic figures, when adding and later, and no trim for an activity with nothing recorded. It decides what a manual entry is and builds the figures form the rest use. |
+| F2 | `manual-entry-sport-details` | F1 | Crag, routes, venue and dive site in Add activity, which only Edit has now. |
+| F3 | `manual-dive-details` | F1, F2 | Depth, gas and tanks, beside F2's dive site. |
+| F4 | `manual-pool-swims` | F1 | Pool length and number of lengths. |
+| F5 | `correct-recordings` | F1 | Fills in what a device didn't record, and corrects distance without GPS. It settles how a correction is marked and undone, which F6 to F8 reuse. |
+| F6 | `shift-recording-time` | F1, F5 | Moves a recording whose device had the wrong clock. Race results and dated leaderboards need a rule first. |
+| F7 | `correct-pool-lengths` | F4, F5 | Missed turns, wrong strokes and a wrong pool length on a recorded swim. |
+| F8 | `complete-recorded-dives` | F3, F5 | Adds what a dive computer doesn't log, with F3's Dive strip. |
+
+All eight edit the Add or Edit activity forms, so run them one at a time. F6, F7 and F8 don't need each other and can go in any order.
 
 ## Suggested next starts
 

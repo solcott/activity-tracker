@@ -112,25 +112,6 @@ class ActivityTrimmerTest {
     }
 
     @Test
-    fun manualEntryOnlyMovesItsTimes() {
-        val manual =
-            ActivityDraft(
-                type = ActivityType(Sport.RUN),
-                title = null,
-                description = null,
-                startedAt = TrimFixtures.start,
-                elapsed = 100.minutes,
-                movingSeconds = 95 * 60,
-                distanceMeters = 20_000.0,
-            )
-        val trimmed = manual.trimmed(KeptSpan(5 * 60, 90 * 60))
-        assertEquals(TrimFixtures.start + 5.minutes, trimmed.startedAt)
-        assertEquals(85.minutes, trimmed.elapsed)
-        assertEquals(20_000.0, trimmed.distanceMeters)
-        assertEquals(85L * 60, trimmed.movingSeconds)
-    }
-
-    @Test
     fun poolSwimDropsLengthsPastTheEnd() {
         val lengths = (0 until 40).map { Length(start = it * 60, elapsed = 50) }
         val data = ActivityStreamData(time = (0..2400 step 10).toList(), lengths = lengths)

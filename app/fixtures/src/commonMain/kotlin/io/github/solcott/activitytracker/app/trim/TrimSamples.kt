@@ -19,7 +19,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * The trim screen's samples (feed/activity-trim): a 1:19 ride that starts with 6 minutes standing in a car park and ends with a stop and a
- * drive home, trimmed and untrimmed, by time and by distance; an indoor ride with no map; a manual entry; and the screen's other moments.
+ * drive home, trimmed and untrimmed, by time and by distance; an indoor ride with no map; a session with no distance; and the screen's
+ * other moments.
  */
 @Suppress("MagicNumber") // A made-up ride's times, distances and climbs.
 object TrimSamples {
@@ -80,7 +81,6 @@ object TrimSamples {
             to = to,
             byDistance = byDistance,
             offersDistance = true,
-            manual = false,
             startedAtEpochSeconds = Fixed.NOW.epochSeconds - 7_200,
             utcOffsetMinutes = -240,
             fromMeters = metersAt(from),
@@ -123,8 +123,8 @@ object TrimSamples {
                     .copy(elapsed = 2_700, polyline = null, kept = null, efforts = persistentListOf(), suggestion = null, sport = "run"),
             )
 
-    /** A manual entry: no samples, so only its times move, and Distance is off. */
-    val manual: TrimState
+    /** A recorded yoga session: heart rate but no distance, so Distance is off and the profile is a plain bar. */
+    val noDistance: TrimState
         get() =
             state(
                 ContentStates.loaded(Unit),
@@ -132,7 +132,6 @@ object TrimSamples {
                     .copy(
                         elapsed = 3_600,
                         offersDistance = false,
-                        manual = true,
                         fromMeters = null,
                         toMeters = null,
                         totalMeters = null,
@@ -141,8 +140,9 @@ object TrimSamples {
                         kept = null,
                         efforts = persistentListOf(),
                         suggestion = null,
-                        before = TrimTotals(12_000.0, null, 3_600, null),
-                        after = TrimTotals(12_000.0, null, 3_000, null),
+                        sport = "yoga",
+                        before = TrimTotals(null, 3_600, 3_600, null),
+                        after = TrimTotals(null, 3_000, 3_000, null),
                     ),
             )
 
@@ -175,7 +175,7 @@ object TrimSamples {
                 "trimmed" to trimmed,
                 "byDistance" to byDistance,
                 "indoor" to indoor,
-                "manual" to manual,
+                "noDistance" to noDistance,
                 "confirming" to confirming,
                 "exactValue" to exactValue,
                 "draft" to draft,

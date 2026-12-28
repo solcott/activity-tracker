@@ -270,7 +270,6 @@ internal class TrimModel(
             to = span.to,
             byDistance = byDistance,
             offersDistance = distance != null,
-            manual = preview.time.isEmpty(),
             startedAtEpochSeconds = input.startedAt.epochSeconds,
             utcOffsetMinutes = utcOffsetMinutes,
             fromMeters = distance?.at(span.from),
@@ -314,7 +313,7 @@ internal class TrimModel(
         const val OWN_TOLERANCE_M = 1.0
         const val PROFILE_POINTS = 600
 
-        /** [preview]'s elevation, else its speed, thinned to [PROFILE_POINTS]; null for a manual entry or no values. */
+        /** [preview]'s elevation, else its speed, thinned to [PROFILE_POINTS]; null with no values. */
         @Suppress("ReturnCount") // No samples, or no values to draw.
         fun profileOf(preview: TrimPreview): TrimProfile? {
             val time = preview.time

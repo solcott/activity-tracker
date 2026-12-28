@@ -11,6 +11,8 @@ import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.EntryFields
+import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.TicksField
@@ -83,6 +85,11 @@ data class EditActivityState(
     /** A workout's sets, as edited (feed/set-editor); null while it loads and for a sport without sets that has none. */
     val sets: SetsField? = null,
     /**
+     * When a manual entry happened and its figures, as edited, which the When and Figures strips show (record/manual-entry); null while it
+     * loads and for a recording, whose figures come from what was recorded.
+     */
+    val entry: EntryFields? = null,
+    /**
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).
      */
@@ -115,9 +122,15 @@ data class EditActivityState(
     val type: ActivityType?
         get() = sport?.selected
 
-    /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title and description fit. */
+    /** Save can be pressed: the activity has loaded, something changed, nothing is saving, and the title, description and figures fit. */
     override val canSave: Boolean
-        get() = ChangeTexts.canSave(loaded = details != null, changed = changes.isNotEmpty(), valid = textsFit, saving = saving)
+        get() =
+            ChangeTexts.canSave(
+                loaded = details != null,
+                changed = changes.isNotEmpty(),
+                valid = textsFit && entry?.complete != false,
+                saving = saving,
+            )
 
     /**
      * Whether Title and description stays open whichever strip is: a text past its limit is what holds Save back, and the mentions' list is
@@ -134,13 +147,13 @@ data class EditActivityState(
     val showsRecording: Boolean
         get() = recording != null || leaderboardExclusion != null
 
-    /** The save bar's first line ([EditActivityTexts.changesTitle]), read by the native bar, which can't take [changes] itself. */
+    /** The save bar's first line: how many changes there are, or "Can't save yet" while a figure holds Save back. */
     override val changesTitle: AppText
-        get() = EditActivityTexts.changesTitle(changes)
+        get() = if (entry?.blocked != null) EntryTexts.cantSave else EditActivityTexts.changesTitle(changes)
 
-    /** The save bar's second line ([EditActivityTexts.changesLine]). */
+    /** The save bar's second line: what changed, or which figures to check. */
     override val changesLine: AppText
-        get() = EditActivityTexts.changesLine(changes)
+        get() = ChangeTexts.line(changes.map { it.name }, problem = entry?.blocked)
 }
 
 sealed interface EditActivityEvent {

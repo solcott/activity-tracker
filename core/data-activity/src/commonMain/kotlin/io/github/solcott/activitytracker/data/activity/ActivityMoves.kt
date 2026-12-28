@@ -58,6 +58,10 @@ internal data class MovePayload(
     val venue: VenueChange? = null,
     /** The sets the edit left (feed/set-editor), a Sets category channel with its summaries; null when it didn't change them. */
     val sets: SetsChange? = null,
+    /** The figures the edit changed on a manual entry (record/manual-entry), each in its own category; null when it changed none. */
+    val figures: FiguresChange? = null,
+    /** With [figures], the entry as the edit leaves it, for the athlete's own week until it's sent ([AthleteWeek]); never written. */
+    val edited: EditedEntry? = null,
 )
 
 /** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
@@ -121,6 +125,8 @@ class ActivityMoves(
     private val clients: SessionClients,
     private val places: ActivityPlaces,
     private val zones: ActivityZonesStore,
+    private val sources: ActivitySourceStore,
+    private val tracks: ActivityTrackStore,
     private val feed: FeedState,
     clock: Clock,
     private val formy: FormyMirror,
@@ -139,6 +145,7 @@ class ActivityMoves(
      * keeping their categories. Refuses, queueing nothing, what the session can't write: a non-public visibility without spaces, a narrower
      * category without details, zones it would have to hide without the grant. The athlete's views show the change at once.
      */
+    @Suppress("CyclomaticComplexMethod") // One optional change per field the edit places.
     suspend fun queue(
         activity: ActivityView,
         choice: VisibilityChoice,
@@ -148,6 +155,7 @@ class ActivityMoves(
         ticks: TicksChange? = null,
         venue: VenueChange? = null,
         sets: SetsChange? = null,
+        figures: FiguresChange? = null,
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
@@ -157,6 +165,9 @@ class ActivityMoves(
             activity
                 .copy(record = current)
                 .effectiveRecord()
+                // An edit still waiting may have put figures where [activity]'s details don't have them yet.
+                .withFigures(queuedFigures(activity.uri))
+                .withFigures(figures)
                 .withGear(gear)
                 .withCrag(crag)
                 .withTicks(ticks)
@@ -167,7 +178,19 @@ class ActivityMoves(
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
-            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks, venue, sets),
+            MovePayload(
+                activity.uri.value,
+                to,
+                capped.tiers,
+                gear?.map { it.value },
+                widenCoreCharts,
+                crag,
+                ticks,
+                venue,
+                sets,
+                figures,
+                figures?.let { EditedEntry(full, activity.combinedInto) },
+            ),
             label = current.title,
         )
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = current.title)
@@ -180,6 +203,7 @@ class ActivityMoves(
         val record = saved[to]?.activity
         val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, record = it) } }.ifEmpty { null }
         if (record != null) feed.rewrites.set(activity.uri, record)
+        feed.rewrites.setDetails(activity.uri, details, started = figures != null)
         val shownTicks = ticks?.let { shownTicks(activity, it) }
         if (shownTicks != null) feed.rewrites.setTicks(activity.uri, shownTicks)
         for (uri in followers + activity.uri) feed.rewrites.setVisibility(uri, to)
@@ -238,7 +262,8 @@ class ActivityMoves(
         // again, they give back the ones an earlier move took.
         val keepsCoreNarrower = Visibility.all.any { desired[it].core && Visibility.rank(it) > Visibility.rank(to) }
         val data = if (payload.sets == null) stored.data else payload.sets.over(stored.data, combined = stored.full?.combined != null)
-        val full = stored.full?.let { withSetSummaries(moved(it, payload), data, desired, payload) }
+        val figures = payload.figures?.takeIf { isManual(uri, stored) }
+        val full = stored.full?.let { withSetSummaries(moved(it.withFigures(figures), payload), data, desired, payload) }
         places.save(
             stored,
             desired,
@@ -246,6 +271,13 @@ class ActivityMoves(
             data,
         )
     }
+
+    /**
+     * Whether [stored] is a manual entry as it stands now (record/manual-entry): a track or samples that reached it since the edit keep
+     * their figures. Throws when that can't be read, so the move waits.
+     */
+    private suspend fun isManual(uri: AtUri, stored: StoredActivity): Boolean =
+        stored.full?.let { ManualEntries.isManual(it, sources.info(uri) != null, tracks.has(uri), stored.data) } == true
 
     /**
      * [record] with [data]'s set summaries when the move changes its sets, or when it has none though its sets are stored (an activity from
@@ -289,9 +321,9 @@ class ActivityMoves(
 
     /**
      * [record], about to be queued as [uri]'s record, as the last queued move the athlete chose for it leaves it (data/outbox): with the
-     * move's gear, crag, ticks, venue and set summaries, and without the fields of categories it narrows, since the put is sent after the
-     * move and would otherwise undo it. A ticked route whose CID can't be read yet keeps [record]'s ticks. [record] as it is when no such
-     * move is queued.
+     * move's gear, crag, ticks, venue, figures and set summaries, and without the fields of categories it narrows, since the put is sent
+     * after the move and would otherwise undo it. A ticked route whose CID can't be read yet keeps [record]'s ticks. [record] as it is when
+     * no such move is queued.
      */
     internal suspend fun laidOver(uri: AtUri, record: ActivityRecord): ActivityRecord {
         val held = payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }
@@ -301,6 +333,7 @@ class ActivityMoves(
         val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, ::routeQueued)) } }
         val full =
             record
+                .withFigures(held.figures())
                 .withGear(payload.gear?.map(::AtUri))
                 .withCrag(payload.crag)
                 .withTicks(ticks?.getOrNull())
@@ -325,6 +358,12 @@ class ActivityMoves(
             .lastOrNull { it.uri == uri.value && it.sets != null }
             ?.sets
             ?.sets
+
+    /** The figures the queued moves of [uri] change, a later one's over an earlier one's, or null when none does (record/manual-entry). */
+    suspend fun queuedFigures(uri: AtUri): FiguresChange? =
+        payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }.figures()
+
+    private fun List<MovePayload>.figures(): FiguresChange? = mapNotNull { it.figures }.reduceOrNull(FiguresChange::then)
 
     /** Whether a visibility change of [uri] is still waiting to upload: true from [queue] until its last write is sent. */
     fun waiting(uri: AtUri): Flow<Boolean> = payloads.waiting { it.uri == uri.value }
