@@ -59,11 +59,12 @@ struct ActivityDefaultsView: View {
         } after: {
             // Offered only once the athlete's repo holds a workout another app shared that isn't here yet (feed/formy-adoption).
             if state.offersBringInAll {
-                AppListRow(
-                    Text(texts.bringInAll), summary: Text(texts.bringInAllLine),
-                    opens: {
-                        state.eventSink(ActivityDefaultsEvent.BringInAll.shared)
-                    })
+                AppListRow(opens: { state.eventSink(ActivityDefaultsEvent.BringInAll.shared) }) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(texts.bringInAll)
+                        Text(texts.bringInAllLine).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
             }
         }
     }

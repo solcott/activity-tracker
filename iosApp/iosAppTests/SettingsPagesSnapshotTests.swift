@@ -10,8 +10,8 @@ import Testing
 struct SettingsPagesSnapshotTests {
     /// A 13-inch iPad's width, upright: wide enough for the list beside its page.
     private let wide = CGSize(width: 1_032, height: 800)
-    /// A phone's width and the whole of Activity defaults' form, down to the note and a failure at its end.
-    private let wholeForm = CGSize(width: Snapshots.screen.width, height: 1_500)
+    /// A phone's width and the whole of Activity defaults' form, down to what it shares with other apps.
+    private let wholeForm = CGSize(width: Snapshots.screen.width, height: 2_200)
 
     @Test(arguments: [
         "loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain",

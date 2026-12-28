@@ -24,7 +24,8 @@ struct SettingsPagesTextTests {
     @Test func categoriesAreNamedWithTheirHelp() throws {
         let defaults = try self.defaults
         let categories = defaults.categories.elements(as: CategoryVisibility.self)
-        #expect(categories.count == 11)
+        #expect(categories.count == 12)
+        #expect(categories.last.map { read(VisibilityTexts.shared.categoryName(fields: defaults, category: $0.category)) } == "Sets")
         #expect(categories.first.map { read(VisibilityTexts.shared.categoryName(fields: defaults, category: $0.category)) } == "Start time")
         #expect(read(VisibilityTexts.shared.categoryHelp(category: "startTime")) == "Others see only the date.")
         #expect(read(VisibilityTexts.shared.categoryHelp(category: "heartRate")) == nil)
