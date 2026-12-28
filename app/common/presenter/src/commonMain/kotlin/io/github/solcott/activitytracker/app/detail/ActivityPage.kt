@@ -335,7 +335,7 @@ internal class Figures(
     }
 
     fun avgMax(): ImmutableList<AvgMaxRow> {
-        val speed = average(StreamKind.Speed) to max(StreamKind.Speed)
+        val speed = if (ChartsBuilder.showsSpeed(sport)) average(StreamKind.Speed) to max(StreamKind.Speed) else null to null
         val paced = rate == RateKind.Pace || rate == RateKind.SwimPace
         fun speedValue(mm: Double?) = mm?.let {
             if (paced) FigureValue.Pace(it.toLong(), rate == RateKind.SwimPace) else FigureValue.Speed(it.toLong())

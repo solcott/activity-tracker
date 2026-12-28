@@ -79,21 +79,28 @@ object ChartsBuilder {
         )
     }
 
-    /** [charts] for an activity of [sport]: a ski or snowboard day counts its runs, the laps that aren't lift rides. */
+    /** Whether speed says anything about [sport]: a watch records one through a strength workout, but the athlete goes nowhere. */
+    fun showsSpeed(sport: String): Boolean = sport != Sport.STRENGTH
+
+    /**
+     * [charts] for an activity of [sport]: a ski or snowboard day counts its runs, the laps that aren't lift rides, and a strength workout
+     * has no speed.
+     */
     fun forSport(charts: ActivityCharts, sport: String): ActivityCharts {
-        val skied =
-            if ((sport == Sport.SKI || sport == Sport.SNOWBOARD) && charts.laps.isNotEmpty()) {
-                charts.copy(skiRuns = charts.laps.count { !it.isRest })
-            } else {
-                charts
+        val read =
+            when {
+                !showsSpeed(sport) -> charts.withoutSpeed()
+                (sport == Sport.SKI || sport == Sport.SNOWBOARD) && charts.laps.isNotEmpty() ->
+                    charts.copy(skiRuns = charts.laps.count { !it.isRest })
+                else -> charts
             }
         // On foot the stored cadence is one foot's strides and the page reads both feet's steps; a swim's is strokes, read as stored.
         val kind = cadenceKindOf(sport)
-        if (kind == StreamKind.Cadence) return skied
+        if (kind == StreamKind.Cadence) return read
         val factor = if (kind == StreamKind.StepCadence) STEPS_PER_STRIDE else 1
-        return skied.copy(
-            lines = skied.lines.map { if (it.kind == StreamKind.Cadence) it.readAs(kind, factor) else it }.toImmutableList(),
-            laps = skied.laps.map { lap -> lap.copy(avgCadence = lap.avgCadence?.times(factor)) }.toImmutableList(),
+        return read.copy(
+            lines = read.lines.map { if (it.kind == StreamKind.Cadence) it.readAs(kind, factor) else it }.toImmutableList(),
+            laps = read.laps.map { lap -> lap.copy(avgCadence = lap.avgCadence?.times(factor)) }.toImmutableList(),
             cadenceKind = kind,
         )
     }

@@ -16,3 +16,7 @@ internal fun ActivityCharts.withoutPace(): ActivityCharts =
         laps = laps.map { it.copy(speed = null) }.toImmutableList(),
         legs = legs.map { it.copy(paced = false) }.toImmutableList(),
     )
+
+/** These charts with no speed at all: no line, and none on their laps or legs. */
+internal fun ActivityCharts.withoutSpeed(): ActivityCharts =
+    withoutPace().copy(lines = lines.filter { it.kind != StreamKind.Speed }.toImmutableList())

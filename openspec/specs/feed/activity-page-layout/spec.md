@@ -44,7 +44,11 @@ Every figure on the page and the import preview SHALL show its full label, wrapp
 - **THEN** "7.83" is drawn larger than "mi"
 
 ### Requirement: A card for each metric
-The page SHALL show one card for each metric the activity has data for and the viewer was served: heart rate, power, cycling dynamics, speed, cadence, elevation, temperature, physiology, depth, oxygen, tank pressure, respiration, running dynamics, e-bike, gears, legs, lengths, sets and laps. The cards SHALL follow the sport's order (Lead card by sport).
+The page SHALL show one card for each metric the activity has data for and the viewer was served: heart rate, power, cycling dynamics, speed, cadence, elevation, temperature, physiology, depth, oxygen, tank pressure, respiration, running dynamics, e-bike, gears, legs, lengths, sets and laps. The cards SHALL follow the sport's order (Lead card by sport). A strength workout SHALL show no speed, on a card, in its laps or in the average and maximum table, even when its file recorded one.
+
+#### Scenario: Strength workout with recorded speed
+- **WHEN** a strength workout whose file holds heart rate and speed streams is opened
+- **THEN** the page shows a heart rate card and no speed card
 
 #### Scenario: No streams
 - **WHEN** a manually entered run with no streams is opened

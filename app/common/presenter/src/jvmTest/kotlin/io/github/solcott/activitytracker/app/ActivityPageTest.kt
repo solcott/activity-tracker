@@ -149,6 +149,23 @@ class ActivityPageTest {
     }
 
     @Test
+    fun `a strength workout shows no speed`() {
+        val strength = record(Sport.STRENGTH).copy(avgHeartRate = 98, avgSpeed = 0, maxSpeed = 0)
+        val lap = LapRow(1, 600, null, 0.1, 0.5, 98, null, null, null, null)
+        val recorded =
+            charts()
+                .copy(
+                    lines = persistentListOf(line(StreamKind.HeartRate, 98.0), line(StreamKind.Speed, 0.0)),
+                    laps = persistentListOf(lap, lap.copy(number = 2)),
+                )
+        val page = ActivityPage.build(strength, ChartsBuilder.forSport(recorded, Sport.STRENGTH))
+        assertTrue(page.cards.none { it.section == DetailSection.Speed })
+        assertTrue(page.cards.any { it.section == DetailSection.HeartRate })
+        assertEquals(listOf(AvgMaxMetric.HeartRate), page.avgMax.map { it.metric })
+        assertTrue(assertNotNull(page.charts).laps.all { it.speed == null })
+    }
+
+    @Test
     fun `another sport takes the ride's order without power`() {
         val row =
             record(Sport.ROW).copy(distance = 5000, movingTime = 1500, avgSpeed = 3333, elevationGain = 0, avgPower = 180, calories = 350)
