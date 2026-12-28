@@ -14,22 +14,21 @@ The athlete typed the whole activity, so there is no recording to protect: every
 - Pace and speed are always worked out from distance and time, never typed.
 - A manual entry is an activity with no recorded samples, no track and no source file. One with typed sets is still a manual entry. Every other activity keeps its figures locked.
 - Each figure is stored in its existing detail category, so a typed heart rate is as private as a recorded one, and a changed start time respects a hidden Start time.
-- A moved activity moves in the athlete's profile, week, goals and club totals. It keeps its likes, comments and address, and an edit never brings it back to the top of a feed.
+- A moved activity moves in the athlete's profile, week, goals and club totals. It keeps its likes, comments and address, and an edit never puts it in a feed above when it was posted.
 - On every platform, with the native form on iOS.
 
 Out of scope, each in its own change: crag, routes, venue and dive site in Add activity (`manual-entry-sport-details`), dive figures (`manual-dive-details`), pool swims (`manual-pool-swims`), and correcting recordings (`correct-recordings-without-gps`). Also out: laps, and typed race times counting toward distance time goals.
 
-## To settle in the design
+## Decided
 
-- **Trim:** whether manual entries stop offering it. Editing the times does more, and a trim leaves a typed distance unchanged, which makes the pace too fast. Recommended: stop offering it.
-- **A manual entry inside a combined activity:** whether an edit rebuilds the combined activity, or is refused with the reason.
-- **A combined activity made only of manual entries:** whether its own figures can be edited, or only its members'.
-- **A copy from an invite (`copyOf`) with no samples or track:** whether it counts as a manual entry. Its figures came from someone else's activity.
-- **"Entered by hand" on the page:** the owner's app can work it out, but other viewers can't tell a manual entry from a recording whose data is hidden from them. Showing it to them needs a new public field on the record. Decide whether it's worth one.
-- **Time zone:** an entry dated on a trip uses the device's current offset today. Decide whether the form offers another.
-- **A start in the future,** and the limits for each figure.
+Settled on December 27, 2026, with the open card layout chosen from three:
 
-A UI design round for both forms is due when the design and specs are written.
+- **Trim** is no longer offered on an activity with no samples and no track. Editing its times does more, and a trim left a typed distance unchanged, which made the pace too fast.
+- **An entry inside a combined activity:** editing it rebuilds the combined activity.
+- **A combined activity's own figures** aren't edited, even when all its members are manual entries. They are worked out from the members.
+- **A copy from an invite** with no samples and no track is a manual entry like any other.
+- **"Entered by hand"** isn't shown to other viewers in this change. It would need a new public field.
+- **Time zone:** a new entry uses the device's zone, by that date's rules. An edit keeps the entry's own offset.
 
 ## Capabilities
 
@@ -37,15 +36,15 @@ A UI design round for both forms is due when the design and specs are written.
 - `record/manual-entry`: what a manual entry is, the figures Add activity and Edit activity offer for one, their limits, and what follows when they change.
 
 ### Modified Capabilities
-- `feed/activity-visibility`: the native manual entry form's fields, and a figures strip in Edit activity's About it card.
-- `feed/activity-trim`: whether a manual entry can be trimmed.
-- `feed/combined-activities`: what an edit to a member that is a manual entry does.
+- `feed/activity-visibility`: the native manual entry form's fields, and the When and Figures strips in Edit activity's About it card.
+- `feed/activity-trim`: an activity with no samples and no track isn't trimmed.
+- `feed/combined-activities`: editing a member that is a manual entry rebuilds it.
 
 ## Impact
 
-- **Shared code:** `feature/record`, `feature/edit`, `app/common` (one figures form for both), `core/data-activity` (the edit, and telling a manual entry apart, which `FormyMirror.sourceOf` already does from the source file and track), `app/fixtures`, strings.
+- **Shared code:** `feature/record`, `feature/edit`, `app/common` (one figures form for both), `core/data-activity` (the edit, and telling a manual entry apart, which `FormyMirror.sourceOf` already does from the source file and track), `feature/trim` (its clock-time mode goes), `ui/designsystem` (a time picker, the app's first), `app/fixtures`, strings.
 - **iOS:** `ManualActivityView`, `EditActivityView` and their shared form sections.
 - **AppView:** no new query. Verify that a rewritten start, duration or distance updates goals, club stats, gear use and profile order.
-- **Lexicons:** none, unless "Entered by hand" is shown to other viewers.
+- **Lexicons:** none.
 - **for-my mirror:** a shared activity's copy follows the edit, as for a title.
 - **Existing data:** none rewritten. Entries already saved become editable.

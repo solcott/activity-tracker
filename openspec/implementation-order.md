@@ -74,11 +74,11 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 
 ## Track F: activities entered by hand
 
-What an athlete can type and correct, after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. All five are proposals only: each gets its design round, design, specs and tasks when its turn comes.
+What an athlete can type and correct, after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 is planned in full. The other four are proposals only: each gets its design round, design, specs and tasks when its turn comes.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
-| F1 | `edit-manual-entries` | none | The date, start time and basic figures, when adding and later. It decides what a manual entry is and builds the figures form the rest use. |
+| F1 | `edit-manual-entries` | none | The date, start time and basic figures, when adding and later, and no trim for an activity with nothing recorded. It decides what a manual entry is and builds the figures form the rest use. |
 | F2 | `manual-entry-sport-details` | F1 | Crag, routes, venue and dive site in Add activity, which only Edit has now. |
 | F3 | `manual-dive-details` | F1, F2 | Depth, gas and tanks, beside F2's dive site. |
 | F4 | `manual-pool-swims` | F1 | Pool length and number of lengths. |
