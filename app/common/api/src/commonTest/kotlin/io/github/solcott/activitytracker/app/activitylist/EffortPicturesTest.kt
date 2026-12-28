@@ -196,6 +196,14 @@ class EffortPicturesTest {
     }
 
     @Test
+    fun longSummariesWrapBeforeTheySqueezeTheNames() {
+        val picture = card(legDay)!!.sets!!
+        assertEquals(ExerciseColumnWidths(names = 80.0, summaries = 60.0), picture.columns(328.0, 104.0, 12.0, 80.0, 60.0))
+        assertEquals(ExerciseColumnWidths(names = 72.0, summaries = 128.0), picture.columns(320.0, 96.0, 12.0, 150.0, 200.0))
+        assertEquals(0.0, picture.columns(100.0, 104.0, 12.0, 80.0, 60.0).names)
+    }
+
+    @Test
     fun barsFillTheWidthWithTheirGaps() {
         val swim = record(Sport.SWIM).copy(lengthTimes = List(40) { 30 }, lengthRests = listOf(7, 15))
         val spans = card(swim)!!.bars!!.place(width = 320.0, gap = 8.0)
