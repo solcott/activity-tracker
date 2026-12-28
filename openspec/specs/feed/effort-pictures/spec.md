@@ -50,7 +50,7 @@ The athlete's feed card choice SHALL offer Automatic, each kind the activity has
 - **THEN** its card has no picture, and its page opens with its sets
 
 ### Requirement: Sets picture
-The sets picture SHALL show one row per exercise, in the order first done: its name, a block per active set as long as its weight, and its sets, reps and heaviest weight. Reps SHALL be left out when its sets differ. When no set in the activity has a weight, blocks SHALL be as long as the reps. A set with no weight among weighted ones SHALL be a short outlined block. The caption SHALL give the number of sets and, when known, the total weight in the viewer's units.
+The sets picture SHALL show one row per exercise, in the order first done: its name, a block per active set as long as its weight, and its sets, reps and heaviest weight. Reps SHALL be left out when its sets differ. With no weights at all, blocks SHALL be as long as the reps. A set with no weight among weighted ones, or no reps where blocks show reps, SHALL be a short outlined block. The caption SHALL give the set count and, when known, the total weight in the viewer's units.
 
 #### Scenario: Weighted session
 - **WHEN** a session has squats at 80, 90 and 90 kg and rows at 50 and 50 kg, 10 reps each
@@ -63,6 +63,10 @@ The sets picture SHALL show one row per exercise, in the order first done: its n
 #### Scenario: Circuit
 - **WHEN** a session goes round squats and rows three times
 - **THEN** it shows one Squat row and one Row row of three blocks each
+
+#### Scenario: A hold among bodyweight sets
+- **WHEN** a session has 20 push-ups and a 45-second plank, with no weights
+- **THEN** the Plank row shows one short outlined block and "1 set"
 
 ### Requirement: Long sessions fold their exercises
 The sets picture SHALL show up to four exercises on a card and up to eight on the activity page, then say how many more there are. A long exercise name SHALL wrap, and the blocks of every row SHALL start at the same place.
@@ -140,7 +144,7 @@ Saving, combining or trimming an activity SHALL write on its record small summar
 - **THEN** its heart rate summary covers only what is left
 
 ### Requirement: A summary has its source's audience
-A heart rate summary SHALL be in the Heart rate category and a power summary in the Power category. Set and length summaries SHALL be core. No summary SHALL be stored wider than the data it was made from: where sets or lengths are stored narrower than their activity, no summary of them SHALL be written.
+A heart rate summary SHALL be in the Heart rate category and a power summary in the Power category. A set summary, its count and its total weight SHALL be in the Sets category. Length summaries SHALL be core. No summary SHALL be stored wider than the data it was made from: where lengths are stored narrower than their activity, no summary of them SHALL be written.
 
 #### Scenario: Heart rate for followers
 - **WHEN** alice publishes a Public yoga session with Heart rate set to Followers
@@ -149,6 +153,10 @@ A heart rate summary SHALL be in the Heart rate category and a power summary in 
 #### Scenario: Narrowed later
 - **WHEN** alice changes that session's Heart rate to Only me
 - **THEN** its heart rate summary moves with the rest of its heart rate, and nobody else sees the picture
+
+#### Scenario: Sets for followers
+- **WHEN** alice publishes a Public strength session with Sets set to Followers
+- **THEN** its public record holds no set summary, count or total weight, and her followers see the sets picture
 
 ### Requirement: Summaries from other clients are bounded
 The AppView SHALL serve no more of a summary than its limits allow and SHALL NOT serve negative values. An activity whose summary can't be read SHALL still be served, without it.

@@ -7,7 +7,7 @@ Lets an athlete choose, for each category of an activity's data (start time, hea
 ## Requirements
 
 ### Requirement: Every piece of activity data has one category
-Every summary field, stream channel, and lap or leg field of an activity SHALL belong to exactly one detail category (Start time, Heart rate, Power, Pace/Speed, Calories, Map, Physiology, Cadence & running form, Dive, Gear or Ticks) or be core. Core data SHALL always be at the activity's visibility. Data in no category SHALL be core.
+Every summary field, stream channel, and lap or leg field of an activity SHALL belong to exactly one detail category (Start time, Heart rate, Power, Pace/Speed, Calories, Map, Physiology, Cadence & running form, Dive, Gear, Ticks or Sets) or be core. Core data SHALL always be at the activity's visibility. Data in no category SHALL be core.
 
 #### Scenario: Heart rate everywhere it appears
 - **WHEN** an activity has average and max heart rate, a heart rate channel, and laps with heart rate
@@ -44,6 +44,10 @@ Every summary field, stream channel, and lap or leg field of an activity SHALL b
 #### Scenario: Ticks
 - **WHEN** a climb lists the routes the athlete ticked (`climbing/route-ticks`)
 - **THEN** those ticks are in the Ticks category
+
+#### Scenario: Sets
+- **WHEN** a workout has sets and the summary its picture is drawn from (`feed/effort-pictures`)
+- **THEN** its sets, their rests, the summary, the set count and the total weight are all in the Sets category
 
 ### Requirement: Each category has its own visibility
 Each detail category of an activity SHALL have one visibility: Public, Followers, Mutuals or Only me. It SHALL be the activity's visibility or narrower, in the order Public, Followers, Mutuals, Only me. Narrowing the activity SHALL narrow every wider category to match. Widening the activity SHALL leave the categories as they are.
@@ -349,3 +353,18 @@ An activity's venue pick SHALL belong to the Map category. A pick naming a venue
 #### Scenario: Map at the activity's tier
 - **WHEN** a Followers pool swim's Map is Followers and it names a venue
 - **THEN** the activity record in the Followers space carries the pick and there is no details record for it
+
+### Requirement: Sets follow the activity until chosen
+An activity whose Sets visibility was never chosen SHALL keep its sets at the activity's own visibility, so workouts saved before the Sets detail existed SHALL be as visible as they were. Narrowing Sets SHALL take the sets and everything made from them away from viewers it no longer admits, on every page, card and picture.
+
+#### Scenario: Workout from before
+- **WHEN** a follower opens alice's Followers workout imported before the Sets detail existed
+- **THEN** its sets table and sets picture show as before
+
+#### Scenario: Weights kept to followers
+- **WHEN** alice sets Sets to Followers on her Public "Leg day"
+- **THEN** a viewer who doesn't follow her sees its title and time, and no exercise, set count, weight or sets picture
+
+#### Scenario: Next picture
+- **WHEN** that viewer sees its feed card and its heart rate is Public
+- **THEN** the card opens with the heart rate picture
