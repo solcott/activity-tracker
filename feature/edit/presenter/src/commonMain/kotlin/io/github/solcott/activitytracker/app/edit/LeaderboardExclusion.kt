@@ -5,8 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
@@ -19,14 +19,20 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 @Stable
 class LeaderboardExclusion internal constructor(private val activity: AtUri, private val tracks: SegmentTrackStore) {
     /** As stored; null when it isn't offered. */
-    internal var stored by mutableStateOf<Boolean?>(null)
+    private var stored by mutableStateOf<Boolean?>(null)
 
     /** As edited; null when it isn't offered. */
     var excluded by mutableStateOf<Boolean?>(null)
-        internal set
+        private set
 
     val changed: Boolean
         get() = excluded != stored
+
+    /** What's stored as just read, null when it isn't offered: shown unless the athlete has changed it. */
+    internal fun read(stored: Boolean?) {
+        if (stored == null || !changed) excluded = stored
+        this.stored = stored
+    }
 
     fun set(excluded: Boolean) {
         if (this.excluded != null) this.excluded = excluded
@@ -45,11 +51,10 @@ internal fun rememberLeaderboardExclusion(
     prefs: SegmentPrefsRepository,
     tracks: SegmentTrackStore,
 ): LeaderboardExclusion {
-    val exclusion = remember(activity, tracks) { LeaderboardExclusion(activity, tracks) }
+    // Retained, so a change not saved yet is still there after another page was on top.
+    val exclusion = rememberRetained(activity, tracks) { LeaderboardExclusion(activity, tracks) }
     LaunchedEffect(exclusion) {
-        val stored = runSuspendCatching { if (prefs.load()?.isOn == true) tracks.excluded(activity) else null }.getOrNull()
-        exclusion.stored = stored
-        exclusion.excluded = stored
+        runSuspendCatching { if (prefs.load()?.isOn == true) tracks.excluded(activity) else null }.onSuccess(exclusion::read)
     }
     return exclusion
 }

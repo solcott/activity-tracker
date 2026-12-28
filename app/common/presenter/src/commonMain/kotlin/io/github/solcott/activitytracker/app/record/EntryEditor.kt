@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
@@ -66,9 +67,10 @@ internal constructor(
     picked: MutableState<String?>,
     more: MutableState<Boolean>,
     filled: MutableState<Boolean>,
+    stored: MutableState<ActivityRecord?>,
 ) {
     /** The entry as saved, every detail on it; null for a new one. */
-    private var stored by mutableStateOf<ActivityRecord?>(null)
+    private var stored by stored
     private var units by units
 
     /** The date and start as the athlete picked them, on the entry's clock; null while they haven't. Text, so it can be saved. */
@@ -365,5 +367,7 @@ fun rememberEntryEditor(clock: Clock, zone: TimeZone, units: UnitSystem): EntryE
     val picked = rememberSaveable { mutableStateOf<String?>(null) }
     val more = rememberSaveable { mutableStateOf(false) }
     val filled = rememberSaveable { mutableStateOf(false) }
-    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled) }
+    // Kept while another page is on top, as the form that seeded it is; after process death the form seeds it again.
+    val stored = rememberRetained { mutableStateOf<ActivityRecord?>(null) }
+    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored) }
 }

@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.mentions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +33,16 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun rememberMentionComposer(field: TextFieldState, suggest: suspend (q: String) -> GetMentionSuggestions.Output): MentionComposer {
     val composer = rememberSaveable(field, saver = MentionComposer.saver(field)) { MentionComposer(field) }
+    FollowMentions(composer, suggest)
+    return composer
+}
+
+/** Follows [composer]'s field while it's shown, for a composer its form keeps itself ([rememberMentionComposer] otherwise). */
+@Composable
+@NonRestartableComposable
+internal fun FollowMentions(composer: MentionComposer, suggest: suspend (q: String) -> GetMentionSuggestions.Output) {
     val currentSuggest by rememberUpdatedState(suggest)
     LaunchedEffect(composer) { composer.follow { currentSuggest(it) } }
-    return composer
 }
 
 /** What [rememberMentionComposer] keeps of a field: read [draft] and [suggestions] for its state, and [written] to send what it holds. */
