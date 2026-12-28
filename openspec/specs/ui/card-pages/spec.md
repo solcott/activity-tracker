@@ -161,15 +161,23 @@ A row that opens another page SHALL be drawn as a list row with a chevron. A row
 - **THEN** it is a list row with a chevron, the same height and highlight as a Settings row
 
 ### Requirement: One activity form
-Saving a recording, adding an activity by hand and importing one file SHALL use one activity form. In order: a card of the activity's map and figures (figures only when it has no route), its photos with a way to add one up to the activity's limit, then strips for the sport, the title and description, the gear and who sees it, each summarising its value on one line. The same details SHALL be in the same place in each.
+Saving a recording, adding an activity by hand and importing one file SHALL use one activity form. In order: a card of the map and figures (figures only with no route); a card of the sport and the strips it brings; the photos, with a way to add one up to the activity's limit; then strips for the title and description, the gear and who sees it. Each strip SHALL summarise its value on one line. The same details SHALL be in the same place in each.
 
 #### Scenario: Adding a ride by hand
 - **WHEN** an athlete adds a ride by hand
-- **THEN** the form shows the ride's figures, Photos with Add, and the sport, title and description, gear and who sees it strips
+- **THEN** the form shows the ride's figures, a card with the sport alone, Photos with Add, and the title and description, gear and who sees it strips
+
+#### Scenario: Adding a climb by hand
+- **WHEN** an athlete adds a climb by hand
+- **THEN** Crag, Routes and Venue are in the sport's card, above Photos
 
 #### Scenario: Importing a file
 - **WHEN** an athlete imports one ride file
 - **THEN** the form shows the same anatomy with the ride's map, under a note of the file and device it came from
+
+#### Scenario: Importing a dive
+- **WHEN** an athlete imports one dive from a dive computer
+- **THEN** Dive site is a strip of its own under the sport, and not in Title and description
 
 ### Requirement: Choices in a strip
 A choice of three or more options, or with any label too long for a phone at the largest text size, SHALL open in its strip as a list: one row per option with its title and a line saying what it means, the current one marked, the whole row the target. A choice of two short options MAY be a segmented control. A segmented control SHALL NOT truncate or wrap its labels.
