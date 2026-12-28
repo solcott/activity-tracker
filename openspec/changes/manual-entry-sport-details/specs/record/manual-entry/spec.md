@@ -38,12 +38,23 @@ Changing the sport SHALL hide the strips the new one doesn't bring and SHALL NOT
 Saving SHALL store the crag, venue, routes and dive site with the activity, the crag and venue at Map's visibility and the routes at Ticks'. Picking the first one in a category SHALL offer that category under Who sees it, starting from the athlete's default. None SHALL store no pick.
 
 #### Scenario: Private map
-- **WHEN** alice, whose Map default is Only me, adds a Public climb at Left Flank
+- **WHEN** alice, whose Map default is Only me, adds a Public climb at Left Flank with no routes
 - **THEN** Who sees it offers Map at Only me, and no other viewer is served the crag
 
 #### Scenario: Saved offline
 - **WHEN** alice saves a climb with a crag and two routes while offline
 - **THEN** the activity, crag and routes reach her PDS once she is back online, with nothing more for her to do
+
+### Requirement: A private map hides the crag pick, not a ticked route's crag
+Map's visibility SHALL cover the crag pick and the visit it makes, not the crag a ticked route names: a route is a public record under its crag, so a tick is served with its route's crag to whoever Ticks admits (`climbing/route-ticks`).
+
+#### Scenario: Private map with public ticks
+- **WHEN** alice adds a Public climb at Left Flank with Map at Only me, Ticks at Public and a tick of Bathtub Mary
+- **THEN** no other viewer is served her crag pick or her visit, and the tick still names Bathtub Mary's crag
+
+#### Scenario: Private map and private ticks
+- **WHEN** alice sets both Map and Ticks to Only me on that climb
+- **THEN** no other viewer is served the crag or the route
 
 ### Requirement: Nothing typed is lost to another page
 Opening another page from Add or Edit activity and coming back SHALL keep everything entered in the form, saved or not: the figures, title, description, photos, sport, places, routes, sets, gear and who sees it.
