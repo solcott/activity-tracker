@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.atproto.hashedRkey
@@ -27,7 +26,6 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -36,11 +34,10 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.junit.Rule
 
 /** The fixture `getComments` tests share: an AppView over H2 fed through the real [Indexer], and helpers to read it over HTTP. */
 open class CommentTestBase {
@@ -52,12 +49,8 @@ open class CommentTestBase {
     protected val erin = "did:plc:erin"
     protected val keys = listOf(alice, bob, carol, dave, erin).associateWith { TestAccountKey() }
 
-    protected val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    protected val db = h2.db
     protected val base = Instant.parse("2026-10-14T10:00:00Z")
 
     /**

@@ -58,13 +58,39 @@ data class SetsPicture(val rows: ImmutableList<ExerciseRow>, val more: AppText?,
             ?.coerceIn(0.0, MAX_BLOCK) ?: MAX_BLOCK
     }
 
+    /** The blocks' column where the rows are [width] wide: a phone's card, or one as wide as a Medium window's. */
+    fun blocksWidth(width: Double): Double = if (width >= WIDE_ROWS) WIDE_BLOCKS else NARROW_BLOCKS
+
+    /** The room between two columns. */
+    val columnGap: Double
+        get() = COLUMN_GAP
+
+    /**
+     * The names' and the summaries' columns in rows [width] wide, either side of blocks [blocks] wide with [gap] around them, when the
+     * longest name is [names] wide and the longest summary [summaries], all in one unit. A summary that would squeeze the names wraps in
+     * [MAX_SUMMARY_PERCENT] of the width instead, and the names wrap where the rest leaves them less.
+     */
+    fun columns(width: Double, blocks: Double, gap: Double, names: Double, summaries: Double): ExerciseColumnWidths {
+        val ends = minOf(summaries, width * MAX_SUMMARY_PERCENT / PERCENT)
+        return ExerciseColumnWidths(names = minOf(names, width - blocks - ends - gap * 2).coerceAtLeast(0.0), summaries = ends)
+    }
+
     private companion object {
+        const val WIDE_ROWS = 448.0
+        const val WIDE_BLOCKS = 240.0
+        const val NARROW_BLOCKS = 104.0
+        const val COLUMN_GAP = 12.0
+        const val MAX_SUMMARY_PERCENT = 40
+        const val PERCENT = 100
         const val MAX_BLOCK = 36.0
         const val MAX_BLOCK_GAP = 4.0
         const val GAP_SHARE = 3
         const val MIN_LENGTH = 0.1
     }
 }
+
+/** How wide a workout's exercise [names] and [summaries] are ([SetsPicture.columns]). */
+@Immutable data class ExerciseColumnWidths(val names: Double, val summaries: Double)
 
 /** One bar, as tall as [height] (0 to 1) of the picture; [gapBefore] where a rest or another exercise parts it from the last. */
 @Immutable data class PictureBar(val height: Double, val gapBefore: Boolean = false, val outlined: Boolean = false)

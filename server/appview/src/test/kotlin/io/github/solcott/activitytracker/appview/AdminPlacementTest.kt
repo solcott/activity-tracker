@@ -67,7 +67,7 @@ class AdminPlacementTest : AdminTestBase() {
                 "m-holder"
             }
         assertEquals(Placement.Replay("m-holder"), placement.place())
-        lock.complete(WorkerLock.acquire("jdbc:h2:mem:placement", "sa", "") { error("never connects") })
+        lock.complete(WorkerLock.acquire("jdbc:h2:tcp://127.0.0.1:1/placement", "sa", "") { error("never connects") })
         assertEquals(Placement.Here, placement.place())
         assertEquals(1, asked)
     }

@@ -796,7 +796,9 @@ private struct ActivitySections {
         SpotSection(page: page)
         // The indoor venue a session was at, above the summits and passes (sites/venues).
         VenueSection(page: page)
-        JumpTarget(PageJump.Companion.shared.SITES) { SitesReachedSection(page: page) }
+        JumpTarget(PageJump.Companion.shared.SITES) {
+            SitesReachedSection(page: page, anchor: anchor(PageJump.Companion.shared.SITES))
+        }
         let lifts = page.lifts.elements(as: LiftRides.self)
         if !lifts.isEmpty {
             Section {
@@ -1260,12 +1262,15 @@ private struct TracksSection: View {
 /// site in the order reached, with its granite mark, its name, what it is and how far in, and its elevation trailing; a row opens the site.
 private struct SitesReachedSection: View {
     let page: ActivityDetailPage
+    /// Marks its first row, which the panel's first visits scroll to.
+    let anchor: PageAnchor
     @Environment(\.stats) private var stats
 
     var body: some View {
         let rows = SitesReachedTexts.shared.rows(activity: page.activity, units: stats.units)
         if !rows.isEmpty {
-            ReachedPlaceSection(title: SitesReachedTexts.shared.title, rows: rows, mark: { .summit(pass: $0.pass) }, page: page)
+            ReachedPlaceSection(
+                title: SitesReachedTexts.shared.title, rows: rows, mark: { .summit(pass: $0.pass) }, page: page, anchor: anchor)
         }
     }
 }
@@ -1277,14 +1282,18 @@ private struct ReachedPlaceSection: View {
     let rows: [SiteReachedRow]
     let mark: (SiteReachedRow) -> PlaceMark
     let page: ActivityDetailPage
+    /// Marks the first row, for a section the page jumps to.
+    var anchor: PageAnchor?
 
     var body: some View {
         Section {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 PlaceRow(
                     mark: mark(row), name: Text(row.name), line: Text(row.line), value: row.elevation,
                     note: row.note,
-                    opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) })
+                    opens: { page.eventSink(ActivityDetailEvent.OpenSite(uri: row.uri)) }
+                )
+                .anchored(index == 0 ? anchor : nil)
             }
         } header: {
             SectionHeader(Text(title))

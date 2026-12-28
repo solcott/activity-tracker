@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.Actors
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.Indexer
@@ -35,7 +34,6 @@ import io.ktor.http.encodeURLParameter
 import io.ktor.http.headersOf
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -43,11 +41,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /**
  * Shared activities (feed/formy-activities): other apps' `space.for-my.activity` records indexed from the repos of athletes with a profile,
@@ -60,12 +57,8 @@ class FormyActivitiesTest {
     private val keys = listOf(alice, bob).associateWith { TestAccountKey() }
     private val clientId = "https://treeline.world/oauth/client-metadata.json"
 
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" }).checkingNewHandles()
     private val config = AppViewConfig.fromEnv(emptyMap())
     private val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })
@@ -322,6 +315,15 @@ class FormyActivitiesTest {
         assertEquals(0L, view.likeCount)
         assertNull(view.viewer)
         assertNull(view.details)
+    }
+
+    @Test
+    fun aSharedDistanceAndTimeGiveTheirAverageSpeed() = testApplication {
+        app()
+        profile(alice)
+        shared(alice, "3kpace", extra = """"distance":"10000","movingTime":3000""")
+        val view = client.query(GetActivity.method, null, "?uri=${sharedUri(alice, "3kpace").encodeURLParameter()}").activity
+        assertEquals(3333L, view.record.avgSpeed, "the app left its avgSpeed out, which isn't hiding the pace")
     }
 
     @Test

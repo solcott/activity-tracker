@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -16,27 +15,21 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
-import org.jetbrains.exposed.v1.jdbc.Database
+import org.junit.Rule
 
 /**
  * The feed card's previews on an activity record (feed/feed-cards): untrusted, so served cut to the lexicon's length and never negative.
  */
 class FeedCardPreviewsTest {
     private val bob = "did:plc:bob"
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     private val config = AppViewConfig.fromEnv(emptyMap())
     private val verifier = ServiceAuthVerifier("did:web:localhost%3A8081", keys = { null })

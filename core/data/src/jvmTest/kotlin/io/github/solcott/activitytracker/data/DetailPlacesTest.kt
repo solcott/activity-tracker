@@ -340,6 +340,21 @@ class DetailPlacesTest {
     }
 
     @Test
+    fun aWorkoutWhoseSetsAreBackAtItsTierHasItsPictureAgain() = runTest {
+        val s = session()
+        val uri = s.privateWorkout()
+        val summaries = setOf("setPreview", "setCount", "setVolume")
+        val before = record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!).filterKeys { it in summaries }
+        s.manager.setVisibility(view(uri, Visibility.SELF), VisibilityChoice.PUBLIC, widenCoreCharts = false)
+        s.outbox.drain()
+        assertSetsStayOnlyMe(uri)
+
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF))
+        s.outbox.drain()
+        assertEquals(before, record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!).filterKeys { it in summaries })
+    }
+
+    @Test
     fun sessionStartRemovesAStaleWideCopy() = runTest {
         val s = session()
         val uri = s.activities.publish(splitRun(VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.HEART_RATE to Visibility.SELF))))

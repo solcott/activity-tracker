@@ -1,12 +1,10 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamConsumer
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
 import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
-import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,19 +22,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.h2.jdbcx.JdbcDataSource
-import org.jetbrains.exposed.v1.jdbc.Database
+import org.junit.Rule
 
 /**
  * A rewind through the supervisor (admin/ingest-health): the cursor written while Jetstream is stopped is the one its next connection uses.
  */
 class JetstreamRewindTest {
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
 
     private val start = Instant.parse("2026-11-18T12:00:00Z")
 

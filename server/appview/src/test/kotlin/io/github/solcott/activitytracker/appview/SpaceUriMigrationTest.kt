@@ -9,18 +9,18 @@ import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.flywaydb.core.Flyway
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** V79 moves stored space URIs to the 2026-11-24 alpha's `at:space/` form, touching only old-form values. */
 class SpaceUriMigrationTest {
-    private val source = JdbcDataSource().apply { setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1") }
+    @get:Rule val h2 = TestH2(migrated = false)
+    private val source = h2.dataSource
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 

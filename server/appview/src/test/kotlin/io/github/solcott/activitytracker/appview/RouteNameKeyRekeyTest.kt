@@ -4,19 +4,19 @@ import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.tx
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import org.flywaydb.core.Flyway
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** V132 recomputes route name keys with accents folded, and the routes that now share a key at one crag become duplicates of the first. */
 class RouteNameKeyRekeyTest {
-    private val source = JdbcDataSource().apply { setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1") }
+    @get:Rule val h2 = TestH2(migrated = false)
+    private val source = h2.dataSource
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 
@@ -77,6 +77,5 @@ class RouteNameKeyRekeyTest {
                 assertEquals("active", rows.getValue("alone")[Routes.status])
             }
         }
-        source.connection.use { it.createStatement().execute("SHUTDOWN") }
     }
 }

@@ -24,6 +24,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::NoListRemoveFirstLast,
                 ::UseRunSuspendCatching,
                 ::ShowHandlesNotDids,
+                ::UseTestH2,
             ),
         )
 }

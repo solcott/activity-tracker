@@ -6,16 +6,14 @@ import io.github.solcott.activitytracker.app.detail.StructureTableTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.chart.ChartAxis
-import io.github.solcott.activitytracker.data.units.UnitFactors.CM_PER_M
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
+import io.github.solcott.activitytracker.lexicon.app.PoolLengths
 import io.github.solcott.activitytracker.lexicon.app.TickSummary
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -124,12 +122,10 @@ object EffortPictures {
         )
     }
 
-    /** "25 yd" for a pool within 1 cm of whole yards, else "25 m", with a decimal only when it has one ("33.3 m"). */
-    private fun poolLength(centimeters: Int): AppText {
-        val yards = (centimeters / CM_PER_YARD).roundToInt()
-        return if (yards > 0 && abs(yards * CM_PER_YARD - centimeters) <= 1.0) AppText.named("picture_pool_yd", AppText.whole(yards))
-        else AppText.named("unit_elevation_m", StatText.trimmed(centimeters / CM_PER_M.toDouble()))
-    }
+    /** "25 yd" for a yard pool, else "25 m", as the activity page's own figure says it ([PoolLengths]). */
+    private fun poolLength(centimeters: Int): AppText =
+        PoolLengths.wholeYards(centimeters)?.let { AppText.named("picture_pool_yd", AppText.whole(it)) }
+            ?: AppText.named("unit_elevation_m", AppText.whole(PoolLengths.wholeMeters(centimeters)))
 
     private fun runs(record: ActivityRecord, units: UnitSystem): EffortPicture? {
         val runs = record.skiRuns?.take(ActivityRecord.MAX_SKI_RUNS)?.ifEmpty { null } ?: return null
@@ -210,5 +206,4 @@ object EffortPictures {
     private const val EASIEST_ROUTE = 0.3
 
     private const val HALF = 0.5
-    private const val CM_PER_YARD = 91.44
 }

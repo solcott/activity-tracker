@@ -11,19 +11,17 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 /** Requests are limited per client address (dev/rate-limits), except services' callbacks, the probes and the admin site. */
 class RateLimitTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val verifier = ServiceAuthVerifier(AppViewConfig.fromEnv(emptyMap()).serviceDid, keys = { null })
-
-    @AfterTest fun close() = h2.close()
 
     private fun config(vararg env: Pair<String, String>) = AppViewConfig.fromEnv(mapOf(*env))
 

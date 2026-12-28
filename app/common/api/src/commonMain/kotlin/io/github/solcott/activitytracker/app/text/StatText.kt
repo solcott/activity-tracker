@@ -146,9 +146,6 @@ object StatText {
     fun totalWeight(grams: Long, units: UnitSystem): AppText =
         unit(units, "unit_weight_kg", "unit_weight_lb", formatWhole(WeightConversions.toWeightUnit(grams, units).roundToLong()))
 
-    /** [value] to one decimal, or none when it's whole: "25", "33.3". */
-    fun trimmed(value: Double): AppText = AppText.written(formatDecimal(value, 1, trimZeros = true))
-
     private fun unit(units: UnitSystem, metric: String, imperial: String, value: String): AppText =
         AppText.named(
             when (units) {

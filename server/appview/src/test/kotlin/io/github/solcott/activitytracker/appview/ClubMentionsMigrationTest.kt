@@ -8,18 +8,18 @@ import io.github.solcott.activitytracker.appview.db.InboxItemsBackfill
 import io.github.solcott.activitytracker.appview.db.RouteNameKeyRekey
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Nsid
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.flywaydb.core.Flyway
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** V143 names the club of the Inbox rows that comments on its threads left before it, and of no other row. */
 class ClubMentionsMigrationTest {
-    private val source = JdbcDataSource().apply { setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1") }
+    @get:Rule val h2 = TestH2(migrated = false)
+    private val source = h2.dataSource
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 
@@ -66,6 +66,5 @@ class ClubMentionsMigrationTest {
                 assertEquals(null, club[Clubs.descriptionFacets])
             }
         }
-        source.connection.use { it.createStatement().execute("SHUTDOWN") }
     }
 }

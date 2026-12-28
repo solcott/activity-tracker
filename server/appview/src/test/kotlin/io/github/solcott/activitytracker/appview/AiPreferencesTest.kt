@@ -4,25 +4,22 @@ import io.github.solcott.activitytracker.appview.api.AiUse
 import io.github.solcott.activitytracker.appview.api.effectiveAiPreference
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AiPreferences
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.HandleLookup
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.junit.Rule
 
 /**
  * Athletes' `community.lexicon.preference.ai` records (privacy/ai-preference): indexed from repos only for known actors, the collection's
@@ -34,12 +31,8 @@ class AiPreferencesTest {
     private val activities = Nsid.FEED_ACTIVITY
     private val posts = Nsid.FEED_POST
 
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val indexer = Indexer(db, HandleLookup { did -> did.value.substringAfterLast(':') + ".test" })
 
     private fun commit(did: String, collection: String, rkey: String, record: String?) = runBlocking {

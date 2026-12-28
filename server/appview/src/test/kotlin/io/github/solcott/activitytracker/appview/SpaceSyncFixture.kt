@@ -5,7 +5,6 @@ import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.CommentHides
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Likes
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.index.Indexer
@@ -36,15 +35,13 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.content.TextContent
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.util.UUID
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.junit.Rule
 
 /** The AppView as a member and syncer of athletes' spaces, against a fake Spaces PDS: what [SpaceSyncTest] and [SpaceSyncMacTest] share. */
 open class SpaceSyncFixture {
@@ -59,12 +56,8 @@ open class SpaceSyncFixture {
     protected val carol = "did:plc:carol"
     protected val keys = listOf(alice, bob, carol, "did:plc:dave").associateWith { TestAccountKey() }
 
-    protected val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    protected val db = h2.db
     protected val clock = MutableClock(Instant.parse("2026-10-14T12:00:00Z"))
     protected val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" }, clock)
     protected val config = AppViewConfig.fromEnv(emptyMap())

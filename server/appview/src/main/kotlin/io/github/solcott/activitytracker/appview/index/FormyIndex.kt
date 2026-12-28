@@ -4,6 +4,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.isMember
 import io.github.solcott.activitytracker.appview.api.notRecording
+import io.github.solcott.activitytracker.appview.api.standsAlone
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -30,7 +31,6 @@ import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -228,8 +228,7 @@ internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
             .where {
                 (Activities.authorDid eq author.value) and
                     (Activities.startedAt.between(at - WORKOUT_REACH_MS, at + WORKOUT_REACH_MS)) and
-                    notRecording() and
-                    not(isMember())
+                    standsAlone()
             }
             .mapNotNull { row ->
                 val rkey = AtUri(row[Activities.uri]).rkey ?: return@mapNotNull null

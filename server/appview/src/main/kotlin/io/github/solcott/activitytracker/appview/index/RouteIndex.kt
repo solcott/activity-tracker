@@ -4,8 +4,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.RoutePlace
 import io.github.solcott.activitytracker.appview.api.countCreation
-import io.github.solcott.activitytracker.appview.api.isMember
-import io.github.solcott.activitytracker.appview.api.notRecording
+import io.github.solcott.activitytracker.appview.api.standsAlone
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ListedTierRow
 import io.github.solcott.activitytracker.appview.db.RouteTicks
@@ -45,7 +44,6 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
@@ -281,10 +279,7 @@ internal fun JdbcTransaction.duplicatesResolving(routes: Collection<String>): Ma
  * [ActivityRecord.takesTicks]), never a recording shown under another activity or a member of a combined activity.
  */
 internal fun ticksCounted(): Op<Boolean> =
-    (Activities.sport eq Sport.CLIMB) and
-        (Activities.subSport.isNull() or (Activities.subSport neq SubSport.INDOOR)) and
-        notRecording() and
-        not(isMember())
+    (Activities.sport eq Sport.CLIMB) and (Activities.subSport.isNull() or (Activities.subSport neq SubSport.INDOOR)) and standsAlone()
 
 /**
  * Replaces the ticks [activity] lists in its [listing] record ([RouteTicks.SOURCE_RECORD] or [RouteTicks.SOURCE_DETAILS]) from

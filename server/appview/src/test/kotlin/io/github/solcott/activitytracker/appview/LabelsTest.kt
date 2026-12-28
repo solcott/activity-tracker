@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.AppViewConfig.Labeler
 import io.github.solcott.activitytracker.appview.db.Actors
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Labels
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ipld.DagCbor
@@ -13,7 +12,6 @@ import io.github.solcott.activitytracker.appview.labels.LabelSubscriber
 import io.github.solcott.activitytracker.appview.labels.LabelVerifier
 import io.github.solcott.activitytracker.appview.ops.RecordingWorker
 import io.github.solcott.activitytracker.appview.ops.RecordingWorker.Companion.reportsOf
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -28,10 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
-import org.h2.jdbcx.JdbcDataSource
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** `moderation/labels`: decoding and verifying labels, and which ones the AppView keeps. */
 class LabelsTest {
@@ -40,12 +37,8 @@ class LabelsTest {
     private val bob = "did:plc:bob"
     private val activity = "at://$bob/app.activitytracker.feed.activity/3k"
 
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val now = Instant.parse("2026-10-21T12:00:00Z")
     private val clock =
         object : Clock {

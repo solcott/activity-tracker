@@ -13,7 +13,6 @@ import java.sql.SQLException
 import java.sql.SQLTransientConnectionException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,10 +28,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** A Jetstream event that fails to index is skipped and kept for operators, and never stalls the stream (admin/ingest-health). */
 class JetstreamSkipTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val db = h2.db
     private val start = Instant.parse("2026-11-18T12:00:00Z")
     private var clockNow = start
@@ -40,8 +40,6 @@ class JetstreamSkipTest {
         object : Clock {
             override fun now() = clockNow
         }
-
-    @AfterTest fun close() = h2.close()
 
     /** [author]'s follow of bob, witnessed [n] seconds after [start]. */
     private fun follow(author: String, n: Int): String {

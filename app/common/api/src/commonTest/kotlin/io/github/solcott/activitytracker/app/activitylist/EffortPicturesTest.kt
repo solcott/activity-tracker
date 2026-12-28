@@ -188,6 +188,19 @@ class EffortPicturesTest {
         assertEquals(AppText.named("picture_times", written("4"), AppText.named("unit_elevation_m", written("25"))), picture.caption)
         val averaged = card(swim.copy(lengthCount = 400, poolLength = 2_286))!!
         assertEquals(AppText.named("picture_times", written("400"), AppText.named("picture_pool_yd", written("25"))), averaged.caption)
+        // As the page's own figure says them: whole meters before yards, and whole.
+        for ((length, meters) in mapOf(3_200 to "32", 3_333 to "33")) {
+            val pool = AppText.named("unit_elevation_m", written(meters))
+            assertEquals(AppText.named("picture_times", written("4"), pool), card(swim.copy(poolLength = length))!!.caption)
+        }
+    }
+
+    @Test
+    fun longSummariesWrapBeforeTheySqueezeTheNames() {
+        val picture = card(legDay)!!.sets!!
+        assertEquals(ExerciseColumnWidths(names = 80.0, summaries = 60.0), picture.columns(328.0, 104.0, 12.0, 80.0, 60.0))
+        assertEquals(ExerciseColumnWidths(names = 72.0, summaries = 128.0), picture.columns(320.0, 96.0, 12.0, 150.0, 200.0))
+        assertEquals(0.0, picture.columns(100.0, 104.0, 12.0, 80.0, 60.0).names)
     }
 
     @Test

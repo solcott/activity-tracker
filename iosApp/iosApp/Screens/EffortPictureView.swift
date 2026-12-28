@@ -80,7 +80,7 @@ private struct ExerciseRows: View {
     private var stacked: Bool { typeSize >= .xxxLarge }
 
     /// The blocks' column on a phone's card, and once the rows are as wide as a tablet's.
-    private var blocks: CGFloat { width >= 448 ? 240 : 104 }
+    private var blocks: CGFloat { sets.blocksWidth(width: width) }
 
     var body: some View {
         let rows = Array(sets.rows.elements(as: ExerciseRow.self).enumerated())
@@ -94,7 +94,7 @@ private struct ExerciseRows: View {
                     }
                 }
             } else {
-                ExerciseColumns(blocks: blocks) {
+                ExerciseColumns(sets: sets, blocks: blocks) {
                     ForEach(rows, id: \.offset) { _, row in
                         name(row)
                         SetBlocks(row: row, sets: sets, width: blocks)
@@ -124,12 +124,13 @@ private struct ExerciseRows: View {
     }
 }
 
-/// The rows in three columns, a line between two rows, as the shared card lays them out: the names as wide as the widest, wrapping where
-/// the rest leaves less, the blocks right after them, and the summaries at the end. Its views are each row's three, then the lines. A
-/// `Grid` shares spare width between the names and the blocks instead, so a name wraps beside empty space.
+/// The rows in three columns, a line between two rows, as the shared card lays them out: the names as wide as the widest, the blocks right
+/// after them, and the summaries at the end, names and summaries wrapping as Kotlin's `SetsPicture.columns` has them. Its views are each
+/// row's three, then the lines. A `Grid` shares spare width between the names and the blocks instead, so a name wraps beside empty space.
 private struct ExerciseColumns: Layout {
+    let sets: SetsPicture
     let blocks: CGFloat
-    private let gap: CGFloat = 12
+    private var gap: CGFloat { sets.columnGap }
     private let space: CGFloat = 6
     private let line: CGFloat = 1
 
@@ -140,14 +141,15 @@ private struct ExerciseColumns: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (names, heights) = measured(bounds.width, subviews)
+        let (names, summaries, heights) = measured(bounds.width, subviews)
         var y = bounds.minY
         for (row, height) in heights.enumerated() {
             let middle = y + height / 2
             let name = ProposedViewSize(width: names, height: nil)
+            let summary = ProposedViewSize(width: summaries, height: nil)
             subviews[row * 3].place(at: CGPoint(x: bounds.minX, y: middle), anchor: .leading, proposal: name)
             subviews[row * 3 + 1].place(at: CGPoint(x: bounds.minX + names + gap, y: middle), anchor: .leading, proposal: .unspecified)
-            subviews[row * 3 + 2].place(at: CGPoint(x: bounds.maxX, y: middle), anchor: .trailing, proposal: .unspecified)
+            subviews[row * 3 + 2].place(at: CGPoint(x: bounds.maxX, y: middle), anchor: .trailing, proposal: summary)
             y += height + space
             if row < heights.count - 1 {
                 let rule = ProposedViewSize(width: bounds.width, height: line)
@@ -157,17 +159,18 @@ private struct ExerciseColumns: Layout {
         }
     }
 
-    /// The names' column and each row's height, where the rows have `width`.
-    private func measured(_ width: CGFloat, _ subviews: Subviews) -> (names: CGFloat, heights: [CGFloat]) {
+    /// The names' and the summaries' columns and each row's height, where the rows have `width`.
+    private func measured(_ width: CGFloat, _ subviews: Subviews) -> (names: CGFloat, summaries: CGFloat, heights: [CGFloat]) {
         let rows = (subviews.count + 1) / 4
         let widest = { (part: Int) in (0..<rows).map { subviews[$0 * 3 + part].sizeThatFits(.unspecified).width.rounded(.up) }.max() ?? 0 }
-        let names = max(min(widest(0), width - blocks - widest(2) - gap * 2), 0)
+        let columns = sets.columns(width: width, blocks: blocks, gap: gap, names: widest(0), summaries: widest(2))
         let heights = (0..<rows).map { row in
             max(
-                subviews[row * 3].sizeThatFits(ProposedViewSize(width: names, height: nil)).height,
-                subviews[row * 3 + 1].sizeThatFits(.unspecified).height, subviews[row * 3 + 2].sizeThatFits(.unspecified).height)
+                subviews[row * 3].sizeThatFits(ProposedViewSize(width: columns.names, height: nil)).height,
+                subviews[row * 3 + 1].sizeThatFits(.unspecified).height,
+                subviews[row * 3 + 2].sizeThatFits(ProposedViewSize(width: columns.summaries, height: nil)).height)
         }
-        return (names, heights)
+        return (columns.names, columns.summaries, heights)
     }
 }
 

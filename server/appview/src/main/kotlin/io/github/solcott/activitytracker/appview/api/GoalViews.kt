@@ -59,7 +59,6 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -305,11 +304,7 @@ class GoalViews(
  * members of a combined activity. Met marks count with the athlete as the viewer (`index/GoalMarks.kt`).
  */
 internal fun goalCounted(author: String, viewer: Did): Op<Boolean> =
-    (Activities.authorDid eq author) and
-        visibleTo(viewer) and
-        not(labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid)) and
-        notRecording() and
-        not(isMember())
+    (Activities.authorDid eq author) and visibleTo(viewer) and countsForRecords()
 
 /**
  * The goals each of [activities] met whose athletes chose to say so (goals/goal-met-marks), one per distinct kind, measure and period: the

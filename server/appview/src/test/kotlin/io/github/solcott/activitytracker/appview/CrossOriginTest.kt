@@ -9,20 +9,18 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 /** Any origin may call the public API, never with credentials, and never the admin site (dev/cross-origin-access). */
 class CrossOriginTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val verifier = ServiceAuthVerifier(AppViewConfig.fromEnv(emptyMap()).serviceDid, keys = { null })
-
-    @AfterTest fun close() = h2.close()
 
     private fun config(vararg env: Pair<String, String>) = AppViewConfig.fromEnv(mapOf(*env))
 

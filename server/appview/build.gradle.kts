@@ -28,8 +28,9 @@ val previewResources: TaskProvider<Sync> =
 
 sourceSets.main { resources.srcDir(previewResources) }
 
-// Every test class starts its own H2 database and Flyway run, and the suite outgrew Gradle's default 512 MB test heap, then 1 GB.
-tasks.test { maxHeapSize = "2g" }
+// Every test starts its own H2 database and Flyway run, which the TestH2 rule drops afterwards, so the whole suite ends holding some
+// 200 MB. If it outgrows this, look for what the tests keep before raising it.
+tasks.test { maxHeapSize = "1g" }
 
 // The read-path load harness (docs/perf/appview-read-path.md): seeds a throwaway PostgreSQL at scale and times the real routes against it.
 // Its own source set and task, so neither `test` nor `check` runs it. It reuses the test helpers (TestAccountKey) and sees main's

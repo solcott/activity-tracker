@@ -51,6 +51,22 @@ object CardPreviewData {
         record.copy(setPreview = null, setCount = null, setVolume = null, lengthTimes = null, lengthRests = null, lengthCount = null)
 
     /**
+     * [record] with its sets' and lengths' summaries from [streams] where it holds none ([withoutCore] took them): for one whose sets and
+     * lengths are stored at its own tier.
+     */
+    fun withCore(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord =
+        if (record.setPreview != null || record.lengthTimes != null) record
+        else
+            record.copy(
+                setPreview = setPreview(streams),
+                setCount = setCount(streams),
+                setVolume = setVolume(streams),
+                lengthTimes = lengthTimes(streams),
+                lengthRests = lengthRests(streams),
+                lengthCount = lengthCount(streams),
+            )
+
+    /**
      * Millimeters per second: each active lap's average speed ([averageSpeed], as the lap table reads it), rest laps left out; null with
      * fewer than [MIN_LAPS] or when a lap has no speed to give, so a chart never has holes.
      */

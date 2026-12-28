@@ -1,8 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.SHARED_TIERS
-import io.github.solcott.activitytracker.appview.api.isMember
-import io.github.solcott.activitytracker.appview.api.notRecording
+import io.github.solcott.activitytracker.appview.api.standsAlone
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
@@ -10,7 +9,6 @@ import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
 import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -25,8 +23,6 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -34,7 +30,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
@@ -54,10 +49,9 @@ private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a s
  */
 internal fun countsInStats(): Op<Boolean> =
     (Activities.visibility inList SHARED_TIERS) and
-        notRecording() and
+        standsAlone() and
         Activities.statSport.isNotNull() and
         Activities.startedOn.isNotNull() and
-        not(isMember()) and
         plausibleSpeed()
 
 /** `time * cap >= distance * 1000` for the sports with a cap, time being moving time or else elapsed; any distance for those without. */
@@ -225,24 +219,7 @@ internal suspend fun backfillStatTotals(db: Database): Int {
                 }
             }
     }
-    // Until a batch finds no athlete left: each one built leaves the selection.
-    return drainBatches(1) {
-        val authors = db.tx {
-            Activities.select(Activities.authorDid)
-                .where { Activities.authorDid notInSubQuery AthleteStatTotalsBuilt.select(AthleteStatTotalsBuilt.did) }
-                .withDistinct()
-                .limit(BACKFILL_BATCH)
-                .map { it[Activities.authorDid] }
-        }
-        for (author in authors) {
-            db.tx {
-                recomputeStatTotals(author, null)
-                AthleteStatTotalsBuilt.insertIgnore { it[did] = author }
-            }
-        }
-        authors.size
-    }
+    return buildPerAthlete(db, AthleteStatTotalsBuilt.did) { recomputeStatTotals(it, null) }
 }
 
 private const val MM_PER_M = 1_000L
-private const val BACKFILL_BATCH = 200

@@ -122,7 +122,7 @@ private fun Modifier.readAs(picture: EffortPicture): Modifier {
 private fun ExerciseRows(sets: SetsPicture) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = isLargeText()
-        val blocks = if (stacked) maxWidth else if (maxWidth >= WIDE_ROW) WIDE_BLOCKS else NARROW_BLOCKS
+        val blocks = if (stacked) maxWidth else sets.blocksWidth(maxWidth.value.toDouble()).dp
         Column(verticalArrangement = Arrangement.spacedBy(if (stacked) 12.dp else 8.dp)) {
             if (stacked) sets.rows.forEach { StackedExercise(it, sets, blocks) } else ExerciseColumns(sets, blocks)
             sets.more?.let {
@@ -158,15 +158,14 @@ private fun ExerciseColumns(sets: SetsPicture, blocks: Dp) {
         },
         Modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val gap = 12.dp.roundToPx()
+        val gap = sets.columnGap.dp.roundToPx()
         val (cells, lines) = measurables.take(sets.rows.size * ROW_PARTS) to measurables.drop(sets.rows.size * ROW_PARTS)
         val rows = cells.chunked(ROW_PARTS)
         val drawn = blocks.roundToPx()
         val widest = rows.maxOfOrNull { (_, _, summary) -> summary.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
-        // A summary that would squeeze the names wraps instead.
-        val summaries = minOf(widest, constraints.maxWidth * MAX_SUMMARY_PERCENT / PERCENT)
         val longest = rows.maxOfOrNull { (name) -> name.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
-        val names = minOf(longest, constraints.maxWidth - drawn - summaries - gap * 2).coerceAtLeast(0)
+        val widths = sets.columns(constraints.maxWidth.toDouble(), drawn.toDouble(), gap.toDouble(), longest.toDouble(), widest.toDouble())
+        val (names, summaries) = widths.names.toInt() to widths.summaries.toInt()
         val placed = rows.map { (name, block, summary) ->
             listOf(
                 name.measure(Constraints(maxWidth = names)),
@@ -208,10 +207,3 @@ private fun ExerciseSummary(row: ExerciseRow, align: TextAlign) {
 }
 
 private const val ROW_PARTS = 3
-private const val MAX_SUMMARY_PERCENT = 40
-private const val PERCENT = 100
-
-/** The blocks' column on a phone's card, and once the rows are as wide as a Medium window's card. */
-private val NARROW_BLOCKS = 104.dp
-private val WIDE_BLOCKS = 240.dp
-private val WIDE_ROW = 448.dp

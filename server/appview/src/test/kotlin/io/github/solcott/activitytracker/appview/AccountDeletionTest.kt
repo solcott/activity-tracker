@@ -1,19 +1,17 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.index.Indexer
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 /**
  * Every table with a column naming an account is cleared when that account is deleted (`Indexer.deleteActor`), through one of its
  * registries, or is listed here with why it stays. Read from the migrated schema, so a new table can't be missed by forgetting it here.
  */
 class AccountDeletionTest {
-    private val h2 = TestH2()
-
-    @AfterTest fun close() = h2.close()
+    @get:Rule val h2 = TestH2()
 
     @Test
     fun everyTableOfAnAccountsRowsGoesWithIt() {

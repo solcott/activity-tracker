@@ -8,9 +8,6 @@ import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.inChunks
-import io.github.solcott.activitytracker.appview.db.tx
-import io.github.solcott.activitytracker.appview.ops.drainBatches
-import io.github.solcott.activitytracker.appview.segments.lockBoardAuthors
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.HighlightKind
@@ -19,10 +16,8 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 
 // Activity highlights (feed/activity-highlights): what each activity was to its athlete on its day. Derived here into
@@ -35,20 +30,14 @@ private val TOUCHED = Key<MutableMap<String, MutableSet<HighlightSubject>>>()
  * Runs [block], in which every change to what highlights are judged over is touched, before it as after, then rederives each subject
  * touched once, holding every athlete named first and in DID order as [deferringGoalMarks] does. Nested calls join the outermost.
  */
-internal fun <T> JdbcTransaction.rederivingHighlights(block: () -> T): T {
-    if (getUserData(TOUCHED) != null) return block()
-    val touched = linkedMapOf<String, MutableSet<HighlightSubject>>()
-    putUserData(TOUCHED, touched)
-    val result =
-        try {
-            block()
-        } finally {
-            removeUserData(TOUCHED)
-        }
-    lockBoardAuthors(touched.keys)
-    touched.forEach { (author, subjects) -> rederiveHighlights(author, subjects) }
-    return result
-}
+internal fun <T> JdbcTransaction.rederivingHighlights(block: () -> T): T =
+    deferring(
+        TOUCHED,
+        linkedMapOf(),
+        { it.keys },
+        { touched -> touched.forEach { (did, subjects) -> rederiveHighlights(did, subjects) } },
+        block,
+    )
 
 /** [rederivingHighlights] around a [change] that [touch]es the same subjects read before and after it. */
 internal fun <T> JdbcTransaction.rederivingHighlights(touch: () -> Unit, change: () -> T): T = rederivingHighlights {
@@ -130,21 +119,4 @@ internal fun JdbcTransaction.rederiveHighlightsLabelled(subjects: Collection<Str
  * left; indexing keeps them true after. Returns how many athletes it did.
  */
 internal suspend fun fillHighlights(db: Database): Int =
-    drainBatches(1) {
-        val authors = db.tx {
-            Activities.select(Activities.authorDid)
-                .where { Activities.authorDid notInSubQuery ActivityHighlightsBuilt.select(ActivityHighlightsBuilt.did) }
-                .withDistinct()
-                .limit(FILL_BATCH)
-                .map { it[Activities.authorDid] }
-        }
-        for (author in authors) {
-            db.tx {
-                rederivingHighlights { touchHighlightsOf(author) }
-                ActivityHighlightsBuilt.insertIgnore { it[did] = author }
-            }
-        }
-        authors.size
-    }
-
-private const val FILL_BATCH = 200
+    buildPerAthlete(db, ActivityHighlightsBuilt.did) { author -> rederivingHighlights { touchHighlightsOf(author) } }
