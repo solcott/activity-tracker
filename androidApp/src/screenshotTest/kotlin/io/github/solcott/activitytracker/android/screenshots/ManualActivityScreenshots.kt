@@ -24,5 +24,5 @@ private fun ManualActivityStates(@PreviewParameter(ManualActivityStates::class) 
 
 class ManualActivityStates :
     OtherSamples<ManualActivityState>(
-        ManualActivitySamples.all + ManualActivitySamples.variants.filterKeys { it == "permissionsSignInAgain" },
+        ManualActivitySamples.all + ManualActivitySamples.variants.filterKeys { it == "permissionsSignInAgain" || it == "strength" },
     )

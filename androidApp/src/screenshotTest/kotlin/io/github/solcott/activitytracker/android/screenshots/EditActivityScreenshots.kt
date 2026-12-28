@@ -31,6 +31,7 @@ class EditActivityStates :
                 EditActivitySamples.mentions.keys -
                 "full" -
                 "keptPublic" -
+                "strengthSheet" -
                 "venuePickerNearby" -
                 "venuePickerDenied"),
     )

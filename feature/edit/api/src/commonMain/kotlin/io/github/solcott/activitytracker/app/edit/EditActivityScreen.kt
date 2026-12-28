@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.GearField
+import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.text.AppText
@@ -79,6 +80,8 @@ data class EditActivityState(
     val venue: VenueField? = null,
     /** A climb's ticks, as edited (climbing/route-ticks); null while it loads and for an activity that takes none (an indoor climb). */
     val ticks: TicksField? = null,
+    /** A workout's sets, as edited (feed/set-editor); null while it loads and for a sport without sets that has none. */
+    val sets: SetsField? = null,
     /**
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).

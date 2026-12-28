@@ -10,12 +10,16 @@ import io.github.solcott.activitytracker.app.record.ManualActivityEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityPresenter
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityState
+import io.github.solcott.activitytracker.app.record.SetsEvent
+import io.github.solcott.activitytracker.app.record.recentExercises
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
+import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
@@ -25,11 +29,14 @@ import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -60,6 +67,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()
@@ -126,6 +134,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()
@@ -159,6 +168,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()
@@ -214,6 +224,7 @@ class ManualActivityPresenterTest {
                     repos.auth,
                     repos.photoReminder,
                     repos.mentions,
+                    repos.feed,
                 )
             }
         presenterTestOf(form) {
@@ -251,6 +262,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()
@@ -280,6 +292,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()
@@ -308,6 +321,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.UnitsChanged(UnitSystem.Metric))
@@ -342,6 +356,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val form = awaitItem()
@@ -377,6 +392,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitUntil { it.type.quickTypes.isNotEmpty() }
@@ -407,6 +423,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val next = awaitUntil { it.type.quickTypes.firstOrNull() == gravel }
@@ -432,6 +449,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -468,6 +486,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -503,6 +522,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
@@ -533,6 +553,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val form = awaitItem()
@@ -564,6 +585,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val form = awaitItem()
@@ -588,6 +610,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             awaitItem().eventSink(ManualActivityEvent.SignInAgain)
@@ -613,6 +636,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
@@ -669,6 +693,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
@@ -732,6 +757,7 @@ class ManualActivityPresenterTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val ready = awaitUntil(until)
@@ -743,5 +769,76 @@ class ManualActivityPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
         return fixture.putRecords.single()
+    }
+
+    /** feed/set-editor, Typed session: sets typed in Add activity are saved with it, their summary on its record. */
+    @Test
+    fun setsTypedByHandAreSavedWithTheirSummary() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({
+            ManualActivityPresenter(
+                navigator,
+                repos.activities,
+                repos.units,
+                repos.typeChoices,
+                repos.gearChoices,
+                repos.defaults,
+                Clock.System,
+                repos.auth,
+                repos.photoReminder,
+                repos.mentions,
+                repos.feed,
+            )
+        }) {
+            val run = awaitItem()
+            assertEquals(null, run.sets, "a run takes no sets")
+            run.type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.STRENGTH)))
+            val strength = awaitUntil { it.sets != null }
+            assertFalse(strength.visibility.categories.any { it.category == DetailCategory.SETS })
+            strength.sets!!.eventSink(SetsEvent.AddExercise)
+            awaitUntil { it.sets?.picker != null }.sets!!.eventSink(SetsEvent.Pick("squat", "barbell_back_squat"))
+            val set = awaitUntil { it.sets?.sheet != null }.sets!!.sheet!!.sets.single()
+            set.reps.setTextAndPlaceCursorAtEnd("10")
+            set.weight.setTextAndPlaceCursorAtEnd("80")
+            val typed = awaitUntil { it.sets?.sheet?.canConfirm == true }.sets!!
+            typed.eventSink(SetsEvent.AddSet)
+            typed.eventSink(SetsEvent.Confirm)
+            val added = awaitUntil { it.sets?.setCount == 2 && it.visibility.categories.any { c -> c.category == DetailCategory.SETS } }
+            added.durationMinutes.setTextAndPlaceCursorAtEnd("52")
+            awaitUntil { it.durationEntered }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.single { it.getValue("\$type").jsonPrimitive.content == Nsid.FEED_ACTIVITY }
+        assertEquals(2L, record.getValue("setCount").jsonPrimitive.long)
+        assertEquals(1_600_000L, record.getValue("setVolume").jsonPrimitive.long)
+        val streams = fixture.putRecords.single { it.getValue("\$type").jsonPrimitive.content == Nsid.FEED_ACTIVITY_STREAMS }
+        assertEquals(listOf("sets"), streams.getValue("channels").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    /** feed/set-editor, Recent first: the exercises of the athlete's own activities on the device, latest first, each once. */
+    @Test
+    fun recentExercisesComeFromTheActivitiesOnTheDevice() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        assertEquals(emptyList(), repos.feed.recentExercises())
+        suspend fun workout(day: Int, vararg exercises: String) {
+            val sets = exercises.map { WorkoutSet(category = it, reps = 5) }
+            repos.activities.publish(
+                ActivityDraft(
+                    ActivityType(Sport.STRENGTH),
+                    title = null,
+                    description = null,
+                    startedAt = Clock.System.now() - day.days,
+                    elapsed = 1.hours,
+                    distanceMeters = null,
+                    streams = ActivityStreamData(time = emptyList(), sets = sets),
+                ),
+            )
+        }
+        workout(3, "deadlift", "squat")
+        workout(1, "squat", "row", "squat")
+        workout(2, "row", "curl")
+        assertEquals(listOf("squat", "row", "curl", "deadlift"), repos.feed.recentExercises().map { it.category })
     }
 }

@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.FormSamples
+import io.github.solcott.activitytracker.app.record.SetsSamples
 import io.github.solcott.activitytracker.app.record.TickRow
 import io.github.solcott.activitytracker.app.record.TickSheet
 import io.github.solcott.activitytracker.app.record.TicksField
@@ -26,9 +27,11 @@ import io.github.solcott.activitytracker.app.record.VenueNearby
 import io.github.solcott.activitytracker.app.record.VenueNoun
 import io.github.solcott.activitytracker.app.record.VenueOption
 import io.github.solcott.activitytracker.app.segment.RouteTick
+import io.github.solcott.activitytracker.app.visibility.CategoryVisibility
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
@@ -253,6 +256,24 @@ object EditActivitySamples {
                 changes = EditChange.of(setOf(EditPart.Routes)),
             )
 
+    /** A strength session whose sets the athlete corrected (feed/set-editor), named in the save bar. */
+    private val strength: EditActivityState
+        get() =
+            full.copy(
+                sport = sport(ActivityType(Sport.STRENGTH)),
+                title = textFieldStateOf("Legs and push"),
+                sets = SetsSamples.three,
+                visibility =
+                    FormSamples.visibility.copy(
+                        categories =
+                            (FormSamples.visibility.categories + CategoryVisibility(DetailCategory.SETS, Visibility.FOLLOWERS))
+                                .toImmutableList(),
+                    ),
+                changes = EditChange.of(setOf(EditPart.Sets)),
+                recording = recording(locked = true),
+                preview = null,
+            )
+
     /** Alice's three ticks at Left Flank, in the order climbed. */
     val ticksField: TicksField
         get() = TicksField(fakeAliceTicks().map { TickRow(it.tick, it.route) }.toImmutableList())
@@ -333,6 +354,9 @@ object EditActivitySamples {
                 "venuePickerNearby" to venuePicker.copy(venue = venueFieldNearby),
                 "venuePickerDenied" to venuePicker.copy(venue = venueFieldDenied, changes = EditChange.of(emptySet())),
                 "ticked" to ticked,
+                "strength" to strength,
+                "strengthSheet" to strength.copy(sets = SetsSamples.three.copy(sheet = SetsSamples.sheet)),
+                "strengthUnreadable" to strength.copy(sets = SetsSamples.unreadable, changes = EditChange.of(emptySet())),
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
                 // A save the PDS refused for a permission the session lacks: the notice with Sign in again.

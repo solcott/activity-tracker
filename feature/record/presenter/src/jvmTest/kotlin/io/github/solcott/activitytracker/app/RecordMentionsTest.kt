@@ -59,6 +59,7 @@ class RecordMentionsTest {
                 repos.auth,
                 repos.photoReminder,
                 repos.mentions,
+                repos.feed,
             )
         }) {
             val initial = awaitItem()

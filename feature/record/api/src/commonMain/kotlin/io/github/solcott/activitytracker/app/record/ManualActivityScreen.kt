@@ -40,6 +40,8 @@ data class ManualActivityState(
     val visibility: VisibilityFields = VisibilityFields(),
     /** The gear used; starts at the athlete's defaults for the type. */
     val gear: GearField = GearField(),
+    /** The sets typed so far, in [units] (feed/set-editor); null for a sport without sets while there are none. */
+    val sets: SetsField? = null,
     /**
      * A duration above zero is entered. The presenter fills it from [durationMinutes] as it changes, so a new state follows typing (a
      * native Save redraws only on one).

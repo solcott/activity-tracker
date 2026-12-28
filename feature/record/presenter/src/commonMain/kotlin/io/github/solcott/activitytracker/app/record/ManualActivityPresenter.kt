@@ -25,17 +25,20 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.data.units.parseDecimal
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -53,6 +56,7 @@ fun ManualActivityPresenter(
     auth: AuthRepository,
     photoReminder: PhotoReminderSetting,
     mentions: OwnTextMentions,
+    feed: FeedRepository,
 ): ManualActivityState {
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
@@ -67,10 +71,13 @@ fun ManualActivityPresenter(
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(ManualActivityEvent.Save)
-    // Read in composition, so the categories offered follow the fields: Pace and speed once a distance is entered, Gear once picked.
+    // Sets typed by hand (feed/set-editor), in the units this form is filled in.
+    val sets = rememberSetsEditor(ManualActivityScreen, type.selected.sport, persistentListOf(), units, recent = feed::recentExercises)
+    // Read in composition, so the categories offered follow the fields: Pace and speed once a distance is entered, Gear once picked, Sets
+    // from the first one.
     val offered =
         manualDraft(type.selected, title.text, distance.text, parseDecimal(duration.text.toString()) ?: 0.0, temperature.text, units, clock)
-            .copy(gear = gear.selected)
+            .copy(gear = gear.selected, streams = sets.streams())
             .heldCategories()
             .toImmutableSet()
     val visibility = rememberNewActivityVisibility(defaults, offered)
@@ -90,6 +97,7 @@ fun ManualActivityPresenter(
         error,
         visibility.fields.saying(form.mentions),
         gear.field,
+        sets.field,
         durationEntered,
         textsFit,
     ) { event ->
@@ -112,7 +120,7 @@ fun ManualActivityPresenter(
                         activities.publish(
                             visibility.applyTo(
                                 manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
-                                    .copy(gear = gear.selected)
+                                    .copy(gear = gear.selected, streams = sets.streams())
                                     .withDetails(form.writtenDescription(), diveSite = null, photos = form.newPhotos()),
                             ),
                         )
@@ -124,6 +132,9 @@ fun ManualActivityPresenter(
         }
     }
 }
+
+/** The streams of an activity typed by hand: its sets and no samples; null without a set. */
+private fun SetsEditor.streams(): ActivityStreamData? = if (listsSets) ActivityStreamData(time = emptyList(), sets = sets) else null
 
 /** The activity the manual entry's fields describe, ending now and lasting [minutes]. */
 @Suppress("LongParameterList") // One per field of the form.

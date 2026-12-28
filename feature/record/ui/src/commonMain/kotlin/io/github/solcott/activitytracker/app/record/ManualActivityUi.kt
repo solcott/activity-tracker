@@ -48,6 +48,7 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
                 },
             gear = state.gear,
             visibility = state.visibility,
+            sets = state.sets,
             enabled = !state.saving,
             figureFields = {
                 UnitSystemPicker(state.units, { state.eventSink(ManualActivityEvent.UnitsChanged(it)) }, Modifier.fillMaxWidth())

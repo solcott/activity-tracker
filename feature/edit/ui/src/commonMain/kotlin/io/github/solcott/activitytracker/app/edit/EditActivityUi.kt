@@ -29,6 +29,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormCragStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormDiveSiteStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormGearStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormPhotosStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormSetsStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormSetsTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ActivityFormSportStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormTags
@@ -152,7 +154,7 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 onToggle = { toggle(ActivityFormTags.TITLE) },
                 withDiveSite = false,
             )
-            PlaceStrips(state, open, enabled, toggle)
+            SportStrips(state, open, enabled, toggle)
             AppStripDivider()
             ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
             state.gear?.let {
@@ -177,9 +179,12 @@ private fun ColumnScope.Cards(state: EditActivityState) {
     if (state.signInAgainNotice == null) state.error?.let { ErrorText(it) }
 }
 
-/** Where it was, after Title: a climb's crag and ticks (sites/crags, climbing/route-ticks), an indoor session's venue (sites/venues). */
+/**
+ * What the sport adds after Title: a climb's crag and ticks (sites/crags, climbing/route-ticks), an indoor session's venue (sites/venues),
+ * a workout's sets (feed/set-editor).
+ */
 @Composable
-private fun PlaceStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
+private fun SportStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
     // A climb's crag, after Title (sites/crags).
     state.crag?.let {
         AppStripDivider()
@@ -199,6 +204,11 @@ private fun PlaceStrips(state: EditActivityState, open: String?, enabled: Boolea
     state.venue?.let {
         AppStripDivider()
         ActivityFormVenueStrip(it, open == ActivityFormTags.VENUE, enabled, onToggle = { toggle(ActivityFormTags.VENUE) })
+    }
+    // A workout's sets (feed/set-editor).
+    state.sets?.let {
+        AppStripDivider()
+        ActivityFormSetsStrip(it, open == ActivityFormSetsTags.STRIP, enabled, onToggle = { toggle(ActivityFormSetsTags.STRIP) })
     }
 }
 
