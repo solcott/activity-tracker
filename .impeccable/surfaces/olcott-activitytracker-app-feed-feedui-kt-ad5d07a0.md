@@ -59,3 +59,11 @@ Direction chosen by the user on 2026-12-26 (OpenSpec change `activity-highlights
 - "PR" then "5 km in 21:40", a lone segment's name or "3 segments"; "New hardest send" as the badge itself; then "3 more", muted.
 - A first visit is no record: the peak glyph and "First time on Mount Olympus", no badge.
 - It keeps its size under a larger single figure, comes before goals met and before the splits, and is never amber or tappable by itself.
+
+## Open page
+
+Direction chosen by the user on 2026-12-28 (OpenSpec change `open-page-redesign`, option A of `.impeccable/mocks/decision/cardless-options.html`); once built it replaces OWN-WORLD's hairline cards above.
+
+- Items have no container and one hairline between them. The author and title lead, since no box ties a picture to its owner; the picture runs edge to edge under them, then the figures and the action row.
+- The violet header stays on the activity page: repeated down the feed it weighed too much.
+- seed: none (pinned), "Open page, violet header"

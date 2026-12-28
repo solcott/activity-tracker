@@ -36,3 +36,13 @@ Direction chosen by the user on 2026-12-26 (OpenSpec change `no-map-activity-pic
 ## Highlights
 
 OpenSpec change `activity-highlights` (sketch `.impeccable/mocks/decision/highlights-surfaces.html`): the story leads with distance PRs, then a new hardest send, "2 segment PRs", top 3 places and first visits. A hardest send jumps to Routes and a first visit to Summits and passes; a distance PR goes nowhere. The Routes row carries the solid badge, and a first visit's row a muted "First time".
+
+## Open page with a violet header
+
+Direction chosen by the user on 2026-12-28 (OpenSpec change `open-page-redesign`, sketch `.impeccable/mocks/decision/open-page.html`); once built it replaces OWN-WORLD's cards and the logbook panel above.
+
+- One header on the app's dusk violet holds the mosaic or effort picture, title, author, figures and story, in light and dark alike. On a phone a place leads it and an effort picture follows the figures; wide, the picture takes the trailing side.
+- Everything after it sits on the page with no containers. Wide, the charts lead and the talk, training load and All data stand in a trailing 400dp column.
+- On the web the header is the site's sky, with no ranges.
+- No other page takes the violet header.
+- seed: none (pinned), "Open page, violet header"

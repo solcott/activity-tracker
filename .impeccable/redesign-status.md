@@ -10,6 +10,8 @@ Statuses:
 
 Rounds run one group at a time, in the order below, so each locked direction can inform the next.
 
+The whole app moves next to the open page, with a violet header on the activity page: `open-page-redesign`, direction chosen 2026-12-28. The tables below record the round before it.
+
 ## Done
 
 | Screens | iOS | Change |
