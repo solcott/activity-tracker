@@ -83,7 +83,7 @@ object StreamBuilder {
                     tankPressures(time, tanks, tankUpdates.map { Triple(seconds(it.timestampMillis), it.sensor, it.pressureBar) }),
                 laps = laps(laps, ::seconds, elapsedSeconds),
                 lengths = lengths.mapNotNull { WorkoutStructure.length(it, ::seconds) }.sortedBy { it.start }.ifEmpty { null },
-                sets = sets.mapNotNull { WorkoutStructure.set(it, ::seconds) }.sortedBy { it.start }.ifEmpty { null },
+                sets = WorkoutStructure.sets(sets, ::seconds).ifEmpty { null },
                 legs = legs.mapNotNull { WorkoutStructure.leg(it, ::seconds) }.sortedBy { it.start }.ifEmpty { null },
                 torqueEffectivenessLeft = records.channel { it.leftTorqueEffectiveness?.times(CENTI) },
                 torqueEffectivenessRight = records.channel { it.rightTorqueEffectiveness?.times(CENTI) },

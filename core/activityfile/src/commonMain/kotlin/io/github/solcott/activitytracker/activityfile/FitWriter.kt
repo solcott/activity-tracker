@@ -83,10 +83,13 @@ object FitWriter {
             )
         }
 
-    /** A set, its category and exercise as the FIT profile numbers them (left out when the profile has no such token). */
+    /**
+     * A set, its category and exercise as the FIT profile numbers them (left out when the profile has no such token). One with no start was
+     * typed by hand: it's written with no start time or timestamp, rather than one nobody recorded.
+     */
     private fun set(index: Int, set: WorkoutSet, start: Long) =
         with(FitProfile.Set) {
-            val setStart = start + set.start
+            val setStart = set.start?.let { start + it }
             val categoryToken = set.category
             val exerciseToken = set.exercise
             val category = if (categoryToken == null) null else FitExercises.category(categoryToken)
@@ -94,8 +97,8 @@ object FitWriter {
             FitMessage(
                 NUM,
                 listOf(
-                    TIMESTAMP(setStart + set.elapsed),
-                    DURATION(set.elapsed * MILLI.toLong()),
+                    TIMESTAMP(setStart?.plus(set.elapsed ?: 0)),
+                    DURATION(set.elapsed?.times(MILLI.toLong())),
                     REPETITIONS(set.reps?.toLong()),
                     WEIGHT(set.weight?.let { (it * WEIGHT_SCALE / MILLI).roundToLong() }),
                     SET_TYPE(if (set.rest == true) TYPE_REST else TYPE_ACTIVE),

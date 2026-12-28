@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.activityfile.FitExportFixtures.poolSwim
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.ride
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.start
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.triathlon
+import io.github.solcott.activitytracker.activityfile.FitExportFixtures.typedWorkout
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.write
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -254,6 +255,15 @@ class FitRoundTripTest {
     fun aWorkoutsSetsComeBack() = runTest {
         val read = reader.read(write(benchWorkout)).single()
         assertEquals(benchWorkout.sets, read.streams?.sets)
+    }
+
+    @Test
+    fun typedSetsComeBackInOrderWithNoTimes() = runTest {
+        val read = reader.read(write(typedWorkout)).single()
+        assertEquals(typedWorkout.sets, read.streams?.sets)
+        // One recorded, with its rest, and the rest typed later.
+        val mixed = benchWorkout.sets.take(2) + typedWorkout.sets
+        assertEquals(mixed, reader.read(write(benchWorkout.copy(sets = mixed))).single().streams?.sets)
     }
 
     @Test

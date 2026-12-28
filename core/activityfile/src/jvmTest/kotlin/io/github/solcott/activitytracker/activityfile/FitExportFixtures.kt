@@ -298,6 +298,17 @@ object FitExportFixtures {
         )
     }
 
+    /** Sets typed after the workout, with no times but a plank's hold. */
+    val typedWorkout: ExportActivity =
+        benchWorkout.copy(
+            sets =
+                listOf(
+                    WorkoutSet(category = "bench_press", exercise = "barbell_bench_press", reps = 8, weight = 60_000),
+                    WorkoutSet(category = "push_up", exercise = "push_up", reps = 20),
+                    WorkoutSet(category = "plank", exercise = "plank", elapsed = 60),
+                ),
+        )
+
     /** An Olympic triathlon of five legs, the run with five laps of 2 km. */
     val triathlon: ExportActivity = run {
         val legs =
