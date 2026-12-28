@@ -18,7 +18,7 @@ See proposal.md for why. What shapes the approach:
 - No figure of a recording editable by mistake, even when its data can't be read.
 
 **Non-Goals:**
-- A figures editor for recordings (`correct-recordings-without-gps`). The fields and texts should be reusable by it.
+- A figures editor for recordings (`correct-recordings`). The fields and texts should be reusable by it.
 - Moving time apart from elapsed time. An entry's two are the same.
 
 ## Decisions

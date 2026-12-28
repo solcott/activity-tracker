@@ -17,7 +17,7 @@ The athlete typed the whole activity, so there is no recording to protect: every
 - A moved activity moves in the athlete's profile, week, goals and club totals. It keeps its likes, comments and address, and an edit never puts it in a feed above when it was posted.
 - On every platform, with the native form on iOS.
 
-Out of scope, each in its own change: crag, routes, venue and dive site in Add activity (`manual-entry-sport-details`), dive figures (`manual-dive-details`), pool swims (`manual-pool-swims`), and correcting recordings (`correct-recordings-without-gps`). Also out: laps, and typed race times counting toward distance time goals.
+Out of scope, each in its own change: crag, routes, venue and dive site in Add activity (`manual-entry-sport-details`), dive figures (`manual-dive-details`), pool swims (`manual-pool-swims`), and correcting recordings (`correct-recordings`). Also out: laps, and typed race times counting toward distance time goals.
 
 ## Decided
 

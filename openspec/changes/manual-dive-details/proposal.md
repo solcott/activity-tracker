@@ -11,7 +11,7 @@ A dive can be added by hand, but there is nowhere to enter its depth, gas or tan
 - The dive's page, feed card and exports show typed figures as they show imported ones.
 - No depth line is drawn, since nobody recorded one.
 
-Out of scope: typing a depth profile, deco state and dive computer settings; editing a dive that came from a dive computer; and buddies, whose names the app doesn't publish.
+Out of scope: typing a depth profile, deco state and dive computer settings; a dive that came from a dive computer (`complete-recorded-dives`); and buddies, whose names the app doesn't publish.
 
 ## To settle in the design
 

@@ -72,9 +72,9 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | E3 | `mentions-in-posts-and-reports` | archived | Descriptions, posts, bios and reports. Mostly wiring, over the most forms. Also gave a crag's and a water spot's reports their list. |
 | E4 | `mentions-in-clubs` | archived | Threads, the comments on them and a club's description. Adds the clubmates rule and keeps membership hidden from non-members. |
 
-## Track F: activities entered by hand
+## Track F: typing and correcting activities
 
-What an athlete can type and correct, after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 is planned in full. The other four are proposals only: each gets its design round, design, specs and tasks when its turn comes.
+What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 is planned in full. The others are proposals only: each gets its design round, design, specs and tasks when its turn comes.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
@@ -82,9 +82,12 @@ What an athlete can type and correct, after the archived `edit-strength-sets`. E
 | F2 | `manual-entry-sport-details` | F1 | Crag, routes, venue and dive site in Add activity, which only Edit has now. |
 | F3 | `manual-dive-details` | F1, F2 | Depth, gas and tanks, beside F2's dive site. |
 | F4 | `manual-pool-swims` | F1 | Pool length and number of lengths. |
-| F5 | `correct-recordings-without-gps` | F1 | Corrects a recording's distance indoors. Last, since it needs rules for overriding a device and probably a new record field. |
+| F5 | `correct-recordings` | F1 | Fills in what a device didn't record, and corrects distance without GPS. It settles how a correction is marked and undone, which F6 to F8 reuse. |
+| F6 | `shift-recording-time` | F1, F5 | Moves a recording whose device had the wrong clock. Race results and dated leaderboards need a rule first. |
+| F7 | `correct-pool-lengths` | F4, F5 | Missed turns, wrong strokes and a wrong pool length on a recorded swim. |
+| F8 | `complete-recorded-dives` | F3, F5 | Adds what a dive computer doesn't log, with F3's Dive strip. |
 
-All five edit the Add or Edit activity forms, so run them one at a time.
+All eight edit the Add or Edit activity forms, so run them one at a time. F6, F7 and F8 don't need each other and can go in any order.
 
 ## Suggested next starts
 

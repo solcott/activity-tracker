@@ -11,7 +11,7 @@ Swimmers count lengths, but a pool swim added by hand asks for a distance and ca
 - The pool length starts from the athlete's last pool swim.
 - The swim's page shows the pool length and the number of lengths. With no length times, it shows no lengths table and no lengths picture.
 
-Out of scope: the time, stroke or stroke count of each length, and correcting the lengths a watch recorded (a missed turn, a misread stroke). The second is worth its own change if it's asked for, much like the set editor.
+Out of scope: the time, stroke or stroke count of each length, and correcting the lengths a watch recorded (a missed turn, a misread stroke). The second is `correct-pool-lengths`.
 
 ## To settle in the design
 
