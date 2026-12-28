@@ -233,6 +233,26 @@
             let samples = EditPackage.EditActivitySamples.shared
             return ["new": samples.tickSheetNew, "existing": samples.tickSheetExisting, "boulder": samples.tickSheetBoulder]
         }
+        /// The activity forms' Sets strip, an exercise's sheet and the exercise list (feed/set-editor) in each state they show.
+        static var sets: SetsField { RecordPackage.SetsSamples.shared.three }
+        static var setsStrips: [String: SetsField] {
+            let samples = RecordPackage.SetsSamples.shared
+            return [
+                "none": samples.none, "three": samples.three, "circuit": samples.circuit, "longNames": samples.longNames,
+                "unreadable": samples.unreadable,
+            ]
+        }
+        static var setSheets: [String: SetSheet] {
+            let samples = RecordPackage.SetsSamples.shared
+            return [
+                "existing": samples.sheet, "new": samples.sheetNew, "recorded": samples.sheetRecorded, "timed": samples.sheetTimed,
+                "wrong": samples.sheetWrong,
+            ]
+        }
+        static var exercisePickers: [String: ExercisePicker] {
+            let samples = RecordPackage.SetsSamples.shared
+            return ["list": samples.picker, "results": samples.pickerResults, "noResults": samples.pickerNoResults]
+        }
         /// Explore (places/explore) in its shared samples and the states beyond content loading.
         static var explore: [String: ExploreState] {
             let samples = ExplorePackage.ExploreSamples.shared

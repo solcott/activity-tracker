@@ -17,9 +17,12 @@ struct ActivityFormsSnapshotTests {
         "confirmNarrowing",
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
+        "strength", "strengthSheet", "strengthUnreadable",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
-    nonisolated private static let manualVariants = ["full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain"]
+    nonisolated private static let manualVariants = [
+        "full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain", "strength",
+    ]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [
         "namesDive", "publishing", "limitReached", "checkFailed", "noPosition", "nameOpen", "visibilityOpen", "createSpot",
