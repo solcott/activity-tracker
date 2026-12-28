@@ -24,8 +24,10 @@ struct StripDisclosureStyle: DisclosureGroupStyle {
 }
 
 /// A strip's label, for a `DisclosureGroup` folded to one row (settings strips, the zone pages, edit profile's details): its title in the
-/// body style over what it holds in brief, muted and at most two lines, and an optional mark at the end (who may see it).
+/// body style over what it holds in brief, muted and at most two lines, and an optional mark at the end (who may see it), or under them at
+/// an accessibility text size where it doesn't fit beside the title.
 struct StripLabel<Mark: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let title: Text
     private let summary: Text?
     private let mark: Mark
@@ -37,17 +39,42 @@ struct StripLabel<Mark: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                title.foregroundStyle(.primary)
-                if let summary {
-                    summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+        if Mark.self != EmptyView.self && typeSize.isAccessibilitySize {
+            // A mark keeps its width, which at these sizes would leave the title too little room for a word.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        titleLine.frame(maxWidth: .infinity, alignment: .leading)
+                        // Wraps under the title, so it doesn't count toward whether the mark fits.
+                        summaryLine.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    }
+                    mark
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    titleLine
+                    summaryLine
+                    mark
                 }
             }
-            if Mark.self != EmptyView.self {
-                Spacer(minLength: 8)
-                mark
+        } else {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    titleLine
+                    summaryLine
+                }
+                if Mark.self != EmptyView.self {
+                    Spacer(minLength: 8)
+                    mark
+                }
             }
+        }
+    }
+
+    private var titleLine: some View { title.foregroundStyle(.primary) }
+
+    @ViewBuilder private var summaryLine: some View {
+        if let summary {
+            summary.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
         }
     }
 }
@@ -68,6 +95,7 @@ struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
     let toggle: (() -> Void)?
     let spoken: Text
     let hint: Text
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let title: Title
     private let figures: Figures
     private let glance: Glance?
@@ -95,7 +123,6 @@ struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
                 .accessibilityAddTraits(open ? [.isButton, .isHeader] : .isButton)
         } else {
             row.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-    @Environment(\.dynamicTypeSize) private var typeSize
         }
     }
 
@@ -115,33 +142,6 @@ struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
             }
         }
     }
-}
-
-/// A strip's chevron: pointing down while it is closed, turned up while it is open.
-struct StripChevron: View {
-    let open: Bool
-
-    var body: some View {
-        Image(.chevronDown)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .rotationEffect(.degrees(open ? 180 : 0))
-            .accessibilityHidden(true)
-    }
-}
-
-extension Animation {
-    /// How a strip opens or closes: a smooth spring with no bounce, as the shared UI's `StripMotion` moves (DESIGN.md "Strips").
-    static let strip = Animation.smooth(duration: 0.35)
-}
-
-extension View {
-    /// Animates strips opening or closing as `value` changes: a strip grows or shrinks in place and what follows moves to its new place,
-    /// with `Animation.strip`. With Reduce Motion the change is immediate.
-    func stripMotion(_ value: some Equatable) -> some View {
-        modifier(StripMotion(value: value))
-    }
-}
 
     private var lines: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -199,6 +199,33 @@ struct StripPair<First: View, Second: View>: View {
             second
         }
     }
+}
+
+/// A strip's chevron: pointing down while it is closed, turned up while it is open.
+struct StripChevron: View {
+    let open: Bool
+
+    var body: some View {
+        Image(.chevronDown)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .rotationEffect(.degrees(open ? 180 : 0))
+            .accessibilityHidden(true)
+    }
+}
+
+extension Animation {
+    /// How a strip opens or closes: a smooth spring with no bounce, as the shared UI's `StripMotion` moves (DESIGN.md "Strips").
+    static let strip = Animation.smooth(duration: 0.35)
+}
+
+extension View {
+    /// Animates strips opening or closing as `value` changes: a strip grows or shrinks in place and what follows moves to its new place,
+    /// with `Animation.strip`. With Reduce Motion the change is immediate.
+    func stripMotion(_ value: some Equatable) -> some View {
+        modifier(StripMotion(value: value))
+    }
+}
 
 private struct StripMotion<Value: Equatable>: ViewModifier {
     let value: Value

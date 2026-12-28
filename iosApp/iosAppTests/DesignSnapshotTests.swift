@@ -166,6 +166,12 @@ struct DesignSnapshotTests {
 
     @Test func strips() { assertAppSnapshot(of: DesignGallery.strips, size: CGSize(width: 393, height: 520), named: "strips") }
 
+    /// At a large size a mark that no longer fits beside its title goes under it, so no word breaks.
+    @Test func stripsLarge() {
+        assertAppSnapshot(
+            of: DesignGallery.strips.dynamicTypeSize(.accessibility5), size: CGSize(width: 393, height: 1_700), named: "stripsLarge")
+    }
+
     @Test func stats() { assertAppSnapshot(of: DesignGallery.stats, size: CGSize(width: 393, height: 220), named: "stats") }
 
     @Test func marks() { assertAppSnapshot(of: DesignGallery.marks, size: panel, named: "marks") }
