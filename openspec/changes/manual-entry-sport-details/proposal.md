@@ -6,21 +6,25 @@ Edit activity lets an athlete name the crag and routes of a climb, the venue of 
 
 ## What Changes
 
-- Add activity shows the strips Edit activity has, by the chosen sport and under the same rules: Crag and Routes for an outdoor climb, Venue for a sport some venue admits, and Dive site for a dive.
-- They are saved with the activity in one go, each in its detail category: crag and venue with Map, routes with Ticks.
-- With no track, nothing is suggested from one. The lists lead with the athlete's own places, then search, and the venue's one-time location ask works as in Edit.
+- Add activity shows the strips Edit activity has, by the chosen sport and under the same rules: Crag for a climb, Routes for a climb that isn't indoors, Venue for a sport some venue admits, and Dive site for a dive.
+- They sit in one card with Sport, directly under the figures. Photos, title, gear and audience follow.
+- The Save step after a recording and a one-file import take the same order, since all three are one form. They gain no new strips. A dive's site gets its own strip there too, out of Title and description.
+- Everything is saved with the activity, each part at its detail's visibility: crag and venue with Map, routes with Ticks, the dive site with the activity itself.
+- With no track to suggest from, the lists lead with the athlete's own places, most visited first. **Your crags** is new, and Edit shows it too for a climb with no track.
 - Changing the sport hides a strip that no longer applies and doesn't save it. Changing back before saving brings back what was picked.
+- Adding a missing route from the form returns to it with everything typed still there.
 - On every platform, with native strips on iOS.
 
 Out of scope: these strips on Record and on import, and any new kind of place.
 
-## To settle in the design
+## Decided
 
-- Whether "nearby" should be offered for an entry dated in the past, when the athlete is probably somewhere else.
-- Creating a route from Add activity, which leaves the form for another screen: what was typed must survive.
-- The form's order, so a climb's strips don't push Save and the basic figures out of reach.
+Settled on December 28, 2026, with the "What and where" layout chosen from three:
 
-A UI design round is due when the design and specs are written.
+- **Nearby venues** are offered whatever the entry's date. The location is used only when the athlete taps for it, and the row already says so.
+- **None** picked in Add stores nothing, since there is no track for it to overrule.
+- **A route added while offline** is saved with the activity, and its tick follows once the route has been sent.
+- **Nobody has to sign in again.** The two private lists come from queries the app may already call.
 
 ## Capabilities
 
@@ -29,15 +33,18 @@ A UI design round is due when the design and specs are written.
 None.
 
 ### Modified Capabilities
-- `record/manual-entry` (added by `edit-manual-entries`): the strips it offers by sport.
-- `sites/crags`: the Crag strip on Add activity.
-- `sites/venues`: the Venue strip on Add activity.
-- `climbing/route-ticks`: the Routes strip on Add activity.
+- `record/manual-entry`: the strips it offers by sport, how they are saved, and what survives a trip to another page.
+- `sites/crags`: the athlete's own crags, listed to them alone; the Crag strip on Add activity and for a climb with no track.
+- `sites/venues`: the athlete's venues for an activity not saved yet; the Venue strip on Add activity.
+- `climbing/route-ticks`: the Routes strip on Add activity, and a tick of a route not sent yet.
 - `feed/activity-visibility`: the native manual entry form's strips.
+- `ui/card-pages`: the order of the one activity form.
 
 ## Impact
 
-- **Needs:** `edit-manual-entries`, which edits the same form and adds the `record/manual-entry` spec.
-- **Shared code:** the crag, venue and tick editors move from `feature/edit` to `app/common`, as the sets editor already is; `feature/record`; `core/data-activity`, whose draft gains the picks; `app/fixtures`.
+- **Needs:** `edit-manual-entries` (built and archived).
+- **Shared code:** the crag, venue and tick editors move from `feature/edit` to `app/common/presenter`, as the sets editor already is; `feature/record`; `core/data-activity`, whose draft gains the picks; `core/data-sites`; `app/common/ui`; `app/fixtures`; strings.
 - **iOS:** `ManualActivityView` and the shared form sections.
-- **Lexicons and AppView:** none expected. The record already holds each pick.
+- **Lexicons:** `feed.getActivityVenues` and `feed.getActivityCrags` make `activity` optional, and the second also returns the athlete's own crags. No record changes and no new permission.
+- **AppView:** those two queries. No table or migration. It has to be deployed with the clients.
+- **Existing data:** none rewritten.
