@@ -243,6 +243,7 @@ struct CardHeaderRow: View {
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let headline = card.headline.elements(as: Figure.self)
@@ -252,8 +253,9 @@ struct CardHeaderRow: View {
             open: open, toggle: toggle, spoken: Text(verbatim: spoken), hint: Text(FigureTexts.shared.cardToggle(open: open)),
             showsGlance: spark != nil || !zones.isEmpty
         ) {
-            HStack(spacing: 8) {
+            StripPair {
                 Text(FigureTexts.shared.cardTitle(card: card)).font(.headline)
+            } second: {
                 MarkBadge(mark: card.mark)
             }
         } figures: {
@@ -273,20 +275,24 @@ struct CardHeaderRow: View {
         if let first = headline.first {
             // The first two, as the strip shows them; an open card lists any more under this row (`MetricCardRows.shownHeadline`).
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                StripPair(alignment: .firstTextBaseline, spacing: 6) {
                     FigureRuns.text(value(first), font: .title3.weight(.semibold), unitFont: .footnote)
                         .monospacedDigit()
                         .fixedSize()
-                    Text(FigureTexts.shared.label(figure: first)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                } second: {
+                    Text(FigureTexts.shared.label(figure: first)).font(.caption).foregroundStyle(.secondary).lineLimit(labelLines)
                 }
                 if headline.count > 1 {
                     let second = headline[1]
                     (Text(FigureTexts.shared.label(figure: second)) + Text(verbatim: " ") + Text(verbatim: value(second)))
-                        .font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(labelLines)
                 }
             }
         }
     }
+
+    /// A label is one line, but wraps rather than being cut at an accessibility text size.
+    private var labelLines: Int? { typeSize.isAccessibilitySize ? nil : 1 }
 
     private func value(_ figure: Figure) -> String {
         FigureValueText.string(figure.value, units: stats.units, clock: clock)

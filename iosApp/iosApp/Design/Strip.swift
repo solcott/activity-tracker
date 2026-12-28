@@ -61,7 +61,8 @@ extension StripLabel where Mark == EmptyView {
 /// The first row of a strip of figures that opens in place (the activity page's metric cards, feed/activity-page-layout), the same height
 /// open or closed: its title, its figures under it, a glance at the end (a sparkline, a zone bar) that fades as it opens but keeps its
 /// place so nothing moves (left out with `showsGlance` false), and a chevron that turns. A tap sends `toggle`, read as `spoken` with
-/// `hint`; without one (a table, always open) it is a plain header with no chevron.
+/// `hint`; without one (a table, always open) it is a plain header with no chevron. At an accessibility text size the glance goes under
+/// the title and figures, which need the row's width.
 struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
     let open: Bool
     let toggle: (() -> Void)?
@@ -94,22 +95,20 @@ struct FigureStripHeader<Title: View, Figures: View, Glance: View>: View {
                 .accessibilityAddTraits(open ? [.isButton, .isHeader] : .isButton)
         } else {
             row.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+    @Environment(\.dynamicTypeSize) private var typeSize
         }
     }
 
     private var row: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                figures
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let glance {
-                VStack(spacing: 4) { glance }
-                    .frame(width: 104)
-                    // Kept in the layout, so the title and figures don't move as it fades.
-                    .opacity(open ? 0 : 1)
-                    .accessibilityHidden(open)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    lines
+                    fadingGlance
+                }
+            } else {
+                lines
+                fadingGlance.frame(width: glance == nil ? nil : 104)
             }
             if toggle != nil {
                 StripChevron(open: open)
@@ -143,6 +142,63 @@ extension View {
         modifier(StripMotion(value: value))
     }
 }
+
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            title
+            figures
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var fadingGlance: some View {
+        if let glance {
+            VStack(spacing: 4) { glance }
+                // Kept in the layout, so the title and figures don't move as it fades.
+                .opacity(open ? 0 : 1)
+                .accessibilityHidden(open)
+        }
+    }
+}
+
+/// Two pieces of a strip's header side by side (its title and badge, a value and its label): at an accessibility text size the second
+/// goes under the first when both don't fit whole, so neither breaks inside a word.
+struct StripPair<First: View, Second: View>: View {
+    private let alignment: VerticalAlignment
+    private let spacing: CGFloat
+    private let first: First
+    private let second: Second
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(
+        alignment: VerticalAlignment = .center, spacing: CGFloat = 8, @ViewBuilder first: () -> First, @ViewBuilder second: () -> Second
+    ) {
+        self.alignment = alignment
+        self.spacing = spacing
+        self.first = first()
+        self.second = second()
+    }
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                beside
+                VStack(alignment: .leading, spacing: 2) {
+                    first
+                    second
+                }
+            }
+        } else {
+            beside
+        }
+    }
+
+    private var beside: some View {
+        HStack(alignment: alignment, spacing: spacing) {
+            first
+            second
+        }
+    }
 
 private struct StripMotion<Value: Equatable>: ViewModifier {
     let value: Value
