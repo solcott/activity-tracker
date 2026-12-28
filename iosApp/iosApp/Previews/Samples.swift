@@ -313,9 +313,10 @@
         /// All data in each loading state, and opened from the laps' Show all.
         static var activityData: [String: ActivityDataState] { DetailPackage.ActivityDataSamples.shared.all }
         static var activityDataAtLaps: ActivityDataState { DetailPackage.ActivityDataSamples.shared.atLaps }
-        /// The sample ride's laps and elevation cards and the charts they draw from, for a card on its own.
+        /// The sample ride's laps, elevation and heart rate cards and the charts they draw from, for a card on its own.
         static var rideLaps: MetricCard { DetailPackage.ActivityDetailSamples.shared.rideLaps }
         static var rideElevation: MetricCard { DetailPackage.ActivityDetailSamples.shared.rideElevation }
+        static var rideHeartRate: MetricCard { DetailPackage.ActivityDetailSamples.shared.rideHeartRate }
         static var rideCharts: ActivityCharts { DetailPackage.ActivityDetailSamples.shared.rideCharts }
         /// Threshold history's step chart and sparkline (ios-native-leftovers).
         static var stepChart: LineChart { AppPackage.chart.LineChartSamples.shared.steps }
@@ -346,6 +347,7 @@
         /// The activity forms (ios-native-forms) in each state they show, states beyond content loading apart.
         static var editActivity: [String: EditActivityState] { EditPackage.EditActivitySamples.shared.all }
         static var editActivityVariants: [String: EditActivityState] { EditPackage.EditActivitySamples.shared.variants }
+        static var manualPlaces: RecordPackage.ManualActivitySamples { RecordPackage.ManualActivitySamples.shared }
         static var manualActivity: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.all }
         static var manualActivityVariants: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.variants }
         static var createDiveSite: [String: CreateSiteState] { SitePackage.CreateSiteSamples.shared.all }

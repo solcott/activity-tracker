@@ -112,6 +112,7 @@ class EditTextNamesTest {
                 CragStripTexts.search,
                 CragStripTexts.searchHint,
                 CragStripTexts.nearbyTitle,
+                CragStripTexts.yoursTitle,
                 CragStripTexts.noResults,
             )
     }

@@ -79,6 +79,9 @@ import io.github.solcott.activitytracker.data.segments.LeaderboardBracketsReposi
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.segments.SegmentStars
+import io.github.solcott.activitytracker.data.sites.RouteRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.data.sport.RecentActivityTypes
 import io.github.solcott.activitytracker.data.storedBlobType
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -86,10 +89,12 @@ import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.AtprotoNsid
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
+import io.github.solcott.activitytracker.lexicon.app.ActivityVenueView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ActorGearItem
 import io.github.solcott.activitytracker.lexicon.app.AppScopes
@@ -97,16 +102,19 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.CheckName
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
+import io.github.solcott.activitytracker.lexicon.app.GetActivityCrags
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvitees
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvites
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
+import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.GetActorGear
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetBlueskyMatches
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoal
 import io.github.solcott.activitytracker.lexicon.app.GetClubGoals
 import io.github.solcott.activitytracker.lexicon.app.GetClubSpanTotals
+import io.github.solcott.activitytracker.lexicon.app.GetCragRoutes
 import io.github.solcott.activitytracker.lexicon.app.GetGear
 import io.github.solcott.activitytracker.lexicon.app.GetGearActivities
 import io.github.solcott.activitytracker.lexicon.app.GetGoal
@@ -125,13 +133,25 @@ import io.github.solcott.activitytracker.lexicon.app.NotificationClubs
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
 import io.github.solcott.activitytracker.lexicon.app.NotificationReason
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RouteView
+import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
+import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteRecord
+import io.github.solcott.activitytracker.lexicon.app.SiteVenue
+import io.github.solcott.activitytracker.lexicon.app.SiteView
+import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.VisitedCragView
 import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.Vouchable
 import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
+import io.github.solcott.activitytracker.lexicon.app.admitsAny
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
+import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.PlaceLocator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -142,7 +162,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.IOException
@@ -164,6 +186,61 @@ class SessionTestFixture {
     var invitesServed: List<InviteView> = emptyList()
     val inviteServed = mutableMapOf<String, GetActivityInvite.Output>()
     var inviteesServed: List<InviteeView> = emptyList()
+
+    /** Alice's own crags and venues, most visited first, as `getActivityCrags` and `getActivityVenues` list them with no activity. */
+    var ownCrags: List<VisitedCragView> = emptyList()
+    var ownVenues: List<ActivityVenueView> = emptyList()
+
+    /** The venues mapped near Alice, whatever box is asked about. */
+    var venuesNearby: List<SiteView> = emptyList()
+
+    /** Each crag's routes, by the crag's URI (climbing/route-records). */
+    val servedCragRoutes = mutableMapOf<String, List<RouteView>>()
+
+    /** The hand-back from Add a missing route, as the session binds it. */
+    val routePicks = FakeRoutePicks()
+
+    /** Where Alice is, asked for only on a tap; [locationReads] counts how often. */
+    var location: GeoPoint? = GeoPoint(47.61234, -122.33456)
+    var locationReads = 0
+        private set
+
+    val locator =
+        object : PlaceLocator {
+            override val hold: Duration = 2.seconds
+
+            override fun permission(): Boolean? = true
+
+            override suspend fun here(): GeoPoint? {
+                locationReads++
+                return location
+            }
+        }
+
+    /** The crag [rkey] named [name], from an importer, as the AppView serves a site. */
+    fun site(rkey: String, name: String, kind: String = SiteKind.CRAG, venue: SiteVenue? = null): SiteView {
+        val importer = Did("did:plc:importer")
+        val at = Instant.parse("2026-01-01T00:00:00Z")
+        return SiteView(
+            uri = AtUri.of(importer, Nsid.FEED_SITE, rkey),
+            cid = Cid("bafysite"),
+            kind = kind,
+            creator = ProfileViewBasic(importer, handle = Handle("importer.test")),
+            record =
+                SiteRecord(
+                    kind = kind,
+                    name = name,
+                    lat = 377_800_000,
+                    lng = -836_800_000,
+                    radius = 75,
+                    source = "osm",
+                    license = "ODbL-1.0",
+                    venue = venue,
+                    createdAt = at,
+                ),
+            status = "active",
+        )
+    }
 
     /** Fail every space put of these collections, while set. */
     var failSpacePutsOf = emptySet<String>()
@@ -1040,6 +1117,35 @@ class SessionTestFixture {
                         respond("""{"handle":"alice.test","did":"$did","collections":[]}""", headers = json)
                     }
 
+                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" ->
+                        respond(
+                            AtJson.encodeToString(
+                                GetActivityCrags.Output.serializer(),
+                                GetActivityCrags.Output(emptyList(), yours = ownCrags),
+                            ),
+                            headers = json,
+                        )
+
+                    "/xrpc/${Nsid.FEED_GET_ACTIVITY_VENUES}" -> {
+                        val sport = request.url.parameters["sport"].orEmpty()
+                        val fitting = ownVenues.filter {
+                            VenueFacility.admitsAny(it.site.record.venue?.facilities.orEmpty(), sport, request.url.parameters["subSport"])
+                        }
+                        respond(
+                            AtJson.encodeToString(GetActivityVenues.Output.serializer(), GetActivityVenues.Output(yours = fitting)),
+                            headers = json,
+                        )
+                    }
+
+                    "/xrpc/${Nsid.FEED_SEARCH_SITES}" ->
+                        respond(AtJson.encodeToString(SearchSites.Output.serializer(), SearchSites.Output(venuesNearby)), headers = json)
+
+                    "/xrpc/${Nsid.FEED_GET_CRAG_ROUTES}" -> {
+                        val routes = servedCragRoutes[request.url.parameters["crag"]].orEmpty()
+                        val served = GetCragRoutes.Output(routes = routes, styleCounts = emptyList(), total = routes.size)
+                        respond(AtJson.encodeToString(GetCragRoutes.Output.serializer(), served), headers = json)
+                    }
+
                     "/xrpc/${Nsid.FEED_GET_SEGMENT}",
                     "/xrpc/${Nsid.FEED_GET_SITE}" -> {
                         val uri = request.url.parameters["uri"].orEmpty()
@@ -1261,6 +1367,12 @@ class SessionTestFixture {
         val inbox: InboxRepository,
         /** What waits in Alice's Inbox and what's new there; a test runs it ([InboxCount.run]) as the session does. */
         val inboxCount: InboxCount,
+        /** Crags and other sites, over [ownCrags]. */
+        val sites: SiteRepository,
+        /** A crag's routes, over [servedCragRoutes]; a route Alice adds is queued through the outbox. */
+        val routes: RouteRepository,
+        /** Venues, over [ownVenues]. */
+        val venuePicks: VenuePicks,
     ) {
 
         /** The gear picker's producer, as Metro injects it into the record, manual entry, import and edit presenters. */
@@ -1430,6 +1542,9 @@ class SessionTestFixture {
             AiPreferenceRepository(clients, zones.writer, zones.outbox, Clock.System),
             inbox,
             InboxCount(followRequests, invites, clubs, clubModeration, inbox, Logger),
+            SiteRepository(clients),
+            RouteRepository(clients, zones.writer, zones.outbox, Clock.System),
+            VenuePicks(clients),
         )
     }
 

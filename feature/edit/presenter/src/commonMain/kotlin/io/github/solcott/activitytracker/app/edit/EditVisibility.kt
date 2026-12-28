@@ -5,8 +5,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.app.rememberRetainedLatest
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.after
@@ -224,7 +225,10 @@ private fun sets(event: VisibilityEvent, category: String): Boolean =
         else -> false
     }
 
-/** An [EditVisibility] for the session [defaults] describe, which loads them for "Use my defaults". */
+/**
+ * An [EditVisibility] for the session [defaults] describe, which loads them for "Use my defaults". It's retained, so the choice is still
+ * there after another page was on top (record/manual-entry).
+ */
 @Composable
 internal fun rememberEditVisibility(
     defaults: ActivityDefaults,
@@ -235,16 +239,22 @@ internal fun rememberEditVisibility(
     listsSets: () -> Boolean? = { null },
     entryHolds: () -> Set<String>? = { null },
 ): EditVisibility {
-    val state = remember {
+    val currentApproves = rememberRetainedLatest(approvesFollowers)
+    val currentGear = rememberRetainedLatest(listsGear)
+    val currentTicks = rememberRetainedLatest(listsTicks)
+    val currentVenue = rememberRetainedLatest(namesVenue)
+    val currentSets = rememberRetainedLatest(listsSets)
+    val currentEntry = rememberRetainedLatest(entryHolds)
+    val state = rememberRetained {
         EditVisibility(
             defaults.canChoose,
-            approvesFollowers,
-            listsGear,
-            listsTicks,
+            { currentApproves.value() },
+            { currentGear.value() },
+            { currentTicks.value() },
             defaults.spacesUnsupported,
-            namesVenue,
-            listsSets,
-            entryHolds,
+            { currentVenue.value() },
+            { currentSets.value() },
+            { currentEntry.value() },
         )
     }
     LaunchedEffect(state) {

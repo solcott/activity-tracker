@@ -114,13 +114,27 @@ class CragTextsTest {
         assertNull(CragStripTexts.line(CragOption("at://crag/x", "X"), metric))
     }
 
+    /** sites/crags: with no crag near a track, the athlete's own under Your crags, each with its visits, then None. */
+    @Test
+    fun theStripListsTheAthletesCragsWithTheirVisits() {
+        val left = CragOption("at://crag/left", "Left Flank", area = "Red River Gorge", visits = 12)
+        val field = CragField(yours = persistentListOf(left))
+        val metric = UnitSystem.Metric
+        assertEquals(CragStripTexts.yoursTitle, CragStripTexts.listedTitle(field))
+        val listed = CragStripTexts.listed(field, metric)
+        assertEquals(listOf("at://crag/left", CragStripTexts.NONE_KEY), listed.map { it.key })
+        assertEquals(AppText.count("crag_strip_visits", 12), listed.first().line)
+        assertNull(CragStripTexts.listedTitle(CragField(nearby = persistentListOf(left))))
+        assertNull(CragStripTexts.listedTitle(CragField()), "no visits: None and the search only")
+    }
+
     @Test
     fun theStripListsNearbyCragsThenNoneAndPicksByKey() {
         val left = CragOption("at://crag/left", "Left Flank", distance = 40, fromTrack = true)
         val field = CragField(nearby = persistentListOf(left), chosen = left, source = CragSource.Track)
         val metric = UnitSystem.Metric
-        assertEquals(listOf("at://crag/left", CragStripTexts.NONE_KEY), CragStripTexts.nearby(field, metric).map { it.key })
-        assertEquals(CragStripTexts.none, CragStripTexts.nearby(field, metric).last().title)
+        assertEquals(listOf("at://crag/left", CragStripTexts.NONE_KEY), CragStripTexts.listed(field, metric).map { it.key })
+        assertEquals(CragStripTexts.none, CragStripTexts.listed(field, metric).last().title)
         assertEquals("at://crag/left", CragStripTexts.selected(field))
         assertEquals(CragStripTexts.NONE_KEY, CragStripTexts.selected(CragField()))
         assertEquals(CragEvent.Pick("at://crag/left"), CragStripTexts.pick("at://crag/left"))

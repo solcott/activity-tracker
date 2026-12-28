@@ -534,6 +534,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.VenueSport
       - io.github.solcott.activitytracker.lexicon.app.VerificationSource
       - io.github.solcott.activitytracker.lexicon.app.Visibility
+      - io.github.solcott.activitytracker.lexicon.app.VisitedCragView
       - io.github.solcott.activitytracker.lexicon.app.VouchRecord
       - io.github.solcott.activitytracker.lexicon.app.VouchRefusal
       - io.github.solcott.activitytracker.lexicon.app.VouchRelation

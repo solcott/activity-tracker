@@ -241,6 +241,40 @@ class CragsTest : SiteTestBase() {
     }
 
     @Test
+    fun anAthletesOwnCragsAreListedMostVisitedFirstToThemAlone() = testApplication {
+        application { appView(config, db, verifier) }
+        gorge()
+        climb("3c1", extra = pick(driveBy))
+        repeat(3) { climb("3d$it", extra = pick(leftFlank), tier = if (it == 0) Visibility.PUBLIC else Visibility.SELF) }
+        climb("3e1", did = bob, extra = pick(driveBy))
+        climb("3n1")
+        match()
+        val hers = listOf("Left Flank" to 3, "Drive-By Crag" to 1)
+        val unsaved = client.xrpcOk(GetActivityCrags.method, emptyMap(), alice)
+        assertEquals(hers, unsaved.yours?.map { it.site.name to it.visits })
+        assertTrue(unsaved.crags.isEmpty())
+        val saved = client.xrpcOk(GetActivityCrags.method, mapOf("activity" to activityUri("3n1")), alice)
+        assertEquals(hers, saved.yours?.map { it.site.name to it.visits }, "a climb with no track lists them too")
+        val bobs = client.xrpcOk(GetActivityCrags.method, emptyMap(), bob).yours
+        assertEquals(listOf("Drive-By Crag" to 1), bobs?.map { it.site.name to it.visits })
+        assertEquals(HttpStatusCode.Unauthorized, client.xrpc(GetActivityCrags.method, emptyMap()).status)
+        setSiteStatus(leftFlank, SegmentStatus.ARCHIVED)
+        assertEquals(listOf("Drive-By Crag"), client.xrpcOk(GetActivityCrags.method, emptyMap(), alice).yours?.map { it.site.name })
+    }
+
+    @Test
+    fun atMostTenOfAnAthletesCragsAreListed() = testApplication {
+        application { appView(config, db, verifier) }
+        repeat(11) {
+            crag("3k$it", 0.0, it * 1000.0, "Crag ${'a' + it}")
+            climb("3c$it", extra = pick(uri("3k$it")))
+        }
+        match()
+        val names = client.xrpcOk(GetActivityCrags.method, emptyMap(), alice).yours?.map { it.site.name }
+        assertEquals(('a'..'j').map { "Crag $it" }, names)
+    }
+
+    @Test
     fun aCragServesItsClimbingAndCountsVisits() = testApplication {
         application { appView(config, db, verifier) }
         gorge()

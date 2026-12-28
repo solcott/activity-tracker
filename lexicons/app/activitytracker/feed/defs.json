@@ -1392,6 +1392,15 @@
         "chosen": { "type": "boolean", "default": false, "description": "The crag the track's time picks (the dwell rule), whatever the athlete picked." }
       }
     },
+    "visitedCragView": {
+      "type": "object",
+      "description": "A crag the viewer has been to, for their own Crag strip (app.activitytracker.feed.getActivityCrags).",
+      "required": ["site", "visits"],
+      "properties": {
+        "site": { "type": "ref", "ref": "#siteView" },
+        "visits": { "type": "integer", "minimum": 0, "description": "How many of the viewer's activities, at any visibility, visit the crag." }
+      }
+    },
     "siteView": {
       "type": "object",
       "required": ["uri", "cid", "creator", "kind", "record"],

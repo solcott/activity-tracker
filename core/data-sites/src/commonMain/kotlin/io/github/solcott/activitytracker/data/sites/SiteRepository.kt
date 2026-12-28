@@ -10,7 +10,6 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.outcomeOf
 import io.github.solcott.activitytracker.data.readArea
 import io.github.solcott.activitytracker.lexicon.AtUri
-import io.github.solcott.activitytracker.lexicon.app.ActivityCragView
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CheckSite
 import io.github.solcott.activitytracker.lexicon.app.DiveSiteConditions
@@ -35,8 +34,8 @@ import kotlinx.coroutines.flow.update
 
 /**
  * The AppView's site queries (sites): a site of any kind, its visits, a dive site's conditions, its Regulars, and the check before one is
- * published. Browse and search ask for the kinds the apps show, dive by default (sites/site-kinds); Edit activity's Crag strip asks for
- * crags by name explicitly ([searchCrags], sites/crags).
+ * published. Browse and search ask for the kinds the apps show, dive by default (sites/site-kinds); the forms' Crag strip asks for crags by
+ * name explicitly ([searchCrags], sites/crags).
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -118,9 +117,12 @@ class SiteRepository(private val clients: SessionClients) {
         Page(output.sites, Unit, output.cursor)
     }
 
-    /** The crags near [activity]'s track, nearest first, with the one its time picks (sites/crags); its athlete's alone. */
-    suspend fun activityCrags(activity: AtUri): List<ActivityCragView> =
-        clients.appView.query(GetActivityCrags.method, GetActivityCrags.Params(activity)).crags
+    /**
+     * The crags near [activity]'s track, nearest first, with the one its time picks, and the crags the athlete has been to, most visits
+     * first (sites/crags); the athlete's alone. With no activity (one not saved yet), only the latter.
+     */
+    suspend fun activityCrags(activity: AtUri?): GetActivityCrags.Output =
+        clients.appView.query(GetActivityCrags.method, GetActivityCrags.Params(activity))
 
     /** Up to [limit] crags whose name contains [query], best match first (sites/crags). */
     suspend fun searchCrags(query: String, limit: Int = CRAG_SEARCH_LIMIT): List<SiteView> =

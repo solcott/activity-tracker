@@ -3920,7 +3920,7 @@
     <string name="activity_crag">Crag</string>
     <string name="crag_strip_title">Crag</string>
     <string name="crag_strip_from_track">%1$s · from your track</string>
-    <string name="crag_strip_chosen">%1$s · chosen</string>
+    <string name="crag_strip_chosen">%1$s · your pick</string>
     <string name="crag_strip_none_chosen">None</string>
     <string name="crag_strip_no_crag">No crag</string>
     <string name="crag_strip_none">None</string>
@@ -3928,6 +3928,11 @@
     <string name="crag_strip_search_hint">Crag name</string>
     <string name="crag_strip_track_pick">Your track</string>
     <string name="crag_strip_nearby">Near your track</string>
+    <string name="crag_strip_yours">Your crags</string>
+    <plurals name="crag_strip_visits">
+        <item quantity="one">%1$s visit</item>
+        <item quantity="other">%1$s visits</item>
+    </plurals>
     <string name="crag_strip_no_results">No crags found</string>
     <string name="crag_strip_distance">%1$s from your track</string>
     <string name="venue_strip_title">Venue</string>

@@ -64,19 +64,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitItem()
             assertEquals(UnitSystem.Imperial, initial.entry.units)
@@ -102,7 +90,7 @@ class ManualActivityPresenterTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun Form(repos: SessionTestFixture.Repos, navigator: FakeNavigator): ManualActivityState =
+    private fun Form(repos: SessionTestFixture.Repos, navigator: FakeNavigator, clock: Clock = Evening): ManualActivityState =
         ManualActivityPresenter(
             navigator,
             repos.activities,
@@ -110,11 +98,17 @@ class ManualActivityPresenterTest {
             repos.typeChoices,
             repos.gearChoices,
             repos.defaults,
-            Evening,
+            clock,
             repos.auth,
             repos.photoReminder,
             repos.mentions,
             repos.feed,
+            repos.sites,
+            repos.routes,
+            fixture.routePicks,
+            repos.venuePicks,
+            fixture.locator,
+            repos.segmentPrefs,
         )
 
     private fun JsonObject.long(name: String): Long? = get(name)?.jsonPrimitive?.long
@@ -259,19 +253,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitItem()
             initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
@@ -293,19 +275,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitItem()
             val photo =
@@ -349,19 +319,7 @@ class ManualActivityPresenterTest {
             io.github.solcott.activitytracker.app.edit.DetailsEvent.PhotosPicked(kotlinx.collections.immutable.persistentListOf(photo))
         val form =
             @androidx.compose.runtime.Composable {
-                ManualActivityPresenter(
-                    FakeNavigator(ManualActivityScreen),
-                    repos.activities,
-                    repos.units,
-                    repos.typeChoices,
-                    repos.gearChoices,
-                    repos.defaults,
-                    Clock.System,
-                    repos.auth,
-                    repos.photoReminder,
-                    repos.mentions,
-                    repos.feed,
-                )
+                Form(repos, FakeNavigator(ManualActivityScreen), Clock.System)
             }
         presenterTestOf(form) {
             awaitItem().details.eventSink(picked)
@@ -387,19 +345,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitItem()
             initial.title.setTextAndPlaceCursorAtEnd(title)
@@ -417,19 +363,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitItem()
             assertTrue(initial.entry.needsDuration)
@@ -446,19 +380,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Imperial)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             awaitItem().entry.eventSink(EntryEvent.UnitsChanged(UnitSystem.Metric))
             val metric = awaitUntil { it.entry.units == UnitSystem.Metric }
@@ -481,19 +403,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val form = awaitItem()
             form.entry.distance.text.setTextAndPlaceCursorAtEnd("5,2")
@@ -518,19 +428,7 @@ class ManualActivityPresenterTest {
         val navigator = FakeNavigator(ManualActivityScreen)
         val gravel = ActivityType(Sport.RIDE, SubSport.GRAVEL)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val initial = awaitUntil { it.type.quickTypes.isNotEmpty() }
             assertEquals(SportCatalog.common, initial.type.quickTypes, "nothing tracked yet")
@@ -549,19 +447,7 @@ class ManualActivityPresenterTest {
         assertEquals(SubSport.GRAVEL, record.getValue("subSport").jsonPrimitive.content)
 
         presenterTestOf({
-            ManualActivityPresenter(
-                FakeNavigator(ManualActivityScreen),
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, FakeNavigator(ManualActivityScreen), Clock.System)
         }) {
             val next = awaitUntil { it.type.quickTypes.firstOrNull() == gravel }
             assertEquals(listOf(gravel) + SportCatalog.common, next.type.quickTypes)
@@ -575,19 +461,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
             defaulted.visibility.eventSink(VisibilityEvent.ActivityChanged(Visibility.PUBLIC))
@@ -612,19 +486,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
                 .visibility
@@ -648,19 +510,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val defaulted = awaitUntil { it.visibility.activity == Visibility.FOLLOWERS }
             defaulted.entry.minutes.setTextAndPlaceCursorAtEnd("30")
@@ -679,19 +529,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val form = awaitItem()
             assertEquals(Visibility.PUBLIC, form.visibility.activity, "the Followers default isn't read from a space the PDS can't host")
@@ -711,19 +549,7 @@ class ManualActivityPresenterTest {
         fixture.scope = "atproto transition:generic"
         val repos = fixture.repos()
         presenterTestOf({
-            ManualActivityPresenter(
-                FakeNavigator(ManualActivityScreen),
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, FakeNavigator(ManualActivityScreen), Clock.System)
         }) {
             val form = awaitItem()
             assertFalse(form.visibility.canChoose)
@@ -736,19 +562,7 @@ class ManualActivityPresenterTest {
     fun signInAgainFromTheNoticeEndsTheSessionForANewSignIn() = runTest {
         val repos = fixture.repos()
         presenterTestOf({
-            ManualActivityPresenter(
-                FakeNavigator(ManualActivityScreen),
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, FakeNavigator(ManualActivityScreen), Clock.System)
         }) {
             awaitItem().eventSink(ManualActivityEvent.SignInAgain)
             repos.auth.session.first { it == null }
@@ -762,19 +576,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             var state = awaitUntil { it.visibility.tierOf(DetailCategory.START_TIME) != null }
             assertEquals(listOf(DetailCategory.START_TIME), state.visibility.categories.map { it.category }, "no distance, no pace")
@@ -819,19 +621,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
             val ride = awaitUntil { it.gear.selected.isNotEmpty() }
@@ -883,19 +673,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val ready = awaitUntil(until)
             before(ready)
@@ -914,19 +692,7 @@ class ManualActivityPresenterTest {
         val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
         val navigator = FakeNavigator(ManualActivityScreen)
         presenterTestOf({
-            ManualActivityPresenter(
-                navigator,
-                repos.activities,
-                repos.units,
-                repos.typeChoices,
-                repos.gearChoices,
-                repos.defaults,
-                Clock.System,
-                repos.auth,
-                repos.photoReminder,
-                repos.mentions,
-                repos.feed,
-            )
+            Form(repos, navigator, Clock.System)
         }) {
             val run = awaitItem()
             assertEquals(null, run.sets, "a run takes no sets")

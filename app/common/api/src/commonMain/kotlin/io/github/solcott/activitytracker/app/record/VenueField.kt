@@ -16,8 +16,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Edit activity's Venue strip (sites/venues): the venue the athlete picked ([chosen], null for none), the venue the activity's track starts
- * in ([trackStart], a suggestion only), the athlete's own venues fitting the sport ([yours], most sessions first), the Nearby row
+ * The activity form's Venue strip (sites/venues): the venue the athlete picked ([chosen], null for none), the venue the activity's track
+ * starts in ([trackStart], a suggestion only), the athlete's own venues fitting the sport ([yours], most sessions first), the Nearby row
  * ([nearby]) with what it found ([near], nearest first), and a search by name ([query], answered in [results]). [noun] names the sport's
  * venues in the Nearby row's lines ([VenueNoun]). Picks and the location ask go to [eventSink], which the strip's holder fills.
  *

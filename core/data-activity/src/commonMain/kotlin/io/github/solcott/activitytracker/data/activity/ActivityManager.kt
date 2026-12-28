@@ -162,6 +162,7 @@ class ActivityManager(
         val record = change(current) ?: return
         UploadLog.queued(db, clients.did.value, rkey, UploadItemEntity.KIND_EDIT, record, batchId = null, clock.now())
         writer.put(Nsid.FEED_ACTIVITY, rkey, ActivityRecord.serializer(), record, space = clients.placeOf(visibility))
+        moves.keepNewTicksLast(uri)
         blueskyPosts.relinkAfterRewrite(rkey)
         formy.queueSync(uri, record.title)
         feed.rewrites.set(uri, record)
@@ -794,6 +795,7 @@ class ActivityManager(
         val rkey = requireNotNull(uri.rkey)
         // Its delete counts with other changes (data/upload-queue).
         UploadLog.removed(db, clients.did.value, rkey)
+        moves.dropNewTicks(uri)
         writer.delete(Nsid.FEED_ACTIVITY, rkey, clients.placeOf(visibility))
         streams.delete(uri)
         tracks.delete(uri)

@@ -1065,13 +1065,15 @@
 
         private static func figureStrip(open: Bool) -> some View {
             FigureStripHeader(open: open, toggle: {}, spoken: Text(verbatim: "Heart rate"), hint: Text(verbatim: "")) {
-                HStack(spacing: 8) {
+                StripPair {
                     Text(verbatim: "Heart rate").font(.headline)
+                } second: {
                     MarkBadge(text: written("Only me"))
                 }
             } figures: {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                StripPair(alignment: .firstTextBaseline, spacing: 6) {
                     Text(verbatim: "148").font(.title3.weight(.semibold)).monospacedDigit()
+                } second: {
                     Text(verbatim: "Avg bpm").font(.caption).foregroundStyle(.secondary)
                 }
             } glance: {

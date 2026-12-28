@@ -20,7 +20,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Edit activity's Routes strip (climbing/route-ticks), offered for an outdoor climb: the activity's [ticks] in the order climbed (shown
+ * The activity form's Routes strip (climbing/route-ticks), offered for an outdoor climb: the activity's [ticks] in the order climbed (shown
  * hardest first, [shown]), the Add route list while the athlete is adding one ([add]), and the tick sheet while one is open ([sheet]).
  * Everything goes to [eventSink], which the strip's holder fills.
  */

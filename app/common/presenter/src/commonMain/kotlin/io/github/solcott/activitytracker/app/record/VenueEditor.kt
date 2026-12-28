@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.app.edit
+package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,10 +10,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
-import io.github.solcott.activitytracker.app.record.VenueEvent
-import io.github.solcott.activitytracker.app.record.VenueField
-import io.github.solcott.activitytracker.app.record.VenueNoun
-import io.github.solcott.activitytracker.app.record.VenueOption
 import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
@@ -24,44 +20,48 @@ import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
-import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
+import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
 import io.github.solcott.activitytracker.lexicon.app.admits
-import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Edit activity's Venue strip (sites/venues): the field it shows, the pick to save when the athlete changed it, and whether one is named.
+ * The activity form's Venue strip (sites/venues): the field it shows, the pick to save when the athlete changed it, and whether one is
+ * named.
  */
-internal class EditVenue(val field: VenueField?, val change: VenueChange?, val namesVenue: Boolean)
+class VenueEditor(val field: VenueField?, val change: VenueChange?, val namesVenue: Boolean)
 
 /** The facilities that admit an activity of [type] (sites/venues): what its Venue strip offers; empty when none does. */
-internal fun venueFacilities(type: ActivityType): ImmutableList<String> =
+fun venueFacilities(type: ActivityType): ImmutableList<String> =
     VenueFacility.all.filter { VenueFacility.admits(it, type.sport, type.subSport) }.toImmutableList()
 
 /**
- * The Venue strip of [shown], offered while its sport and sub-sport ([type]) are ones some venue facility admits: the venue the track
- * starts in and the athlete's venues from `getActivityVenues`, the Nearby row, a search by name, and the athlete's pick. Picking a venue,
- * or None over a stored pick, is a change; None with no pick stored isn't.
+ * The Venue strip of the activity [uri], or of one not saved yet for null, shown while [offered] and its sport and sub-sport ([type]) are
+ * ones some venue facility admits: the venue the track starts in and the athlete's venues from `getActivityVenues`, the Nearby row, a
+ * search by name, and the athlete's pick. [stored] is the pick the activity has, None as a pick of null, and [visited] the venue it visits.
+ * Picking a venue, or None over a stored pick, is a change; None with no pick stored isn't. What's picked is kept while the strip isn't
+ * offered, and while the sport is one the picked venue doesn't admit, when it isn't the choice.
  */
 @Composable
 @Suppress("LongParameterList", "LongMethod") // The strip's sources, and one field built from them.
-internal fun rememberEditVenue(
-    shown: ActivityView?,
+fun rememberVenueEditor(
+    uri: AtUri?,
+    offered: Boolean,
     type: ActivityType,
     picks: VenuePicks,
     sites: SiteRepository,
     locator: PlaceLocator,
     segmentPrefs: SegmentPrefsRepository,
-): EditVenue {
+    stored: VenueChange? = null,
+    visited: SiteViewBasic? = null,
+): VenueEditor {
     val facilities = venueFacilities(type)
-    val offered = shown != null && facilities.isNotEmpty()
-    val uri = shown?.uri
+    val shown = offered && facilities.isNotEmpty()
     // What the athlete picked here: null until they pick, a pick of null for None.
     var picked by rememberRetained(uri) { mutableStateOf<VenueChange?>(null) }
     // Every venue the strip has shown, so a pick keeps its name once the search or Nearby moves on.
@@ -69,18 +69,19 @@ internal fun rememberEditVenue(
     // Kept while the editor is open, so a refusal is never asked again.
     val nearby = rememberRetained(uri) { VenueNearbyHolder(locator, picks) }
     val flights = rememberSingleFlight()
-    val listed = rememberActivityVenues(uri?.takeIf { offered }, picks)
+    val listed = rememberActivityVenues(uri, shown, type, picks)
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
     val results =
-        rememberSearchResults(trimmed.takeIf { offered }.orEmpty(), facilities, nearby.fix) { picks.search(it, facilities, nearby.fix) }
-    val matchingOff = rememberMatchingOff(offered, segmentPrefs)
-    val seeded = seededPick(shown)
-    val pick = picked ?: seeded
-    val change = picked?.takeIf { it.site != seeded?.site }
-    if (offered) visitedVenue(shown)?.let(known::keep)
-    rememberPickedName(pick?.site?.takeIf { offered && it !in known }, sites)?.let(known::keep)
-    if (!offered) return remember { EditVenue(null, null, false) }
+        rememberSearchResults(trimmed.takeIf { shown }.orEmpty(), facilities, nearby.fix) { picks.search(it, facilities, nearby.fix) }
+    val matchingOff = rememberMatchingOff(shown, segmentPrefs)
+    // A pool picked before the sport became ice skating isn't the skate's venue, but is again once it's a swim.
+    val fitting = picked?.takeIf { pick -> pick.site?.let { known[it] }.admittedBy(facilities) }
+    val pick = fitting ?: stored
+    val change = fitting?.takeIf { it.site != stored?.site }
+    if (shown) visited?.takeIf { it.kind == SiteKind.VENUE }?.let { known.keep(it.venueOption()) }
+    rememberPickedName(pick?.site?.takeIf { shown && it !in known }, sites)?.let(known::keep)
+    if (!shown) return remember { VenueEditor(null, null, false) }
 
     val listedOptions = VenueOptions.of(listed, nearby.near, results.orEmpty())
     listedOptions.all.forEach(known::keep)
@@ -101,7 +102,7 @@ internal fun rememberEditVenue(
         ) { event ->
             if (event is VenueEvent.Pick) picked = VenueChange(event.uri) else nearby.onEvent(event, flights, facilities)
         }
-    return EditVenue(field, change, namesVenue = pick?.site != null)
+    return VenueEditor(field, change, namesVenue = pick?.site != null)
 }
 
 /** Whether the athlete's segment matching is known off, so a pick counts only once it's on; read once the strip is offered. */
@@ -112,20 +113,23 @@ private fun rememberMatchingOff(offered: Boolean, segmentPrefs: SegmentPrefsRepo
     return matching != null && matching != SegmentMatching.ON
 }
 
-/** The pick [shown] has stored, None as a pick of null; null when it has none. */
-private fun seededPick(shown: ActivityView?): VenueChange? = shown?.effectiveRecord()?.venue?.let { VenueChange(it.site?.value) }
+/** Whether this venue has one of [facilities]; one not named, or whose facilities aren't known, counts as having. */
+private fun VenueOption?.admittedBy(facilities: List<String>): Boolean =
+    this == null || this.facilities.isEmpty() || this.facilities.any { it in facilities }
 
-/** The venue [shown]'s visit names, when the viewer may see one. */
-private fun visitedVenue(shown: ActivityView?): VenueOption? = shown?.site?.takeIf { it.kind == SiteKind.VENUE }?.venueOption()
-
-/** The athlete's venues fitting [activity]'s sport and where its track starts; null while they load, none after a failed read. */
+/**
+ * The athlete's venues fitting [activity]'s sport and where its track starts, or for null those fitting [type]; null while they load or
+ * while it isn't [offered], none after a failed read.
+ */
 @Composable
-private fun rememberActivityVenues(activity: AtUri?, picks: VenuePicks): GetActivityVenues.Output? {
+private fun rememberActivityVenues(activity: AtUri?, offered: Boolean, type: ActivityType, picks: VenuePicks): GetActivityVenues.Output? {
     val listed by
-        produceState<GetActivityVenues.Output?>(null, activity) {
-            value = activity?.let {
-                runSuspendCatching { picks.activityVenues(it) }.getOrNull() ?: GetActivityVenues.Output(yours = emptyList())
-            }
+        produceState<GetActivityVenues.Output?>(null, activity, offered, type.takeIf { activity == null }) {
+            value = null
+            if (!offered) return@produceState
+            value =
+                runSuspendCatching { if (activity != null) picks.activityVenues(activity) else picks.ownVenues(type) }.getOrNull()
+                    ?: GetActivityVenues.Output(yours = emptyList())
         }
     return listed
 }

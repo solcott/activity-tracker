@@ -16,13 +16,16 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DeviceConnection
 import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import io.github.solcott.activitytracker.lexicon.app.RichTextFacet
+import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
+import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.channels
@@ -133,6 +136,15 @@ data class ActivityDraft(
     val rkey: String? = null,
     /** The people and places the athlete's [description] mentions (feed/mentions), by its UTF-8 bytes: true of that text alone. */
     val descriptionFacets: List<RichTextFacet>? = null,
+    /** The crag the athlete picked for a climb (sites/crags), by its site's URI; a Map category field. Null for no pick. */
+    val crag: AtUri? = null,
+    /** The venue the athlete picked for an indoor session (sites/venues), by its site's URI; a Map category field. Null for no pick. */
+    val venue: AtUri? = null,
+    /**
+     * An outdoor climb's ticks in the order climbed (climbing/route-ticks); a Ticks category field. A route just added has a blank CID
+     * ([TicksChange.PENDING_ROUTE_CID]) until it's sent, which `ActivityRepository` never queues in the record.
+     */
+    val ticks: List<Tick> = emptyList(),
 ) {
     /**
      * This draft with what the athlete wrote about it: [description] with its mentions, [photos], and for a dive its [diveSite] (blank
@@ -229,6 +241,9 @@ data class ActivityDraft(
                 bestEfforts = BestEfforts.of(streams),
                 cardPreview = cardPreview,
                 clubsHidden = clubsHidden.takeIf { it },
+                crag = crag?.let { CragPick(site = it) },
+                venue = venue?.let { VenuePick(site = it) },
+                ticks = ticks.take(ActivityRecord.MAX_TICKS).ifEmpty { null },
             ),
             streams,
         )
@@ -283,6 +298,9 @@ data class ActivityDraft(
             copyOf,
             cardPreview,
             clubsHidden,
+            crag,
+            venue,
+            ticks,
         )
 
     override fun equals(other: Any?): Boolean =

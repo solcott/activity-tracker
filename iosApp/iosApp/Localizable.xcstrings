@@ -11601,7 +11601,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · chosen"
+            "value" : "%1$@ · your pick"
           }
         }
       }
@@ -11723,6 +11723,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your track"
+          }
+        }
+      }
+    },
+    "crag_strip_visits" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ visit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%2$@ visits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "crag_strip_yours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your crags"
           }
         }
       }

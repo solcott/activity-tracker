@@ -5,9 +5,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
+import io.github.solcott.activitytracker.app.rememberRetainedLatest
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
@@ -97,7 +97,7 @@ internal constructor(
 
 /**
  * A [NewActivityVisibility] offering [offered] (the categories the activity has data in, `ActivityDraft.heldCategories`), its cadence named
- * for running form when [runningForm].
+ * for running form when [runningForm]. It's retained, so the choice is still there after another page was on top (record/manual-entry).
  */
 @Composable
 fun rememberNewActivityVisibility(
@@ -106,10 +106,17 @@ fun rememberNewActivityVisibility(
     runningForm: Boolean = false,
     approvesFollowers: () -> Boolean = { false },
 ): NewActivityVisibility {
-    val currentOffered by rememberUpdatedState(offered)
-    val currentRunningForm by rememberUpdatedState(runningForm)
-    val state = remember {
-        NewActivityVisibility(defaults.canChoose, approvesFollowers, { currentOffered }, { currentRunningForm }, defaults.spacesUnsupported)
+    val currentOffered = rememberRetainedLatest(offered)
+    val currentRunningForm = rememberRetainedLatest(runningForm)
+    val currentApproves = rememberRetainedLatest(approvesFollowers)
+    val state = rememberRetained {
+        NewActivityVisibility(
+            defaults.canChoose,
+            { currentApproves.value() },
+            { currentOffered.value },
+            { currentRunningForm.value },
+            defaults.spacesUnsupported,
+        )
     }
     LaunchedEffect(state) {
         val loaded = defaults.load()

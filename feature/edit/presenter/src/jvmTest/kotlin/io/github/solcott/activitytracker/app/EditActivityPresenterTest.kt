@@ -246,6 +246,9 @@ class EditActivityPresenterTest {
 
     /** The crags `getActivityCrags` serves near the track, as JSON array items (sites/crags). */
     private var activityCrags = emptyList<String>()
+
+    /** The athlete's own crags `getActivityCrags` lists beside the track's, each with her visits. */
+    private var yourCrags = emptyList<String>()
     private var failActivityCrags = false
 
     /** The crags `searchSiteNames` finds. */
@@ -334,7 +337,7 @@ class EditActivityPresenterTest {
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_CRAGS}" ->
                         if (failActivityCrags) respond("", HttpStatusCode.InternalServerError)
-                        else respond("""{"crags":$activityCrags}""", headers = json)
+                        else respond("""{"crags":$activityCrags,"yours":$yourCrags}""", headers = json)
 
                     "/xrpc/${Nsid.FEED_SEARCH_SITE_NAMES}" -> {
                         siteSearchGate.await()
@@ -1350,6 +1353,37 @@ class EditActivityPresenterTest {
         }
     }
 
+    /** sites/crags, No GPS: with no crag near a track, the athlete's own are listed with their visits, and one picked is a change. */
+    @Test
+    fun aClimbWithNoCragNearATrackListsYourCrags() = runTest {
+        record = climb
+        yourCrags = listOf("""{"site":${cragView("leftflank", "Left Flank")},"visits":12}""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val crag = assertNotNull(awaitUntil { it.crag?.loading == false }.crag)
+            assertEquals(listOf("Left Flank" to 12), crag.yours.map { it.name to it.visits })
+            assertTrue(crag.noneChosen, "listed, never chosen for her")
+            crag.eventSink(CragEvent.Pick(leftFlank))
+            val picked = awaitUntil { it.crag?.chosen != null }
+            assertEquals(CragSource.Pick, picked.crag?.source)
+            assertEquals(listOf(EditPart.Crag), picked.changes.map { it.part })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** sites/crags, A track with crags: they're listed, and no Your crags. */
+    @Test
+    fun aTrackWithCragsListsNoneOfYourCrags() = runTest {
+        record = climb
+        activityCrags = listOf(cragView("driveby", "Drive-By Crag", 310))
+        yourCrags = listOf("""{"site":${cragView("leftflank", "Left Flank")},"visits":12}""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val crag = assertNotNull(awaitUntil { it.crag?.loading == false }.crag)
+            assertEquals(listOf("Drive-By Crag"), crag.nearby.map { it.name })
+            assertTrue(crag.yours.isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun EditActivityState.offersMap() = visibility?.categories?.any { it.category == DetailCategory.MAP } == true
 
     private val poolSwim =
@@ -2046,6 +2080,84 @@ class EditActivityPresenterTest {
             awaitUntil { it.ticks?.sheet?.route?.name == "Crack Attack" }
             assertNull(routePicks.pending, "taken")
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * Shows [present], [fill]s its form, then puts another page over it and comes back, as the back stack does: what's saved is restored,
+     * what's retained is kept and the rest starts over. [away] runs under the other page, and [back] once the screen shows again.
+     */
+    private suspend fun throughAnotherPage(
+        present: @Composable () -> EditActivityState,
+        fill: suspend ReceiveTurbine<EditActivityState>.() -> Unit,
+        away: () -> Unit = {},
+        back: suspend ReceiveTurbine<EditActivityState>.() -> Unit,
+    ) {
+        val retained = RetainedStateRegistry()
+        var saveable by mutableStateOf(SaveableStateRegistry(null) { true })
+        var shown by mutableStateOf(true)
+        presenterTestOf({
+            withCompositionLocals(LocalRetainedStateRegistry provides retained, LocalSaveableStateRegistry provides saveable) {
+                if (shown) present() else hidden
+            }
+        }) {
+            fill()
+            val saved = saveable.performSave()
+            retained.saveAll()
+            shown = false
+            awaitUntil { it === hidden }
+            away()
+            saveable = SaveableStateRegistry(saved) { true }
+            shown = true
+            back()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Types a description, adds a photo and sets the audience to Followers on a loaded climb. */
+    private suspend fun ReceiveTurbine<EditActivityState>.changeDescriptionPhotosAndAudience() {
+        val loaded = awaitUntil { it.details != null && it.ticks != null && it.crag?.chosen?.uri == leftFlank && it.visibility != null }
+        val details = assertNotNull(loaded.details)
+        details.description.setTextAndPlaceCursorAtEnd("Windy at the top")
+        details.eventSink(DetailsEvent.PhotosPicked(persistentListOf(picked)))
+        assertNotNull(loaded.visibility).eventSink(VisibilityEvent.ActivityChanged(Visibility.FOLLOWERS))
+        awaitUntil { state -> state.changes.map { it.part }.containsAll(typedParts) }
+    }
+
+    private val typedParts = listOf(EditPart.Title, EditPart.Photos, EditPart.Visibility)
+
+    private fun assertStillTyped(state: EditActivityState) {
+        assertEquals("Windy at the top", state.details?.description?.text.toString())
+        assertEquals(1, state.details?.media?.size)
+        assertEquals(Visibility.FOLLOWERS, state.visibility?.activity)
+        assertEquals(typedParts, state.changes.map { it.part }, "the save bar still counts them")
+    }
+
+    /** record/manual-entry, Nothing typed is lost: backing out of Add a missing route leaves the form as it was. */
+    @Test
+    fun backingOutOfAnotherPageKeepsEverythingTyped() = runTest {
+        climbAtLeftFlank()
+        throughAnotherPage(presenter(FakeNavigator(EditActivityScreen(uri))), fill = { changeDescriptionPhotosAndAudience() }) {
+            assertStillTyped(awaitUntil { it.details != null })
+            // Coming back reads the activity again; its answer leaves the form alone.
+            testScheduler.advanceUntilIdle()
+            assertStillTyped(expectMostRecentItem())
+        }
+    }
+
+    /** record/manual-entry, Nothing typed is lost: the route added is there to tick, and everything typed still is. */
+    @Test
+    fun returningWithAMissingRouteKeepsEverythingTyped() = runTest {
+        climbAtLeftFlank()
+        val ref = StrongRef(AtUri("at://${alice.value}/${Nsid.FEED_ROUTE}/3kcrack"), TicksChange.PENDING_ROUTE_CID)
+        val crag = SiteViewBasic(AtUri(leftFlank), kind = SiteKind.CRAG, name = "Left Flank")
+        val view = RouteViewBasic(uri = ref.uri, crag = crag, name = "Crack Attack", style = "trad")
+        throughAnotherPage(
+            presenter(FakeNavigator(EditActivityScreen(uri))),
+            fill = { changeDescriptionPhotosAndAudience() },
+            away = { routePicks.pick(PickedRoute(leftFlank, ref, view, added = true)) },
+        ) {
+            assertStillTyped(awaitUntil { it.ticks?.sheet?.route?.name == "Crack Attack" })
         }
     }
 

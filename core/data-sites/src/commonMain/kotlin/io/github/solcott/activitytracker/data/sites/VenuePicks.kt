@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.readArea
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.GetActivityVenues
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchSiteNames
@@ -20,14 +21,19 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * The AppView's reads behind Edit activity's Venue strip (sites/venues): the athlete's own venues and the track-start suggestion, venues by
- * name, and venues near one location fix. A fix is never stored here: it's rounded ([rounded]) and sent only in the nearby query's box.
+ * The AppView's reads behind the Venue strip of Add and Edit activity (sites/venues): the athlete's own venues and the track-start
+ * suggestion, venues by name, and venues near one location fix. A fix is never stored here: it's rounded ([rounded]) and sent only in the
+ * nearby query's box.
  */
 @Inject
 class VenuePicks(private val clients: SessionClients) {
     /** The athlete's venues fitting [activity]'s sport, most sessions first, and where its track starts; its athlete's alone. */
     suspend fun activityVenues(activity: AtUri): GetActivityVenues.Output =
         clients.appView.query(GetActivityVenues.method, GetActivityVenues.Params(activity))
+
+    /** The athlete's venues admitting [type], for an activity not saved yet, most sessions first; their own alone. */
+    suspend fun ownVenues(type: ActivityType): GetActivityVenues.Output =
+        clients.appView.query(GetActivityVenues.method, GetActivityVenues.Params(sport = type.sport, subSport = type.subSport))
 
     /**
      * Up to [limit] venues holding any of [facilities] whose name contains [query], best match first, nearest [near] within a match. [near]

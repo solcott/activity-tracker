@@ -66,3 +66,21 @@ Errors sit under their field in the Error color with the error stroke, and the b
 Large text stacks paired fields in one column. Wide windows put four across, with Edit's preview beside. iOS uses grouped rows with controls trailing, the system's pickers, "Optional" as the placeholder, and the ends and pace line as the section's footer.
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/manual-entry-options.html`, `manual-entry-details.html`.
+
+## Places in Add activity (planned 2026-12-28, `manual-entry-sport-details`)
+
+Add activity gets Edit's Crag, Routes, Venue and Dive site strips, for activities typed by hand.
+
+Direction, chosen from three: what and where. Sport moves up into a card of its own under the figures, and the strips it brings appear right beneath it: Crag, Routes, Venue, Dive site, then Sets. As in Edit, below Photos, they would land away from the sport that brought them. Above the figures, they would push the date off the first screen.
+
+The order is the shared form's, so the Save step and import follow it: figures, sport and what it brings, Photos, then Title and description, Gear, Who sees it. For a run the sport's card holds one strip. One strip is open at a time across both cards. Edit keeps its own order.
+
+Lists lead with the athlete's own places. Crag open: "Your crags" ("Left Flank", "12 visits"), None, Search crags. Venue open: "Your venues" ("Pool · 14 sessions"), the Nearby row asking on a tap only, None, Search venues. Closed, both read "Left Flank · your pick" or "None". Tapping a route opens the tick sheet Edit has.
+
+Coming back from Add a missing route, the form is as it was left, with Routes open and the new route's tick sheet over it.
+
+Large text wraps names and their lines in full. Wide windows keep one column, as the form does today. iOS uses disclosure rows with inline pickers, and a native sheet for the tick.
+
+A plain Climb also shows Venue, which the mockups leave out.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/manual-sport-options.html`.

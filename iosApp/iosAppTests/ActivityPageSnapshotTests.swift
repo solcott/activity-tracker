@@ -91,6 +91,19 @@ struct ActivityPageSnapshotTests {
         assertAppSnapshot(of: cards, size: CGSize(width: 393, height: 900), named: "cards")
     }
 
+    /// The cards' header rows at the largest text size: the sparkline goes under the figures, and no word breaks.
+    @Test func cardHeadersAtTheLargestTextSize() {
+        let headers = List {
+            CardHeaderRow(card: Samples.rideHeartRate, charts: Samples.rideCharts, open: false) {}
+            CardHeaderRow(card: Samples.rideElevation, charts: Samples.rideCharts, open: false) {}
+            CardHeaderRow(card: Samples.rideElevation, charts: Samples.rideCharts, open: true) {}
+            CardHeaderRow(card: Samples.rideLaps, charts: Samples.rideCharts, open: true, toggle: nil)
+        }
+        .listStyle(.insetGrouped)
+        assertAppSnapshot(
+            of: headers.dynamicTypeSize(.accessibility5), size: CGSize(width: 393, height: 1_500), named: "cardHeaders-accessibility5")
+    }
+
     @Test func activityCharts() {
         assertAppSnapshot(of: DesignGallery.activityCharts, size: CGSize(width: 393, height: 520), named: "activityCharts")
     }

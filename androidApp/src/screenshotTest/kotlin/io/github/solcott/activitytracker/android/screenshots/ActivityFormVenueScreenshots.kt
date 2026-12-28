@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
+import io.github.solcott.activitytracker.app.record.ManualActivitySamples
 import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.ui.ActivityFormVenueStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
@@ -53,4 +54,12 @@ private fun ActivityFormVenueStripDenied() {
 @Composable
 private fun VenueStrip(field: VenueField) {
     ComponentPreview { AppStripCard { ActivityFormVenueStrip(field, isOpen = true, enabled = true, onToggle = {}) } }
+}
+
+/** With no track (record/manual-entry): the athlete's pools lead. */
+@PreviewTest
+@PreviewComponentVariants
+@Composable
+private fun ActivityFormVenueStripYours() {
+    VenueStrip(ManualActivitySamples.poolVenue)
 }

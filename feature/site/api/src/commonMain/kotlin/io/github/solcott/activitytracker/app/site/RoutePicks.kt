@@ -8,9 +8,9 @@ import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 
 /**
- * A route the Add route form ([CreateRouteScreen]) hands back to the screen that opened it (climbing/route-records: Edit activity's tick
- * editor), since a pop carries no result: the route it published, or the existing one it offered instead ("Tick this instead"). [crag] is
- * the crag's URI the form was opened for, so the opener takes only a pick for its own crag.
+ * A route the Add route form ([CreateRouteScreen]) hands back to the screen that opened it (climbing/route-records: the tick editor of Add
+ * or Edit activity), since a pop carries no result: the route it published, or the existing one it offered instead ("Tick this instead").
+ * [crag] is the crag's URI the form was opened for, so the opener takes only a pick for its own crag.
  *
  * [ref] is what a tick names the route by: a published route's carries `TicksChange.PENDING_ROUTE_CID` until the save's move reads the real
  * CID, an existing route's its served CID. [view] is the row the tick editor shows. [added] is true for a route the form just published.

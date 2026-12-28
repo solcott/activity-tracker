@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.activitylist.CardPreviews
 import io.github.solcott.activitytracker.app.media.MediaItem
 import io.github.solcott.activitytracker.app.mentions.MentionComposer
@@ -166,12 +166,15 @@ internal constructor(
     private data class Seed(val description: FacetedText?, val diveSite: String, val media: List<EditMedia>, val cardPreview: String?)
 }
 
-/** A [DetailsForm] whose description takes [mentions] (feed/mentions), of the saved [activity] it is about; null for one not saved yet. */
+/**
+ * A [DetailsForm] whose description takes [mentions] (feed/mentions), of the saved [activity] it is about; null for one not saved yet. It's
+ * retained, so what the athlete wrote and picked is still there after another page was on top (record/manual-entry).
+ */
 @Composable
 fun rememberDetailsForm(mentions: OwnTextMentions, activity: AtUri? = null): DetailsForm {
-    val description = remember { textFieldStateOf() }
-    val composer = mentions.composer(description, activity)
-    return remember(composer) { DetailsForm(description, composer) }
+    val form = rememberRetained(activity) { DetailsForm() }
+    mentions.follow(form.mentions, activity)
+    return form
 }
 
 /** A photo the athlete picked, as the bytes a repository uploads. */
