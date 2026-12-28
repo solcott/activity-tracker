@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.detail.DetailSection
 import io.github.solcott.activitytracker.app.detail.ZoneRows
 import io.github.solcott.activitytracker.app.detail.ZoneTime
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
+import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.edit.EditMedia
 import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
@@ -314,6 +315,38 @@ object ManualActivitySamples {
                     ),
             )
 
+    /** The Crag strip with no track (sites/crags, Your crags): the athlete's own by visits, nothing picked. */
+    val yourCrags: CragField
+        get() =
+            CragField(
+                yours =
+                    persistentListOf(
+                        CragOption("at://did:plc:importer/app.activitytracker.feed.site/leftflank", "Left Flank", visits = 12),
+                        CragOption("at://did:plc:importer/app.activitytracker.feed.site/driveby", "Drive-By Crag", visits = 3),
+                        CragOption("at://did:plc:importer/app.activitytracker.feed.site/roadside", "Roadside Crag", visits = 1),
+                    ),
+            )
+
+    /** The same for an athlete who has never been to a crag: None and the search. */
+    val noCrags: CragField
+        get() = CragField()
+
+    /** A pool swim's Venue strip with no track: the athlete's pools, the first picked, and the Nearby ask. */
+    val poolVenue: VenueField
+        get() = EditActivitySamples.venueField.copy(trackStart = null)
+
+    private val climb: ManualActivityState
+        get() =
+            state(ride, visibility = FormSamples.visibility)
+                .copy(
+                    type = ActivityTypeField(ActivityType(Sport.CLIMB), typeField.quickTypes),
+                    title = textFieldStateOf("Day at Left Flank"),
+                    entry = ride.copy(distance = EntryFigureField(), distanceMeters = null, rate = null),
+                    crag = yourCrags.copy(chosen = yourCrags.yours.first(), source = CragSource.Pick),
+                    ticks = EditActivitySamples.ticksField,
+                    venue = VenueField(noun = VenueNoun.ClimbingGyms),
+                )
+
     /**
      * The states beyond these the native form draws: a gravel ride with a description, gear and categories, in imperial, saving, with a
      * description over its limit, and its type sheet.
@@ -338,6 +371,33 @@ object ManualActivitySamples {
                 // A strength session typed set by set (feed/set-editor).
                 "strength" to
                     full.copy(type = ActivityTypeField(ActivityType(Sport.STRENGTH), typeField.quickTypes), sets = SetsSamples.three),
+                // Yesterday's climb with its crag and routes (sites/crags, climbing/route-ticks), a pool swim, a dive, and long names.
+                "climb" to climb,
+                "poolSwim" to
+                    full.copy(
+                        type = ActivityTypeField(ActivityType(Sport.SWIM, SubSport.POOL), typeField.quickTypes),
+                        title = textFieldStateOf("Lunch swim"),
+                        venue = poolVenue,
+                    ),
+                "dive" to
+                    full.copy(
+                        type = ActivityTypeField(ActivityType(Sport.DIVE), typeField.quickTypes),
+                        title = textFieldStateOf("Ballroom and back"),
+                        details = manualDetails().copy(diveSite = textFieldStateOf("Ginnie Springs")),
+                    ),
+                "longPlaces" to
+                    climb.copy(
+                        crag =
+                            yourCrags.copy(
+                                chosen = CragOption("long", "Bathtub Wall and the Upper Tiers of the Undertow, North Fork"),
+                                source = CragSource.Pick,
+                            ),
+                        venue =
+                            poolVenue.copy(
+                                chosen =
+                                    VenueOption("long", "Lexington Community Climbing and Bouldering Centre", persistentListOf("climbing")),
+                            ),
+                    ),
                 "noSubSports" to full.copy(type = ActivityTypeField(ActivityType(Sport.YOGA), typeField.quickTypes)),
                 // Past the description's limit: its counter in the error colour, and Save held back.
                 "tooLong" to full.copy(details = manualDetails(LONG_DESCRIPTION), textsFit = false),

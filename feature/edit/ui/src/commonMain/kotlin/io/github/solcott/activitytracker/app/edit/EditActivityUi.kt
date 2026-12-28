@@ -155,7 +155,6 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 open == ActivityFormTags.TITLE || state.keepsTitleOpen,
                 enabled,
                 onToggle = { toggle(ActivityFormTags.TITLE) },
-                withDiveSite = false,
             )
             SportStrips(state, open, enabled, toggle)
             AppStripDivider()

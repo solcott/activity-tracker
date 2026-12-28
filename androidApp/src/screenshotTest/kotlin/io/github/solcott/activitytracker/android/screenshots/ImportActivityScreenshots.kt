@@ -22,6 +22,19 @@ private fun ImportActivityStates(@PreviewParameter(ImportActivityStates::class) 
     ScreenPreview { ImportActivityUi(state) }
 }
 
+/** The form itself, tall enough to reach it: a ride's, and a dive's with its site under the sport (ui/card-pages). */
+@PreviewTest
+@PreviewTallPhoneSize
+@Composable
+private fun ImportActivityForm(@PreviewParameter(ImportFormStates::class) state: ImportActivityState) {
+    ScreenPreview { ImportActivityUi(state) }
+}
+
+class ImportFormStates :
+    OtherSamples<ImportActivityState>(
+        (ImportActivitySamples.all + ImportActivitySamples.variants).filterKeys { it == "previewForm" || it == "diveZone" },
+    )
+
 /** The batch on the calendar at every size (the grid in the side pane from 900 wide) and large text. */
 @PreviewTest
 @PreviewScreenSizes
