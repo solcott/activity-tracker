@@ -22,13 +22,12 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.Rule
 
 /** The Segments admin page's reads (admin/segment-tools): search, names under the serving rules, counts, elevation, proposals, runs. */
 class SegmentAdminQueriesTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val db: Database = h2.db
-
-    @AfterTest fun dropDatabase() = h2.close()
 
     private val clock = MutableClock(Instant.parse("2026-10-28T12:00:00Z"))
     private val f = SegmentAdminFixtures(db, clock)

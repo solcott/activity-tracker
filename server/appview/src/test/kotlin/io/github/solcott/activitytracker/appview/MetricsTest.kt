@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.SegmentJobFailures
 import io.github.solcott.activitytracker.appview.db.SegmentMatchJobs
 import io.github.solcott.activitytracker.appview.db.SpaceSync
@@ -26,7 +25,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import java.io.IOException
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,18 +33,13 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.runBlocking
-import org.h2.jdbcx.JdbcDataSource
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.junit.Rule
 
 /** The AppView's Prometheus metrics (dev/worker-telemetry): what they cover, how often they read the database, and what they never name. */
 class MetricsTest {
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val clock = MutableClock(Instant.parse("2026-11-18T12:00:00Z"))
     private val time = TestTimeSource()
     private val metrics = AppViewMetrics(db, clock = clock, timeSource = time)

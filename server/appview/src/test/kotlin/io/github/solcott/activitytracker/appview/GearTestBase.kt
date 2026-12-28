@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
 import io.github.solcott.activitytracker.appview.db.ActivityGear
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.GearItems
 import io.github.solcott.activitytracker.appview.db.GearMountRows
 import io.github.solcott.activitytracker.appview.db.tx
@@ -14,14 +13,12 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import java.util.UUID
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /** Alice's gear and the rides that list it, indexed into a fresh H2 database (`gear/activity-gear`). */
 open class GearTestBase {
@@ -32,12 +29,8 @@ open class GearTestBase {
     protected val dave = "did:plc:dave"
     protected val keys = listOf(alice, bob, carol, dave).associateWith { TestAccountKey() }
 
-    protected val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    protected val db = h2.db
     /** The indexer's clock: a test whose indexing depends on the date (goal met marks) fixes it. */
     protected open val indexerClock: Clock = Clock.System
     protected val indexer by lazy {

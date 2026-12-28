@@ -25,11 +25,11 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.util.UUID
-import kotlin.test.AfterTest
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.html.p
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.junit.Rule
 
 /**
  * An admin site over H2 with a fake [AdminOAuth]: [identities] maps what an admin types to their DID, and the authorization server vouches
@@ -40,10 +40,8 @@ open class AdminTestBase {
     protected val bob = "did:plc:bob"
     protected val carol = "did:plc:carol"
 
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     protected val db: Database = h2.db
-
-    @AfterTest fun dropDatabase() = h2.close()
 
     protected var now: Instant = Instant.parse("2026-11-18T12:00:00Z")
     protected val clock =

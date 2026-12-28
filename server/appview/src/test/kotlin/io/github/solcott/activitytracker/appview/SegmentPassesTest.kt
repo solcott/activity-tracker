@@ -6,7 +6,6 @@ import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.StatusChange
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,13 +15,12 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.junit.Rule
 
 /** The one-segment status and naming passes (admin/segment-tools), which run the hourly passes' code narrowed to the segments named. */
 class SegmentPassesTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val db: Database = h2.db
-
-    @AfterTest fun dropDatabase() = h2.close()
 
     private val clock = MutableClock(Instant.parse("2026-10-28T12:00:00Z"))
     private val f = SegmentAdminFixtures(db, clock)

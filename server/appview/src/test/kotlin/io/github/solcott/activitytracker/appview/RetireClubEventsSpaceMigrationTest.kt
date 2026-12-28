@@ -5,18 +5,18 @@ import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.flywaydb.core.Flyway
-import org.h2.jdbcx.JdbcDataSource
+import org.junit.Rule
 
 /**
  * V98 drops what was read from clubs' retired `app.activitytracker.space.clubEvents` spaces (clubs/club-records): every event row, the old
  * spaces' labels and sync rows, keeping feed tokens and every other space's rows.
  */
 class RetireClubEventsSpaceMigrationTest {
-    private val source = JdbcDataSource().apply { setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1") }
+    @get:Rule val h2 = TestH2(migrated = false)
+    private val source = h2.dataSource
     private val club = Did("did:plc:club")
     private val old = SpaceUri.of(club, "app.activitytracker.space.clubEvents", "self").value
     private val discussion = SpaceUri.of(club, Nsid.SPACE_CLUB_DISCUSSION, "self").value

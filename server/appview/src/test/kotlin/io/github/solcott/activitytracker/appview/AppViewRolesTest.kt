@@ -7,20 +7,18 @@ import io.github.solcott.activitytracker.lexicon.atproto.ManagedSpace
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 
 /** One process serves the API, the worker, or both (dev/appview-roles). */
 class AppViewRolesTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val config = AppViewConfig.fromEnv(emptyMap())
     private val verifier = ServiceAuthVerifier(config.serviceDid, keys = { null })
-
-    @AfterTest fun close() = h2.close()
 
     @Test
     fun bothRolesUnlessTheEnvironmentNamesSome() {
@@ -50,7 +48,7 @@ class AppViewRolesTest {
 
     @Test
     fun onlyPostgresHasAWorkerLockToTake() = runBlocking {
-        val lock = WorkerLock.acquire("jdbc:h2:mem:roles", "sa", "") { error("never connects") }
+        val lock = WorkerLock.acquire("jdbc:h2:tcp://127.0.0.1:1/roles", "sa", "") { error("never connects") }
         assertFalse(lock.held)
         lock.watch { error("nothing to lose") }
         lock.close()

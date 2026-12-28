@@ -11,16 +11,16 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
 
 /** `db.tx` runs its blocking JDBC work off the caller's dispatcher, so callers on a few threads never block each other. */
 class DatabaseTxTest {
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val single = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
     @AfterTest
     fun close() {
         single.close()
-        h2.close()
     }
 
     @Test

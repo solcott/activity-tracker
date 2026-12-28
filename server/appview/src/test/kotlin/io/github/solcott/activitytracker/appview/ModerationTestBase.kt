@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.api.PrivateMediaTokens
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.index.Indexer
 import io.github.solcott.activitytracker.appview.index.JetstreamEvent
 import io.github.solcott.activitytracker.appview.labels.Label
@@ -29,12 +28,10 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.testing.ApplicationTestBuilder
-import java.util.UUID
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
-import org.jetbrains.exposed.v1.jdbc.Database
+import org.junit.Rule
 
 /**
  * Alice, bob and carol, indexed as Jetstream and the syncer index them, with the app's labeler configured, and read back through the API:
@@ -48,12 +45,8 @@ open class ModerationTestBase {
     protected val carol = "did:plc:carol"
     private val keys = listOf(alice, bob, carol).associateWith { TestAccountKey() }
 
-    protected val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    protected val db = h2.db
     protected val indexer = Indexer(db, handles = { did -> did.value.substringAfterLast(':') + ".test" })
     protected val config = AppViewConfig.fromEnv(emptyMap()).copy(labeler = AppViewConfig.Labeler(labeler, "http://labeler.test"))
     private val verifier = ServiceAuthVerifier(service, keys = { keys[it.value]?.multibase })

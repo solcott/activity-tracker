@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.appview
 import io.github.solcott.activitytracker.appview.api.SegmentCandidateViews
 import io.github.solcott.activitytracker.appview.api.SpaceBlobs
 import io.github.solcott.activitytracker.appview.auth.ServiceAuthVerifier
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRiders
 import io.github.solcott.activitytracker.appview.db.SegmentCandidateRows
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
@@ -39,22 +38,19 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import java.io.File
 import java.time.LocalDate
-import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import kotlin.test.AfterTest
 import kotlin.test.assertEquals
 import kotlin.time.Clock
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.junit.Rule
 
 /**
  * Shared setup for the segment tests (segments/segment-records, segments/segment-efforts): an H2 index, a matcher over fake `self`-space
@@ -72,21 +68,9 @@ open class SegmentTestBase(terrainDir: File? = null, clock: Clock = Clock.System
     protected val keys =
         mutableMapOf(alice to TestAccountKey(), bob to TestAccountKey(), carol to TestAccountKey(), importer to TestAccountKey())
 
-    protected val dataSource =
-        JdbcDataSource().apply {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-        }
-    protected val db: Database = Database.connect(dataSource)
-
-    /**
-     * Drops the test's database, as [TestH2.close] does: `DB_CLOSE_DELAY=-1` would otherwise keep every segment test's database in the test
-     * JVM's heap until the run ends.
-     */
-    @AfterTest
-    fun dropDatabase() {
-        dataSource.connection.use { it.createStatement().execute("SHUTDOWN") }
-    }
+    @get:Rule val h2 = TestH2()
+    protected val dataSource = h2.dataSource
+    protected val db = h2.db
 
     protected val indexer =
         Indexer(

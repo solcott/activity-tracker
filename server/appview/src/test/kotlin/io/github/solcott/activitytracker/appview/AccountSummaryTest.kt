@@ -21,7 +21,6 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GroupMode
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,14 +31,13 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.Rule
 
 /** admin/account-tools: what the account page reads about one account, and the lookup that finds it. */
 class AccountSummaryTest {
     private val bob = "did:plc:bob"
-    private val h2 = TestH2()
+    @get:Rule val h2 = TestH2()
     private val db: Database = h2.db
-
-    @AfterTest fun dropDatabase() = h2.close()
 
     private val indexer =
         Indexer(

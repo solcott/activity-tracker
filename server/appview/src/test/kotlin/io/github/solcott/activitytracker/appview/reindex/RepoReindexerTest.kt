@@ -2,10 +2,10 @@ package io.github.solcott.activitytracker.appview.reindex
 
 import io.github.solcott.activitytracker.appview.AppViewConfig.ReindexLimits
 import io.github.solcott.activitytracker.appview.MutableClock
+import io.github.solcott.activitytracker.appview.TestH2
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
-import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.FollowApprovals
 import io.github.solcott.activitytracker.appview.db.Follows
 import io.github.solcott.activitytracker.appview.db.FormyActivities
@@ -33,7 +33,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import java.nio.file.Files
-import java.util.UUID
 import kotlin.io.path.listDirectoryEntries
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -48,24 +47,19 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
-import org.h2.jdbcx.JdbcDataSource
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
+import org.junit.Rule
 
 /** admin/repo-reindex end to end: a run against a mocked PDS serving a signed repo, read back from the index and the run's record. */
 class RepoReindexerTest {
     private val alice = Did("did:plc:alice")
     private val operator = Did("did:plc:operator")
-    private val db: Database =
-        JdbcDataSource().run {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-            Database.connect(this)
-        }
+    @get:Rule val h2 = TestH2()
+    private val db = h2.db
     private val clock = MutableClock(Instant.parse("2026-11-18T12:00:00Z"))
     private val indexer = Indexer(db, { did -> did.value.substringAfterLast(':') + ".test" }, clock)
     private val repo = TestRepo(alice.value)

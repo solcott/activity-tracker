@@ -1,24 +1,21 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
-import java.util.UUID
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.flywaydb.core.api.exception.FlywayValidateException
-import org.h2.jdbcx.JdbcDataSource
+import org.junit.Rule
 
 /**
  * The local stack's database, which every checkout and worktree migrates: a migration another branch applied there doesn't stop this
  * branch's AppView, while any other database still validates strictly.
  */
 class SharedDevDatabaseTest {
-    private val dataSource =
-        JdbcDataSource().apply {
-            setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
-            DatabaseFactory.migrate(this)
-        }
+    @get:Rule val h2 = TestH2()
+    @get:Rule val empty = TestH2(migrated = false)
+    private val dataSource = h2.dataSource
 
     /** Records [version] as applied, as another branch's AppView would have. */
     private fun applyAnotherBranchsMigration(version: String, to: DataSource = dataSource) {
@@ -58,7 +55,7 @@ class SharedDevDatabaseTest {
 
     @Test
     fun thisBranchsOwnMigrationBelowAnotherBranchsRunsInTheSharedDevDatabase() {
-        val fresh = JdbcDataSource().apply { setURL("jdbc:h2:mem:${UUID.randomUUID()};MODE=PostgreSQL;DB_CLOSE_DELAY=-1") }
+        val fresh = empty.dataSource
         val versions = DatabaseFactory.flyway(fresh).load().info().all().map { it.version }
         // Everything but this branch's latest, then another branch's above it, as the goals worktree's V112 above main's new V111.
         DatabaseFactory.flyway(fresh).target(versions[versions.size - 2]).load().migrate()
