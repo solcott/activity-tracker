@@ -22,10 +22,11 @@ class UseAdaptiveComponentsTest {
                 OutlinedTextField(state)
                 CircularProgressIndicator()
                 Switch(checked = true, onCheckedChange = {})
+                TimePickerDialog(onDismissRequest = {}) { TimePicker(time) }
             }
             """
                 .trimIndent()
-        assertEquals(6, rule.lint(compileContentForTest(code)).size)
+        assertEquals(8, rule.lint(compileContentForTest(code)).size)
     }
 
     @Test

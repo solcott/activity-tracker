@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.record.EntryEvent
+import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
 import io.github.solcott.activitytracker.app.record.SetsEvent
@@ -47,6 +50,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.BlueskyPosting
+import io.github.solcott.activitytracker.data.activity.ManualEntryRule
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
@@ -111,6 +115,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -120,6 +125,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.LocalDate
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.builtins.ListSerializer
@@ -158,6 +164,7 @@ class EditActivityPresenterTest {
             """{"uri":"$uri","cid":"bafyactx","author":{"did":"${alice.value}","handle":"alice.test"},"record":$record,""" +
                 """"visibility":"$visibility",""" +
                 """"likeCount":0,"commentCount":0,"indexedAt":"2026-09-30T10:31:01Z","viewer":$viewer,""" +
+                (combinedInto?.let { """"combinedInto":"$it",""" }.orEmpty()) +
                 (viewTicks?.let { """"ticks":$it,""" }.orEmpty()) +
                 """"media":[""" +
                 listOf("bafkonex", "bafktwox").joinToString(",") {
@@ -176,6 +183,15 @@ class EditActivityPresenterTest {
 
     /** The athlete's Sets default, when set (feed/activity-visibility). */
     private var setsDefault: String? = null
+
+    /** The athlete's Heart rate default, when set. */
+    private var heartRateDefault: String? = null
+
+    /** Reading whether the activity has a source file fails, while set. */
+    private var failSource = false
+
+    /** The combined activity the AppView says this one is part of. */
+    private var combinedInto: String? = null
 
     /** Public streams the AppView serves with these channels, when set. */
     private var servedChannels: List<String>? = null
@@ -366,7 +382,13 @@ class EditActivityPresenterTest {
                     "/xrpc/com.atproto.space.getRecord" -> {
                         val place = request.url.parameters["space"].orEmpty().substringAfterLast('/')
                         val collection = request.url.parameters["collection"]
-                        if (setsDefault != null && place == Visibility.SELF && collection == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
+                        if (failSource && collection == Nsid.FEED_ACTIVITY_SOURCE) {
+                            respond("", HttpStatusCode.InternalServerError)
+                        } else if (heartRateDefault != null && place == Visibility.SELF && collection == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
+                            val defaults =
+                                """{"visibility":"public","details":{"heartRate":"$heartRateDefault"},"updatedAt":"2026-10-01T00:00:00Z"}"""
+                            respond("""{"uri":"$uri","cid":"bafydefs","value":$defaults}""", headers = json)
+                        } else if (setsDefault != null && place == Visibility.SELF && collection == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
                             val defaults =
                                 """{"visibility":"public","details":{"sets":"$setsDefault"},"updatedAt":"2026-10-01T00:00:00Z"}"""
                             respond("""{"uri":"$uri","cid":"bafydefs","value":$defaults}""", headers = json)
@@ -546,6 +568,7 @@ class EditActivityPresenterTest {
                 zones.gearDefaults,
                 gearCollections,
             )
+        val rule = ManualEntryRule(zones.sources, zones.tracks)
         return {
             EditActivityPresenter(
                 EditActivityScreen(uri),
@@ -569,6 +592,8 @@ class EditActivityPresenterTest {
                 bluesky,
                 OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
                 UnitsRepository(profiles, Logger, UnitSystem.Metric),
+                rule,
+                Clock.System,
             )
         }
     }
@@ -2187,5 +2212,168 @@ class EditActivityPresenterTest {
             assertEquals(1, awaitUntil { it.type?.sport == Sport.YOGA }.sets?.setCount)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** A run typed in by hand: 10 km in 50 minutes. */
+    private val run =
+        """{"sport":"run","startedAt":"2026-09-30T10:00:20Z","elapsedTime":3000,"movingTime":3000,"distance":10000,"avgSpeed":3333,""" +
+            """"createdAt":"2026-09-30T10:55:00Z","title":"Morning run"}"""
+
+    private fun EditActivityState.audienceOf(category: String) = visibility?.categories?.firstOrNull { it.category == category }?.visibility
+
+    /** record/manual-entry, Wrong date and distance: both strips open filled in, and the save bar names When and Figures. */
+    @Test
+    fun aManualEntrysDateAndFiguresAreSaved() = runTest {
+        record = run
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.distanceMeters == 10_000L }
+            val entry = assertNotNull(loaded.entry)
+            assertFalse(entry.unreadable)
+            assertEquals("50", entry.minutes.text.toString())
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+
+            entry.eventSink(EntryEvent.DatePicked(LocalDate(2026, 9, 29)))
+            entry.distance.text.setTextAndPlaceCursorAtEnd("12")
+            val edited = awaitUntil { it.changes.size == 2 && it.preview?.activity?.record?.distance == 12_000L }
+            assertEquals(listOf(EditPart.When, EditPart.Figures), edited.parts())
+            assertTrue(edited.canSave)
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = putRecords.last()
+        assertEquals(Instant.parse("2026-09-29T10:00:00Z"), saved.startedAt, "a new day at the same time, on the minute")
+        assertEquals(12_000, saved.distance)
+        assertEquals(3_000, saved.elapsedTime)
+    }
+
+    /** record/manual-entry, Change put back: the strips read as before and nothing is left to save. */
+    @Test
+    fun aFigurePutBackIsNoChange() = runTest {
+        record = run
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val entry = assertNotNull(awaitUntil { it.entry?.distanceMeters == 10_000L }.entry)
+            entry.distance.text.setTextAndPlaceCursorAtEnd("11")
+            assertEquals(listOf(EditPart.Figures), awaitUntil { it.changes.isNotEmpty() }.parts())
+            entry.distance.text.setTextAndPlaceCursorAtEnd("10")
+            assertFalse(awaitUntil { it.changes.isEmpty() }.canSave)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** record/manual-entry, each error: the save bar says what to check in place of the changes. */
+    @Test
+    fun aFigureThatCantBeSavedHoldsEditBack() = runTest {
+        record = run
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val entry = assertNotNull(awaitUntil { it.entry?.distanceMeters == 10_000L }.entry)
+            entry.minutes.clearText()
+            val none = awaitUntil { it.entry?.needsDuration == true }
+            assertFalse(none.canSave)
+            assertEquals(EntryTexts.needsDuration, none.changesLine)
+            none.eventSink(EditActivityEvent.Save)
+            entry.minutes.setTextAndPlaceCursorAtEnd("50")
+            entry.avgHeartRate.text.setTextAndPlaceCursorAtEnd("5")
+            val wrong = awaitUntil { it.entry?.avgHeartRate?.problem != null }
+            assertEquals(EntryTexts.cantSave, wrong.changesTitle)
+            assertEquals(wrong.entry?.blocked, wrong.changesLine)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(writes.isEmpty(), "$writes")
+    }
+
+    /** feed/activity-visibility: a first heart rate offers its audience at the default, and not once it's cleared. */
+    @Test
+    fun aFirstHeartRateOffersItsAudienceAtTheDefault() = runTest {
+        record = run
+        heartRateDefault = Visibility.SELF
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.distanceMeters == 10_000L && it.visibility?.defaults != null }
+            assertNull(loaded.audienceOf(DetailCategory.HEART_RATE))
+            val heartRate = assertNotNull(loaded.entry).avgHeartRate.text
+            heartRate.setTextAndPlaceCursorAtEnd("148")
+            val typed = awaitUntil { it.audienceOf(DetailCategory.HEART_RATE) != null }
+            assertEquals(Visibility.SELF, typed.audienceOf(DetailCategory.HEART_RATE))
+            assertTrue(EditPart.Figures in typed.parts(), "${typed.changes}")
+            heartRate.clearText()
+            val cleared = awaitUntil { it.audienceOf(DetailCategory.HEART_RATE) == null }
+            assertTrue(cleared.changes.isEmpty(), "${cleared.changes}")
+            heartRate.setTextAndPlaceCursorAtEnd("148")
+            awaitUntil { it.audienceOf(DetailCategory.HEART_RATE) == Visibility.SELF && it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertTrue(putRecords.all { it.avgHeartRate == null }, "never in the public record")
+        assertTrue("put self" in writes, "$writes")
+    }
+
+    /** record/manual-entry, Recordings keep their figures: samples, a map, or being combined leaves both strips out. */
+    @Test
+    fun aRecordingHasNoFigureStrips() = runTest {
+        servedChannels = listOf("heartRate")
+        record = run
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry, "it has samples")
+            cancelAndIgnoreRemainingEvents()
+        }
+        servedChannels = null
+        record = run.replace("""{"sport"""", """{"polyline":"_p~iF~ps|U_ulLnnqC","sport"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry, "it has a map")
+            cancelAndIgnoreRemainingEvents()
+        }
+        val members = listOf("3kone", "3ktwo").joinToString(",") { """"at://${alice.value}/${Nsid.FEED_ACTIVITY}/$it"""" }
+        record = run.replace("""{"sport"""", """{"combined":{"members":[$members],"sources":[]},"sport"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry, "it's combined")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** record/manual-entry, Couldn't be loaded: the strips say so and the rest of the form still saves, touching no figure. */
+    @Test
+    fun figuresThatCantBeReadAreLeftAsTheyAre() = runTest {
+        record = run
+        failSource = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            assertTrue(assertNotNull(loaded.entry).unreadable)
+            loaded.title.setTextAndPlaceCursorAtEnd("Lunch run")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertEquals("Lunch run" to 10_000L, putRecords.last().let { it.title to it.distance?.toLong() })
+        failStreams = true
+        failSource = false
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertTrue(assertNotNull(awaitLoaded().entry).unreadable, "its streams might have been a recording")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** record/manual-entry, Offline member: when its combined activity can't be read, nothing is saved and the form says why. */
+    @Test
+    fun aMemberWhoseCombinedActivityCantBeReadSavesNothing() = runTest {
+        record = run
+        combinedInto = "at://${alice.value}/${Nsid.FEED_ACTIVITY}/3kboth"
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val entry = assertNotNull(awaitUntil { it.entry?.distanceMeters == 10_000L }.entry)
+            entry.distance.text.setTextAndPlaceCursorAtEnd("12")
+            val edited = awaitUntil { it.canSave }
+            pdsOffline = true
+            edited.eventSink(EditActivityEvent.Save)
+            val failed = awaitUntil { it.error != null }
+            assertEquals("12", failed.entry?.distance?.text?.text.toString(), "still as typed")
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(db.outbox().pending(alice.value).isEmpty(), "nothing queued")
+        assertTrue(writes.isEmpty(), "$writes")
     }
 }

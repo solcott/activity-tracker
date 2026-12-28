@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
@@ -26,22 +25,15 @@ import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
-import io.github.solcott.activitytracker.data.units.DistanceFieldValue
-import io.github.solcott.activitytracker.data.units.UnitConversions
-import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
-import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
-import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableSet
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
 
 @CircuitInject(ManualActivityScreen::class, SessionScope::class)
 @Composable
@@ -64,48 +56,39 @@ fun ManualActivityPresenter(
     val form = rememberDetailsForm(mentions)
     val reminder = rememberPhotoReminder(photoReminder)
     val description = form.description
-    val distance = rememberTextFieldState()
-    val duration = rememberTextFieldState()
-    val temperature = rememberTextFieldState()
-    var units by rememberSaveable { mutableStateOf(unitsRepository.units.value) }
+    val entry = rememberEntryEditor(clock, TimeZones.device(), unitsRepository.units.value)
+    // Read in composition, so typing any figure publishes a new state, for a native form and Save.
+    val figures = entry.fields(type.selected.sport)
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(ManualActivityEvent.Save)
     // Sets typed by hand (feed/set-editor), in the units this form is filled in.
-    val sets = rememberSetsEditor(ManualActivityScreen, type.selected.sport, persistentListOf(), units, recent = feed::recentExercises)
-    // Read in composition, so the categories offered follow the fields: Pace and speed once a distance is entered, Gear once picked, Sets
+    val sets =
+        rememberSetsEditor(ManualActivityScreen, type.selected.sport, persistentListOf(), figures.units, recent = feed::recentExercises)
+    // Read in composition, so the categories offered follow the fields: each figure's from the first one, Gear once picked, Sets
     // from the first one.
     val offered =
-        manualDraft(type.selected, title.text, distance.text, parseDecimal(duration.text.toString()) ?: 0.0, temperature.text, units, clock)
+        manualDraft(type.selected, title.text, entry, clock)
             .copy(gear = gear.selected, streams = sets.streams())
             .heldCategories()
             .toImmutableSet()
     val visibility = rememberNewActivityVisibility(defaults, offered)
 
-    // Read in composition, so typing a duration, or over or back under a limit, publishes a new state.
-    val durationEntered = (parseDecimal(duration.text.toString()) ?: 0.0) > 0
+    // Read in composition, so typing over or back under a limit publishes a new state.
     val textsFit = ActivityTextLimits.fits(title.text.toString(), description.text.toString())
     return ManualActivityState(
         type.field,
         title,
         form.fields(isDive = false, reminder, mentions.state(form.mentions, visibility.fields.activity)),
-        distance,
-        duration,
-        temperature,
-        units,
+        figures,
         saving,
         error,
         visibility.fields.saying(form.mentions),
         gear.field,
         sets.field,
-        durationEntered,
         textsFit,
     ) { event ->
         when (event) {
-            is ManualActivityEvent.UnitsChanged -> {
-                units = event.value
-            }
-
             ManualActivityEvent.SignInAgain -> flights.launch(ManualActivityEvent.SignInAgain) { auth.signInAgain() }
 
             ManualActivityEvent.Back -> {
@@ -113,13 +96,13 @@ fun ManualActivityPresenter(
             }
 
             ManualActivityEvent.Save -> {
-                if (!textsFit) return@ManualActivityState
-                val minutes = parseDecimal(duration.text.toString()) ?: return@ManualActivityState
+                // Asked again now, since a start that was in the future as it was picked may have come, and the other way round.
+                if (!textsFit || !entry.fields(type.selected.sport).complete) return@ManualActivityState
                 flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
                     val saved =
                         activities.publish(
                             visibility.applyTo(
-                                manualDraft(type.selected, title.text, distance.text, minutes, temperature.text, units, clock)
+                                manualDraft(type.selected, title.text, entry, clock)
                                     .copy(gear = gear.selected, streams = sets.streams())
                                     .withDetails(form.writtenDescription(), diveSite = null, photos = form.newPhotos()),
                             ),
@@ -136,29 +119,14 @@ fun ManualActivityPresenter(
 /** The streams of an activity typed by hand: its sets and no samples; null without a set. */
 private fun SetsEditor.streams(): ActivityStreamData? = if (listsSets) ActivityStreamData(time = emptyList(), sets = sets) else null
 
-/** The activity the manual entry's fields describe, ending now and lasting [minutes]. */
-@Suppress("LongParameterList") // One per field of the form.
-private fun manualDraft(
-    type: ActivityType,
-    title: CharSequence,
-    distance: CharSequence,
-    minutes: Double,
-    temperature: CharSequence,
-    units: UnitSystem,
-    clock: Clock,
-    zone: TimeZone = TimeZones.device(),
-): ActivityDraft {
-    val startedAt = clock.now() - minutes.minutes
-    return ActivityDraft(
-        type = type,
-        title = title.toString().ifBlank { null },
-        description = null,
-        startedAt = startedAt,
-        // The device's offset at the start, so the AppView dates it by the athlete's day rather than UTC's, as a recording is.
-        utcOffsetMinutes = zone.offsetAt(startedAt).totalSeconds / SECONDS_PER_MINUTE,
-        elapsed = minutes.minutes,
-        movingSeconds = (minutes * 60).toLong(),
-        distanceMeters = DistanceFieldValue.parse(distance.toString(), units),
-        avgTemperatureCelsius = parseDecimal(temperature.toString())?.let { UnitConversions.fromTemperatureUnit(it, units) },
+/** The activity the form's [entry] describes. */
+private fun manualDraft(type: ActivityType, title: CharSequence, entry: EntryEditor, clock: Clock): ActivityDraft =
+    entry.applyTo(
+        ActivityDraft(
+            type = type,
+            title = title.toString().ifBlank { null },
+            description = null,
+            startedAt = clock.now(),
+            elapsed = Duration.ZERO,
+        ),
     )
-}

@@ -43,7 +43,7 @@ class ManualActivityUiTest {
     fun theDescriptionIsShownToEdit() = runComposeUiTest {
         setContent { AppPreview { ManualActivityUi(ManualActivitySamples.variants.getValue("full")) } }
         onNodeWithText("Evening Ride · Easy spin along the river.").assertExists()
-        onNodeWithTag(ActivityFormTags.TITLE).performClick()
+        onNodeWithTag(ActivityFormTags.TITLE).performSemanticsAction(SemanticsActions.OnClick)
         onNodeWithText("Description").assertExists()
         onNodeWithText("Easy spin along the river.").assertExists()
     }
@@ -51,7 +51,7 @@ class ManualActivityUiTest {
     @Test
     fun aDescriptionPastItsLimitShowsItsCounterAndHoldsSaveBack() = runComposeUiTest {
         setContent { AppPreview { ManualActivityUi(ManualActivitySamples.variants.getValue("tooLong")) } }
-        onNodeWithTag(ActivityFormTags.TITLE).performClick()
+        onNodeWithTag(ActivityFormTags.TITLE).performSemanticsAction(SemanticsActions.OnClick)
         onNodeWithText("${formatWhole(1_005L)}/${formatWhole(1_000L)}").assertExists()
         onNode(hasText("Save") and hasClickAction()).assertIsNotEnabled()
     }
@@ -61,7 +61,7 @@ class ManualActivityUiTest {
     fun theFormIsTheSharedActivityForm() = runComposeUiTest {
         setContent { AppPreview { ManualActivityUi(ManualActivitySamples.variants.getValue("full")) } }
         onNodeWithTag(ActivityFormTags.FIGURES).assertExists()
-        onNodeWithText("Duration (minutes)", substring = true).assertExists()
+        onNodeWithText("Minutes").assertExists()
         onNodeWithTag(ActivityFormTags.PHOTOS).assertExists()
         onNodeWithTag(ActivityFormTags.ADD_PHOTOS).assertExists()
         onNodeWithTag(ActivityFormTags.SPORT).assertExists()

@@ -16,11 +16,11 @@ import io.github.solcott.activitytracker.app.fixtures.Fixed
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.fixtures.fakeActivity
 import io.github.solcott.activitytracker.app.sensors.SensorsSheet
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.training.ZoneName
-import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -273,30 +273,42 @@ object ManualActivitySamples {
             eventSink = {},
         )
 
-    private fun state(duration: String, error: UiError? = null, visibility: VisibilityFields = VisibilityFields()) =
+    private fun state(entry: EntryFields, error: UiError? = null, visibility: VisibilityFields = VisibilityFields()) =
         ManualActivityState(
             type = typeField,
             title = textFieldStateOf("Evening Ride"),
             details = manualDetails(),
-            distance = textFieldStateOf("24.5"),
-            durationMinutes = textFieldStateOf(duration),
-            temperature = textFieldStateOf(),
-            units = UnitSystem.Metric,
+            entry = entry,
             saving = false,
             error = error,
             visibility = visibility,
             eventSink = {},
         )
 
+    /** An evening ride just done, its distance and time typed. */
+    private val ride: EntryFields
+        get() =
+            EntrySamples.empty.copy(
+                minutes = textFieldStateOf("55"),
+                durationSeconds = 3_300,
+                needsDuration = false,
+                distance = EntryFigureField(textFieldStateOf("24.5")),
+                distanceMeters = 24_500,
+                rate = AppText.named("unit_speed_kmh", AppText.written("26.7")),
+            )
+
+    private fun run(entry: EntryFields) =
+        state(entry).copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes), title = textFieldStateOf("Morning Run"))
+
     val all: Map<String, ManualActivityState>
         get() =
             mapOf(
-                SampleKind.LOADED to state("55"),
-                SampleKind.INVALID to state("0"),
+                SampleKind.LOADED to state(ride),
+                SampleKind.INVALID to state(EntrySamples.empty),
                 // On a PDS without Spaces: the picker is Public and says why, and a save the session thought it could make was refused.
                 "spacesUnsupported" to
                     state(
-                        "55",
+                        ride,
                         UiError(UiError.Kind.SpacesUnsupported),
                         VisibilityFields(canChoose = false, spacesUnsupported = true),
                     ),
@@ -309,16 +321,19 @@ object ManualActivitySamples {
     val variants: Map<String, ManualActivityState>
         get() {
             val full =
-                state("55", visibility = FormSamples.visibility)
+                state(ride, visibility = FormSamples.visibility)
                     .copy(
                         type = ActivityTypeField(ActivityType(Sport.RIDE, SubSport.GRAVEL), typeField.quickTypes),
                         details = manualDetails("Easy spin along the river.", photos = 1),
-                        temperature = textFieldStateOf("18"),
                         gear = FormSamples.gear,
                     )
             return mapOf(
                 "full" to full,
-                "imperial" to full.copy(units = UnitSystem.Imperial, distance = textFieldStateOf("15.2")),
+                "imperial" to full.copy(entry = EntrySamples.imperial),
+                // A run logged the day after, with every figure, and the same with a start and a heart rate to check (record/manual-entry).
+                "moreFigures" to run(EntrySamples.more),
+                "figuresWrong" to run(EntrySamples.wrong),
+                "everyFigureWrong" to run(EntrySamples.allWrong),
                 "saving" to full.copy(saving = true),
                 // A strength session typed set by set (feed/set-editor).
                 "strength" to

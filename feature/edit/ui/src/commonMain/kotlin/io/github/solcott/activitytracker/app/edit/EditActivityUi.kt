@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
+import io.github.solcott.activitytracker.app.ui.EntryStrips
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.KeptPublicNote
 import io.github.solcott.activitytracker.app.ui.LocalClock
@@ -113,8 +114,8 @@ fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
 private fun SaveBar(state: EditActivityState, inPane: Boolean) =
     WithPhotoReminder(state.details?.descriptions, inPane = inPane) {
         AppSaveBar(
-            title = EditActivityTexts.changesTitle(state.changes).string(),
-            line = EditActivityTexts.changesLine(state.changes).string(),
+            title = state.changesTitle.string(),
+            line = state.changesLine.string(),
             saveLabel = LabelText.save(state.saving).string(),
             onSave = { state.eventSink(EditActivityEvent.Save) },
             enabled = state.canSave,
@@ -144,6 +145,8 @@ private fun ColumnScope.Cards(state: EditActivityState) {
                 open == ActivityFormTags.SPORT,
                 onToggle = { toggle(ActivityFormTags.SPORT) },
             )
+            // When a manual entry happened and its figures (record/manual-entry).
+            EntryStrips(state.entry, open, enabled, toggle)
             AppStripDivider()
             ActivityFormTitleStrip(
                 state.title,

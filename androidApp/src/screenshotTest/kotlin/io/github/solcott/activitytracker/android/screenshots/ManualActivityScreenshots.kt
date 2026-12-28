@@ -24,5 +24,7 @@ private fun ManualActivityStates(@PreviewParameter(ManualActivityStates::class) 
 
 class ManualActivityStates :
     OtherSamples<ManualActivityState>(
-        ManualActivitySamples.all + ManualActivitySamples.variants.filterKeys { it == "permissionsSignInAgain" || it == "strength" },
+        ManualActivitySamples.all + ManualActivitySamples.variants.filterKeys { it in SHOWN },
     )
+
+private val SHOWN = setOf("permissionsSignInAgain", "strength", "moreFigures", "figuresWrong", "everyFigureWrong", "imperial")
