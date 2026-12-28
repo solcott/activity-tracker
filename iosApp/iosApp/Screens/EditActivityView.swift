@@ -115,7 +115,7 @@ private struct EditActivityForm: View {
                     isOpen: Binding(
                         get: { open == Self.titleStrip || state.keepsTitleOpen },
                         set: { open = $0 ? Self.titleStrip : nil }),
-                    enabled: enabled, withDiveSite: false)
+                    enabled: enabled)
                 // A climb's crag, after its title (sites/crags).
                 if let crag = state.crag {
                     ActivityFormCragStrip(field: crag, isOpen: .strip(Self.cragStrip, of: $open), enabled: enabled)

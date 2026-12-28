@@ -347,6 +347,7 @@
         /// The activity forms (ios-native-forms) in each state they show, states beyond content loading apart.
         static var editActivity: [String: EditActivityState] { EditPackage.EditActivitySamples.shared.all }
         static var editActivityVariants: [String: EditActivityState] { EditPackage.EditActivitySamples.shared.variants }
+        static var manualPlaces: RecordPackage.ManualActivitySamples { RecordPackage.ManualActivitySamples.shared }
         static var manualActivity: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.all }
         static var manualActivityVariants: [String: ManualActivityState] { RecordPackage.ManualActivitySamples.shared.variants }
         static var createDiveSite: [String: CreateSiteState] { SitePackage.CreateSiteSamples.shared.all }

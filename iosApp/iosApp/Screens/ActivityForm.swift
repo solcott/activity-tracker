@@ -19,12 +19,14 @@ extension ActivityFormSport where Picker == EmptyView {
 /// One activity form for every way an activity comes in (DESIGN.md "Activity form"; the shared `ActivityForm`), as sections of a grouped
 /// `Form`: Save after a recording, Manual activity, a single-file import and Edit. In order:
 /// 1. the activity's map over its figures (figures only when it has no route), the map edge to edge by its own zero row insets;
-/// 2. Photos, with Add up to the activity's limit;
-/// 3. strips for the sport, the title and description, a workout's sets, the gear and who sees it, each a `StripLabel` summing its value up in a line,
-///    opening in place (gear opens its sheet).
+/// 2. the sport with the strips it brings: a climb's crag and routes, an indoor session's venue, a dive's site and a workout's sets;
+/// 3. Photos, with Add up to the activity's limit;
+/// 4. the title and description, the gear and who sees it.
+///
+/// Each strip is a `StripLabel` summing its value up in a line, opening in place (gear opens its sheet), one at a time across both sections.
 ///
 /// A form whose activity takes no photos or description (Join activity's copy) passes no `details`: it has no Photos section, and its
-/// title strip holds the title alone.
+/// title strip holds the title alone; one that passes no `sport` has no section for it.
 ///
 /// What each strip says is Kotlin's (`ActivityFormTexts`). Anything only one entry needs goes above it, and what only it adds to the
 /// strips (Manual's distance and time) in `more`, a section after them.
@@ -35,7 +37,10 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     let details: ActivityDetailsFields?
     let sport: ActivityFormSport<SportPicker>?
     var figures: [LabeledText] = []
-    /// A workout's sets, for a form that takes them (Add activity).
+    /// What the sport brings, for a form that takes it (Add activity).
+    var crag: CragField?
+    var ticks: TicksField?
+    var venue: VenueField?
     var sets: SetsField?
     var gear: GearField?
     var visibility: VisibilityFields?
@@ -45,11 +50,12 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 
     @State private var open: Strip?
 
-    private enum Strip { case sport, title, sets, visibility }
+    private enum Strip { case sport, crag, routes, venue, diveSite, sets, title, visibility }
 
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
-        figures: [LabeledText] = [], sets: SetsField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
+        gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true,
         @ViewBuilder map: @escaping () -> Map, @ViewBuilder more: @escaping () -> More
     ) {
@@ -58,6 +64,9 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
         self.details = details
         self.sport = sport
         self.figures = figures
+        self.crag = crag
+        self.ticks = ticks
+        self.venue = venue
         self.sets = sets
         self.gear = gear
         self.visibility = visibility
@@ -76,14 +85,25 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
                 }
             }
         }
+        if let sport {
+            Section {
+                ActivityFormSportStrip(sport: sport, isOpen: .strip(.sport, of: $open), enabled: enabled)
+                if let crag { ActivityFormCragStrip(field: crag, isOpen: .strip(.crag, of: $open), enabled: enabled) }
+                if let ticks { ActivityFormTicksStrip(field: ticks, isOpen: .strip(.routes, of: $open), enabled: enabled) }
+                if let venue { ActivityFormVenueStrip(field: venue, isOpen: .strip(.venue, of: $open), enabled: enabled) }
+                if let site = details?.diveSite {
+                    ActivityFormDiveSiteStrip(site: site, isOpen: .strip(.diveSite, of: $open), enabled: enabled)
+                }
+                if let sets { ActivityFormSetsStrip(field: sets, isOpen: .strip(.sets, of: $open), enabled: enabled) }
+            }
+            .stripMotion(open)
+        }
         if let details {
             ActivityPhotosSection(fields: details, enabled: enabled)
         }
         Section {
-            if let sport { ActivityFormSportStrip(sport: sport, isOpen: .strip(.sport, of: $open), enabled: enabled) }
             ActivityFormTitleStrip(
                 title: title, titleHint: titleHint, details: details, isOpen: .strip(.title, of: $open), enabled: enabled)
-            if let sets { ActivityFormSetsStrip(field: sets, isOpen: .strip(.sets, of: $open), enabled: enabled) }
             if let gear { ActivityFormGearStrip(gear: gear, enabled: enabled) }
             if let visibility { ActivityFormVisibilityStrip(fields: visibility, isOpen: .strip(.visibility, of: $open), enabled: enabled) }
         }
@@ -97,12 +117,13 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 extension ActivityFormSections where Map == EmptyView, More == EmptyView {
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
-        figures: [LabeledText] = [], sets: SetsField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
+        gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true
     ) {
         self.init(
-            title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, sets: sets, gear: gear,
-            visibility: visibility,
+            title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, crag: crag, ticks: ticks, venue: venue,
+            sets: sets, gear: gear, visibility: visibility,
             enabled: enabled, map: { EmptyView() }, more: { EmptyView() })
     }
 }
@@ -130,9 +151,9 @@ struct ActivityFormSportStrip<Picker: View>: View {
     }
 }
 
-/// The form's Title strip (the shared `ActivityFormTitleStrip`): the title and, with `details`, the description, the dive site unless
-/// `withDiveSite` is off (Edit gives it a strip of its own, `ActivityFormDiveSiteStrip`) and the card's preview. Its line is the title
-/// and the description's first line, or the title alone in a form with no description. Its fields follow their Kotlin states.
+/// The form's Title strip (the shared `ActivityFormTitleStrip`): the title and, with `details`, the description and the
+/// card's preview (a dive's site is a strip of its own, `ActivityFormDiveSiteStrip`). Its line is the title and the description's first
+/// line, or the title alone in a form with no description. Its fields follow their Kotlin states.
 struct ActivityFormTitleStrip: View {
     let title: KotlinTextFieldState
     /// What a blank title saves as, shown while it is blank: the activity's type.
@@ -140,26 +161,21 @@ struct ActivityFormTitleStrip: View {
     let details: ActivityDetailsFields?
     @Binding var isOpen: Bool
     var enabled = true
-    var withDiveSite = true
 
     @State private var titleModel: TextFieldModel
     @State private var aboutModel: TextFieldModel?
-    @State private var diveSite: TextFieldModel?
 
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, isOpen: Binding<Bool>,
-        enabled: Bool = true,
-        withDiveSite: Bool = true
+        enabled: Bool = true
     ) {
         self.title = title
         self.titleHint = titleHint
         self.details = details
         _isOpen = isOpen
         self.enabled = enabled
-        self.withDiveSite = withDiveSite
         _titleModel = State(initialValue: TextFieldModel(title))
         _aboutModel = State(initialValue: details.map { TextFieldModel($0.about) })
-        _diveSite = State(initialValue: withDiveSite ? details?.diveSite.map { TextFieldModel($0) } : nil)
     }
 
     var body: some View {
@@ -171,9 +187,6 @@ struct ActivityFormTitleStrip: View {
                     hint: Text(.detailsDescriptionPlaceholder),
                     supportingText: ActivityTextLimits.shared.descriptionCounter(text: aboutModel.text).map { AppStrings.string($0) },
                     isError: !ActivityTextLimits.shared.descriptionFits(text: aboutModel.text))
-                if let diveSite, let site = details.diveSite {
-                    AppTextField(label: .detailsDiveSiteLabel, model: diveSite, state: site, layout: .row)
-                }
                 if let preview = details.cardPreview {
                     CardPreviewRow(field: preview, send: { details.eventSink($0) })
                 }

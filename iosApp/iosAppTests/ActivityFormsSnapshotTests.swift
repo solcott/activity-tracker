@@ -23,7 +23,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = [
         "full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain", "strength",
-        "moreFigures", "figuresWrong", "everyFigureWrong",
+        "moreFigures", "figuresWrong", "everyFigureWrong", "climb", "poolSwim", "dive", "longPlaces",
     ]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [
@@ -92,6 +92,29 @@ struct ActivityFormsSnapshotTests {
         let state = try #require(Samples.manualActivity[sample] ?? Samples.manualActivityVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { ManualActivityView(state: state) }, size: Self.manualSize, named: sample)
+    }
+
+    /// A climb's strips at an accessibility text size: each line wraps, and nothing overlaps.
+    @Test(arguments: ["climb", "longPlaces"])
+    func manualActivityLargeText(sample: String) throws {
+        let state = try #require(Samples.manualActivityVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ManualActivityView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: 393, height: 2_600), named: "\(sample)-largeText")
+    }
+
+    /// The Crag and Venue strips opened with no track (sites/crags, sites/venues): the athlete's own places, and for one with none the
+    /// search alone.
+    @Test func placeStripsWithNoTrack() throws {
+        let samples = Samples.manualPlaces
+        for (name, field) in [("yours", samples.yourCrags), ("none", samples.noCrags)] {
+            assertAppSnapshot(
+                of: Form { ActivityFormCragStrip(field: field, isOpen: .constant(true)) }, size: CGSize(width: 393, height: 600),
+                named: "crag-\(name)")
+        }
+        assertAppSnapshot(
+            of: Form { ActivityFormVenueStrip(field: samples.poolVenue, isOpen: .constant(true)) }, size: CGSize(width: 393, height: 800),
+            named: "venue-yours")
     }
 
     /// Add's figures card and Edit's strips opened (record/manual-entry), at the usual and an accessibility text size.
