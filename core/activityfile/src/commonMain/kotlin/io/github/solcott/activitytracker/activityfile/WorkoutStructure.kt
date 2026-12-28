@@ -88,9 +88,13 @@ internal object WorkoutStructure {
 
     /**
      * A set, starting [DecodedSet.durationSeconds] before its timestamp when it has no start time, and with no start when the file gives
-     * neither (one typed by hand); null for one that says nothing at all. Weight in grams.
+     * neither or when it is [typed]; null for one that says nothing at all. Weight in grams.
      */
     fun set(set: DecodedSet, seconds: (Long) -> Int): WorkoutSet? {
+        if (typed(set, seconds)) {
+            val hold = set.durationSeconds?.takeIf { it > 0 }
+            return set(set.copy(startTimeMillis = null, timestampMillis = null, durationSeconds = hold), seconds)
+        }
         val duration = set.durationSeconds
         val startMillis =
             set.startTimeMillis ?: set.timestampMillis?.let { end -> duration?.let { end - (it * MILLIS_PER_SECOND).toLong() } }
@@ -107,6 +111,13 @@ internal object WorkoutStructure {
             )
             .takeIf { it != WorkoutSet() }
     }
+
+    /**
+     * Whether [set] was typed by hand, as [FitWriter] writes one: it starts and ends at the activity's start, whatever its duration. A
+     * recorded set ends its duration after it starts.
+     */
+    private fun typed(set: DecodedSet, seconds: (Long) -> Int): Boolean =
+        set.startTimeMillis != null && set.startTimeMillis == set.timestampMillis && seconds(set.startTimeMillis) == 0
 
     /** A ski run or lift split as a lap, a lift as a rest; null for any other split. */
     fun skiLap(split: DecodedSplit): DecodedSummary? {

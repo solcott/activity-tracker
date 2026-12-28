@@ -109,11 +109,13 @@ Its title, ticks, crag and venue are already its own, and its members are never 
 
 Alternatives: a flag on `#combined` (public even when the sets aren't), or editing the member (the member would no longer be what the device recorded).
 
-### 8. FIT: a set with no start has no start time and no timestamp
+### 8. FIT: a set with no start is written at the activity's start
 
-FIT's set message has no required times. Export leaves out `start_time` and `timestamp` when a set has no `start`, and `duration` when it has no `elapsed`. Import keeps a set message with none of the start, timestamp or duration as an untimed set, and one with only a duration as a hold. Today it drops both. A file with a timestamp and a duration still has its start worked out.
+FIT's set message has no required times, but Garmin Connect refuses the whole file when a set lacks a start time or a duration (tried on 2026-12-27: a duration alone, a timestamp with a duration of 0, and a start with no duration were each refused; every set at the workout's start with a duration of 0 was accepted, with no recording needed). So export gives a set with no `start` the activity's start as both its `start_time` and `timestamp`, and a set with no `elapsed` a `duration` of 0. A hold keeps its real duration.
 
-Alternative: stamping untimed sets with the activity's end. They'd import back as sets done in the last second.
+Import reads a set that starts and ends at the activity's start as one with no start, and its duration as a hold's when it is over 0. A recorded set's timestamp is its duration after its start, so it isn't taken for a typed one. A set message with none of the start, timestamp or duration is still kept as an untimed set, and one with only a duration as a hold. A file with a timestamp and a duration still has its start worked out.
+
+Alternatives: leaving the times out (the first choice, refused by Garmin Connect); spreading the sets over the workout with estimated times, which would show as recorded wherever the file is read; stamping them with the activity's end, which would import back as sets done in the last second.
 
 ### 9. The exercise list
 
@@ -131,7 +133,7 @@ An activity holds at most 500 sets, rests included, which is what the AppView se
 
 - **A category moves out of core** → an activity from before categories could widen or lose its sets. Tests cover an unsplit activity, sets narrower than the activity, and a move cut short.
 - **`elapsed` is read as a number in several places** → making it nullable turns each into a compile error, so none is missed in Kotlin. Swift reads the shared table texts.
-- **Another app may refuse a FIT set without a timestamp** → a task imports an exported file into Garmin Connect. If it's refused, decision 8 is reopened before export ships.
+- **Another app may refuse a FIT set without a timestamp** → Garmin Connect did, so decision 8 was reopened: every exported set has a start time, a timestamp and a duration.
 - **English readable tokens** ("3 way calf raise") → accepted, as on the page today.
 - **Last edit wins across devices** → accepted, as with ticks and gear.
 

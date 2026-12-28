@@ -361,11 +361,12 @@ class FitWriterTest {
     }
 
     @Test
-    fun aTypedSetSaysNoTimeItHasNot() {
+    fun aTypedSetHasTheTimesGarminConnectRequires() {
         val sets = decode(write(typedWorkout)).of(MesgNum.SET, ::SetMesg)
         assertEquals(listOf(8, 20, null), sets.map { it.repetitions })
-        assertEquals(listOf(null, null, 60f), sets.map { it.duration })
-        assertTrue(sets.all { it.startTime == null && it.timestamp == null })
+        assertEquals(listOf(0f, 0f, 60f), sets.map { it.duration })
+        val startTime = decode(write(typedWorkout)).of(MesgNum.SESSION, ::SessionMesg).single().startTime.timestamp
+        assertTrue(sets.all { it.startTime.timestamp == startTime && it.timestamp.timestamp == startTime })
     }
 
     @Test

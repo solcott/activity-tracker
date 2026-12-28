@@ -57,7 +57,7 @@ The app isn't in production, so everything ships together: deploy the AppView fi
 
 - [x] 9.1 Run `./gradlew check` and `scripts/ios-test.sh`. Verify: both pass.
 - [x] 9.2 On the local stack, type a session as alice, set Sets to Followers, and look as a follower and as a stranger, on the page, the card and in the API's answers. Verify: the stranger is served no set data anywhere.
-- [ ] 9.3 Have the user import an exported FIT file of typed sets into Garmin Connect. Verify: it is accepted; if not, reopen design decision 8.
+- [x] 9.3 Have the user import an exported FIT file of typed sets into Garmin Connect. Verify: it is accepted; if not, reopen design decision 8. Garmin Connect refused sets with no times, so decision 8 changed; on 2026-12-27 it accepted a hand-entered workout and a recording with typed sets from the changed export. Its pages show every set in order, with the right reps, weights and holds.
 - [x] 9.4 Run `atproto-guidelines-review` and `lexicon-auditor` over the diff. Verify: no open finding.
 
 ## Workflow follow-up

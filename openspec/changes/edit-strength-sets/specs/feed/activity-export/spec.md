@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: FIT carries a workout's sets
-A FIT export of an activity with stored sets SHALL carry a set message per stored set, with whether it was active or a rest, and its start, time, exercise category and name, reps and weight where stored. A set with no stored start SHALL be written with no time of its own, and importing it SHALL give back a set with no start.
+A FIT export of an activity with stored sets SHALL carry a set message per stored set, with whether it was active or a rest, and its start, time, exercise category and name, reps and weight where stored. Every set message SHALL have a start time and a duration, which Garmin Connect requires. A set with no stored start SHALL be written at the activity's start, with a duration of 0 unless it is a hold, and importing it SHALL give back a set with no start.
 
 #### Scenario: Strength workout as FIT
 - **WHEN** an athlete exports as FIT a strength workout of three bench press sets with rests between

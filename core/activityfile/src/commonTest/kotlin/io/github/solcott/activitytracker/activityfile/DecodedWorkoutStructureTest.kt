@@ -98,9 +98,12 @@ class DecodedWorkoutStructureTest : DecodedActivityFixtures() {
                 set(260, 30.0, "ACTIVE", "UNKNOWN"),
                 // A set with only its end and duration.
                 DecodedSet(null, at(320), 30.0, "ACTIVE", "plank", null, null, null),
-                // Typed sets, as our own export writes them: no time at all, and a hold's length alone.
+                // Sets with no time at all, and with a hold's length alone.
                 DecodedSet(null, null, null, "ACTIVE", "lunge", null, 12, 20.0),
                 DecodedSet(null, null, 45.0, "ACTIVE", "plank", null, null, null),
+                // The same two as our own export writes them, at the workout's start.
+                DecodedSet(at(0), at(0), 0.0, "ACTIVE", "lunge", null, 12, 20.0),
+                DecodedSet(at(0), at(0), 45.0, "ACTIVE", "plank", null, null, null),
             )
         val workout =
             DecodedActivity(
@@ -128,6 +131,7 @@ class DecodedWorkoutStructureTest : DecodedActivityFixtures() {
         assertEquals(WorkoutSet(290, elapsed = 30, category = "plank"), stored[7])
         assertEquals(WorkoutSet(category = "lunge", reps = 12, weight = 20_000), stored[8])
         assertEquals(WorkoutSet(category = "plank", elapsed = 45), stored[9])
+        assertEquals(stored.subList(8, 10), stored.drop(10), "written at the start, they have no start either")
     }
 
     @Test
