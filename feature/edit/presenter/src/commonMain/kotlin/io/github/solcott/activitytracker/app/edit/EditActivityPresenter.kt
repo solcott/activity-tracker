@@ -27,6 +27,9 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeChoice
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.GearChoice
 import io.github.solcott.activitytracker.app.record.GearChoices
+import io.github.solcott.activitytracker.app.record.SetsField
+import io.github.solcott.activitytracker.app.record.recentExercises
+import io.github.solcott.activitytracker.app.record.rememberSetsEditor
 import io.github.solcott.activitytracker.app.rememberOwnBlueskyPost
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -42,6 +45,7 @@ import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
+import io.github.solcott.activitytracker.data.activity.SetsChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.auth.AuthRepository
@@ -55,6 +59,7 @@ import io.github.solcott.activitytracker.data.segments.SegmentTrackStore
 import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.sites.VenuePicks
+import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -64,6 +69,7 @@ import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.PlaceLocator
@@ -72,6 +78,8 @@ import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.uistate.ContentState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 @CircuitInject(EditActivityScreen::class, SessionScope::class)
 @Composable
@@ -97,6 +105,7 @@ fun EditActivityPresenter(
     photoReminder: PhotoReminderSetting,
     bluesky: BlueskyPosting,
     mentions: OwnTextMentions,
+    unitsRepository: UnitsRepository,
 ): EditActivityState {
     val uri = AtUri(screen.uri)
     // Why a save failed; never a loading failure, which is [loaded]'s.
@@ -109,7 +118,9 @@ fun EditActivityPresenter(
                 val view = feed.activity(uri)
                 // Charts are extra: without them (or when they can't load) only the categories its summary has are offered.
                 val streams = runSuspendCatching { feed.streams(view.uri) }
-                EditActivityLoad(view, streams.getOrNull(), streamsAnswered = streams.isSuccess)
+                // Sets changed earlier and still queued are what the athlete last saw, whatever the streams say (feed/set-editor).
+                val queuedSets = runSuspendCatching { manager.queuedSets(view.uri) }.getOrNull()
+                EditActivityLoad(view, streams.getOrNull(), streamsAnswered = streams.isSuccess, queuedSets)
             }
         }
     // A trim saved from here shows as soon as it's queued, as on the activity's page, until the AppView catches up.
@@ -131,6 +142,8 @@ fun EditActivityPresenter(
     val listsTicks = remember { mutableStateOf(false) }
     // Whether the Venue strip names a venue, which offers Map under Who sees it (feed/detail-visibility); filled below, once the strip is.
     val namesVenue = remember { mutableStateOf(false) }
+    // Whether the Sets strip lists a set, which offers Sets under Who sees it; null while the stored ones can't be read.
+    val listsSets = remember { mutableStateOf<Boolean?>(null) }
     val loadedType = loaded.data?.view?.record?.activityType ?: ActivityType(Sport.OTHER)
     val type = typeChoices.produce(loadedType, dives = EditSport.dives(loadedType))
     // The activity's own gear is seeded below, so the type only orders the picker.
@@ -142,6 +155,7 @@ fun EditActivityPresenter(
             listsGear = { gear.selected.isNotEmpty() },
             listsTicks = { listsTicks.value },
             namesVenue = { namesVenue.value },
+            listsSets = { listsSets.value },
         )
     val exclusion = rememberLeaderboardExclusion(uri, segmentPrefs, segmentTracks)
 
@@ -163,6 +177,19 @@ fun EditActivityPresenter(
     // An indoor session's venue (sites/venues): a Map category field, saved with the visibility move like the crag.
     val venue = rememberEditVenue(shown, type.selected, venuePicks, sites, locator, segmentPrefs)
     SideEffect { namesVenue.value = venue.namesVenue }
+    // A workout's sets (feed/set-editor): a Sets category field, saved with the visibility move like the ticks.
+    val units by unitsRepository.units.collectAsState()
+    val storedSets = seed?.load?.sets
+    val sets =
+        rememberSetsEditor(
+            uri,
+            type.selected.sport,
+            storedSets,
+            units,
+            holds = shown?.effectiveRecord()?.setCount != null,
+            recent = feed::recentExercises,
+        )
+    SideEffect { listsSets.value = sets.listsSets.takeIf { storedSets != null } }
     val changes =
         EditChange.of(
             if (shown == null) {
@@ -174,6 +201,7 @@ fun EditActivityPresenter(
                     if (crag.change != null) add(EditPart.Crag)
                     if (venue.change != null) add(EditPart.Venue)
                     if (ticks.change != null) add(EditPart.Routes)
+                    if (sets.change != null) add(EditPart.Sets)
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
                     if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
@@ -209,7 +237,18 @@ fun EditActivityPresenter(
             // Rewriting the record reads it from the PDS first, so a save that leaves it as it is (only who sees it, gear or
             // leaderboards changed) doesn't, and saves offline.
             if (changes.any { it.part in RECORD_PARTS } || edit.clubsHidden != null) manager.edit(current, edit)
-            saveVisibility(manager, current, visibility, PlacedEdits(gearEdit, crag.change, ticks.change, venue.change))
+            saveVisibility(
+                manager,
+                current,
+                visibility,
+                PlacedEdits(
+                    gearEdit,
+                    crag.change,
+                    ticks.change,
+                    venue.change,
+                    sets.change?.let { SetsChange(it, shown = seed?.load?.streams, streamsRead = seed?.load?.streamsAnswered == true) },
+                ),
+            )
             // The athlete chose to take the Bluesky post down with the narrowing (feed/bluesky-cross-post); queued after the move.
             ownPost.deletable?.takeIf { deletePost }?.let { bluesky.delete(current.uri, it) }
             exclusion.save()
@@ -245,6 +284,7 @@ fun EditActivityPresenter(
         gear = gear.field.takeIf { shown != null },
         crag = crag.field,
         ticks = ticks.field,
+        sets = sets.field.takeIf { shown != null },
         venue = venue.field?.copy(audience = visibility.fields?.audienceOf(DetailCategory.MAP)),
         textsFit = textsFit,
         changes = changes,
@@ -315,15 +355,23 @@ fun EditActivityPresenter(
 /** The parts of Edit saved in the activity's record itself, rewritten by [ActivityManager.edit]. */
 private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
 
-/** The edits to fields placed by their category, each null when unchanged: the gear, the crag pick and the ticks. */
-private class PlacedEdits(val gear: List<AtUri>?, val crag: CragChange?, val ticks: TicksChange?, val venue: VenueChange?) {
+/**
+ * The edits to fields placed by their category, each null when unchanged: the gear, the crag pick, the ticks, the venue pick and the sets.
+ */
+private class PlacedEdits(
+    val gear: List<AtUri>?,
+    val crag: CragChange?,
+    val ticks: TicksChange?,
+    val venue: VenueChange?,
+    val sets: SetsChange?,
+) {
     val any: Boolean
-        get() = gear != null || crag != null || ticks != null || venue != null
+        get() = gear != null || crag != null || ticks != null || venue != null || sets != null
 }
 
 /**
- * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks or venue pick ([edits]) changed: each moves with its
- * category, so a change to any rewrites every place the activity is stored.
+ * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks, venue pick or sets ([edits]) changed: each moves
+ * with its category, so a change to any rewrites every place the activity is stored.
  */
 private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, edits: PlacedEdits) {
     val choice = visibility.changed ?: visibility.current?.takeIf { edits.any } ?: return
@@ -335,6 +383,7 @@ private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityV
         crag = edits.crag,
         ticks = edits.ticks,
         venue = edits.venue,
+        sets = edits.sets,
     )
 }
 
@@ -427,5 +476,27 @@ private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclus
         gear.changedFrom(view.effectiveRecord().gear.orEmpty()) != null ||
         type.selected != view.record.activityType
 
-/** The activity being edited and, when they could be read ([streamsAnswered]), its streams: which detail categories it has data for. */
-@Immutable internal class EditActivityLoad(val view: ActivityView, val streams: GetActivityStreams.Output?, val streamsAnswered: Boolean)
+/**
+ * The activity being edited and, when they could be read ([streamsAnswered]), its streams: which detail categories it has data for. Its
+ * [queuedSets] are those of a change of sets still waiting to upload.
+ */
+@Immutable
+internal class EditActivityLoad(
+    val view: ActivityView,
+    val streams: GetActivityStreams.Output?,
+    val streamsAnswered: Boolean,
+    queuedSets: List<WorkoutSet>?,
+) {
+    /**
+     * Its sets as last saved, rests included; null when they can't be read. A save replaces the whole list, so an answer with fewer or more
+     * sets than the record counts isn't one: the AppView leaves out a part it can't fetch, serves none it hasn't indexed yet and stops at
+     * [SetsField.MAX_SETS].
+     */
+    val sets: ImmutableList<WorkoutSet>? =
+        (queuedSets ?: streams?.data?.sets.orEmpty().takeIf { streamsAnswered && isWhole(it) })?.toImmutableList()
+
+    private fun isWhole(served: List<WorkoutSet>): Boolean {
+        val counted = view.effectiveRecord().setCount
+        return if (counted == null) served.size < SetsField.MAX_SETS else counted == served.count { it.rest != true }
+    }
+}

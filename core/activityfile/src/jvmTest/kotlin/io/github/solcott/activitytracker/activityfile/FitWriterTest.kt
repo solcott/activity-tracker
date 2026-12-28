@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.activityfile.FitExportFixtures.poolSwim
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.ride
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.start
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.triathlon
+import io.github.solcott.activitytracker.activityfile.FitExportFixtures.typedWorkout
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.write
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.GearChange
@@ -357,6 +358,15 @@ class FitWriterTest {
         assertEquals(listOf(40f, 90f, 40f, 90f, 40f), sets.map { it.duration })
         assertEquals(start + 40.seconds, sets[1].startTime.date.toInstant().toKotlinInstant())
         assertNull(sets[1].getCategory(0))
+    }
+
+    @Test
+    fun aTypedSetHasTheTimesGarminConnectRequires() {
+        val sets = decode(write(typedWorkout)).of(MesgNum.SET, ::SetMesg)
+        assertEquals(listOf(8, 20, null), sets.map { it.repetitions })
+        assertEquals(listOf(0f, 0f, 60f), sets.map { it.duration })
+        val startTime = decode(write(typedWorkout)).of(MesgNum.SESSION, ::SessionMesg).single().startTime.timestamp
+        assertTrue(sets.all { it.startTime.timestamp == startTime && it.timestamp.timestamp == startTime })
     }
 
     @Test

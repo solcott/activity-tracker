@@ -59,27 +59,20 @@ object EffortPictures {
         val sets = record.setPreview?.ifEmpty { null } ?: return null
         val heaviest = sets.maxOf { it.weight ?: 0 }
         val most = sets.maxOf { it.reps ?: 0 }
-        fun block(set: CardSet): SetBlock {
-            val weight = set.weight ?: 0
-            return when {
-                heaviest > 0 && weight > 0 -> SetBlock(weight.toDouble() / heaviest)
-                heaviest > 0 -> SetBlock(NO_WEIGHT_LENGTH, outlined = true)
-                most > 0 -> SetBlock((set.reps ?: 0).toDouble() / most)
-                else -> SetBlock(1.0)
-            }
-        }
         // One row per exercise in the order first done, so a circuit's rounds share it.
         val byExercise = sets.groupBy { it.exercise ?: it.category }.values.toList()
         val rows =
             byExercise.take(shown).map { done ->
                 ExerciseRow(
                     StructureTableTexts.exercise(done.first().exercise, done.first().category),
-                    done.map(::block).toImmutableList(),
+                    done.map { block(it, heaviest, most) }.toImmutableList(),
                     exerciseSummary(done, units),
                 )
             }
         val tile = byExercise.flatMapIndexed { group, done ->
-            done.mapIndexed { i, set -> block(set).let { PictureBar(it.length, gapBefore = group > 0 && i == 0, outlined = it.outlined) } }
+            done.mapIndexed { i, set ->
+                block(set, heaviest, most).let { PictureBar(it.length, gapBefore = group > 0 && i == 0, outlined = it.outlined) }
+            }
         }
         return EffortPicture(
             CardPreview.SETS,
@@ -93,8 +86,22 @@ object EffortPictures {
         )
     }
 
+    /**
+     * [set]'s block: its weight beside the [heaviest], or its reps beside the [most] where no set has a weight; an outline with neither.
+     */
+    private fun block(set: CardSet, heaviest: Int, most: Int): SetBlock {
+        val weight = set.weight ?: 0
+        val reps = set.reps ?: 0
+        return when {
+            heaviest > 0 && weight > 0 -> SetBlock(weight.toDouble() / heaviest)
+            heaviest == 0 && most > 0 && reps > 0 -> SetBlock(reps.toDouble() / most)
+            heaviest > 0 || most > 0 -> SetBlock(NO_WEIGHT_LENGTH, outlined = true)
+            else -> SetBlock(1.0)
+        }
+    }
+
     /** "3 × 10 · 90 kg": how many sets of how many reps, or the sets alone when their reps differ, and the heaviest weight. */
-    private fun exerciseSummary(done: List<CardSet>, units: UnitSystem): AppText {
+    fun exerciseSummary(done: List<CardSet>, units: UnitSystem): AppText {
         val reps = done.map { it.reps }.distinct().singleOrNull()?.takeIf { it > 0 }
         val count = if (reps != null) times(AppText.whole(done.size), AppText.whole(reps)) else AppText.count("picture_sets", done.size)
         val weight = done.maxOf { it.weight ?: 0 }.takeIf { it > 0 } ?: return count

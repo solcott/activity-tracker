@@ -478,13 +478,14 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                     sets =
                         data.sets?.take(MAX_SETS)?.map {
                             it.copy(
-                                elapsed = it.elapsed.coerceAtLeast(0),
+                                elapsed = it.elapsed?.coerceAtLeast(0),
                                 category = it.category?.take(MAX_LONG_TOKEN),
                                 exercise = it.exercise?.take(MAX_LONG_TOKEN),
                                 reps = it.reps?.coerceAtLeast(0),
                                 weight = it.weight?.coerceAtLeast(0),
                             )
                         },
+                    setsEdited = data.setsEdited.takeIf { data.sets != null },
                     legs =
                         data.legs?.take(MAX_LEGS)?.map {
                             it.copy(

@@ -12,7 +12,9 @@ import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
+import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
+import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.GetActivity
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivities
@@ -203,6 +205,32 @@ class DetailVisibilityTest {
             assertNull(view.effectiveRecord().avgPower, viewer)
             assertEquals(8000L, view.effectiveRecord().avgSpeed, viewer)
         }
+    }
+
+    @Test
+    fun aWorkoutsSetSummariesGoOnlyToTheirTierAndWithinTheirLimits() = testApplication {
+        start()
+        activity()
+        val many = List(ActivityDetailsRecord.MAX_SET_PREVIEW + 5) { """{"category":"squat","reps":10}""" }.joinToString(",")
+        details(Visibility.FOLLOWERS, """"setPreview":[$many],"setCount":600,"setVolume":-1,""")
+        val follower = client.view(carol).effectiveRecord()
+        assertEquals(ActivityDetailsRecord.MAX_SET_PREVIEW, follower.setPreview?.size)
+        assertEquals(600, follower.setCount)
+        assertNull(follower.setVolume, "a volume that can't be is dropped")
+        for (viewer in listOf(dave, null)) {
+            val record = client.view(viewer).effectiveRecord()
+            assertNull(record.setPreview, viewer)
+            assertNull(record.setCount, viewer)
+        }
+
+        // A block hides the workout, sets and all.
+        runBlocking {
+            val interactions = SpaceUri.of(Did(alice), Nsid.SPACE_ATHLETE, AthleteSpace.INTERACTIONS)
+            val block = AtJson.parseToJsonElement("""{"subject":"$carol","createdAt":"2026-10-05T09:00:00Z"}""").jsonObject
+            indexer.spaceWrite(interactions, Nsid.GRAPH_BLOCK, carol, "bafyblock", block)
+        }
+        val blocked = client.raw(GetActivity.method.nsid, carol, "?uri=${activityUri.encodeURLParameter()}")
+        assertEquals(HttpStatusCode.BadRequest, blocked.status)
     }
 
     @Test

@@ -25,11 +25,13 @@ import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 /**
  * Who may see an activity being edited: as saved ([saved], once [seed]ed) and as the athlete has it now ([choice]), each category capped at
  * the activity. Only the categories it has data in are offered, Gear while the form lists gear ([listsGear]), and Map while it names a
- * venue ([namesVenue], feed/detail-visibility), starting at the athlete's Map default when the activity had no map data. Show in club feeds
- * (clubs/club-feed) is offered to an athlete in a club and saved with the activity's other fields ([clubsHiddenChanged]).
+ * venue ([namesVenue], feed/detail-visibility), starting at the athlete's Map default when the activity had no map data. Sets follows the
+ * form's sets the same way ([listsSets], null while they can't be read, feed/set-editor), and is no longer offered once none is left. Show
+ * in club feeds (clubs/club-feed) is offered to an athlete in a club and saved with the activity's other fields ([clubsHiddenChanged]).
  */
 @Stable
 class EditVisibility
+@Suppress("LongParameterList") // One question per category whose presence the form decides.
 internal constructor(
     private val canChoose: Boolean,
     private val approvesFollowers: () -> Boolean,
@@ -37,11 +39,12 @@ internal constructor(
     private val listsTicks: () -> Boolean = { false },
     private val spacesUnsupported: Boolean = false,
     private val namesVenue: () -> Boolean = { false },
+    private val listsSets: () -> Boolean? = { null },
 ) {
     private var saved by mutableStateOf<VisibilityChoice?>(null)
     private var choice by mutableStateOf<VisibilityChoice?>(null)
-    // Whether the athlete set Map themselves (or matched or defaulted every category), after which a venue's Map isn't prefilled.
-    private var mapChosen by mutableStateOf(false)
+    // Of the prefilled categories, those the athlete set themselves (or matched or defaulted every category), no longer prefilled.
+    private var chosen by mutableStateOf(emptySet<String>())
     private var offered by mutableStateOf(emptyList<String>())
     private var runningForm by mutableStateOf(false)
     private var keptPublicBy by mutableStateOf<String?>(null)
@@ -68,7 +71,7 @@ internal constructor(
         val tiers = DetailCategory.currentTiers(visibility, view, streams)
         saved = VisibilityChoice(visibility, tiers)
         choice = saved
-        mapChosen = false
+        chosen = emptySet()
         savedClubsHidden = view.record.clubsHidden == true
         clubsHidden = savedClubsHidden
         offered = DetailCategory.all.filter { it in tiers }
@@ -83,8 +86,10 @@ internal constructor(
             val gear = listsGear()
             val ticks = listsTicks()
             val venue = namesVenue()
+            val sets = listsSets()
             return DetailCategory.all.filter {
-                it in offered ||
+                (it in offered && !(it == DetailCategory.SETS && sets == false)) ||
+                    (sets == true && it == DetailCategory.SETS) ||
                     (gear && it == DetailCategory.GEAR) ||
                     (ticks && it == DetailCategory.TICKS) ||
                     (venue && it == DetailCategory.MAP)
@@ -93,17 +98,23 @@ internal constructor(
 
     /**
      * [choice] as the form has it now: Map, newly offered by a venue named on an activity with no map data and not yet chosen, starts at
-     * the athlete's Map default (capped at the activity), as a new activity's would. Once the venue is unnamed again, Map leaves the choice
-     * with it, even after another change kept its prefill.
+     * the athlete's Map default (capped at the activity), as a new activity's would, and Sets does from the first set. Once the venue is
+     * unnamed again, or no set is left, the category leaves the choice with it, even after another change kept its prefill.
      */
     private val shown: VisibilityChoice?
         get() {
-            val now = choice ?: return null
-            val venueMap = DetailCategory.MAP !in offered
-            if (venueMap && !namesVenue()) return now.copy(details = now.details - DetailCategory.MAP)
-            val mapDefault = defaults?.tiers?.get(DetailCategory.MAP)
-            val prefill = venueMap && !mapChosen && mapDefault != null
-            return if (prefill) now.withCategory(DetailCategory.MAP, checkNotNull(mapDefault)) else now
+            var now = choice ?: return null
+            for ((category, listed) in listOf(DetailCategory.MAP to namesVenue(), DetailCategory.SETS to (listsSets() == true))) {
+                if (category in offered) continue
+                val default = defaults?.tiers?.get(category)
+                now =
+                    when {
+                        !listed -> now.copy(details = now.details - category)
+                        category !in chosen && default != null -> now.withCategory(category, default)
+                        else -> now
+                    }
+            }
+            return now
         }
 
     /** What the form shows; null until loaded. */
@@ -186,17 +197,20 @@ internal constructor(
             !canChoose -> Unit
             event is VisibilityEvent.CategoryChanged && event.category !in offeredNow -> Unit
             else -> {
-                if (setsMap(event)) mapChosen = DetailCategory.MAP in offeredNow
+                chosen = chosen + PREFILLED.filter { sets(event, it) && it in offeredNow }
                 choice = shown?.after(event, offeredNow, defaults)
             }
         }
     }
 }
 
-/** Whether [event] sets Map's audience: choosing it, or matching or defaulting every category. */
-private fun setsMap(event: VisibilityEvent): Boolean =
+/** The categories a form's own field may offer, which start at the athlete's default. */
+private val PREFILLED = listOf(DetailCategory.MAP, DetailCategory.SETS)
+
+/** Whether [event] sets [category]'s audience: choosing it, or matching or defaulting every category. */
+private fun sets(event: VisibilityEvent, category: String): Boolean =
     when (event) {
-        is VisibilityEvent.CategoryChanged -> event.category == DetailCategory.MAP
+        is VisibilityEvent.CategoryChanged -> event.category == category
         VisibilityEvent.MatchActivity,
         VisibilityEvent.UseDefaults -> true
         else -> false
@@ -210,9 +224,10 @@ internal fun rememberEditVisibility(
     listsGear: () -> Boolean = { false },
     listsTicks: () -> Boolean = { false },
     namesVenue: () -> Boolean = { false },
+    listsSets: () -> Boolean? = { null },
 ): EditVisibility {
     val state = remember {
-        EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported, namesVenue)
+        EditVisibility(defaults.canChoose, approvesFollowers, listsGear, listsTicks, defaults.spacesUnsupported, namesVenue, listsSets)
     }
     LaunchedEffect(state) {
         state.defaults = runSuspendCatching { defaults.load() }.getOrNull()

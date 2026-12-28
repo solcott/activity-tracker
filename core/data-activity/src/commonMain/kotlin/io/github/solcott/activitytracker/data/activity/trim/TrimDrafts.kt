@@ -77,4 +77,4 @@ class TrimDrafts {
 
 /** Whether [draft], not yet saved, can be trimmed: [TrimRules]' rule, for an activity that isn't combined yet. */
 internal fun TrimRules.canTrim(draft: ActivityDraft): Boolean =
-    draft.type.sport != Sport.MULTISPORT && draft.streams?.legs.isNullOrEmpty() && draft.dive == null && draft.streams?.sets.isNullOrEmpty()
+    draft.type.sport != Sport.MULTISPORT && draft.streams?.legs.isNullOrEmpty() && draft.dive == null && !hasRecordedSets(draft.streams)

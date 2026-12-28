@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.math.abs
@@ -77,6 +78,7 @@ class CombinedBuild(val record: ActivityRecord, val streams: ActivityStreamData?
  *
  * Pure: the caller reads the members and writes what this returns.
  */
+@Suppress("TooManyFunctions") // One per kind of thing members are merged by.
 object ActivityCombiner {
     /**
      * The combined activity of [members] (at least two), starting from [base]'s title, description, photos, sport and visibility-defining
@@ -196,11 +198,19 @@ object ActivityCombiner {
                 diveAlerts = data.diveAlerts?.mapNotNull { alert -> alert.copy(time = alert.time + offsetSeconds).takeIf { it.time >= 0 } },
                 laps = data.laps?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
                 lengths = data.lengths?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
-                sets = data.sets?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
+                sets = data.sets?.let { shiftedSets(it, offsetSeconds) },
                 legs = data.legs?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
                 tankPressures = data.tankPressures?.map { it.copy(pressure = it.pressure.kept()) },
             )
         return ActivityStreamData.INT_CHANNELS.fold(moved) { shifted, channel -> channel.with(shifted, channel.read(data)?.kept()) }
+    }
+
+    /**
+     * [sets] with each recorded start moved [offsetSeconds] later, without those over by the new start; one with no start stays as it is.
+     */
+    private fun shiftedSets(sets: List<WorkoutSet>, offsetSeconds: Int): List<WorkoutSet> = sets.mapNotNull { set ->
+        val start = set.start ?: return@mapNotNull set
+        shift(start, set.elapsed ?: 0, offsetSeconds)?.let { set.copy(start = it) }
     }
 
     /** A span's start moved [offsetSeconds] later, at 0 if it began before the new start; null if it ended by then. */

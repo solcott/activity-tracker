@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.ZoneSnapshot
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.publishedText
@@ -173,14 +174,18 @@ class ActivityManager(
     /** The gear [uri]'s last queued edit gives it, or null when none queued changes it. */
     suspend fun queuedGear(uri: AtUri): List<AtUri>? = moves.queuedGear(uri)
 
+    /** The sets [uri]'s last queued edit leaves it, or null when none queued changes them (feed/set-editor). */
+    suspend fun queuedSets(uri: AtUri): List<WorkoutSet>? = moves.queuedSets(uri)
+
     /**
      * Shows [activity] and each of its detail categories to [choice]'s viewers, each category capped at the activity, through the outbox
      * ([ActivityMoves]): its other recordings and combined members move with it, keeping their categories unless now wider. Returns once
      * it's queued, the athlete's views showing the change at once; throws, queueing nothing, what the session can't write. [gear], when
      * given, replaces [activity]'s gear, placed by its Gear category like any other summary field, and [crag], when given, its crag pick,
      * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks),
-     * and [venue], when given, its venue pick, placed by its Map category (sites/venues). Without [widenCoreCharts] (the athlete couldn't
-     * be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
+     * and [venue], when given, its venue pick, placed by its Map category (sites/venues), and [sets], when given, its sets, placed by its
+     * Sets category (feed/set-editor). Without [widenCoreCharts] (the athlete couldn't be asked, [coreChartsWiden]), core charts stored
+     * narrower than the activity stay where they are rather than widen.
      */
     suspend fun setVisibility(
         activity: ActivityView,
@@ -190,8 +195,9 @@ class ActivityManager(
         crag: CragChange? = null,
         ticks: TicksChange? = null,
         venue: VenueChange? = null,
+        sets: SetsChange? = null,
     ) {
-        moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue)
+        moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets)
     }
 
     /**
@@ -481,8 +487,8 @@ class ActivityManager(
 
     /**
      * Queues the combined activity at [uri] built from [members] ([ActivityCombiner]): its record and details at [visibility], its streams
-     * and zones, and its track. A rebuild keeps the ranking (unless given [sources]), title, description, photos and categories it has; a
-     * new one starts from [base].
+     * and zones, and its track. A rebuild keeps the ranking (unless given [sources]), title, description, photos and categories it has, and
+     * its sets once the athlete edited them (feed/combined-activities); a new one starts from [base].
      */
     private suspend fun build(
         uri: AtUri,
@@ -499,10 +505,14 @@ class ActivityManager(
         val ranking = sources ?: current?.full?.combined?.sources.orEmpty()
         val built = ActivityCombiner.combine(base, members.map { it.member }, clock.now(), ranking)
         val trim = privacy.forPublish()
-        val record = keptFrom(current?.full, built.record, trim.trim.segmentedPolylineOf(built.route))
+        val sets = current?.let { editedSets(it, built.record) }
+        val data = if (sets == null) built.streams else sets.over(built.streams, combined = true)
+        val record = keptFrom(current?.full, built.record, trim.trim.segmentedPolylineOf(built.route)).withSetsChange(sets)
+        // Data it had none of before comes from its members, never wider than the narrowest of theirs.
+        val fromMembers = ActivityCombiner.narrowestTiers(visibility, members.map { it.tiers })
         val categories =
-            current?.narrowestTiers()?.let { (summary, channels) -> DetailCategory.tiers(visibility, summary + channels) }
-                ?: ActivityCombiner.narrowestTiers(visibility, members.map { it.tiers })
+            current?.narrowestTiers()?.let { (summary, channels) -> DetailCategory.tiers(visibility, fromMembers + summary + channels) }
+                ?: fromMembers
         val layout = ActivityLayout.split(record, null, uri, visibility, categories)
         if (logged) logBuilt(uri, rebuilt = current != null, layout.record.copy(startedAt = record.startedAt), batchId)
         rewrite(
@@ -515,7 +525,7 @@ class ActivityManager(
             trim,
             combined = true,
             replacing = current != null,
-            built.streams,
+            data,
             stored = current,
         ) {
             // Zones from the member whose heart rate the combined activity takes (its power's, when heart rate is left out): a draft's
@@ -527,6 +537,16 @@ class ActivityManager(
                         ?: activityViews.streams(source)?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
                 }
         }
+    }
+
+    /**
+     * The sets [current], a combined activity, keeps when it's rebuilt as [built], its recorded starts moved with it; null if never edited.
+     */
+    private fun editedSets(current: StoredActivity, built: ActivityRecord): SetsChange? {
+        val sets = current.data?.takeIf { it.setsEdited == true }?.sets ?: return null
+        val offset = (requireNotNull(current.full).startedAt - built.startedAt).inWholeSeconds.toInt()
+        // The athlete's own list by now: one from before a later start stays, at 0.
+        return SetsChange(sets.map { set -> set.copy(start = set.start?.let { (it + offset).coerceAtLeast(0) }) })
     }
 
     /**

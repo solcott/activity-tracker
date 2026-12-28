@@ -320,6 +320,9 @@ object ManualActivitySamples {
                 "full" to full,
                 "imperial" to full.copy(units = UnitSystem.Imperial, distance = textFieldStateOf("15.2")),
                 "saving" to full.copy(saving = true),
+                // A strength session typed set by set (feed/set-editor).
+                "strength" to
+                    full.copy(type = ActivityTypeField(ActivityType(Sport.STRENGTH), typeField.quickTypes), sets = SetsSamples.three),
                 "noSubSports" to full.copy(type = ActivityTypeField(ActivityType(Sport.YOGA), typeField.quickTypes)),
                 // Past the description's limit: its counter in the error colour, and Save held back.
                 "tooLong" to full.copy(details = manualDetails(LONG_DESCRIPTION), textsFit = false),

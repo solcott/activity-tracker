@@ -113,6 +113,25 @@ class WorkoutStructureChartsTest : ActivityDetailTestBase() {
         assertNull(state.poolLength)
     }
 
+    /** A typed set (feed/set-editor) has no start, and a time only for a hold: its row shows none, beside the recorded ones. */
+    @Test
+    fun typedSetsShowAmongRecordedOnesWithoutATime() = runTest {
+        sport = "strength"
+        streamsOf(
+            """"sets":[{"start":0,"elapsed":40,"category":"squat","reps":8},{"start":40,"elapsed":90,"rest":true},""" +
+                """{"category":"squat","reps":10,"weight":60000},{"category":"plank","elapsed":45}]""",
+        )
+        assertEquals(
+            listOf(
+                SetRow(1, false, "squat", null, 8, null, 40),
+                SetRow(null, true, null, null, null, null, 90),
+                SetRow(2, false, "squat", null, 10, 60_000, null),
+                SetRow(3, false, "plank", null, null, null, 45),
+            ),
+            loaded().charts!!.sets,
+        )
+    }
+
     @Test
     fun aTriathlonsLegsShowWithTheirTransitions() = runTest {
         sport = "multisport"

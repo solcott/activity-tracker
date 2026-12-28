@@ -26,6 +26,18 @@ struct ActivityFormsTextTests {
         #expect(read(GearFieldTexts.shared.summary(field: empty)) == "No gear")
     }
 
+    @Test func aSetsFieldsSayTheirSetAndWhatTheyHold() throws {
+        let sheet = try #require(Samples.setSheets["recorded"])
+        let set = try #require(sheet.sets.elements(as: SetEntry.self).dropFirst().first)
+        #expect(read(set.repsLabel) == "Set 2, reps")
+        #expect(read(set.weightLabel(units: .Metric)) == "Set 2, weight in kilograms")
+        #expect(read(set.recordedLabel) == "Set 2, recorded time 0:44")
+        #expect(read(SetsTexts.shared.summary(field: Samples.sets)) == "8 sets · 3,950 kg")
+        let wrong = try #require(Samples.setSheets["wrong"])
+        #expect(!wrong.canConfirm)
+        #expect(read(wrong.problem) == "Set 2: a weight goes up to 2,000 kg.")
+    }
+
     @Test func manualEntryLabelsItsUnitsAndSavesOnceADurationIsEntered() throws {
         #expect(read(ManualActivityTexts.shared.distanceLabel(units: .Metric)) == "Distance (km)")
         #expect(read(ManualActivityTexts.shared.temperatureLabel(units: .Imperial)) == "Temperature (°F)")

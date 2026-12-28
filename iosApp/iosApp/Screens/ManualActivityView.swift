@@ -29,7 +29,7 @@ struct ManualActivityView: View {
                 sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected) {
                     ActivityTypeRow(field: state.type, enabled: enabled)
                 },
-                gear: state.gear, visibility: state.visibility, enabled: enabled
+                sets: state.sets, gear: state.gear, visibility: state.visibility, enabled: enabled
             ) {
                 figureFields
             } more: {

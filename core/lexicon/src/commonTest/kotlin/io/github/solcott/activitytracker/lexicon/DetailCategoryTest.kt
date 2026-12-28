@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.BestEffort
+import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.hasMapData
@@ -226,6 +228,55 @@ class DetailCategoryTest {
         assertNull(effectiveRecord(stored, emptyList()).ticks)
         // At the activity's tier when unset, so they stay on the record.
         assertEquals(listOf(tick), DetailCategory.recordFor(climb, Visibility.PUBLIC, emptyMap()).ticks)
+    }
+
+    @Test
+    fun setsTheirPictureAndTheirEditedMarkGoWithTheSetsCategory() {
+        val sets = listOf(WorkoutSet(category = "squat", reps = 10, weight = 80_000))
+        val session =
+            RIDE.copy(
+                sport = Sport.STRENGTH,
+                setPreview = listOf(CardSet(category = "squat", reps = 10, weight = 80_000)),
+                setCount = 1,
+                setVolume = 800_000,
+            )
+        val data = STREAMS.copy(sets = sets, setsEdited = true)
+        // Unset, they follow the activity.
+        assertEquals(session.setPreview, DetailCategory.recordFor(session, Visibility.PUBLIC, emptyMap()).setPreview)
+        assertEquals(sets, DetailCategory.streamsFor(data, Visibility.PUBLIC, emptyMap()).getValue(Visibility.PUBLIC).sets)
+
+        val followers = mapOf(DetailCategory.SETS to Visibility.FOLLOWERS)
+        val stored = DetailCategory.recordFor(session, Visibility.PUBLIC, followers)
+        assertEquals(listOf(null, null, null), listOf(stored.setPreview, stored.setCount, stored.setVolume))
+        val details = DetailCategory.detailsFor(session, URI, Visibility.PUBLIC, followers)
+        assertEquals(setOf(Visibility.FOLLOWERS), details.keys)
+        assertEquals(session, effectiveRecord(stored, details.values.toList()))
+        val parts = DetailCategory.streamsFor(data, Visibility.PUBLIC, followers)
+        assertNull(parts.getValue(Visibility.PUBLIC).sets)
+        assertNull(parts.getValue(Visibility.PUBLIC).setsEdited, "a viewer who can't see the sets can't tell they were edited")
+        assertEquals(listOf(StreamChannel.SETS), parts.getValue(Visibility.FOLLOWERS).channels)
+        assertEquals(data, mergeStreams(Visibility.all.mapNotNull { parts[it] }))
+        val tiers = DetailCategory.currentTiers(Visibility.PUBLIC, stored, emptyList(), parts.map { TierStreams(it.key, it.value) })
+        assertEquals(Visibility.FOLLOWERS, tiers[DetailCategory.SETS])
+
+        // Narrowed later: gathered from both places, then split again, they're in the narrower place alone.
+        val self = mapOf(DetailCategory.SETS to Visibility.SELF)
+        val narrowed = DetailCategory.streamsFor(data, Visibility.PUBLIC, self)
+        assertEquals(setOf(Visibility.SELF), narrowed.filterValues { it.sets != null || it.setsEdited != null }.keys)
+        assertEquals(setOf(Visibility.SELF), DetailCategory.detailsFor(session, URI, Visibility.PUBLIC, self).keys)
+    }
+
+    @Test
+    fun mergingAPartWithNoSamplesKeepsBothParts() {
+        val sets = listOf(WorkoutSet(category = "squat", reps = 10))
+        val laps = ActivityStreamData(time = emptyList(), laps = listOf(Lap(start = 0, elapsed = 60)))
+        val narrow = ActivityStreamData(time = emptyList(), sets = sets)
+        assertEquals(laps.copy(sets = sets), mergeStreams(listOf(laps, narrow)))
+        // Samples only in the narrower part keep their own times.
+        val heart = ActivityStreamData(time = listOf(0, 5), heartRate = listOf(120, 130))
+        assertEquals(laps.copy(time = listOf(0, 5), heartRate = listOf(120, 130)), mergeStreams(listOf(laps, heart)))
+        // And only in the wider one.
+        assertEquals(heart.copy(sets = sets), mergeStreams(listOf(heart, narrow)))
     }
 
     @Test

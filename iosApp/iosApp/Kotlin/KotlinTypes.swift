@@ -1289,6 +1289,15 @@ typealias AddRouteList = RecordPackage.AddRouteList
 typealias TickSheet = RecordPackage.TickSheet
 typealias TicksEvent = RecordPackage.TicksEvent
 typealias TicksTexts = RecordPackage.TicksTexts
+// The activity forms' Sets strip, an exercise's sheet and the exercise list (feed/set-editor).
+typealias SetsField = RecordPackage.SetsField
+typealias ExerciseSets = RecordPackage.ExerciseSets
+typealias ExercisePicker = RecordPackage.ExercisePicker
+typealias ExerciseChoice = RecordPackage.ExerciseChoice
+typealias SetSheet = RecordPackage.SetSheet
+typealias SetEntry = RecordPackage.SetEntry
+typealias SetsEvent = RecordPackage.SetsEvent
+typealias SetsTexts = RecordPackage.SetsTexts
 typealias ClimbingPyramidScreen = ProfilePackage.ClimbingPyramidScreen
 typealias ClimbingPyramidState = ProfilePackage.ClimbingPyramidState
 typealias ClimbingPyramidEvent = ProfilePackage.ClimbingPyramidEvent

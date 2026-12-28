@@ -49,9 +49,12 @@ class VisibilityTextsTest {
     }
 
     @Test
-    fun fourCategoriesHaveHelp() {
+    fun fiveCategoriesHaveHelp() {
         val helped = DetailCategory.all.filter { VisibilityTexts.categoryHelp(it) != null }
-        assertEquals(listOf(DetailCategory.START_TIME, DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR), helped)
+        assertEquals(
+            listOf(DetailCategory.START_TIME, DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR, DetailCategory.SETS),
+            helped,
+        )
         assertEquals(AppText.named("detail_category_gear_help"), VisibilityTexts.categoryHelp(DetailCategory.GEAR))
         assertNull(VisibilityTexts.categoryHelp("unknown"))
     }

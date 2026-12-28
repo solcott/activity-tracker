@@ -1048,6 +1048,10 @@
           "long": true,
           "reason": "A speed, held as Long like the mirror's other speeds."
         },
+        "setVolume": {
+          "long": true,
+          "reason": "A weight total, held as Long like the mirror's other totals, so sums of it can't overflow."
+        },
         "work": {
           "long": true,
           "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."

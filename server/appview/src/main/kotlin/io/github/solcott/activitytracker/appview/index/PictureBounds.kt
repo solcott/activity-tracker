@@ -63,7 +63,13 @@ internal fun boundedPictures(record: ActivityRecord): ActivityRecord {
 }
 
 internal fun boundedPictures(record: ActivityDetailsRecord): ActivityDetailsRecord =
-    record.copy(heartRateProfile = boundedProfile(record.heartRateProfile), powerProfile = boundedProfile(record.powerProfile))
+    record.copy(
+        setPreview = record.setPreview?.take(ActivityRecord.MAX_SET_PREVIEW)?.map(::boundedSet),
+        setCount = record.setCount?.takeIf { it >= 0 },
+        setVolume = record.setVolume?.takeIf { it >= 0 },
+        heartRateProfile = boundedProfile(record.heartRateProfile),
+        powerProfile = boundedProfile(record.powerProfile),
+    )
 
 private fun boundedSet(set: CardSet) =
     CardSet(

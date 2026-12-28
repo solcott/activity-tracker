@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -29,6 +30,11 @@ object ActivityTrimmer {
         fun <T> List<T?>.kept(): List<T?> = keep.map { getOrNull(it) }
         fun moved(t: Int) = t - span.from
         fun within(start: Int, elapsed: Int) = start >= span.from && start + elapsed <= span.to
+        // A set with no start was typed by hand: nothing says which part of the activity it was in, so it stays.
+        fun sets(sets: List<WorkoutSet>) = sets.mapNotNull { set ->
+            val start = set.start ?: return@mapNotNull set
+            set.copy(start = moved(start)).takeIf { within(start, set.elapsed ?: 0) }
+        }
         val base =
             data.copy(
                 time = keep.map { moved(data.time[it]) },
@@ -43,7 +49,7 @@ object ActivityTrimmer {
                 diveAlerts = data.diveAlerts?.filter { it.time in span.from..span.to }?.map { it.copy(time = moved(it.time)) },
                 tankPressures = data.tankPressures?.map { it.copy(pressure = it.pressure.kept()) },
                 lengths = data.lengths?.filter { within(it.start, it.elapsed) }?.map { it.copy(start = moved(it.start)) },
-                sets = data.sets?.filter { within(it.start, it.elapsed) }?.map { it.copy(start = moved(it.start)) },
+                sets = data.sets?.let(::sets),
                 legs = data.legs?.filter { within(it.start, it.elapsed) }?.map { it.copy(start = moved(it.start)) },
                 laps = null,
             )

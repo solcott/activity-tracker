@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
+import io.github.solcott.activitytracker.app.record.SetsEvent
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.record.VenueEvent
@@ -168,6 +169,13 @@ class EditActivityPresenterTest {
     /** From before detail categories: one streams record, in the `self` space, holding the depth and temperature charts. */
     private var oldStreams = false
     private val oldData = """{"time":[0,1],"depth":[100,200],"temperature":[200,210]}"""
+
+    /** The sets of the streams the AppView serves, as a JSON array, when set; the streams can't be loaded while [failStreams]. */
+    private var servedSets: String? = null
+    private var failStreams = false
+
+    /** The athlete's Sets default, when set (feed/activity-visibility). */
+    private var setsDefault: String? = null
 
     /** Public streams the AppView serves with these channels, when set. */
     private var servedChannels: List<String>? = null
@@ -358,7 +366,11 @@ class EditActivityPresenterTest {
                     "/xrpc/com.atproto.space.getRecord" -> {
                         val place = request.url.parameters["space"].orEmpty().substringAfterLast('/')
                         val collection = request.url.parameters["collection"]
-                        if (segmentTrack && place == Visibility.SELF && collection == Nsid.ACTOR_SEGMENT_PREFS) {
+                        if (setsDefault != null && place == Visibility.SELF && collection == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
+                            val defaults =
+                                """{"visibility":"public","details":{"sets":"$setsDefault"},"updatedAt":"2026-10-01T00:00:00Z"}"""
+                            respond("""{"uri":"$uri","cid":"bafydefs","value":$defaults}""", headers = json)
+                        } else if (segmentTrack && place == Visibility.SELF && collection == Nsid.ACTOR_SEGMENT_PREFS) {
                             respond(
                                 """{"uri":"$uri","cid":"bafyprefs","value":{"matching":true,"updatedAt":"2026-10-01T00:00:00Z"}}""",
                                 headers = json,
@@ -386,7 +398,14 @@ class EditActivityPresenterTest {
                         else respond("""{"error":"BlobNotFound"}""", HttpStatusCode.BadRequest, json)
 
                     "/xrpc/${Nsid.FEED_GET_ACTIVITY_STREAMS}" ->
-                        if (servedChannels != null) {
+                        if (failStreams) {
+                            respond("", HttpStatusCode.InternalServerError)
+                        } else if (servedSets != null) {
+                            respond(
+                                """{"uri":"$uri","visibility":"public","channels":["sets"],"data":{"time":[],"sets":$servedSets}}""",
+                                headers = json,
+                            )
+                        } else if (servedChannels != null) {
                             val channels = servedChannels.orEmpty()
                             val data = channels.joinToString(",", prefix = """{"time":[0,1],""", postfix = "}") { """"$it":[1,2]""" }
                             respond(
@@ -549,6 +568,7 @@ class EditActivityPresenterTest {
                 PhotoReminderSetting(db),
                 bluesky,
                 OwnTextMentions(feed, UnitsRepository(profiles, Logger, UnitSystem.Metric)),
+                UnitsRepository(profiles, Logger, UnitSystem.Metric),
             )
         }
     }
@@ -2035,6 +2055,136 @@ class EditActivityPresenterTest {
             assertFalse(assertNotNull(expectMostRecentItem().venue).noResults)
             siteSearchGate.complete(Unit)
             awaitUntil { it.venue?.noResults == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val workout =
+        """{"sport":"strength","startedAt":"2026-09-30T10:00:00Z","elapsedTime":3120,"createdAt":"2026-09-30T10:55:00Z","title":"Legs"}"""
+
+    private fun EditActivityState.parts() = changes.map { it.part }
+
+    private fun EditActivityState.setsAudience() = visibility?.categories?.firstOrNull { it.category == DetailCategory.SETS }?.visibility
+
+    /** feed/set-editor, Fix a rep count: the save bar names Sets alone, and saving queues the whole list. */
+    @Test
+    fun aCorrectedSetIsNamedInTheSaveBarAndQueued() = runTest {
+        record = workout
+        servedSets = """[{"start":0,"elapsed":40,"category":"squat","reps":10},{"start":130,"elapsed":40,"category":"squat","reps":9}]"""
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        gate = CompletableDeferred()
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.sets?.setCount == 2 && it.setsAudience() == Visibility.PUBLIC }
+            assertTrue(loaded.changes.isEmpty())
+            assertNotNull(loaded.sets).eventSink(SetsEvent.OpenExercise(0))
+            val sheet = assertNotNull(awaitUntil { it.sets?.sheet != null }.sets?.sheet)
+            sheet.sets[1].reps.setTextAndPlaceCursorAtEnd("10")
+            assertNotNull(awaitUntil { it.sets?.sheet?.sets?.get(1)?.reps?.text?.toString() == "10" }.sets).eventSink(SetsEvent.Confirm)
+            val edited = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(EditPart.Sets), edited.parts())
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, db.outbox().pending(alice.value).size, "one queued move, and no rewrite of the record beside it")
+        assertEquals(2, feed.localStreams.applyTo(AtUri(uri), null)?.data?.sets?.count { it.reps == 10 }, "shown at once")
+        gate.complete(Unit)
+    }
+
+    /** feed/set-editor, First set typed: Who sees it offers Sets from the first one, at the athlete's default, and not after the last. */
+    @Test
+    fun theFirstSetOffersItsAudienceAtTheDefault() = runTest {
+        record = workout
+        setsDefault = Visibility.FOLLOWERS
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.sets != null && it.visibility?.defaults != null }
+            assertEquals(0, loaded.sets?.setCount)
+            assertNull(loaded.setsAudience())
+            assertNotNull(loaded.sets).eventSink(SetsEvent.AddExercise)
+            assertNotNull(awaitUntil { it.sets?.picker != null }.sets).eventSink(SetsEvent.Pick("squat", null))
+            val sheet = assertNotNull(awaitUntil { it.sets?.sheet != null }.sets?.sheet)
+            sheet.sets.single().reps.setTextAndPlaceCursorAtEnd("5")
+            assertNotNull(awaitUntil { it.sets?.sheet?.canConfirm == true }.sets).eventSink(SetsEvent.Confirm)
+            val typed = awaitUntil { it.setsAudience() != null }
+            assertEquals(Visibility.FOLLOWERS, typed.setsAudience())
+            assertTrue(EditPart.Sets in typed.parts())
+
+            assertNotNull(typed.sets).eventSink(SetsEvent.OpenExercise(0))
+            assertNotNull(awaitUntil { it.sets?.sheet != null }.sets).eventSink(SetsEvent.RemoveExercise)
+            val none = awaitUntil { it.sets?.setCount == 0 && it.setsAudience() == null }
+            assertTrue(none.changes.isEmpty(), "back to none, as saved: ${none.changes}")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/set-editor, Every set removed: Sets is no longer offered, and removing them is one change, not two. */
+    @Test
+    fun removingEveryStoredSetStopsOfferingTheirAudience() = runTest {
+        record = workout
+        servedSets = """[{"start":0,"elapsed":40,"category":"squat","reps":10},{"start":40,"elapsed":90,"rest":true}]"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNotNull(awaitUntil { it.setsAudience() != null }.sets).eventSink(SetsEvent.OpenExercise(0))
+            assertNotNull(awaitUntil { it.sets?.sheet != null }.sets).eventSink(SetsEvent.RemoveExercise)
+            val none = awaitUntil { it.sets?.setCount == 0 && it.setsAudience() == null }
+            assertEquals(listOf(EditPart.Sets), none.parts())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /**
+     * feed/set-editor: an answer missing sets the record counts (a part the AppView couldn't fetch) is never edited, or a save loses them.
+     */
+    @Test
+    fun setsServedInPartCantBeEdited() = runTest {
+        record = workout.replace("""{"sport"""", """{"setCount":3,"sport"""")
+        servedSets = """[{"category":"squat","reps":10},{"category":"squat","reps":9}]"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertTrue(assertNotNull(awaitLoaded().sets).unreadable)
+            cancelAndIgnoreRemainingEvents()
+        }
+        servedSets = null
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertTrue(assertNotNull(awaitLoaded().sets).unreadable, "none served, though the record counts three")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/set-editor, Streams fail to load: the strip can't open, and a new title is saved without touching the sets. */
+    @Test
+    fun setsThatCantBeReadAreLeftAsTheyAre() = runTest {
+        record = workout
+        failStreams = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            assertTrue(assertNotNull(loaded.sets).unreadable)
+            loaded.title.setTextAndPlaceCursorAtEnd("Heavy legs")
+            val edited = awaitUntil { it.changes.isNotEmpty() }
+            assertEquals(listOf(EditPart.Title), edited.parts())
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(writes.none { Nsid.FEED_ACTIVITY_STREAMS in it }, "$writes")
+    }
+
+    /** feed/set-editor, A sport without sets: a ride has no strip until it holds a set, which keeps it. */
+    @Test
+    fun theStripFollowsTheSportAndTheSets() = runTest {
+        record = workout.replace("strength", "ride")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val ride = awaitLoaded()
+            assertNull(ride.sets)
+            assertNotNull(ride.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.HIIT)))
+            val hiit = awaitUntil { it.sets != null }
+            assertNotNull(hiit.sets).eventSink(SetsEvent.AddExercise)
+            assertNotNull(awaitUntil { it.sets?.picker != null }.sets).eventSink(SetsEvent.Pick("plank", "plank"))
+            assertNotNull(awaitUntil { it.sets?.sheet != null }.sets).eventSink(SetsEvent.TimedChanged(true))
+            assertNotNull(awaitUntil { it.sets?.sheet?.timed == true }.sets?.sheet).sets.single().time.setTextAndPlaceCursorAtEnd("0:45")
+            assertNotNull(awaitUntil { it.sets?.sheet?.canConfirm == true }.sets).eventSink(SetsEvent.Confirm)
+            val typed = awaitUntil { it.sets?.setCount == 1 }
+            assertNotNull(typed.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.YOGA)))
+            assertEquals(1, awaitUntil { it.type?.sport == Sport.YOGA }.sets?.setCount)
             cancelAndIgnoreRemainingEvents()
         }
     }

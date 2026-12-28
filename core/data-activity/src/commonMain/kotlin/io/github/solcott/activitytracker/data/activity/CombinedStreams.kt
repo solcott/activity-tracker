@@ -51,11 +51,14 @@ internal object CombinedStreams {
                 channel.with(data, values.takeIf { v -> v.any { it != null } })
             }
         // Each group's laps, sets and the like from its best member that has them, only those within the group.
-        fun <T> perGroup(channel: String, items: (ActivityStreamData) -> List<T>?, at: (T) -> Int): List<T> = groups.flatMap { group ->
-            val within = { item: T -> at(item) in group.from..group.to }
+        // One with no time (a typed set) goes with its member's first group, once.
+        fun <T> perGroup(channel: String, items: (ActivityStreamData) -> List<T>?, at: (T) -> Int?): List<T> = groups.flatMap { group ->
             ranked(channel)
                 .filter { p -> group.members.any { it.uri == p.member.uri } }
-                .firstNotNullOfOrNull { p -> items(p.data)?.filter(within)?.ifEmpty { null } }
+                .firstNotNullOfOrNull { p ->
+                    val first = groups.first { g -> g.members.any { it.uri == p.member.uri } } === group
+                    items(p.data)?.filter { item -> at(item)?.let { it in group.from..group.to } ?: first }?.ifEmpty { null }
+                }
                 .orEmpty()
         }
 

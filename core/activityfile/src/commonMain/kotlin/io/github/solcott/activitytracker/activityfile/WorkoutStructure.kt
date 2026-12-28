@@ -15,6 +15,7 @@ import kotlin.math.roundToInt
  * Enum values arrive in any SDK's spelling ("POSITION_LAP", "positionLap", TCX's "Location"): known ones become the lexicon's tokens, and
  * others are kept, as camelCase for lap and stroke tokens and snake case for exercises (the FIT profile's own spelling).
  */
+@Suppress("TooManyFunctions") // One per kind of record a file holds, and the tokens they share.
 internal object WorkoutStructure {
     fun lap(lap: DecodedSummary, seconds: (Long) -> Int): Lap? {
         val start = lap.startTimeMillis?.let(seconds)
@@ -79,24 +80,44 @@ internal object WorkoutStructure {
         )
     }
 
-    /** A set, starting [DecodedSet.durationSeconds] before its timestamp when it has no start time. Weight in grams. */
+    /** Every set of [sets] in the order done, or the file's order when some have no time to order them by. */
+    fun sets(sets: List<DecodedSet>, seconds: (Long) -> Int): List<WorkoutSet> {
+        val read = sets.mapNotNull { set(it, seconds) }
+        return if (read.all { it.start != null }) read.sortedBy { it.start } else read
+    }
+
+    /**
+     * A set, starting [DecodedSet.durationSeconds] before its timestamp when it has no start time, and with no start when the file gives
+     * neither or when it is [typed]; null for one that says nothing at all. Weight in grams.
+     */
     fun set(set: DecodedSet, seconds: (Long) -> Int): WorkoutSet? {
+        if (typed(set, seconds)) {
+            val hold = set.durationSeconds?.takeIf { it > 0 }
+            return set(set.copy(startTimeMillis = null, timestampMillis = null, durationSeconds = hold), seconds)
+        }
         val duration = set.durationSeconds
         val startMillis =
             set.startTimeMillis ?: set.timestampMillis?.let { end -> duration?.let { end - (it * MILLIS_PER_SECOND).toLong() } }
         val start = startMillis?.let(seconds)
         val elapsed = duration?.roundToInt() ?: set.timestampMillis?.let(seconds)?.let { end -> start?.let { end - it } }
-        if (start == null || elapsed == null) return null
         return WorkoutSet(
-            start = start,
-            elapsed = elapsed.coerceAtLeast(0),
-            rest = true.takeIf { set.setType?.fitKey() == "rest" },
-            category = set.category?.let(::snakeCase)?.takeUnless { it in UNSET },
-            exercise = set.exercise?.let(::snakeCase)?.takeUnless { it in UNSET },
-            reps = set.repetitions,
-            weight = set.weightKg?.takeIf { it > 0 }?.times(MILLI)?.roundToInt(),
-        )
+                start = start,
+                elapsed = elapsed?.coerceAtLeast(0),
+                rest = true.takeIf { set.setType?.fitKey() == "rest" },
+                category = set.category?.let(::snakeCase)?.takeUnless { it in UNSET },
+                exercise = set.exercise?.let(::snakeCase)?.takeUnless { it in UNSET },
+                reps = set.repetitions,
+                weight = set.weightKg?.takeIf { it > 0 }?.times(MILLI)?.roundToInt(),
+            )
+            .takeIf { it != WorkoutSet() }
     }
+
+    /**
+     * Whether [set] was typed by hand, as [FitWriter] writes one: it starts and ends at the activity's start, whatever its duration. A
+     * recorded set ends its duration after it starts.
+     */
+    private fun typed(set: DecodedSet, seconds: (Long) -> Int): Boolean =
+        set.startTimeMillis != null && set.startTimeMillis == set.timestampMillis && seconds(set.startTimeMillis) == 0
 
     /** A ski run or lift split as a lap, a lift as a rest; null for any other split. */
     fun skiLap(split: DecodedSplit): DecodedSummary? {

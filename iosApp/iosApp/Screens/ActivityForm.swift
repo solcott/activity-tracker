@@ -20,7 +20,7 @@ extension ActivityFormSport where Picker == EmptyView {
 /// `Form`: Save after a recording, Manual activity, a single-file import and Edit. In order:
 /// 1. the activity's map over its figures (figures only when it has no route), the map edge to edge by its own zero row insets;
 /// 2. Photos, with Add up to the activity's limit;
-/// 3. strips for the sport, the title and description, the gear and who sees it, each a `StripLabel` summing its value up in a line,
+/// 3. strips for the sport, the title and description, a workout's sets, the gear and who sees it, each a `StripLabel` summing its value up in a line,
 ///    opening in place (gear opens its sheet).
 ///
 /// A form whose activity takes no photos or description (Join activity's copy) passes no `details`: it has no Photos section, and its
@@ -35,6 +35,8 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     let details: ActivityDetailsFields?
     let sport: ActivityFormSport<SportPicker>?
     var figures: [LabeledText] = []
+    /// A workout's sets, for a form that takes them (Add activity).
+    var sets: SetsField?
     var gear: GearField?
     var visibility: VisibilityFields?
     var enabled = true
@@ -43,11 +45,12 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 
     @State private var open: Strip?
 
-    private enum Strip { case sport, title, visibility }
+    private enum Strip { case sport, title, sets, visibility }
 
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
-        figures: [LabeledText] = [], gear: GearField? = nil, visibility: VisibilityFields? = nil, enabled: Bool = true,
+        figures: [LabeledText] = [], sets: SetsField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        enabled: Bool = true,
         @ViewBuilder map: @escaping () -> Map, @ViewBuilder more: @escaping () -> More
     ) {
         self.title = title
@@ -55,6 +58,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
         self.details = details
         self.sport = sport
         self.figures = figures
+        self.sets = sets
         self.gear = gear
         self.visibility = visibility
         self.enabled = enabled
@@ -79,6 +83,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
             if let sport { ActivityFormSportStrip(sport: sport, isOpen: .strip(.sport, of: $open), enabled: enabled) }
             ActivityFormTitleStrip(
                 title: title, titleHint: titleHint, details: details, isOpen: .strip(.title, of: $open), enabled: enabled)
+            if let sets { ActivityFormSetsStrip(field: sets, isOpen: .strip(.sets, of: $open), enabled: enabled) }
             if let gear { ActivityFormGearStrip(gear: gear, enabled: enabled) }
             if let visibility { ActivityFormVisibilityStrip(fields: visibility, isOpen: .strip(.visibility, of: $open), enabled: enabled) }
         }
@@ -92,10 +97,12 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 extension ActivityFormSections where Map == EmptyView, More == EmptyView {
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
-        figures: [LabeledText] = [], gear: GearField? = nil, visibility: VisibilityFields? = nil, enabled: Bool = true
+        figures: [LabeledText] = [], sets: SetsField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        enabled: Bool = true
     ) {
         self.init(
-            title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, gear: gear, visibility: visibility,
+            title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, sets: sets, gear: gear,
+            visibility: visibility,
             enabled: enabled, map: { EmptyView() }, more: { EmptyView() })
     }
 }

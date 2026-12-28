@@ -21,7 +21,8 @@ segments and leaderboards. One Kotlin Multiplatform codebase runs on Android, iO
 - **Record and import.** GPS recording on phones, with pause, auto-recovery and privacy zones. Import and export of
   FIT, GPX and TCX, plus dive logs (Garmin, Shearwater, UDDF, Subsurface) with gases, tanks and depth profiles.
 - **Rich activity pages.** Maps (MapLibre), elevation, heart rate, power curve, zones, laps, multisport legs,
-  swim lengths and strength sets. Recordings from several devices can be combined into one activity.
+  swim lengths and strength sets, which can also be typed or corrected by hand. Recordings from several devices can
+  be combined into one activity.
 - **Segments.** Trail segments imported from OpenStreetMap and public agency data or created by athletes, matched
   against tracks in the background, with leaderboards (age, weight and gender brackets), mayors and
   community-voted names.

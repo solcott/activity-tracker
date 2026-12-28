@@ -2,7 +2,7 @@
 version: 1
 slug: "ctivitytracker-app-edit-editactivityui-kt-65d03657"
 primary_target: "feature/edit/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/edit/EditActivityUi.kt"
-related_targets: ["feature/trim/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/trim/TrimUi.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/CombinePickerUi.kt","feature/invites/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/invites/AddPeopleUi.kt","iosApp/iosApp/Screens/EditActivityView.swift","iosApp/iosApp/Screens/TrimActivityView.swift","iosApp/iosApp/Screens/CombinePickerView.swift","iosApp/iosApp/Screens/AddPeopleView.swift"]
+related_targets: ["feature/trim/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/trim/TrimUi.kt","feature/detail/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/detail/CombinePickerUi.kt","feature/invites/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/invites/AddPeopleUi.kt","iosApp/iosApp/Screens/EditActivityView.swift","iosApp/iosApp/Screens/TrimActivityView.swift","iosApp/iosApp/Screens/CombinePickerView.swift","iosApp/iosApp/Screens/AddPeopleView.swift","app/common/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/ActivityFormSets.kt","feature/record/ui/src/commonMain/kotlin/io/github/solcott/activitytracker/app/record/ManualActivityUi.kt"]
 ---
 
 # Edit activity, trim, combine and add people
@@ -44,3 +44,11 @@ Kept, with reason:
 - Trim's totals card: both platforms list Distance, Moving time and Elapsed time (`TrimUi.kt`, `TrimActivityView.swift`); not iOS-only.
 
 Resolved (2026-12-03): `AudienceMark` now has an icon per tier (globe, two people, two people trading arrows or linked on iOS, lock), so Followers and Mutuals no longer read as locked down.
+
+## Sets (2026-12-27, `edit-strength-sets`)
+
+Shared with Add activity. Strength, HIIT and cardio, and any activity that holds sets, get a Sets strip in About it after the title and place strips: closed, "8 sets · 4,900 kg" or "None"; open, a row per exercise ("Back squat", "3 × 10 · 90 kg"), then Add exercise.
+
+Direction, chosen from three: one sheet per exercise. Editing inside the strip folded forms within a fold, and typed shorthand ("10 @ 80, 90") had to be learned. The sheet: title with Cancel and Done (Add for a new exercise), Reps or Time, one row of fields per set under column names, Add set beside what it copies, Change exercise, Remove exercise in the destructive pill. The exercise list (Recent, then All exercises, or a search's results) is in the same modal, so a pick turns the list into its sheet.
+
+Wide windows show it as a dialog that a stray click outside doesn't close (`AppFormSheet`). Tab goes along the fields, reps then weight then the next set, and reaches the remove buttons after the last field. Recorded times are shown, never edited: quiet text under the set on a phone, a column on a wide sheet. iOS uses its own sheet with grouped rows and swipe to delete.

@@ -114,6 +114,13 @@ internal object FitExercises {
     /** The FIT value of exercise [token] within [category] (both tokens), or null for one the profile doesn't have there. */
     fun exercise(category: String, token: String): Int? = nameValues[category]?.get(token)
 
+    /** Every category's token, in the profile's order. */
+    val categories: List<String>
+        get() = categoryValues.keys.toList()
+
+    /** The tokens of [category]'s exercises, in the profile's order; empty for a category with none. */
+    fun exercises(category: String): List<String> = nameValues[category]?.keys?.toList().orEmpty()
+
     private fun values(list: String): Map<String, Int> =
         list.split(',').withIndex().filter { it.value.isNotEmpty() }.associate { (i, name) -> WorkoutStructure.snakeCase(name) to i }
 }

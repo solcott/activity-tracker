@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.holdsCore
 import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
+import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.github.solcott.activitytracker.lexicon.decodeOrNull
 import io.github.solcott.activitytracker.lexicon.keepingUnknown
@@ -61,7 +62,7 @@ data class ActivityLayout(
         /**
          * [record] (the whole activity, every field exact) and [streams] at [activity], with each category at its visibility in
          * [categories] (capped at the activity, the activity's when missing). A hidden start leaves the record the start of its local day,
-         * and a hidden map leaves it no polyline; core channels, lengths, sets and lap and leg structure stay at the activity's tier.
+         * and a hidden map leaves it no polyline; core channels, lengths and lap and leg structure stay at the activity's tier.
          */
         fun split(
             record: ActivityRecord,
@@ -200,7 +201,12 @@ class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
         val now = shares
         fun narrowest(of: (PlaceShare) -> Set<String>) =
             DetailCategory.all.mapNotNull { c -> Visibility.all.lastOrNull { c in of(now[it]) }?.let { c to it } }.toMap()
-        return CategoryTiers(narrowest { it.summary }, narrowest { it.channels })
+        val summary = narrowest { it.summary }
+        val channels = narrowest { it.channels }
+        // Sets and their summaries say the same thing, so a move cut short between the two leaves both at the narrower place.
+        val sets = summary[DetailCategory.SETS]?.let { s -> channels[DetailCategory.SETS]?.let { c -> Visibility.narrower(s, c) } }
+        val together = sets?.let { mapOf(DetailCategory.SETS to it) }.orEmpty()
+        return CategoryTiers(summary + together, channels + together)
     }
 
     /**
@@ -218,7 +224,7 @@ class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
     val coreTier: String?
         get() = Visibility.all.lastOrNull { shares[it].core }
 
-    /** Whether its sets and lengths are stored narrower than its record, as records from before detail categories may be. */
+    /** Whether its lengths and other core charts are stored narrower than its record, as records from before detail categories may be. */
     val coreIsNarrower: Boolean
         get() {
             val core = coreTier ?: return false
@@ -296,15 +302,24 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
      * Rewrites [stored] so each place holds what [desired] says. First, narrowest place first, every place takes the union of what it holds
      * and what it will hold; then, widest first, each place is cut down to what it will hold and the records it won't hold are deleted. So
      * a failure part way leaves every field and channel stored in at least one place, never wider than [desired] or where it was, and
-     * saving again (read afresh) finishes it. [full] replaces the activity's whole record when given (an edit of its gear). Throws on
-     * failure.
+     * saving again (read afresh) finishes it. [full] replaces the activity's whole record when given (an edit of its gear), and [data] its
+     * streams (an edit of its sets): a place about to lose the sets never holds the edited ones meanwhile. Throws on failure.
      */
-    internal suspend fun save(stored: StoredActivity, desired: Shares, full: ActivityRecord? = stored.full) {
+    internal suspend fun save(
+        stored: StoredActivity,
+        desired: Shares,
+        full: ActivityRecord? = stored.full,
+        data: ActivityStreamData? = stored.data,
+    ) {
         full ?: return
-        val data = stored.data
         val state = stored.places.toMutableMap()
         val union = stored.shares union desired
-        for (tier in Visibility.all.reversed()) write(stored.uri, tier, union[tier].records(full, data, stored.uri), state, prune = false)
+        for (tier in Visibility.all.reversed()) {
+            val keepsSets = DetailCategory.SETS in desired[tier].channels
+            val records =
+                union[tier].records(if (keepsSets) full else full.withSetsOf(stored.full), if (keepsSets) data else stored.data, stored.uri)
+            write(stored.uri, tier, records, state, prune = false)
+        }
         for (tier in Visibility.all) write(stored.uri, tier, desired[tier].records(full, data, stored.uri), state, prune = true)
     }
 
@@ -392,6 +407,10 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
         return bytes?.let { AtJson.decodeOrNull(ActivityStreamData.serializer(), it.decodeToString()) }
     }
 }
+
+/** This record with [other]'s set summaries in place of its own. */
+private fun ActivityRecord.withSetsOf(other: ActivityRecord?): ActivityRecord =
+    copy(setPreview = other?.setPreview, setCount = other?.setCount, setVolume = other?.setVolume)
 
 /** A streams record at [tier] names data its space doesn't have, so the activity can't be rewritten without losing channels. */
 class StreamsUnreadableException(tier: String) : IllegalStateException("The streams data at $tier can't be read")
