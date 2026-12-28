@@ -53,6 +53,23 @@ struct ActivityPageJumpTests {
         }
     }
 
+    /// Once a jump has shown the summits reached, the page is the reader's again: scrolled back up, it stays there.
+    @Test func aJumpToTheSummitsLetsGoOnceTheyShow() async throws {
+        let state = try #require(Samples.activityDetailVariants["summits"])
+        let root = NavigationStack { ActivityPage(state: state) }
+        try await shown(root, jump: PageJump.Companion.shared.SITES) { view in
+            let offset = try await settled(in: view)
+            #expect(offset > 20, "the summits are at the top of the page, not \(offset) down")
+            let list = try #require(Self.list(in: view))
+            let top = CGPoint(x: 0, y: -list.adjustedContentInset.top)
+            list.setContentOffset(top, animated: false)
+            for _ in 0..<10 {
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(abs(list.contentOffset.y - top.y) < 1, "the jump pulled the page back to \(list.contentOffset.y)")
+            }
+        }
+    }
+
     /// Whether `met` comes true within some turns of the run loop, counted rather than timed: the suites run at once on the main thread, so
     /// a second may pass between two of them.
     private func turns(until met: () -> Bool) async throws -> Bool {
