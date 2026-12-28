@@ -4,6 +4,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
+import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.commentHideRkey
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
@@ -244,10 +245,14 @@ class ActivityRepository(
     }
 
     /**
-     * [photos] are [draft]'s, uploaded; its route is trimmed by [trim] for the record's polyline. Split by its categories
+     * [photos] are [chosen]'s, uploaded; its route is trimmed by [trim] for the record's polyline. Split by its categories
      * ([ActivityLayout]): its details records are queued narrowest first, then the activity record, then its streams, narrowest first.
+     * Ticks of a route still to be sent (climbing/route-ticks) follow all of those as a move that waits for it, so no record holds a blank
+     * CID and the activity isn't held up.
      */
-    private suspend fun queue(draft: ActivityDraft, photos: List<ActivityMedia>, trim: PublishTrim): AtUri {
+    private suspend fun queue(chosen: ActivityDraft, photos: List<ActivityMedia>, trim: PublishTrim): AtUri {
+        val ticks = runSuspendCatching { clients.withRouteCids(chosen.ticks, db) }.getOrNull()
+        val draft = chosen.copy(ticks = ticks.orEmpty())
         val rkey = draft.rkey ?: Tid.next(clock)
         val uri = AtUri.of(clients.did, Nsid.FEED_ACTIVITY, rkey)
         val whole = draft.toRecord(clock.now(), photos, trim.trim.polylineOf(draft.route))
@@ -287,6 +292,7 @@ class ActivityRepository(
             }
             draft.source?.let { sources.put(uri, it) }
             draft.devices?.let { devices.put(uri, it) }
+            if (ticks == null) db.queueNewTicks(clients.did.value, uri, chosen, chosen.ticks, clock)
             formy.queueSync(uri, layout.record.title)
         }
         return uri

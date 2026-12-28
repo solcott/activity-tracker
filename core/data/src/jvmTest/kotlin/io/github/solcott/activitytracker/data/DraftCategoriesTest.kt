@@ -1,21 +1,28 @@
 package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
+import io.github.solcott.activitytracker.data.activity.ActivityLayout
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
+import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.Tick
+import io.github.solcott.activitytracker.lexicon.app.TickResult
 import io.github.solcott.activitytracker.lexicon.app.TierStreams
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.RecordingResult
 import io.github.solcott.activitytracker.location.RecordingState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -88,6 +95,41 @@ class DraftCategoriesTest {
             setOf(DetailCategory.START_TIME, DetailCategory.SPEED),
             manual.copy(distanceMeters = 5000.0).heldCategories(),
         )
+    }
+
+    /** record/manual-entry: a pick's category is offered, and placed at its own tier, narrower than the activity or not. */
+    @Test
+    fun picksHoldTheirCategoriesAndGoToTheirTiers() {
+        val site = AtUri("at://did:plc:importer/app.activitytracker.feed.site/osm-way-1")
+        val tick =
+            Tick(
+                StrongRef(AtUri("at://did:plc:importer/app.activitytracker.feed.route/osm-node-1"), Cid("bafyroute")),
+                result = TickResult.FLASH,
+            )
+        val climb = draft(ActivityType(Sport.CLIMB))
+        assertEquals(setOf(DetailCategory.START_TIME), climb.heldCategories(), "no pick, nothing more")
+        assertEquals(setOf(DetailCategory.START_TIME, DetailCategory.MAP), climb.copy(crag = site).heldCategories())
+        assertEquals(setOf(DetailCategory.START_TIME, DetailCategory.MAP), climb.copy(venue = site).heldCategories())
+        assertEquals(setOf(DetailCategory.START_TIME, DetailCategory.TICKS), climb.copy(ticks = listOf(tick)).heldCategories())
+
+        val record = climb.copy(crag = site, venue = site, ticks = listOf(tick)).toRecord(start)
+        val uri = AtUri("at://did:plc:alice/app.activitytracker.feed.activity/3kclimb")
+        val tiers = mapOf(DetailCategory.MAP to Visibility.SELF, DetailCategory.TICKS to Visibility.FOLLOWERS)
+        val layout = ActivityLayout.split(record, null, uri, Visibility.PUBLIC, tiers)
+        assertNull(layout.record.crag)
+        assertNull(layout.record.venue)
+        assertNull(layout.record.ticks)
+        assertEquals(site, layout.details[Visibility.SELF]?.crag?.site)
+        assertEquals(site, layout.details[Visibility.SELF]?.venue?.site)
+        assertEquals(listOf(tick), layout.details[Visibility.FOLLOWERS]?.ticks)
+    }
+
+    @Test
+    fun aDraftWithNoPicksWritesNone() {
+        val record = draft(ActivityType(Sport.CLIMB)).toRecord(start)
+        assertNull(record.crag)
+        assertNull(record.venue)
+        assertNull(record.ticks)
     }
 
     @Test

@@ -31,6 +31,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 /**
+ * Thrown by an [OutboxOperation] whose write names another record still queued: it stays queued, not refused, and goes on a later run, once
+ * that record's write is sent or discarded.
+ */
+class WaitsForWriteException(message: String) : Exception(message)
+
+/**
  * Applies queued writes to the user's PDS in order (data/outbox), the athlete's own before a batch import's ([sendOrder]). A failure that
  * may pass ([isTransient]: no connection, a server error, the session) stops the run, and the write is sent again on the next. Being asked
  * to slow down (429) pauses the account's outbox until the PDS says ([AccountPacing]), and isn't counted as an attempt; [OutboxPacer]
@@ -130,6 +136,7 @@ class OutboxProcessor(
                 Failure.Held -> notApplied++
                 Failure.Stop,
                 Failure.StopFailed -> return DrainRun(notApplied + pending, failed = failure == Failure.StopFailed)
+                Failure.Waits,
                 Failure.Rejected -> {
                     held += item.holdKey
                     notApplied++
@@ -183,11 +190,12 @@ class OutboxProcessor(
     }
 
     /**
-     * Why a write wasn't sent, for the run: [Failure.Held] behind a rejected one, [Failure.Stop] at a pause, [Failure.StopFailed] at a
-     * failure that may pass.
+     * Why a write wasn't sent, for the run: [Failure.Held] behind a rejected one, [Failure.Waits] for another record's write, which holds
+     * back its own record's later ones, [Failure.Stop] at a pause, [Failure.StopFailed] at a failure that may pass.
      */
     private enum class Failure {
         Held,
+        Waits,
         Dropped,
         Stop,
         StopFailed,
@@ -216,6 +224,10 @@ class OutboxProcessor(
                 log.i { "Outbox paused by the PDS until $until; $pending pending" }
                 pacing.pause(until)
                 Failure.Stop
+            }
+            e is WaitsForWriteException -> {
+                log.i { "Outbox write ${item.id} waits: $error" }
+                Failure.Waits
             }
             e.isTransient() -> {
                 log.w(e) { "Outbox write ${item.id} failed; $pending pending" }

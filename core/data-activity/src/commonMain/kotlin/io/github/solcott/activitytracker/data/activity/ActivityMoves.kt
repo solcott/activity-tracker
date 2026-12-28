@@ -62,6 +62,8 @@ internal data class MovePayload(
     val figures: FiguresChange? = null,
     /** With [figures], the entry as the edit leaves it, for the athlete's own week until it's sent ([AthleteWeek]); never written. */
     val edited: EditedEntry? = null,
+    /** Set on a new activity's [ticks] queued to wait for a route ([queueNewTicks]), which stay behind the athlete's later changes. */
+    val newTicks: Boolean = false,
 )
 
 /** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
@@ -92,17 +94,17 @@ data class TicksChange(
 
 /**
  * [ticks] with each blank route CID read from the athlete's repo, where the route the tick names was written first. Throws while one is
- * missing there and its write is still [queued], so the move waits for it rather than writing a tick no one can resolve; a tick whose route
- * is neither there nor queued (the athlete discarded its refused write) is dropped, so the move can still be sent.
+ * missing there and its write is still in [db]'s outbox, so the move waits for it rather than writing a tick no one can resolve; a tick
+ * whose route is neither there nor queued (the athlete discarded its refused write) is dropped, so the move can still be sent.
  */
-internal suspend fun SessionClients.withRouteCids(ticks: List<Tick>, queued: suspend (rkey: String) -> Boolean): List<Tick> =
-    ticks.mapNotNull { tick ->
-        if (tick.route.cid != TicksChange.PENDING_ROUTE_CID) return@mapNotNull tick
-        val rkey = requireNotNull(tick.route.uri.rkey)
-        val cid = readOwnRepoRecord(Nsid.FEED_ROUTE, rkey)?.cid
-        check(cid != null || !queued(rkey)) { "The route ${tick.route.uri} isn't in the repo yet" }
-        cid?.let { tick.copy(route = tick.route.copy(cid = it)) }
-    }
+internal suspend fun SessionClients.withRouteCids(ticks: List<Tick>, db: AppDatabase): List<Tick> = ticks.mapNotNull { tick ->
+    if (tick.route.cid != TicksChange.PENDING_ROUTE_CID) return@mapNotNull tick
+    val rkey = requireNotNull(tick.route.uri.rkey)
+    val cid = readOwnRepoRecord(Nsid.FEED_ROUTE, rkey)?.cid
+    if (cid == null && db.outbox().pending(did.value, rkey).any { it.collection == Nsid.FEED_ROUTE })
+        throw WaitsForWriteException("the route ${tick.route.uri} isn't in the repo yet")
+    cid?.let { tick.copy(route = tick.route.copy(cid = it)) }
+}
 
 /** A visibility change still queued: the activity is shown at [to], each category at [tiers] (null for one that moves with another). */
 data class PendingMove(val to: String, val tiers: Map<String, String>?)
@@ -176,12 +178,16 @@ class ActivityMoves(
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
+        // An athlete shown no ticks chose no tier for them: ones still waiting for a route, or that [activity] is too old to have, keep
+        // the tier they were saved with.
+        val showedTicks = ticks != null || full.ticks != null || activity.ticks != null
+        val tiers = if (showedTicks) capped.tiers else capped.tiers - DetailCategory.TICKS
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
             MovePayload(
                 activity.uri.value,
                 to,
-                capped.tiers,
+                tiers,
                 gear?.map { it.value },
                 widenCoreCharts,
                 crag,
@@ -240,7 +246,38 @@ class ActivityMoves(
         feed.updateCached(uri) { it.copy(visibility = Visibility.known(to)) }
     }
 
-    private suspend fun enqueue(payload: MovePayload, label: String?) = payloads.queueMove(payload, label)
+    private suspend fun enqueue(payload: MovePayload, label: String?) {
+        payloads.queueMove(payload, label)
+        keepNewTicksLast(AtUri(payload.uri), payload)
+    }
+
+    /**
+     * Moves the ticks of the new activity [uri] that wait for a route ([queueNewTicks]) behind what was just queued for it, so a refused
+     * route holds up no later change: neither a narrowing nor a rewrite, which would also take the ticks off again. After the move [after],
+     * they go where it leaves the activity, their own tier kept unless it chose one; a move with ticks of its own replaces them. Queued
+     * again before the old row goes, so none is lost between; ticks applied twice are the same ticks.
+     */
+    internal suspend fun keepNewTicksLast(uri: AtUri, after: MovePayload? = null) {
+        for ((row, waiting) in newTicks(uri)) {
+            if (after?.ticks == null) {
+                val own = waiting.tiers.orEmpty()
+                val to = after?.to ?: waiting.to
+                val tiers = own + after?.tiers.orEmpty()
+                payloads.queueMove(waiting.copy(to = to, tiers = DetailCategory.tiers(to, tiers)), row.label)
+            }
+            db.outbox().delete(row.id)
+        }
+    }
+
+    /** Drops the ticks of the new activity [uri] that wait for a route, since the activity is being deleted. */
+    internal suspend fun dropNewTicks(uri: AtUri) = newTicks(uri).forEach { (row, _) -> db.outbox().delete(row.id) }
+
+    private suspend fun newTicks(uri: AtUri): List<Pair<OutboxEntity, MovePayload>> =
+        db.outbox()
+            .pendingHeld(clients.did.value, OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey)))
+            .filter { it.operation == KIND }
+            .map { it to payloads.of(it) }
+            .filter { (_, payload) -> payload.newTicks && payload.uri == uri.value }
 
     override suspend fun apply(row: OutboxEntity) {
         val payload = payloads.of(row)
@@ -297,8 +334,10 @@ class ActivityMoves(
         val to = payload.to
         val (summary, channels) = stored.narrowestTiers()
         val keepsCore = !payload.widenCoreCharts && !stored.isSplit && Visibility.rank(to) < Visibility.rank(stored.coreTier ?: to)
-        // A move queued before Sets was a category names no tier for them: they stay where they are.
-        val chosen = payload.tiers?.let { DetailCategory.tiers(to, channels.filterKeys { c -> c == DetailCategory.SETS } + it) }
+        // A move queued before Sets was a category names no tier for them, nor does one for ticks its athlete wasn't shown: they stay
+        // where they are.
+        val unnamed = channels.filterKeys { it == DetailCategory.SETS } + summary.filterKeys { it == DetailCategory.TICKS }
+        val chosen = payload.tiers?.let { DetailCategory.tiers(to, unnamed + it) }
         return chosen?.let { Shares.of(to, it, it, if (keepsCore) requireNotNull(stored.coreTier) else to) }
             ?: Shares.of(
                 to,
@@ -311,13 +350,9 @@ class ActivityMoves(
 
     /** [record] with the move's gear, crag, ticks and venue in place of its own; a ticked route published since names its served CID. */
     private suspend fun moved(record: ActivityRecord, payload: MovePayload): ActivityRecord {
-        val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks, ::routeQueued)) }
+        val ticks = payload.ticks?.let { TicksChange(clients.withRouteCids(it.ticks, db)) }
         return record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks).withVenue(payload.venue)
     }
-
-    /** Whether the athlete's route [rkey]'s write is still in the outbox, sent or refused but not discarded. */
-    private suspend fun routeQueued(rkey: String): Boolean =
-        db.outbox().pending(clients.did.value, rkey).any { it.collection == Nsid.FEED_ROUTE }
 
     /**
      * [record], about to be queued as [uri]'s record, as the last queued move the athlete chose for it leaves it (data/outbox): with the
@@ -327,10 +362,11 @@ class ActivityMoves(
      */
     internal suspend fun laidOver(uri: AtUri, record: ActivityRecord): ActivityRecord {
         val held = payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }
-        val payload = held.lastOrNull { it.tiers != null } ?: return record
+        // A new activity's waiting ticks are always sent after [record], and change nothing else.
+        val payload = held.lastOrNull { it.tiers != null && !it.newTicks } ?: return record
         // A later move that only changed who sees the activity leaves an earlier one's sets.
         val sets = held.lastOrNull { it.sets != null }?.sets
-        val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, ::routeQueued)) } }
+        val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, db)) } }
         val full =
             record
                 .withFigures(held.figures())
@@ -387,6 +423,18 @@ internal fun AppDatabase.movePayloads(did: String, clock: Clock): OutboxPayloads
 /** Queues [payload], named [label] in the upload queue. */
 internal suspend fun OutboxPayloads<MovePayload>.queueMove(payload: MovePayload, label: String?) =
     queue(Nsid.FEED_ACTIVITY, requireNotNull(AtUri(payload.uri).rkey), payload, label)
+
+/**
+ * Queues [ticks] for the new activity [uri], just queued without them as [draft] says it's stored, because a route they name hasn't been
+ * sent yet (climbing/route-ticks): a move that changes nothing else, which waits for the route behind the athlete's later changes
+ * ([ActivityMoves.keepNewTicksLast]).
+ */
+internal suspend fun AppDatabase.queueNewTicks(did: String, uri: AtUri, draft: ActivityDraft, ticks: List<Tick>, clock: Clock) =
+    movePayloads(did, clock)
+        .queueMove(
+            MovePayload(uri.value, Visibility.known(draft.visibility), draft.tiers, ticks = TicksChange(ticks), newTicks = true),
+            draft.title,
+        )
 
 /**
  * Queues the repair of [stored], which an interrupted move left split or in two places, as a move to its narrowest record's place that

@@ -12,12 +12,14 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GradeSystem
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
@@ -35,6 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -124,7 +127,9 @@ class TickPlacesTest {
         assertEquals(ticks, ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, rkey))
 
         // Ticks widened to the activity's tier: written to the record before the details record goes.
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.PUBLIC))
+        val details = ActivityDetailsRecord(uri, createdAt = Clock.System.now(), ticks = ticks)
+        val shown = view(uri, Visibility.PUBLIC).copy(details = listOf(DetailsView(Visibility.FOLLOWERS, record = details)))
+        s.manager.setVisibility(shown, ticksAt(Visibility.PUBLIC))
         s.outbox.drain()
         assertEquals(ticks, ticksIn(repo, Nsid.FEED_ACTIVITY, rkey))
         assertEquals(emptySet(), pds.placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
@@ -306,6 +311,161 @@ class TickPlacesTest {
         assertEquals(ticks, ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, rkey))
     }
 
+    private fun routes(s: FakeAthletePds.Session) =
+        RouteRepository(s.clients, OutboxWriter(s.db, s.clients, Clock.System), s.outbox, Clock.System)
+
+    private suspend fun RouteRepository.add() =
+        publish(
+            SiteViewBasic(uri = crag, kind = SiteKind.CRAG, name = "Left Flank"),
+            Cid("bafycrag"),
+            "Crack Attack",
+            ClimbingStyle.TRAD,
+            "5.9",
+            GradeSystem.YDS,
+            30,
+        )
+
+    /** The activity and details records queued now, as written: what a blank CID must never be in. */
+    private suspend fun queuedRecords(s: FakeAthletePds.Session) = s.db.outbox().pending(did.value).mapNotNull { it.recordJson }
+
+    @Test
+    fun aNewClimbsTicksGoToTheirTierWithIt() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.copy(ticks = ticks).withVisibility(ticksAt(Visibility.FOLLOWERS)))
+        assertEquals(0, s.outbox.drain())
+        assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the public record holds no ticks")
+        assertEquals(ticks, ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
+    }
+
+    @Test
+    fun aNewClimbNamesARouteAddedOnlineByItsCid() = runTest {
+        val s = pds.session()
+        val added = routes(s).add()
+        val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
+        val uri = s.activities.publish(climb.copy(ticks = listOf(tick)).withVisibility(VisibilityChoice.PUBLIC))
+        assertEquals(0, s.outbox.drain())
+        val cid = Cid(pds.cidOf(record(repo, Nsid.FEED_ROUTE, added.ref.uri.rkey!!)))
+        assertEquals(listOf(tick.copy(route = added.ref.copy(cid = cid))), ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+    }
+
+    @Test
+    fun aNewClimbSavedOfflineIsQueuedWithoutTicksAndTheyFollowItsRoute() = runTest {
+        val s = pds.session()
+        pds.offline = true
+        val added = routes(s).add()
+        val listed = ticks.first()
+        val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
+        val uri = s.activities.publish(climb.copy(ticks = listOf(listed, tick)).withVisibility(ticksAt(Visibility.FOLLOWERS)))
+        val activity = s.db.outbox().pending(did.value).single { it.collection == Nsid.FEED_ACTIVITY && it.recordJson != null }
+        assertFalse("ticks" in activity.recordJson.orEmpty(), "the activity goes without them")
+        assertTrue(queuedRecords(s).none { """"cid":"" """.trim() in it }, "no queued record holds a blank CID")
+
+        pds.offline = false
+        assertEquals(0, s.outbox.drain())
+        val cid = Cid(pds.cidOf(record(repo, Nsid.FEED_ROUTE, added.ref.uri.rkey!!)))
+        val saved = ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!)
+        assertEquals(listOf(listed, tick.copy(route = added.ref.copy(cid = cid))), saved)
+        assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "nor does the public record get them")
+    }
+
+    @Test
+    fun aNewClimbKeepsItsOtherTicksWhenItsRefusedRouteIsDiscarded() = runTest {
+        val s = pds.session()
+        val routes = routes(s)
+        pds.failPutsOf = Nsid.FEED_ROUTE
+        val added = routes.add()
+        val kept = ticks.first()
+        val lost = Tick(route = added.ref, result = TickResult.FLASH)
+        val uri = s.activities.publish(climb.copy(ticks = listOf(kept, lost)).withVisibility(VisibilityChoice.PUBLIC))
+        s.outbox.drain()
+        assertEquals(null, ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the climb is saved, its ticks waiting for the route")
+
+        val routeRow = s.db.outbox().pending(did.value).single { it.collection == Nsid.FEED_ROUTE }
+        s.rejected.discard(routeRow.holdKey)
+        RouteDiscards(routes).forget(routeRow, AtUri.of(did, Nsid.FEED_ROUTE, routeRow.rkey))
+        assertEquals(0, s.outbox.drain(), "the ticks follow with nothing more to do")
+        assertEquals(listOf(kept), ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+    }
+
+    /** A new public climb whose [ticks] wait for a route the PDS refuses, sent but for them, with [tier] for its Ticks. */
+    private suspend fun waitingClimb(s: FakeAthletePds.Session, tier: String): Pair<AtUri, Tick> {
+        pds.failPutsOf = Nsid.FEED_ROUTE
+        val added = routes(s).add()
+        val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
+        val uri = s.activities.publish(climb.copy(ticks = listOf(tick)).withVisibility(ticksAt(tier)))
+        s.outbox.drain()
+        assertTrue("$uri" in s.db.outbox().pending(did.value, uri.rkey!!).single().payload.orEmpty(), "only the ticks wait")
+        return uri to tick
+    }
+
+    /** Lets the PDS take the refused route, sends everything, and returns [tick] as stored once its route has a CID. */
+    private suspend fun sendRoute(s: FakeAthletePds.Session, tick: Tick): Tick {
+        pds.failPutsOf = null
+        val route = s.db.outbox().pending(did.value).single { it.collection == Nsid.FEED_ROUTE }
+        s.rejected.retry(route.holdKey)
+        assertEquals(0, s.outbox.drain())
+        return tick.copy(route = tick.route.copy(cid = Cid(pds.cidOf(record(repo, Nsid.FEED_ROUTE, tick.route.uri.rkey!!)))))
+    }
+
+    @Test
+    fun hiddenTicksStayHiddenWhenTheClimbIsEditedBeforeTheirRouteIsSent() = runTest {
+        val s = pds.session()
+        val (uri, tick) = waitingClimb(s, Visibility.SELF)
+        // Edit shows no ticks, so its choice fills Ticks in at the activity's tier.
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC.capped(), gear = emptyList())
+        val stored = sendRoute(s, tick)
+        assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the public record never gets the hidden ticks")
+        assertEquals(listOf(stored), ticksIn(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
+    }
+
+    @Test
+    fun hiddenTicksStayHiddenWhenTheViewEditedIsOlderThanThem() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(climb.copy(ticks = ticks).withVisibility(ticksAt(Visibility.SELF)))
+        s.outbox.drain()
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC.capped())
+        assertEquals(0, s.outbox.drain())
+        assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+        assertEquals(ticks, ticksIn(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
+    }
+
+    @Test
+    fun narrowingAClimbDoesNotWaitForItsRefusedRoute() = runTest {
+        val s = pds.session()
+        val (uri, tick) = waitingClimb(s, Visibility.PUBLIC)
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF).capped())
+        s.outbox.drain()
+        assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!), "hidden while the route is still refused")
+
+        val stored = sendRoute(s, tick)
+        assertEquals(setOf(Visibility.SELF), pds.placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!))
+        assertEquals(listOf(stored), ticksIn(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!), "and the ticks follow it there")
+    }
+
+    @Test
+    fun aTitleEditKeepsTheTicksWaitingForTheirRoute() = runTest {
+        val s = pds.session()
+        val (uri, tick) = waitingClimb(s, Visibility.PUBLIC)
+        s.manager.edit(
+            view(uri, Visibility.PUBLIC),
+            ActivityEdit(title = "Left Flank, again", description = "", diveSite = null, media = emptyList()),
+        )
+        s.outbox.drain()
+        assertEquals("Left Flank, again", record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!)["title"]?.toString()?.trim('"'))
+        val stored = sendRoute(s, tick)
+        assertEquals(listOf(stored), ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+    }
+
+    @Test
+    fun deletingAClimbDoesNotWaitForItsRefusedRoute() = runTest {
+        val s = pds.session()
+        val (uri, _) = waitingClimb(s, Visibility.PUBLIC)
+        s.manager.delete(view(uri, Visibility.PUBLIC), withRecordings = false)
+        s.outbox.drain()
+        assertEquals(emptySet(), pds.placesOf(Nsid.FEED_ACTIVITY, uri.rkey!!))
+        assertEquals(emptyList(), s.db.outbox().pending(did.value, uri.rkey!!))
+    }
+
     @Test
     fun aDiscardedRouteIsPublishedAgainAndItsTickDroppedFromTheMove() = runTest {
         val s = pds.session()
@@ -327,7 +487,6 @@ class TickPlacesTest {
         s.rejected.discard(routeRow.holdKey)
         RouteDiscards(routes).forget(routeRow, AtUri.of(did, Nsid.FEED_ROUTE, routeRow.rkey))
         pds.failPutsOf = null
-        s.rejected.retry(uri.rkey!!)
         assertEquals(0, s.outbox.drain())
         assertEquals(listOf(kept), ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
 
