@@ -1,4 +1,4 @@
-package io.github.solcott.activitytracker.app.edit
+package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -10,13 +10,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
-import io.github.solcott.activitytracker.app.record.AddRouteList
-import io.github.solcott.activitytracker.app.record.CragField
-import io.github.solcott.activitytracker.app.record.TickRow
-import io.github.solcott.activitytracker.app.record.TickSheet
-import io.github.solcott.activitytracker.app.record.TicksEvent
-import io.github.solcott.activitytracker.app.record.TicksField
-import io.github.solcott.activitytracker.app.record.TicksTexts
 import io.github.solcott.activitytracker.app.rememberSearchResults
 import io.github.solcott.activitytracker.app.segment.RouteTexts
 import io.github.solcott.activitytracker.app.segment.RouteTick
@@ -27,27 +20,25 @@ import io.github.solcott.activitytracker.data.sites.RouteRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
-import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GradeScale
 import io.github.solcott.activitytracker.lexicon.app.RouteView
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
-import io.github.solcott.activitytracker.lexicon.app.SiteKind
-import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
-import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.takesTicks
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Edit activity's Routes strip (climbing/route-ticks): the field it shows, the ticks to save when the athlete changed them ([change]), and
- * whether the form lists any ([listsTicks]), which offers the Ticks category under Who sees it.
+ * The activity form's Routes strip (climbing/route-ticks): the field it shows, the ticks to save when the athlete changed them ([change]),
+ * and whether the form lists any ([listsTicks]), which offers the Ticks category under Who sees it.
  */
-internal class EditTicks(val field: TicksField?, val change: TicksChange?, val listsTicks: Boolean)
+class TicksEditor(val field: TicksField?, val change: TicksChange?, val listsTicks: Boolean)
 
 /** A route the athlete may tick: as rows show it, and the ref a tick names it by. */
 internal class TickableRoute(val view: RouteViewBasic, val ref: StrongRef)
@@ -155,41 +146,43 @@ internal data class SheetDraft(
 )
 
 /**
- * The Routes strip of [shown], offered while the activity takes ticks ([type]: an outdoor climb): the activity's ticks as saved or as
- * edited, Add route over the routes at the crag the Crag strip shows ([crag]) and a search over every crag's routes, and the tick sheet.
- * [onAddMissing] opens Add a missing route with the crag and the typed name, which hands its route back through [picks].
+ * The Routes strip of the activity [uri], or of one not saved yet for null, shown while [offered] and the activity takes ticks ([type]: an
+ * outdoor climb): its ticks as [stored] or as edited, kept while the strip isn't offered, Add route over the routes at the crag the Crag
+ * strip shows ([crag]) and a search over every crag's routes, and the tick sheet. [onAddMissing] opens Add a missing route with the crag
+ * and the typed name, which hands its route back through [picks].
  */
 @Composable
-internal fun rememberEditTicks(
-    shown: ActivityView?,
+@Suppress("LongParameterList") // What it edits, the strip's sources, and where Add a missing route goes.
+fun rememberTicksEditor(
+    uri: AtUri?,
+    offered: Boolean,
     type: ActivityType,
     crag: CragField?,
     routes: RouteRepository,
     picks: RoutePicks,
+    stored: ImmutableList<TickRow> = persistentListOf(),
     onAddMissing: (crag: String, cragName: String, name: String) -> Unit,
-): EditTicks {
-    val uri = shown?.uri
-    val offered = shown != null && ActivityRecord.takesTicks(type.sport, type.subSport)
+): TicksEditor {
+    val shown = offered && ActivityRecord.takesTicks(type.sport, type.subSport)
     val note = rememberTextFieldState()
     val edits = rememberRetained(uri) { TickEdits() }
     val query = rememberTextFieldState()
     val trimmed = query.text.trim().toString()
     val chosenCrag = crag?.chosen
     val cragUri = chosenCrag?.uri
-    val adding = offered && edits.adding
+    val adding = shown && edits.adding
     val cragRoutes = rememberCragRoutes(cragUri?.takeIf { adding }, routes)
     val results = rememberSearchResults(trimmed.takeIf { adding }.orEmpty(), cragUri) { routes.search(it, cragUri?.let(::AtUri)) }
     // Read in composition, so typing a note publishes a new state (Add follows its limit).
     val _ = note.text.toString()
-    TakePickedRoute(picks, cragUri?.takeIf { offered }, edits, note)
-    if (!offered) return remember { EditTicks(null, null, listsTicks = false) }
+    TakePickedRoute(picks, cragUri?.takeIf { shown }, edits, note)
+    if (!shown) return remember { TicksEditor(null, null, listsTicks = false) }
 
-    val seeded = seededRows(shown)
-    val rows = edits.edited ?: seeded
+    val rows = edits.edited ?: stored
     (cragRoutes.orEmpty() + results.orEmpty()).forEach { edits.known[it.uri.value] = it.tickable() }
     val change =
         edits.edited
-            ?.takeIf { edited -> edited.map { it.tick } != seeded.map { row -> row.tick } }
+            ?.takeIf { edited -> edited.map { it.tick } != stored.map { row -> row.tick } }
             ?.let { edited -> TicksChange(edited.map { it.tick }, routes = edited.associate { it.route.uri.value to it.route }) }
     val field =
         TicksField(
@@ -214,24 +207,8 @@ internal fun rememberEditTicks(
                 else -> edits.onSheetEvent(event, rows, note)
             }
         }
-    return EditTicks(field, change, listsTicks = rows.isNotEmpty())
+    return TicksEditor(field, change, listsTicks = rows.isNotEmpty())
 }
-
-/**
- * [shown]'s ticks as saved, each with its route as `getActivity` serves it; a tick whose route isn't served (not indexed yet) is kept, not
- * listed.
- */
-private fun seededRows(shown: ActivityView): List<TickRow> {
-    val views = shown.ticks.orEmpty()
-    return shown.effectiveRecord().ticks.orEmpty().map { tick ->
-        val view = views.firstOrNull { it.tick == tick } ?: views.firstOrNull { it.tick.route.uri == tick.route.uri }
-        if (view != null) TickRow(tick, view.route) else TickRow(tick, unlistedRoute(tick.route.uri), listed = false)
-    }
-}
-
-/** A stand-in for a route the AppView hasn't indexed: only its URI is known. */
-private fun unlistedRoute(uri: AtUri): RouteViewBasic =
-    RouteViewBasic(uri = uri, crag = SiteViewBasic(uri = uri, kind = SiteKind.CRAG, name = ""), name = "", style = "")
 
 /**
  * Opens the sheet on a route Add a missing route published (or offered instead) for [crag], a new tick, and takes it, once the composition

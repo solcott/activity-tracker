@@ -214,8 +214,8 @@ struct ActivityFormGearStrip: View {
 }
 
 /// A climb's crag as a strip of the form (sites/crags; the shared `ActivityFormCragStrip`): the choice on its line ("Left Flank · from
-/// your track"), opening to the crags near the track, nearest first, then None, as an inline picker, then a search over every crag by
-/// name with its answers under it. What each says is Kotlin's `CragStripTexts`.
+/// your track"), opening to the crags near the track, nearest first, or the athlete's own under "Your crags", then None, as an inline
+/// picker, then a search over every crag by name with its answers under it. What each says is Kotlin's `CragStripTexts`.
 struct ActivityFormCragStrip: View {
     let field: CragField
     @Binding var isOpen: Bool
@@ -235,8 +235,12 @@ struct ActivityFormCragStrip: View {
         let selected = texts.selected(field: field)
         DisclosureGroup(isExpanded: $isOpen) {
             ChoiceList(
-                Text(texts.title), options: texts.nearby(field: field, units: stats.units), selected: selected, enabled: enabled,
-                onSelect: pick)
+                Text(texts.title),
+                groups: [
+                    ChoiceGroup(
+                        title: texts.listedTitle(field: field).map { Text($0) }, options: texts.listed(field: field, units: stats.units))
+                ],
+                selected: selected, enabled: enabled, onSelect: pick)
             StripSearchRows(
                 label: texts.search, hint: texts.searchHint, model: query, state: field.query,
                 noResults: field.noResults ? texts.noResults : nil,

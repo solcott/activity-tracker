@@ -1,6 +1,5 @@
-package io.github.solcott.activitytracker.app.edit
+package io.github.solcott.activitytracker.app.record
 
-import io.github.solcott.activitytracker.app.record.VenueOption
 import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.data.sites.NearVenue
 import io.github.solcott.activitytracker.lexicon.app.ActivityVenueView

@@ -95,7 +95,7 @@ class EditActivityUiTest {
         val picks = mutableListOf<CragEvent>()
         val state = EditActivitySamples.variants.getValue("cragPicker")
         setContent { AppPreview { EditActivityUi(state.copy(crag = state.crag?.copy(eventSink = { picks += it }))) } }
-        onNodeWithText("Drive-By Crag · chosen").assertExists()
+        onNodeWithText("Drive-By Crag · your pick").assertExists()
         onNodeWithTag(ActivityFormTags.CRAG).performClick()
         waitForIdle()
         onNodeWithText("Left Flank").assertExists()

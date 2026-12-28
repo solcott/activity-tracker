@@ -58,12 +58,12 @@ fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean,
             val selected = VenueStripTexts.selected(field)
             val yours = VenueStripTexts.yours(field, units)
             if (yours.isNotEmpty()) {
-                VenueHeading(VenueStripTexts.yoursTitle)
+                StripHeading(VenueStripTexts.yoursTitle)
                 ChoiceOptions(yours.toImmutableList(), selected, pick, enabled = enabled)
             }
             if (field.offersNearby) VenueNearbyRow(field, enabled)
             if (field.nearby == VenueNearby.Found && field.near.isNotEmpty()) {
-                VenueHeading(VenueStripTexts.nearTitle)
+                StripHeading(VenueStripTexts.nearTitle)
                 ChoiceOptions(VenueStripTexts.near(field, units).toImmutableList(), selected, pick, enabled = enabled)
             }
             ChoiceOptions(persistentListOf(VenueStripTexts.noneChoice), selected, pick, enabled = enabled)
@@ -103,8 +103,9 @@ private fun VenueNearbyRow(field: VenueField, enabled: Boolean) {
     }
 }
 
+/** The heading over one of an open strip's lists ("Your venues", "Your crags"). */
 @Composable
-private fun VenueHeading(text: AppText) {
+internal fun StripHeading(text: AppText) {
     Text(
         text.string(),
         Modifier.semantics { heading() },

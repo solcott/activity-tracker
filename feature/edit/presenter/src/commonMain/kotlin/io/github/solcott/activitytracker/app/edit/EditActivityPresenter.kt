@@ -32,8 +32,11 @@ import io.github.solcott.activitytracker.app.record.GearChoice
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.recentExercises
+import io.github.solcott.activitytracker.app.record.rememberCragEditor
 import io.github.solcott.activitytracker.app.record.rememberEntryEditor
 import io.github.solcott.activitytracker.app.record.rememberSetsEditor
+import io.github.solcott.activitytracker.app.record.rememberTicksEditor
+import io.github.solcott.activitytracker.app.record.rememberVenueEditor
 import io.github.solcott.activitytracker.app.rememberOwnBlueskyPost
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -160,7 +163,7 @@ fun EditActivityPresenter(
     val form = rememberDetailsForm(mentions, uri)
     val reminder = rememberPhotoReminder(photoReminder)
     val flights = rememberSingleFlight()
-    // Read through state: the visibility holder is remembered once and asks for it as it changes.
+    // Read through state: the visibility holder is kept and asks for it as it changes.
     val approvesFollowers by rememberUpdatedState(rememberApprovesFollowers(profiles))
     // Whether the Routes strip lists a tick, which offers Ticks under Who sees it; filled below, once the strip is.
     val listsTicks = remember { mutableStateOf(false) }
@@ -198,15 +201,41 @@ fun EditActivityPresenter(
     // The gear to save, when the athlete changed it.
     val gearEdit = shown?.let { gear.changedFrom(it.effectiveRecord().gear.orEmpty()) }
     // A climb's crag (sites/crags): a Map category field, saved with the visibility move like gear.
-    val crag = rememberEditCrag(shown, type.selected, sites)
+    val crag =
+        rememberCragEditor(
+            shown?.uri,
+            offered = shown != null && type.selected.sport == Sport.CLIMB,
+            sites,
+            shown?.storedCrag(),
+            visited = shown?.site,
+        )
     // An outdoor climb's ticks (climbing/route-ticks): a Ticks category field, saved with the visibility move like the crag.
     val ticks =
-        rememberEditTicks(shown, type.selected, crag.field, routes, routePicks) { cragUri, cragName, name ->
+        rememberTicksEditor(
+            shown?.uri,
+            offered = shown != null,
+            type.selected,
+            crag.field,
+            routes,
+            routePicks,
+            stored = shown?.let(::storedTicks).orEmpty().toImmutableList(),
+        ) { cragUri, cragName, name ->
             navigator.goTo(CreateRouteScreen(cragUri, cragName, name))
         }
     SideEffect { listsTicks.value = ticks.listsTicks }
     // An indoor session's venue (sites/venues): a Map category field, saved with the visibility move like the crag.
-    val venue = rememberEditVenue(shown, type.selected, venuePicks, sites, locator, segmentPrefs)
+    val venue =
+        rememberVenueEditor(
+            shown?.uri,
+            offered = shown != null,
+            type.selected,
+            venuePicks,
+            sites,
+            locator,
+            segmentPrefs,
+            shown?.storedVenue(),
+            visited = shown?.site,
+        )
     SideEffect { namesVenue.value = venue.namesVenue }
     // A workout's sets (feed/set-editor): a Sets category field, saved with the visibility move like the ticks.
     val storedSets = seed?.load?.sets
@@ -471,10 +500,11 @@ private class EditSeed(val load: EditActivityLoad, val view: ActivityView, val r
 
 /**
  * Fills [holders] from the first activity [loaded] answers, kept while the screen is: null until they're filled. The title is saved with
- * the screen, so it's filled once; the other holders aren't, so a recreated screen fills them again. When the activity changes under the
- * form ([rewrite], a trim queued from here, laid over the load by [rewritten]) while the athlete has changed nothing, everything is filled
- * again from it. Once that rewrite is no longer laid over (the AppView caught up, or the write was refused), the load under it is stale:
- * [onRewriteCleared] loads the activity again, and the form keeps what it shows until that answers.
+ * the screen, so it's filled once; the other holders are retained, so only a screen the process died under fills them again, and nothing
+ * typed is lost to another page on top. When the activity changes under the form ([rewrite], a trim queued from here, laid over the load by
+ * [rewritten]) while the athlete has changed nothing, everything is filled again from it. Once that rewrite is no longer laid over (the
+ * AppView caught up, or the write was refused), the load under it is stale: [onRewriteCleared] loads the activity again, and the form keeps
+ * what it shows until that answers.
  */
 @Composable
 @Suppress("LongParameterList") // What it fills, from what, and how it asks for a fresh load.
@@ -488,7 +518,7 @@ private fun rememberEditSeed(
 ): EditSeed? {
     var seed by rememberRetained { mutableStateOf<EditSeed?>(null) }
     var titleFilled by rememberSaveable { mutableStateOf(false) }
-    var holdersFilled by remember { mutableStateOf(false) }
+    var holdersFilled by rememberRetained { mutableStateOf(false) }
     val data = loaded.data
     SideEffect(data to rewrite) {
         val current = seed

@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * A climb's crag as a strip of the activity form (sites/crags): the choice on its line ("Left Flank · from your track"), opening to the
- * crags near the track, nearest first, then None, then a search over every crag by name.
+ * crags near the track, nearest first, or the athlete's own under "Your crags", then None, then a search over every crag by name.
  */
 @Composable
 fun ActivityFormCragStrip(field: CragField, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
@@ -29,7 +29,8 @@ fun ActivityFormCragStrip(field: CragField, isOpen: Boolean, enabled: Boolean, o
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val pick = { key: String -> field.eventSink(CragStripTexts.pick(key)) }
             val selected = CragStripTexts.selected(field)
-            ChoiceOptions(CragStripTexts.nearby(field, units).toImmutableList(), selected, pick, enabled = enabled)
+            CragStripTexts.listedTitle(field)?.let { StripHeading(it) }
+            ChoiceOptions(CragStripTexts.listed(field, units).toImmutableList(), selected, pick, enabled = enabled)
             StripSearch(field.query, CragStripTexts.search, CragStripTexts.searchHint, enabled)
             if (field.noResults) QuietLine(CragStripTexts.noResults)
             if (field.results.isNotEmpty()) {
