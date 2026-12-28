@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.activity.mediaViews
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.TickView
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlinx.coroutines.flow.Flow
@@ -18,10 +19,12 @@ import kotlinx.coroutines.flow.update
  * the old record until Jetstream brings it the new one, so its reads are laid over with these until they match. A photo the AppView hasn't
  * indexed yet shows from the bytes this device uploaded ([held]), or, for a public activity, from the athlete's PDS ([ownBlobUrl]).
  */
+@Suppress("TooManyFunctions") // Each kind of rewrite is set, laid over a view and settled apart.
 class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: String) -> String) {
     private val records = MutableStateFlow(emptyMap<String, ActivityRecord>())
     private val visibilities = MutableStateFlow(emptyMap<String, String>())
     private val ticks = MutableStateFlow(emptyMap<String, ShownTicks>())
+    private val details = MutableStateFlow(emptyMap<String, ShownDetails>())
 
     fun set(uri: AtUri, record: ActivityRecord) = records.update { it + (uri.value to record) }
 
@@ -34,11 +37,20 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
     /** Shows [uri] with the ticks the athlete's edit gave it (climbing/route-ticks), until the AppView serves the same ticks. */
     fun setTicks(uri: AtUri, shown: ShownTicks) = ticks.update { it + (uri.value to shown) }
 
+    /**
+     * Shows [uri] with [shown], the details narrower than it as an edit of its figures left them (record/manual-entry), until the AppView
+     * serves them. A change that isn't [started] by such an edit only follows one still shown.
+     */
+    fun setDetails(uri: AtUri, shown: List<DetailsView>?, started: Boolean) = details.update {
+        if (started || uri.value in it) it + (uri.value to ShownDetails(shown)) else it
+    }
+
     /** Stops laying a rewrite over [uri]: the athlete discarded it before it was sent (data/outbox). */
     fun forget(uri: AtUri) {
         records.update { it - uri.value }
         visibilities.update { it - uri.value }
         ticks.update { it - uri.value }
+        details.update { it - uri.value }
     }
 
     /** The record the athlete rewrote [uri] to, while the AppView hasn't caught up; null otherwise. */
@@ -52,9 +64,20 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
         val mine = records.value[view.uri.value]
         val caughtUp = mine != null && shown.record == mine.withServedRouteCids(shown.record)
         if (caughtUp) records.update { it - view.uri.value }
-        val withRecord = if (mine == null || caughtUp) shown else rewritten(shown, mine)
+        settleDetails(shown)
+        val withRecord = if (mine == null || caughtUp) withDetails(shown) else rewritten(shown, mine)
         return withTicks(withRecord)
     }
+
+    /** Stops laying details over [view] once the AppView serves the same ones. */
+    private fun settleDetails(view: ActivityView) {
+        val edited = details.value[view.uri.value] ?: return
+        fun List<DetailsView>?.byTier() = orEmpty().associate { it.visibility to it.record }
+        if (edited.details.byTier() == view.details.byTier()) details.update { it - view.uri.value }
+    }
+
+    private fun withDetails(view: ActivityView): ActivityView =
+        details.value[view.uri.value]?.let { view.copy(details = it.details) } ?: view
 
     /**
      * [view] with the ticks the athlete's edit gave it, until the AppView serves the same routes and results in the same order (a tick of a
@@ -77,18 +100,24 @@ class LocalRewrites(private val held: HeldPhotos, private val ownBlobUrl: (cid: 
 
     /**
      * [view] showing [record], which the athlete just wrote, photos and all. Its description's mentions are the record's own, until the
-     * AppView has judged them; while the text and they are as before, what it judged of them stays (feed/mentions).
+     * AppView has judged them; while the text and they are as before, what it judged of them stays (feed/mentions). The goals it met go
+     * once something a goal counts changed, until the AppView says which the new figures meet (goals/goal-met-marks).
      */
     fun rewritten(view: ActivityView, record: ActivityRecord): ActivityView =
-        view.copy(
-            record = record,
-            descriptionFacets =
-                if (record.description == view.record.description && record.descriptionFacets == view.record.descriptionFacets)
-                    view.descriptionFacets
-                else record.descriptionFacets,
-            media = mediaViews(record, view.media, view.visibilityOrPublic, held, ownBlobUrl),
-        )
+        withDetails(view)
+            .copy(
+                record = record,
+                descriptionFacets =
+                    if (record.description == view.record.description && record.descriptionFacets == view.record.descriptionFacets)
+                        view.descriptionFacets
+                    else record.descriptionFacets,
+                goalsMet = view.goalsMet.takeIf { record.countedByGoals() == view.record.countedByGoals() },
+                media = mediaViews(record, view.media, view.visibilityOrPublic, held, ownBlobUrl),
+            )
 }
+
+/** What a goal counts of an activity: its sport, when it was, and how far, long and high it went. */
+private fun ActivityRecord.countedByGoals() = listOf<Any?>(sport, startedAt, distance, elapsedTime, movingTime, elevationGain)
 
 /**
  * This record with each tick of a route added in the same edit, whose CID wasn't known when it was queued (blank), naming the CID [served]
@@ -105,3 +134,6 @@ private fun ActivityRecord.withServedRouteCids(served: ActivityRecord): Activity
             },
     )
 }
+
+/** The details an edit left an activity, null for none, as [LocalRewrites] shows them. */
+private class ShownDetails(val details: List<DetailsView>?)

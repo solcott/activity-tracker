@@ -177,6 +177,29 @@ class ActivityManager(
     /** The sets [uri]'s last queued edit leaves it, or null when none queued changes them (feed/set-editor). */
     suspend fun queuedSets(uri: AtUri): List<WorkoutSet>? = moves.queuedSets(uri)
 
+    /** The figures [uri]'s queued edits change, or null when none does (record/manual-entry). */
+    suspend fun queuedFigures(uri: AtUri): FiguresChange? = moves.queuedFigures(uri)
+
+    /**
+     * Reads what rebuilding the combined activity [entry] is a member of needs, for a change of [entry]'s figures ([setVisibility]): every
+     * queued write of them sent first, then each read from the PDS. Null when it's in none. Throws, having changed nothing, when any of it
+     * can't be sent or read: call it before queueing the edit, so the two never disagree.
+     */
+    @Suppress("ReturnCount") // An entry in no combined activity needs nothing read.
+    suspend fun readForRebuild(entry: ActivityView): CombinedRebuild? {
+        val uri = entry.combinedInto ?: return null
+        drainBeforeReading(listOf(uri, entry.uri))
+        val current = places.read(uri)
+        val combined = current.full?.combined ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No combined activity $uri")
+        if (entry.uri !in combined.members) return null
+        drainBeforeReading(combined.members)
+        val members = combined.members.map { read(it) }
+        val own = members.first { it.member.uri == entry.uri }.member
+        require(ManualEntries.isManual(own.record, sources.info(own.uri) != null, own.track != null, own.streams)) { "Not a manual entry" }
+        val built = ActivityCombiner.combine(combined.members.first(), members.map { it.member }, clock.now(), combined.sources)
+        return CombinedRebuild(entry.uri, uri, members, BuildReads(current, privacy.forPublish(), zonesOf(built.record, members)))
+    }
+
     /**
      * Shows [activity] and each of its detail categories to [choice]'s viewers, each category capped at the activity, through the outbox
      * ([ActivityMoves]): its other recordings and combined members move with it, keeping their categories unless now wider. Returns once
@@ -184,8 +207,9 @@ class ActivityManager(
      * given, replaces [activity]'s gear, placed by its Gear category like any other summary field, and [crag], when given, its crag pick,
      * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks),
      * and [venue], when given, its venue pick, placed by its Map category (sites/venues), and [sets], when given, its sets, placed by its
-     * Sets category (feed/set-editor). Without [widenCoreCharts] (the athlete couldn't be asked, [coreChartsWiden]), core charts stored
-     * narrower than the activity stay where they are rather than widen.
+     * Sets category (feed/set-editor), and [figures], when given, those of a manual entry, each placed by its own category
+     * (record/manual-entry), with the combined activity it's in rebuilt from [rebuild] ([readForRebuild]). Without [widenCoreCharts] (the
+     * athlete couldn't be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
      */
     suspend fun setVisibility(
         activity: ActivityView,
@@ -196,8 +220,28 @@ class ActivityManager(
         ticks: TicksChange? = null,
         venue: VenueChange? = null,
         sets: SetsChange? = null,
+        figures: FiguresChange? = null,
+        rebuild: CombinedRebuild? = null,
     ) {
-        moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets)
+        val queue = suspend { moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets, figures) }
+        if (figures == null || rebuild == null) return queue()
+        val shown = feed.rewrites.current(activity.uri)
+        val members =
+            rebuild.members.map { data ->
+                if (data.member.uri != rebuild.entry) return@map data
+                val stored = data.member.record
+                // The sport may have changed in the same save.
+                val record =
+                    stored
+                        .copy(sport = shown?.sport ?: stored.sport, subSport = if (shown != null) shown.subSport else stored.subSport)
+                        .withFigures(figures)
+                        .withGear(gear)
+                        .withSetsChange(sets)
+                val streams = if (sets == null) data.member.streams else sets.over(data.member.streams, combined = false)
+                MemberData(data.member.copy(record = record, streams = streams), choice.capped().tiers)
+            }
+        val visibility = rebuild.reads.current?.recordTiers?.lastOrNull() ?: activity.visibilityOrPublic
+        build(rebuild.combined, base = members.first().member.uri, members, visibility, reads = rebuild.reads, beforeWrites = queue)
     }
 
     /**
@@ -500,11 +544,15 @@ class ActivityManager(
         logged: Boolean = true,
         /** False when [uri] was only just chosen, so there's nothing at it to read. */
         mayBeStored: Boolean = true,
+        /** What it reads, when that was read ahead ([readForRebuild]). */
+        reads: BuildReads? = null,
+        /** Queued with it, once nothing is left that could fail or be refused. */
+        beforeWrites: suspend () -> Unit = {},
     ) {
-        val current = if (mayBeStored) places.read(uri).takeIf { it.full != null } else null
+        val current = if (reads != null) reads.current else if (mayBeStored) places.read(uri).takeIf { it.full != null } else null
         val ranking = sources ?: current?.full?.combined?.sources.orEmpty()
         val built = ActivityCombiner.combine(base, members.map { it.member }, clock.now(), ranking)
-        val trim = privacy.forPublish()
+        val trim = reads?.trim ?: privacy.forPublish()
         val sets = current?.let { editedSets(it, built.record) }
         val data = if (sets == null) built.streams else sets.over(built.streams, combined = true)
         val record = keptFrom(current?.full, built.record, trim.trim.segmentedPolylineOf(built.route)).withSetsChange(sets)
@@ -514,6 +562,8 @@ class ActivityManager(
             current?.narrowestTiers()?.let { (summary, channels) -> DetailCategory.tiers(visibility, fromMembers + summary + channels) }
                 ?: fromMembers
         val layout = ActivityLayout.split(record, null, uri, visibility, categories)
+        if (layout.details.isNotEmpty()) clients.requireSpacesFor(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS)
+        beforeWrites()
         if (logged) logBuilt(uri, rebuilt = current != null, layout.record.copy(startedAt = record.startedAt), batchId)
         rewrite(
             uri,
@@ -528,15 +578,20 @@ class ActivityManager(
             data,
             stored = current,
         ) {
-            // Zones from the member whose heart rate the combined activity takes (its power's, when heart rate is left out): a draft's
-            // own, else as the AppView serves them.
-            val combined = built.record.combined
-            (combined?.sourcesOf(StreamChannel.HEART_RATE)?.firstOrNull() ?: combined?.sourcesOf(StreamChannel.POWER)?.firstOrNull())
-                ?.let { source ->
-                    members.firstOrNull { it.member.uri == source }?.zones
-                        ?: activityViews.streams(source)?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
-                }
+            if (reads != null) reads.zones else zonesOf(built.record, members)
         }
+    }
+
+    /**
+     * Zones from the member whose heart rate [built], a combined activity of [members], takes (its power's, when heart rate is left out): a
+     * draft's own, else as the AppView serves them.
+     */
+    private suspend fun zonesOf(built: ActivityRecord, members: List<MemberData>): LocalZones? {
+        val combined = built.combined
+        val source = combined?.sourcesOf(StreamChannel.HEART_RATE)?.firstOrNull() ?: combined?.sourcesOf(StreamChannel.POWER)?.firstOrNull()
+        if (source == null) return null
+        return members.firstOrNull { it.member.uri == source }?.zones
+            ?: activityViews.streams(source)?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
     }
 
     /**
@@ -559,10 +614,11 @@ class ActivityManager(
         drainBeforeTrim(uri)
         val stored = places.read(uri)
         val record = stored.full ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No activity $uri")
-        require(TrimRules.canTrim(record, isOwner = true, isCombinedMember = activity.combinedInto != null, stored.data)) {
+        val route = tracks.readOrThrow(uri).orEmpty()
+        val isMember = activity.combinedInto != null
+        require(TrimRules.canTrim(record, isOwner = true, isMember, stored.data, hasTrack = route.isNotEmpty())) {
             "This activity can't be trimmed"
         }
-        val route = tracks.readOrThrow(uri).orEmpty()
         val load = runSuspendCatching { activityViews.streams(uri) }.getOrNull()
         val zones = load?.let { LocalZones(it.heartRateZones, it.powerZones, it.trainingLoad) }
         return TrimSource(activity, stored, record, route, zones, segmentTracks.marks(uri))
@@ -766,7 +822,19 @@ class ActivityManager(
 }
 
 /** A member to combine, with each detail category's narrowest tier, and, for a draft, its zones. */
-private class MemberData(val member: CombineMember, val tiers: Map<String, String>, val zones: LocalZones? = null)
+internal class MemberData(val member: CombineMember, val tiers: Map<String, String>, val zones: LocalZones? = null)
+
+/** What a rebuild reads besides its members: the combined activity as stored, how to trim its route, and the zones it takes. */
+internal class BuildReads(val current: StoredActivity?, val trim: PublishTrim, val zones: LocalZones?)
+
+/** The combined activity [entry] is a member of, read for a rebuild with [entry]'s figures changed ([ActivityManager.readForRebuild]). */
+class CombinedRebuild
+internal constructor(
+    internal val entry: AtUri,
+    internal val combined: AtUri,
+    internal val members: List<MemberData>,
+    internal val reads: BuildReads,
+)
 
 internal class LocalZones(val heartRate: ZoneSnapshot?, val power: ZoneSnapshot?, val trainingLoad: TrainingLoad?)
 

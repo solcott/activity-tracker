@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.activity.ActivityMoves
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
 import io.github.solcott.activitytracker.data.activity.AthleteWeekCleanup
 import io.github.solcott.activitytracker.data.activity.AthleteWeekDiscards
@@ -51,6 +52,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** goals/athlete-week: [AthleteWeek] reads the AppView, lays the outbox over it and keeps the last read, in virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -177,6 +181,33 @@ class AthleteWeekTest {
                 ),
             )
 
+    /** An edit of [rkey]'s figures that leaves it as [record], as the visibility move carries it (record/manual-entry). */
+    private suspend fun AppDatabase.queueEdit(rkey: String, record: ActivityRecord, combinedInto: AtUri? = null) {
+        val edited = buildJsonObject {
+            put("record", AtJson.encodeToJsonElement(ActivityRecord.serializer(), record))
+            combinedInto?.let { put("combinedInto", it.value) }
+        }
+        val payload = buildJsonObject {
+            put("uri", uri(rkey).value)
+            put("to", "public")
+            putJsonObject("tiers") {}
+            putJsonObject("figures") {}
+            put("edited", edited)
+        }
+        outbox()
+            .insert(
+                OutboxEntity(
+                    did = did.value,
+                    operation = ActivityMoves.KIND,
+                    collection = Nsid.FEED_ACTIVITY,
+                    rkey = rkey,
+                    recordJson = null,
+                    payload = payload.toString(),
+                    createdAt = 0,
+                ),
+            )
+    }
+
     /** The outbox sent everything: its rows are gone. */
     private suspend fun AppDatabase.drain() = outbox().pending(did.value).forEach { outbox().delete(it.id) }
 
@@ -249,6 +280,39 @@ class AthleteWeekTest {
         settle(AthleteWeek.DAY_CHECK)
 
         assertEquals(LocalDate(2026, 12, 14), r.week.week.value?.today)
+    }
+
+    @Test
+    fun anEntryMovedIntoLastWeekCountsThereBeforeAndAfterItIsSent() = runTest {
+        val sunday = LocalDate(2026, 12, 6)
+        served = listOf(view("run", record(wednesday, 30, 6_000)))
+        val r = running()
+        val moved = record(sunday, 30, 5_000)
+        r.db.queueEdit("run", moved)
+        settle()
+        fun check(why: String) {
+            val week = assertNotNull(r.week.week.value)
+            assertEquals(0, week.thisWeekTotals.activities, why)
+            assertEquals(5_000, week.lastWeekTotals.distance, why)
+        }
+        check("queued")
+
+        r.db.drain()
+        settle()
+        check("sent, the AppView still serving the old one")
+
+        served = listOf(view("run", moved))
+        settle(AthleteWeek.FRESH * 2)
+        check("served")
+    }
+
+    @Test
+    fun anEntryMovedInFromLastMonthCountsAndAMemberDoesNot() = runTest {
+        val r = running()
+        r.db.queueEdit("old", record(tuesday, 30, 5_000))
+        r.db.queueEdit("member", record(tuesday, 30, 5_000), combinedInto = uri("both"))
+        settle()
+        assertEquals(1, r.week.week.value?.thisWeekTotals?.activities, "its combined activity stands for the member")
     }
 
     @Test

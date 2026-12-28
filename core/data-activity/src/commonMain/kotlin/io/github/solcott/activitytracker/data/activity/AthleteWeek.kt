@@ -194,7 +194,8 @@ class AthleteWeek(
         served.forEach { byRkey[it.uri.rkey.orEmpty()] = it }
         for ((rkey, change) in sent.mapValues { it.value.change } + pending) {
             when (change) {
-                is Change.Put -> byRkey[rkey] = change.activity.copy(combinedInto = byRkey[rkey]?.combinedInto)
+                is Change.Put ->
+                    byRkey[rkey] = change.activity.copy(combinedInto = byRkey[rkey]?.combinedInto ?: change.activity.combinedInto)
                 Change.Delete -> byRkey.remove(rkey)
             }
         }
@@ -203,7 +204,8 @@ class AthleteWeek(
 
     /**
      * The outbox's activity changes, by rkey, in the order they were queued: the last put of each with its queued details laid over, a put
-     * that starts it outside [window] counting as a delete (it leaves the week), and each delete. Rows of every other kind are skipped.
+     * that starts it outside [window] counting as a delete (it leaves the week), each delete, and each edit of an entry's figures
+     * (record/manual-entry). Rows of every other kind are skipped.
      */
     private suspend fun pendingChanges(window: Window): Map<String, Change> {
         val rows = db.outbox().pending(did.value)
@@ -220,6 +222,7 @@ class AthleteWeek(
             when (row.operation) {
                 OutboxProcessor.OP_DELETE -> changes[row.rkey] = Change.Delete
                 OutboxProcessor.OP_PUT -> row.put(details[row.rkey].orEmpty(), window)?.let { changes[row.rkey] = it }
+                ActivityMoves.KIND -> row.edited(window)?.let { changes[row.rkey] = it }
             }
         }
         return changes
@@ -230,10 +233,18 @@ class AthleteWeek(
      */
     private fun OutboxEntity.put(details: List<ActivityDetailsRecord>, window: Window): Change? {
         val own = pendingActivity(this@AthleteWeek.did) ?: return null
-        val record = effectiveRecord(own.record, details)
-        return if (record.startedAt >= window.since && record.startedAt < window.until) Change.Put(WeekActivity(own.uri, record))
-        else Change.Delete
+        return change(WeekActivity(own.uri, effectiveRecord(own.record, details)), window)
     }
+
+    /** What this move's edit of an entry's figures does to the week; null when it changes none. */
+    private fun OutboxEntity.edited(window: Window): Change? {
+        val payload = payload?.let { AtJson.decodeOrNull(MovePayload.serializer(), it) }
+        return payload?.edited?.let { change(WeekActivity(AtUri(payload.uri), it.record, it.combinedInto), window) }
+    }
+
+    /** [activity] as the week counts it, or gone from it when it starts outside [window]. */
+    private fun change(activity: WeekActivity, window: Window): Change =
+        if (activity.record.startedAt >= window.since && activity.record.startedAt < window.until) Change.Put(activity) else Change.Delete
 
     private fun untilMidnight(): Duration {
         val tz = zone.current()

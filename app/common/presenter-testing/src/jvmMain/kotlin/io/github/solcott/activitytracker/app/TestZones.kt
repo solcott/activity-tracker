@@ -79,8 +79,8 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
     /** The session's for-my.space mirror (feed/formy-mirror), sharing known off until the share setting is read or saved. */
     val formy =
         testFormy(db, clients).also {
-            kinds += FormySync(db, clients, tracks, Clock.System, Logger)
-            kinds += FormyBulk(clients, tracks)
+            kinds += FormySync(db, clients, tracks, ActivityPlaces(clients, Clock.System, Logger), Clock.System, Logger)
+            kinds += FormyBulk(clients, tracks, ActivityPlaces(clients, Clock.System, Logger))
         }
 
     /** The route trimmer over these stores and [privacy], sharing [formy]. */
@@ -88,5 +88,5 @@ class TestZones(private val db: AppDatabase, private val clients: SessionClients
         RouteTrimmer(db, clients, writer, outbox, privacy, tracks, feed.state, Clock.System, Logger, formy)
 
     fun moves(places: ActivityPlaces, feed: FeedRepository): ActivityMoves =
-        ActivityMoves(db, clients, places, store, feed.state, Clock.System, formy).also { kinds += it }
+        ActivityMoves(db, clients, places, store, sources, tracks, feed.state, Clock.System, formy).also { kinds += it }
 }

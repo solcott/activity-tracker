@@ -103,6 +103,21 @@ class ClubStatsTest : ClubFixture() {
         assertEquals(listOf(ClubStatSport.RUN), stats.sports)
     }
 
+    /** A manual entry whose athlete corrected its day and distance (record/manual-entry). */
+    @Test
+    fun aCorrectedEntryMovesItsFiguresBetweenWeeks() = testApplication {
+        startStats()
+        listOf(alice, bob, carol).forEach(::profile)
+        ridersClub()
+        run(alice, "3ka1", day = 13, km = 102)
+        assertEquals(102_000, client.stats(carol).total.distance)
+        run(alice, "3ka1", day = 13, km = 10)
+        assertEquals(10_000, client.stats(carol).total.distance)
+        assertEquals(1, client.stats(carol).total.count)
+        run(alice, "3ka1", day = 9, km = 10)
+        assertEquals(0, client.stats(carol).total.count, "last week's now")
+    }
+
     @Test
     fun anInactiveAccountOutsideTheClubTakesNoMemberOutOfItsStats() = testApplication {
         startStats()
