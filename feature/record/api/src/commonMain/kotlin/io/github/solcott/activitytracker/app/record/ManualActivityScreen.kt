@@ -35,6 +35,12 @@ data class ManualActivityState(
     val gear: GearField = GearField(),
     /** The sets typed so far, in [units] (feed/set-editor); null for a sport without sets while there are none. */
     val sets: SetsField? = null,
+    /** The crag of a climb (sites/crags); null for another sport. */
+    val crag: CragField? = null,
+    /** The routes climbed (climbing/route-ticks); null for a sport that takes no ticks. */
+    val ticks: TicksField? = null,
+    /** The venue of an indoor session (sites/venues); null for a sport no venue facility admits. */
+    val venue: VenueField? = null,
     /**
      * The title and description fit their limits ([ActivityTextLimits]). The presenter fills it from them as they change, so a new state
      * follows typing over or back under a limit (a native Save redraws only on one).

@@ -60,6 +60,12 @@ class RecordMentionsTest {
                 repos.photoReminder,
                 repos.mentions,
                 repos.feed,
+                repos.sites,
+                repos.routes,
+                fixture.routePicks,
+                repos.venuePicks,
+                fixture.locator,
+                repos.segmentPrefs,
             )
         }) {
             val initial = awaitItem()

@@ -17,6 +17,8 @@ import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.rememberSingleFlight
+import io.github.solcott.activitytracker.app.site.CreateRouteScreen
+import io.github.solcott.activitytracker.app.site.RoutePicks
 import io.github.solcott.activitytracker.app.visibility.rememberNewActivityVisibility
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
@@ -25,10 +27,17 @@ import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
+import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
+import io.github.solcott.activitytracker.data.sites.RouteRepository
+import io.github.solcott.activitytracker.data.sites.SiteRepository
+import io.github.solcott.activitytracker.data.sites.VenuePicks
 import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -37,6 +46,7 @@ import kotlinx.collections.immutable.toImmutableSet
 
 @CircuitInject(ManualActivityScreen::class, SessionScope::class)
 @Composable
+@Suppress("LongParameterList", "LongMethod") // Injected collaborators, and one form built from its editors.
 fun ManualActivityPresenter(
     navigator: Navigator,
     activities: ActivityRepository,
@@ -49,6 +59,12 @@ fun ManualActivityPresenter(
     photoReminder: PhotoReminderSetting,
     mentions: OwnTextMentions,
     feed: FeedRepository,
+    sites: SiteRepository,
+    routes: RouteRepository,
+    routePicks: RoutePicks,
+    venuePicks: VenuePicks,
+    locator: PlaceLocator,
+    segmentPrefs: SegmentPrefsRepository,
 ): ManualActivityState {
     val type = typeChoices.produce(ActivityType(Sport.RUN))
     val gear = gearChoices.produce(type.selected)
@@ -65,13 +81,27 @@ fun ManualActivityPresenter(
     // Sets typed by hand (feed/set-editor), in the units this form is filled in.
     val sets =
         rememberSetsEditor(ManualActivityScreen, type.selected.sport, persistentListOf(), figures.units, recent = feed::recentExercises)
-    // Read in composition, so the categories offered follow the fields: each figure's from the first one, Gear once picked, Sets
-    // from the first one.
-    val offered =
+    val sport = type.selected.sport
+    // Where it was and what was climbed, by the sport (record/manual-entry): Edit activity's strips, with nothing stored under them.
+    val crag = rememberCragEditor(uri = null, offered = sport == Sport.CLIMB, sites)
+    val ticks =
+        rememberTicksEditor(uri = null, offered = true, type.selected, crag.field, routes, routePicks) { cragUri, cragName, name ->
+            navigator.goTo(CreateRouteScreen(cragUri, cragName, name))
+        }
+    val venue = rememberVenueEditor(uri = null, offered = true, type.selected, venuePicks, sites, locator, segmentPrefs)
+    // A strip the sport doesn't bring changes nothing, so what it held isn't saved; None is no pick.
+    fun draft(): ActivityDraft =
         manualDraft(type.selected, title.text, entry, clock)
-            .copy(gear = gear.selected, streams = sets.streams())
-            .heldCategories()
-            .toImmutableSet()
+            .copy(
+                gear = gear.selected,
+                streams = sets.streams(),
+                crag = crag.change?.site?.let(::AtUri),
+                venue = venue.change?.site?.let(::AtUri),
+                ticks = ticks.change?.ticks.orEmpty(),
+            )
+    // Read in composition, so the categories offered follow the fields: each figure's from the first one, Gear once picked, Sets
+    // from the first one, Map from a crag or venue and Ticks from the first route.
+    val offered = draft().heldCategories().toImmutableSet()
     val visibility = rememberNewActivityVisibility(defaults, offered)
 
     // Read in composition, so typing over or back under a limit publishes a new state.
@@ -79,13 +109,16 @@ fun ManualActivityPresenter(
     return ManualActivityState(
         type.field,
         title,
-        form.fields(isDive = false, reminder, mentions.state(form.mentions, visibility.fields.activity)),
+        form.fields(isDive = sport == Sport.DIVE, reminder, mentions.state(form.mentions, visibility.fields.activity)),
         figures,
         saving,
         error,
         visibility.fields.saying(form.mentions),
         gear.field,
         sets.field,
+        crag.field,
+        ticks.field,
+        venue.field?.copy(audience = visibility.fields.audienceOf(DetailCategory.MAP)),
         textsFit,
     ) { event ->
         when (event) {
@@ -102,9 +135,12 @@ fun ManualActivityPresenter(
                     val saved =
                         activities.publish(
                             visibility.applyTo(
-                                manualDraft(type.selected, title.text, entry, clock)
-                                    .copy(gear = gear.selected, streams = sets.streams())
-                                    .withDetails(form.writtenDescription(), diveSite = null, photos = form.newPhotos()),
+                                draft()
+                                    .withDetails(
+                                        form.writtenDescription(),
+                                        diveSite = form.diveSite.text.toString().takeIf { sport == Sport.DIVE && it.isNotBlank() },
+                                        photos = form.newPhotos(),
+                                    ),
                             ),
                         )
                     // The saved activity opens, asking whether to combine it with another of the athlete's.
