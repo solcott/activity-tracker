@@ -771,7 +771,7 @@ internal fun listedActivityRows(
  * recording of an activity that's indexed, is an activity in its own right and has the same visibility too: the feed shows that one,
  * listing its recordings. A recording whose activity is gone, is itself a recording, or is at another visibility shows on its own.
  */
-private fun shownInFeeds(): Op<Boolean> = notRecording() and not(isMember())
+private fun shownInFeeds(): Op<Boolean> = standsAlone()
 
 class XrpcError(val status: Int, val error: String, override val message: String, override val cause: Throwable? = null) :
     Exception(message, cause)

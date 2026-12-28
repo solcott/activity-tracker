@@ -19,16 +19,8 @@ import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
-
-/**
- * An activity its athlete's records are judged over (feed/activity-highlights, segments/personal-marks), whatever its visibility: not taken
- * down, nor shown as part of another as a recording or a member of a combined activity, which would be compared with itself.
- */
-internal fun countsForRecords(): Op<Boolean> =
-    not(labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid)) and notRecording() and not(isMember())
 
 /**
  * [author]'s passes over [segments] (every one when null) as `PersonalMarks` compares them, all their own, Only me ones included: what both

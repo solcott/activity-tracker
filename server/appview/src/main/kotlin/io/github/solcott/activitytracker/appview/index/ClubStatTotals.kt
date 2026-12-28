@@ -1,8 +1,7 @@
 package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.api.SHARED_TIERS
-import io.github.solcott.activitytracker.appview.api.isMember
-import io.github.solcott.activitytracker.appview.api.notRecording
+import io.github.solcott.activitytracker.appview.api.standsAlone
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
 import io.github.solcott.activitytracker.appview.db.Actors
@@ -25,7 +24,6 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.notInSubQuery
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.times
@@ -54,10 +52,9 @@ private const val STARTED_ON_REQUIRED = "countsInStats admits only rows with a s
  */
 internal fun countsInStats(): Op<Boolean> =
     (Activities.visibility inList SHARED_TIERS) and
-        notRecording() and
+        standsAlone() and
         Activities.statSport.isNotNull() and
         Activities.startedOn.isNotNull() and
-        not(isMember()) and
         plausibleSpeed()
 
 /** `time * cap >= distance * 1000` for the sports with a cap, time being moving time or else elapsed; any distance for those without. */

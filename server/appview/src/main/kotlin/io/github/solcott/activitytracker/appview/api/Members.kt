@@ -107,6 +107,19 @@ internal fun isMember(): Op<Boolean> {
 }
 
 /**
+ * The current [Activities] row is an activity in its own right, not part of another as a recording ([notRecording]) or a member of a
+ * combined activity ([isMember]). Says nothing of who may see it.
+ */
+internal fun standsAlone(): Op<Boolean> = notRecording() and not(isMember())
+
+/**
+ * An activity its athlete's records are judged over (feed/activity-highlights, segments/personal-marks) and their goals count: not taken
+ * down, nor part of another ([standsAlone]), which would count it twice or compare it with itself. It checks no tier, so a caller that
+ * serves what it finds asks who may see it ([visibleTo]) itself.
+ */
+internal fun countsForRecords(): Op<Boolean> = not(labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid)) and standsAlone()
+
+/**
  * Each of [combined]'s members whose claim counts and that is [visibleTo] [viewer] (so [served]: a taken-down member is listed only to its
  * author), oldest first, keyed by the combined activity's URI. A valid claim is of the same author and visibility as the combined activity,
  * so a viewer who may see it may see its members, but the read doesn't rest on that.
