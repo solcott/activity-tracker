@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
@@ -310,6 +311,22 @@ class DetailPlacesTest {
         return uri
     }
 
+    /** An Only me swim, its lengths (core data, which has no category) and their summary with it. */
+    private suspend fun Session.privateSwim(): AtUri {
+        val run = splitRun(VisibilityChoice(Visibility.SELF))
+        val lengths = List(3) { Length(it * 60, elapsed = 30) }
+        val uri = activities.publish(run.copy(type = ActivityType(Sport.SWIM), streams = run.streams?.copy(lengths = lengths)))
+        outbox.drain()
+        assertTrue("lengthTimes" in record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!))
+        return uri
+    }
+
+    private fun assertLengthsStayOnlyMe(uri: AtUri) {
+        assertFalse("lengthTimes" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the repo is public")
+        assertTrue(StreamChannel.LENGTHS in streamsChannels(Visibility.SELF, uri.rkey!!))
+        assertFalse(stored.getValue(repo)["${Nsid.FEED_ACTIVITY_STREAMS}/${uri.rkey}"].toString().contains(StreamChannel.LENGTHS))
+    }
+
     private fun assertSetsStayOnlyMe(uri: AtUri) {
         val activity = record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!)
         assertEquals(emptySet(), activity.keys intersect setOf("setPreview", "setCount", "setVolume"), "the repo is public")
@@ -328,26 +345,44 @@ class DetailPlacesTest {
     }
 
     @Test
-    fun aPrivateWorkoutMadePublicOfflineKeepsItsSetsPrivate() = runTest {
+    fun aPrivateSwimMadePublicOfflineKeepsItsLengthsPrivate() = runTest {
         val s = session()
-        val uri = s.privateWorkout()
+        val uri = s.privateSwim()
         pds.offline = true
         s.manager.setVisibility(view(uri, Visibility.SELF), VisibilityChoice.PUBLIC, widenCoreCharts = false)
 
         pds.offline = false
         s.outbox.drain()
-        assertSetsStayOnlyMe(uri)
+        assertLengthsStayOnlyMe(uri)
     }
 
     @Test
-    fun aWorkoutWhoseSetsAreBackAtItsTierHasItsPictureAgain() = runTest {
+    fun aPrivateWorkoutMadePublicWithItsSetsOnlyMeKeepsThemPrivate() = runTest {
         val s = session()
         val uri = s.privateWorkout()
-        val summaries = setOf("setPreview", "setCount", "setVolume")
+        val setsOnlyMe = VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.SETS to Visibility.SELF))
+        s.manager.setVisibility(view(uri, Visibility.SELF), setsOnlyMe)
+        s.outbox.drain()
+        assertSetsStayOnlyMe(uri)
+        assertEquals(3, record(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!).getValue("setCount").jsonPrimitive.content.toInt())
+
+        // Sets back at the activity's: its picture and its sets are public again.
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC)
+        s.outbox.drain()
+        assertTrue("setPreview" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
+        assertTrue(StreamChannel.SETS in streamsChannels(repo, uri.rkey!!))
+        assertEquals(emptySet(), placesOf(Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
+    }
+
+    @Test
+    fun aSwimWhoseLengthsAreBackAtItsTierHasItsPictureAgain() = runTest {
+        val s = session()
+        val uri = s.privateSwim()
+        val summaries = setOf("lengthTimes", "lengthRests")
         val before = record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!).filterKeys { it in summaries }
         s.manager.setVisibility(view(uri, Visibility.SELF), VisibilityChoice.PUBLIC, widenCoreCharts = false)
         s.outbox.drain()
-        assertSetsStayOnlyMe(uri)
+        assertLengthsStayOnlyMe(uri)
 
         s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.SELF))
         s.outbox.drain()

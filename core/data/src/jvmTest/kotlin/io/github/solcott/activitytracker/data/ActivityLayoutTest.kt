@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -177,13 +178,30 @@ class ActivityLayoutTest {
     }
 
     @Test
-    fun setsStoredNarrowerThanTheirActivityAreSeen() {
+    fun coreChartsStoredNarrowerThanTheirActivityAreSeen() {
         val record = draft(Visibility.PUBLIC, emptyMap()).toRecord(createdAt)
-        val core = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, elapsed = 40)))
+        val core = ActivityStreamData(time = listOf(0), lengths = listOf(Length(0, elapsed = 40)))
         fun stored(tier: String) =
             StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record), tier to PlaceRecords(streams = core)))
         assertTrue(stored(Visibility.SELF).coreIsNarrower)
         val together = StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record, streams = core)))
         assertFalse(together.coreIsNarrower)
+    }
+
+    @Test
+    fun setsGoWhereTheirCategoryIs() {
+        val sets = listOf(WorkoutSet(category = "squat", reps = 10, weight = 60_000), WorkoutSet(category = "squat", reps = 8))
+        val data = streams.copy(sets = sets, setsEdited = true)
+        val whole = CardPreviewData.summarized(draft(Visibility.PUBLIC, emptyMap()).toRecord(createdAt), data)
+        val layout = ActivityLayout.split(whole, data, uri, Visibility.PUBLIC, mapOf(DetailCategory.SETS to Visibility.FOLLOWERS))
+        assertNull(layout.record.setPreview)
+        assertNull(layout.record.setCount)
+        assertNull(layout.record.setVolume)
+        assertEquals(2, layout.details.getValue(Visibility.FOLLOWERS).setCount)
+        assertEquals(600_000, layout.details.getValue(Visibility.FOLLOWERS).setVolume)
+        assertNull(layout.streams.getValue(Visibility.PUBLIC).sets)
+        assertNull(layout.streams.getValue(Visibility.PUBLIC).setsEdited)
+        assertEquals(sets, layout.streams.getValue(Visibility.FOLLOWERS).sets)
+        assertEquals(true, layout.streams.getValue(Visibility.FOLLOWERS).setsEdited)
     }
 }

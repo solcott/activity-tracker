@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.channels
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class LocalStreamsTest {
@@ -30,5 +31,22 @@ class LocalStreamsTest {
         val served = rebuilt.copy(heartRateZones = null)
         assertSame(served, local.applyTo(uri, served), "caught up")
         assertEquals(old, local.applyTo(uri, old), "and dropped: the AppView's own from then on")
+    }
+
+    @Test
+    fun streamsThatWentShowNoneUntilTheAppViewHasNone() {
+        val local = LocalStreams()
+        local.remove(uri)
+        assertNull(local.applyTo(uri, old), "the AppView lags")
+        assertNull(local.applyTo(uri, null), "caught up")
+        assertSame(old, local.applyTo(uri, old), "and dropped")
+    }
+
+    @Test
+    fun aDiscardedChangeShowsTheAppViewsAgain() {
+        val local = LocalStreams()
+        local.set(uri, rebuilt)
+        local.forget(uri)
+        assertSame(old, local.applyTo(uri, old))
     }
 }

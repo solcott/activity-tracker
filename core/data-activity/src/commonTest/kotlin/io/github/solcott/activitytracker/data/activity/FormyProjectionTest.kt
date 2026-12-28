@@ -223,7 +223,11 @@ class FormyProjectionTest {
             DetailCategory.DIVE to { false },
             DetailCategory.GEAR to { false },
             DetailCategory.TICKS to { false },
+            DetailCategory.SETS to { false },
         )
+
+    private val unshared =
+        setOf(DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR, DetailCategory.TICKS, DetailCategory.SETS)
 
     @Test
     fun everyCategoryIsMapped() {
@@ -234,7 +238,7 @@ class FormyProjectionTest {
     fun noCategoryNarrowerThanPublicIsShared() {
         for (category in DetailCategory.all) {
             val holds = sharedFields.getValue(category)
-            if (category !in listOf(DetailCategory.PHYSIOLOGY, DetailCategory.DIVE, DetailCategory.GEAR, DetailCategory.TICKS)) {
+            if (category !in unshared) {
                 assertTrue(holds(publicForm(track = route)), "$category is shared when Public")
             }
             for (tier in Visibility.all - Visibility.PUBLIC) {

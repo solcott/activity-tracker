@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.Gpx
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -136,6 +137,13 @@ class ActivityTrimmerTest {
         val trimmed = ActivityTrimmer.streams(data, KeptSpan(0, 2155))
         // The length starting at 2100 ends at 2150, inside; the one starting at 2160 is gone.
         assertEquals(36, trimmed.lengths!!.size)
+    }
+
+    @Test
+    fun typedSetsAreAllKept() {
+        val sets = listOf(WorkoutSet(category = "squat", reps = 10), WorkoutSet(category = "plank", elapsed = 60))
+        val data = ActivityStreamData(time = (0..2400 step 10).toList(), sets = sets)
+        assertEquals(sets, ActivityTrimmer.streams(data, KeptSpan(600, 1200)).sets)
     }
 
     @Test

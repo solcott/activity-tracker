@@ -29,38 +29,37 @@ object CardPreviewData {
      * [record] with every summary [streams] give over its elapsed time, and none it held before: what a save, a combine and a trim write.
      */
     fun summarized(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord =
-        record.copy(
-            lapSpeeds = lapSpeeds(streams),
-            depthProfile = depthProfile(streams, record.elapsedTime),
-            skiRuns = skiRuns(record.sport, record.subSport, streams),
-            setPreview = setPreview(streams),
-            setCount = setCount(streams),
-            setVolume = setVolume(streams),
-            lengthTimes = lengthTimes(streams),
-            lengthRests = lengthRests(streams),
-            lengthCount = lengthCount(streams),
-            heartRateProfile = heartRateProfile(streams, record.elapsedTime),
-            powerProfile = powerProfile(streams, record.elapsedTime),
-        )
+        record
+            .copy(
+                lapSpeeds = lapSpeeds(streams),
+                depthProfile = depthProfile(streams, record.elapsedTime),
+                skiRuns = skiRuns(record.sport, record.subSport, streams),
+                lengthTimes = lengthTimes(streams),
+                lengthRests = lengthRests(streams),
+                lengthCount = lengthCount(streams),
+                heartRateProfile = heartRateProfile(streams, record.elapsedTime),
+                powerProfile = powerProfile(streams, record.elapsedTime),
+            )
+            .withSets(streams)
+
+    /** This record with [streams]' set summaries in place of its own, or none when they hold no sets. */
+    fun ActivityRecord.withSets(streams: ActivityStreamData?): ActivityRecord =
+        copy(setPreview = setPreview(streams), setCount = setCount(streams), setVolume = setVolume(streams))
 
     /**
-     * [record] without its sets' and lengths' summaries: they are core, at the activity's own tier, so an activity whose sets or lengths
-     * are stored narrower than it gives none (feed/effort-pictures).
+     * [record] without its lengths' summaries: they are core, at the activity's own tier, so an activity whose lengths are stored narrower
+     * than it gives none (feed/effort-pictures).
      */
-    fun withoutCore(record: ActivityRecord): ActivityRecord =
-        record.copy(setPreview = null, setCount = null, setVolume = null, lengthTimes = null, lengthRests = null, lengthCount = null)
+    fun withoutCore(record: ActivityRecord): ActivityRecord = record.copy(lengthTimes = null, lengthRests = null, lengthCount = null)
 
     /**
-     * [record] with its sets' and lengths' summaries from [streams] where it holds none ([withoutCore] took them): for one whose sets and
-     * lengths are stored at its own tier.
+     * [record] with its lengths' summaries from [streams] where it holds none ([withoutCore] took them): for one whose lengths are stored
+     * at its own tier.
      */
     fun withCore(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord =
-        if (record.setPreview != null || record.lengthTimes != null) record
+        if (record.lengthTimes != null) record
         else
             record.copy(
-                setPreview = setPreview(streams),
-                setCount = setCount(streams),
-                setVolume = setVolume(streams),
                 lengthTimes = lengthTimes(streams),
                 lengthRests = lengthRests(streams),
                 lengthCount = lengthCount(streams),

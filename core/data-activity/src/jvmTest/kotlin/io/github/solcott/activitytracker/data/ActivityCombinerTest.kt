@@ -452,6 +452,17 @@ class ActivityCombinerTest {
     }
 
     @Test
+    fun typedSetsComeOverOnceWithTheirMembersFirstPiece() {
+        val typed = listOf(WorkoutSet(category = "squat", reps = 10, weight = 60_000), WorkoutSet(category = "squat", reps = 8))
+        val recorded = listOf(WorkoutSet(0, elapsed = 40, category = "row", reps = 12))
+        val morning = member("morning", "07:00", "08:00", every = 5, streams = { d -> d.copy(sets = typed) })
+        val evening = member("evening", "18:00", "19:00", every = 5, streams = { d -> d.copy(sets = recorded) })
+        val combined = ActivityCombiner.combine(uri("morning"), listOf(morning, evening), now)
+        assertEquals(typed + recorded.single().copy(start = 11 * 3600), combined.streams!!.sets)
+        assertEquals(3, combined.record.setCount)
+    }
+
+    @Test
     fun theWatchAddsLengthsLegsAndSets() {
         val strap = member("strap", "07:00", "08:00", streams = { d -> d.copy(heartRate = d.time.map { 120 }) })
         val lengths =
@@ -566,6 +577,13 @@ class ActivityCombinerTest {
             listOf(WorkoutSet(0, elapsed = 60, rest = true)),
             ActivityCombiner.shifted(sets, -40).sets,
             "a set that ended before the start goes",
+        )
+        val typed =
+            listOf(WorkoutSet(category = "squat", reps = 10), WorkoutSet(100, elapsed = 40, reps = 8), WorkoutSet(category = "plank"))
+        assertEquals(
+            listOf(typed[0], typed[1].copy(start = 60), typed[2]),
+            ActivityCombiner.shifted(ActivityStreamData(time = listOf(0), sets = typed), -40).sets,
+            "a typed set has no time to move, or to go by",
         )
 
         val laps =

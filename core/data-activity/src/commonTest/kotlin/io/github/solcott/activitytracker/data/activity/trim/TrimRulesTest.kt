@@ -42,5 +42,9 @@ class TrimRulesTest {
         )
         assertEquals(Refusal.Dive, refusal(ride.copy(dive = ActivityDive())))
         assertEquals(Refusal.Sets, refusal(streams = ActivityStreamData(time = listOf(0), sets = listOf(WorkoutSet(0, elapsed = 30)))))
+        val typed = listOf(WorkoutSet(category = "squat", reps = 10))
+        assertEquals(null, refusal(streams = ActivityStreamData(time = listOf(0), sets = typed)), "typed sets have no times to cut")
+        val mixed = typed + WorkoutSet(0, elapsed = 30)
+        assertEquals(Refusal.Sets, refusal(streams = ActivityStreamData(time = listOf(0), sets = mixed)))
     }
 }

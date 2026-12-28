@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.StringKey
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.CardPreviewData.withSets
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
@@ -15,6 +16,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -23,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.narrower
@@ -53,6 +56,8 @@ internal data class MovePayload(
     val ticks: TicksChange? = null,
     /** The venue pick the edit chose (sites/venues), a Map category field; null when it didn't change it. */
     val venue: VenueChange? = null,
+    /** The sets the edit left (feed/set-editor), a Sets category channel with its summaries; null when it didn't change them. */
+    val sets: SetsChange? = null,
 )
 
 /** A crag pick as a move carries it: the crag's [site] URI, or null for None. */
@@ -109,7 +114,8 @@ data class PendingMove(val to: String, val tiers: Map<String, String>?)
 @ContributesIntoMap(SessionScope::class)
 @StringKey(ActivityMoves.KIND)
 @Inject
-@Suppress("LongParameterList") // What a move reads and writes, and the for-my record it syncs after (feed/formy-mirror).
+// What a move reads and writes, and the for-my record it syncs after (feed/formy-mirror); a function per part of a move.
+@Suppress("LongParameterList", "TooManyFunctions")
 class ActivityMoves(
     private val db: AppDatabase,
     private val clients: SessionClients,
@@ -141,18 +147,27 @@ class ActivityMoves(
         crag: CragChange? = null,
         ticks: TicksChange? = null,
         venue: VenueChange? = null,
+        sets: SetsChange? = null,
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
         // One save may have rewritten the record just before (its text, say): [activity] is as it was then, and what's shown mustn't be.
         val current = feed.rewrites.current(activity.uri) ?: activity.record
-        val full = activity.copy(record = current).effectiveRecord().withGear(gear).withCrag(crag).withTicks(ticks).withVenue(venue)
+        val full =
+            activity
+                .copy(record = current)
+                .effectiveRecord()
+                .withGear(gear)
+                .withCrag(crag)
+                .withTicks(ticks)
+                .withVenue(venue)
+                .withSetsChange(sets)
         clients.requireSpacesFor(to)
         clients.requireDetailsGrant(full, capped.tiers, to)
         zones.requireCanWrite(zonesTier(capped.tiers))
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
-            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks, venue),
+            MovePayload(activity.uri.value, to, capped.tiers, gear?.map { it.value }, widenCoreCharts, crag, ticks, venue, sets),
             label = current.title,
         )
         for (uri in followers - activity.uri) enqueue(MovePayload(uri.value, to), label = current.title)
@@ -173,6 +188,20 @@ class ActivityMoves(
             shownTicks?.let { moved.copy(ticks = it.views.ifEmpty { null }, tickSummary = it.summary.takeIf { s -> s.count > 0 }) } ?: moved
         }
         for (uri in followers) feed.updateCached(uri) { it.copy(visibility = to) }
+        if (sets != null) showSets(activity, sets, to, capped.tiers)
+    }
+
+    /** Shows [activity]'s charts with the sets [change] leaves it until the AppView serves them, each category at [tiers]. */
+    private fun showSets(activity: ActivityView, change: SetsChange, to: String, tiers: Map<String, String>) {
+        // Without the streams, all this knows is the sets: they go into what the page already shows from an earlier edit, or wait for the
+        // AppView, rather than hide the recording's other charts.
+        if (!change.streamsRead && !feed.localStreams.holds(activity.uri)) return
+        val shown = if (change.streamsRead) change.shown else feed.localStreams.held(activity.uri)
+        val data = change.over(shown?.data, combined = activity.record.combined != null)
+        val output = data?.let {
+            ActivityStreams(it, to, tiers, shown?.heartRateZones, shown?.powerZones, shown?.trainingLoad).servedAs(activity.uri)
+        }
+        if (output != null) feed.localStreams.set(activity.uri, output) else feed.localStreams.remove(activity.uri)
     }
 
     /**
@@ -205,15 +234,27 @@ class ActivityMoves(
         if (Visibility.known(to) != Visibility.PUBLIC && formy.sharing != false) clients.withdrawOurFormy(requireNotNull(uri.rkey))
         // Zones first: a session that can't move them stops here, before the charts are narrower than their zones.
         if (before != after) zones.move(uri, after)
-        // Sets and lengths left narrower than the activity take their summaries off its record, which would show them more widely; at its
-        // own tier again, they give back the ones an earlier move took.
+        // Lengths left narrower than the activity take their summaries off its record, which would show them more widely; at its own tier
+        // again, they give back the ones an earlier move took.
         val keepsCoreNarrower = Visibility.all.any { desired[it].core && Visibility.rank(it) > Visibility.rank(to) }
-        val full = stored.full?.let { moved(it, payload) }
+        val data = if (payload.sets == null) stored.data else payload.sets.over(stored.data, combined = stored.full?.combined != null)
+        val full = stored.full?.let { withSetSummaries(moved(it, payload), data, desired, payload) }
         places.save(
             stored,
             desired,
-            full?.let { if (keepsCoreNarrower) CardPreviewData.withoutCore(it) else CardPreviewData.withCore(it, stored.data) },
+            full?.let { if (keepsCoreNarrower) CardPreviewData.withoutCore(it) else CardPreviewData.withCore(it, data) },
+            data,
         )
+    }
+
+    /**
+     * [record] with [data]'s set summaries when the move changes its sets, or when it has none though its sets are stored (an activity from
+     * before they were a detail, moved since): they go where the sets do, so not when that takes a details record this session can't write.
+     */
+    private fun withSetSummaries(record: ActivityRecord, data: ActivityStreamData?, desired: Shares, payload: MovePayload): ActivityRecord {
+        val onRecord = DetailCategory.SETS in desired[payload.to].summary
+        val missing = record.setPreview == null && (onRecord || clients.canWriteToSpaces(Nsid.FEED_ACTIVITY_DETAILS))
+        return if (payload.sets != null || missing) record.withSets(data) else record
     }
 
     /**
@@ -224,10 +265,13 @@ class ActivityMoves(
         val to = payload.to
         val (summary, channels) = stored.narrowestTiers()
         val keepsCore = !payload.widenCoreCharts && !stored.isSplit && Visibility.rank(to) < Visibility.rank(stored.coreTier ?: to)
-        return payload.tiers?.let { Shares.of(to, it, it, if (keepsCore) requireNotNull(stored.coreTier) else to) }
+        // A move queued before Sets was a category names no tier for them: they stay where they are.
+        val chosen = payload.tiers?.let { DetailCategory.tiers(to, channels.filterKeys { c -> c == DetailCategory.SETS } + it) }
+        return chosen?.let { Shares.of(to, it, it, if (keepsCore) requireNotNull(stored.coreTier) else to) }
             ?: Shares.of(
                 to,
-                DetailCategory.tiers(to, summary),
+                // Sets whose summaries an earlier version took off the record give them back where the sets are.
+                DetailCategory.tiers(to, channels.filterKeys { it == DetailCategory.SETS } + summary),
                 DetailCategory.tiers(to, channels),
                 Visibility.narrower(stored.coreTier ?: to, to),
             )
@@ -245,17 +289,25 @@ class ActivityMoves(
 
     /**
      * [record], about to be queued as [uri]'s record, as the last queued move the athlete chose for it leaves it (data/outbox): with the
-     * move's gear, crag, ticks and venue, and without the fields of categories it narrows, since the put is sent after the move and would
-     * otherwise undo it. A ticked route whose CID can't be read yet keeps [record]'s ticks. [record] as it is when no such move is queued.
+     * move's gear, crag, ticks, venue and set summaries, and without the fields of categories it narrows, since the put is sent after the
+     * move and would otherwise undo it. A ticked route whose CID can't be read yet keeps [record]'s ticks. [record] as it is when no such
+     * move is queued.
      */
     internal suspend fun laidOver(uri: AtUri, record: ActivityRecord): ActivityRecord {
-        val payload =
-            payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).lastOrNull {
-                it.uri == uri.value && it.tiers != null
-            } ?: return record
+        val held = payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }
+        val payload = held.lastOrNull { it.tiers != null } ?: return record
+        // A later move that only changed who sees the activity leaves an earlier one's sets.
+        val sets = held.lastOrNull { it.sets != null }?.sets
         val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, ::routeQueued)) } }
-        val full = record.withGear(payload.gear?.map(::AtUri)).withCrag(payload.crag).withTicks(ticks?.getOrNull()).withVenue(payload.venue)
-        return Shares.of(payload.to, requireNotNull(payload.tiers))[payload.to].records(full, null, uri).activity ?: full
+        val full =
+            record
+                .withGear(payload.gear?.map(::AtUri))
+                .withCrag(payload.crag)
+                .withTicks(ticks?.getOrNull())
+                .withVenue(payload.venue)
+                .withSetsChange(sets)
+        val tiers = DetailCategory.tiers(payload.to, requireNotNull(payload.tiers))
+        return Shares.of(payload.to, tiers)[payload.to].records(full, null, uri).activity ?: full
     }
 
     /** The gear the last queued move of [uri] gives it, or null when no queued move changes its gear. */
@@ -266,12 +318,21 @@ class ActivityMoves(
             ?.gear
             ?.map(::AtUri)
 
+    /** The sets the last queued move of [uri] that changes them leaves it, or null when none does. */
+    suspend fun queuedSets(uri: AtUri): List<WorkoutSet>? =
+        payloads
+            .held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey)))
+            .lastOrNull { it.uri == uri.value && it.sets != null }
+            ?.sets
+            ?.sets
+
     /** Whether a visibility change of [uri] is still waiting to upload: true from [queue] until its last write is sent. */
     fun waiting(uri: AtUri): Flow<Boolean> = payloads.waiting { it.uri == uri.value }
 
     override suspend fun discarded(row: OutboxEntity): List<AtUri> {
         val uri = AtUri(payloads.of(row).uri)
         feed.rewrites.forget(uri)
+        feed.localStreams.forget(uri)
         return listOf(uri)
     }
 
