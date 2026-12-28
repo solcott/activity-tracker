@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.SearchSites
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
 import io.github.solcott.activitytracker.lexicon.app.VenueFacility
+import io.github.solcott.activitytracker.lexicon.app.VisitedCragView
 import io.github.solcott.activitytracker.lexicon.app.admitsAny
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
@@ -54,37 +55,43 @@ internal fun venueFacilitiesFilter(kinds: List<String>, facilities: List<String>
             }
     }
 
-/** A venue's site row with the athlete's sessions there. */
-internal class VenueSessions(val site: ResultRow, val sessions: Int)
+/** A site's row with how many of the athlete's activities visit it. */
+internal class OwnVisits(val site: ResultRow, val count: Int)
 
-/**
- * The live venues [activityRow]'s athlete has a visit at, at any tier, that admit its sport, with their counts, most first (at most 10).
- */
-internal fun JdbcTransaction.yourVenues(activityRow: ResultRow, viewer: Did): List<VenueSessions> {
-    val sessions = SiteVisits.activityUri.count()
-    val counts =
-        SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
-            .select(SiteVisits.siteUri, sessions)
-            .where {
-                (SiteVisits.authorDid eq viewer.value) and
-                    (Sites.kind eq SiteKind.VENUE) and
-                    (Sites.status inList LIVE_STATUSES) and
-                    SitePlace.servedTo(viewer)
-            }
-            .groupBy(SiteVisits.siteUri)
-            .associate { it[SiteVisits.siteUri] to it[sessions].toInt() }
+/** The live venues [viewer] has a visit at, at any tier, that admit [sport] and [subSport], with their counts, most first (at most 10). */
+internal fun JdbcTransaction.yourVenues(sport: String, subSport: String?, viewer: Did): List<OwnVisits> {
+    val counts = ownVisitCounts(SiteKind.VENUE, viewer)
     val facilities = venueFacilitiesOf(counts.keys)
-    val admitted = counts.filterKeys {
-        VenueFacility.admitsAny(facilities[it].orEmpty(), activityRow[Activities.sport], activityRow[Activities.subSport])
-    }
-    val rows =
-        if (admitted.isEmpty()) emptyMap() else Sites.selectAll().where { Sites.uri inList admitted.keys }.associateBy { it[Sites.uri] }
-    return admitted.entries
+    return mostVisited(counts.filterKeys { VenueFacility.admitsAny(facilities[it].orEmpty(), sport, subSport) })
+}
+
+/** The live crags [viewer] has a visit at, at any tier, with their counts, most first (at most 10). To [viewer] alone (sites/crags). */
+internal fun JdbcTransaction.yourCrags(viewer: Did): List<OwnVisits> = mostVisited(ownVisitCounts(SiteKind.CRAG, viewer))
+
+/** How many of [viewer]'s own visits, at any tier, each live site of [kind] served to them has. */
+private fun JdbcTransaction.ownVisitCounts(kind: String, viewer: Did): Map<String, Int> {
+    val visits = SiteVisits.activityUri.count()
+    return SiteVisits.join(Sites, JoinType.INNER, SiteVisits.siteUri, Sites.uri)
+        .select(SiteVisits.siteUri, visits)
+        .where {
+            (SiteVisits.authorDid eq viewer.value) and
+                (Sites.kind eq kind) and
+                (Sites.status inList LIVE_STATUSES) and
+                SitePlace.servedTo(viewer)
+        }
+        .groupBy(SiteVisits.siteUri)
+        .associate { it[SiteVisits.siteUri] to it[visits].toInt() }
+}
+
+/** The sites of [counts] most visited first, then by name (at most [MAX_YOUR_SITES]). */
+private fun JdbcTransaction.mostVisited(counts: Map<String, Int>): List<OwnVisits> {
+    val rows = if (counts.isEmpty()) emptyMap() else Sites.selectAll().where { Sites.uri inList counts.keys }.associateBy { it[Sites.uri] }
+    return counts.entries
         .sortedWith(
             compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { rows[it.key]?.get(Sites.currentName) }.thenBy { it.key },
         )
-        .take(MAX_YOUR_VENUES)
-        .mapNotNull { (uri, count) -> rows[uri]?.let { VenueSessions(it, count) } }
+        .take(MAX_YOUR_SITES)
+        .mapNotNull { (uri, count) -> rows[uri]?.let { OwnVisits(it, count) } }
 }
 
 /** The venue [activity]'s usable track starts in, while it's live and served to [viewer] (its athlete); null with none. */
@@ -101,8 +108,12 @@ internal fun JdbcTransaction.trackStartVenue(activity: String, viewer: Did): Res
         .firstOrNull()
 
 /** [rows] with their counts as the strip's views. */
-internal fun JdbcTransaction.activityVenueViews(rows: List<VenueSessions>, avatars: AvatarUrls): List<ActivityVenueView> =
-    rows.zip(siteViews(rows.map { it.site }, avatars)) { row, view -> ActivityVenueView(site = view, sessions = row.sessions) }
+internal fun JdbcTransaction.activityVenueViews(rows: List<OwnVisits>, avatars: AvatarUrls): List<ActivityVenueView> =
+    rows.zip(siteViews(rows.map { it.site }, avatars)) { row, view -> ActivityVenueView(site = view, sessions = row.count) }
+
+/** [rows] with their counts as the Crag strip's own crags (sites/crags). */
+internal fun JdbcTransaction.visitedCragViews(rows: List<OwnVisits>, avatars: AvatarUrls): List<VisitedCragView> =
+    rows.zip(siteViews(rows.map { it.site }, avatars)) { row, view -> VisitedCragView(site = view, visits = row.count) }
 
 /**
  * [view] with which of the athlete's own sessions at its venue it is (sites/venues, `activityView.siteSession`): on getActivity
@@ -131,5 +142,5 @@ internal fun JdbcTransaction.venueSessionOf(activity: ResultRow, venue: String, 
         .toInt()
 }
 
-/** The most venues `getActivityVenues` lists as yours: its lexicon's maxLength. */
-private const val MAX_YOUR_VENUES = 10
+/** The most places `getActivityVenues` and `getActivityCrags` list as yours: their lexicons' maxLength. */
+private const val MAX_YOUR_SITES = 10

@@ -4,12 +4,11 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "The live crags within 2 km of an activity's usable segment track, nearest first, with which one the track's time picks (sites/crags), for its owner's Crag strip. Served only to the activity's athlete. Empty when the activity has no usable track or its sport visits no crag. Not paged: at most 50.",
+      "description": "The live crags within 2 km of an activity's usable segment track, nearest first, with which one the track's time picks (sites/crags), for its owner's Crag strip, and the crags the viewer has been to. Served only to the activity's athlete. crags is empty without an activity (one not saved yet), and when the activity has no usable track or its sport visits no crag. Not paged: at most 50.",
       "parameters": {
         "type": "params",
-        "required": ["activity"],
         "properties": {
-          "activity": { "type": "string", "format": "at-uri" }
+          "activity": { "type": "string", "format": "at-uri", "description": "The saved activity whose track the crags are near." }
         }
       },
       "output": {
@@ -18,7 +17,8 @@
           "type": "object",
           "required": ["crags"],
           "properties": {
-            "crags": { "type": "array", "maxLength": 50, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityCragView" } }
+            "crags": { "type": "array", "maxLength": 50, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#activityCragView" } },
+            "yours": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "app.activitytracker.feed.defs#visitedCragView" }, "description": "The live crags the viewer has a crag visit at, at any visibility, most visits first, then by name. Only ever the viewer's own." }
           }
         }
       },

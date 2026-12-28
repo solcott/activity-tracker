@@ -247,6 +247,48 @@ class VenuesTest : SiteTestBase() {
     }
 
     @Test
+    fun anAthleteWithNoActivityYetIsServedTheirOwnVenuesForTheSport() = testApplication {
+        application { appView(config, db, verifier) }
+        venues()
+        val pool = mapOf("sport" to "swim", "subSport" to "pool")
+        repeat(3) { session("3a$it", extra = pick(northwest), day = 1 + it, tier = if (it == 0) Visibility.PUBLIC else Visibility.SELF) }
+        session("3b0", extra = pick(county), day = 10)
+        session("3h0", sport = "iceHockey", subSport = null, extra = pick(iceArena), day = 11)
+        session("3e0", did = bob, extra = pick(county), day = 12)
+        match()
+        val strip = client.xrpcOk(GetActivityVenues.method, pool, alice)
+        assertEquals(listOf("Northwest Aquatics" to 3, "County Ice & Aquatic Center" to 1), strip.yours.map { it.site.name to it.sessions })
+        assertNull(strip.trackStart)
+        val hers = client.xrpcOk(GetActivityVenues.method, mapOf("sport" to "iceHockey"), alice).yours.map { it.site.uri.value }
+        assertEquals(setOf(iceArena, county), hers.toSet(), "a rec centre she has swum at admits hockey too")
+        assertEquals(listOf(county to 1), client.xrpcOk(GetActivityVenues.method, pool, bob).yours.map { it.site.uri.value to it.sessions })
+        assertTrue(client.xrpcOk(GetActivityVenues.method, mapOf("sport" to "swim", "subSport" to "openWater"), alice).yours.isEmpty())
+        setSiteStatus(northwest, SegmentStatus.ARCHIVED)
+        assertEquals(listOf(county), client.xrpcOk(GetActivityVenues.method, pool, alice).yours.map { it.site.uri.value })
+    }
+
+    @Test
+    fun venuesWithNeitherAnActivityNorASportOrWithNoViewerAreRefused() = testApplication {
+        application { appView(config, db, verifier) }
+        assertEquals("InvalidRequest", client.xrpcError(GetActivityVenues.method, emptyMap(), alice))
+        assertEquals("InvalidRequest", client.xrpcError(GetActivityVenues.method, mapOf("subSport" to "pool"), alice))
+        assertEquals(HttpStatusCode.Unauthorized, client.xrpc(GetActivityVenues.method, mapOf("sport" to "swim")).status)
+    }
+
+    @Test
+    fun atMostTenVenuesAreListed() = testApplication {
+        application { appView(config, db, verifier) }
+        repeat(11) {
+            venue("osm-way-5$it", 0.0, it * 1000.0, "Pool ${'a' + it}", listOf("pool"))
+            session("3s$it", extra = pick(uri("osm-way-5$it")), day = 1 + it)
+        }
+        match()
+        val names =
+            client.xrpcOk(GetActivityVenues.method, mapOf("sport" to "swim", "subSport" to "pool"), alice).yours.map { it.site.name }
+        assertEquals(('a'..'j').map { "Pool $it" }, names)
+    }
+
+    @Test
     fun anIndoorTrackRunStartingInAVenueIsSuggestedItButAStartCutByAZoneIsnt() = testApplication {
         application { appView(config, db, verifier) }
         venues()

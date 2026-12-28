@@ -207,13 +207,19 @@ class SiteViews(
     /**
      * The venues [params]' activity's athlete may pick in its Venue strip (sites/venues): the live venues they have a visit at, at any
      * tier, that admit its sport, most sessions first, and the venue its usable track starts in. To the activity's athlete alone:
-     * `NotFound` for anyone else or an activity not indexed.
+     * `NotFound` for anyone else or an activity not indexed. With no activity (one not saved yet), [caller]'s own venues for the sport they
+     * name and no suggestion; `InvalidRequest` with neither.
      */
     suspend fun activityVenues(caller: Did, params: GetActivityVenues.Params): GetActivityVenues.Output = db.tx {
-        val row = requireOwnIndexedActivity(caller, params.activity)
-        val start = trackStartVenue(params.activity.value, caller)
+        val activity = params.activity
+        if (activity == null) {
+            val sport = params.sport?.takeIf { it.isNotBlank() } ?: invalidRequest("activity or sport is required")
+            return@tx GetActivityVenues.Output(activityVenueViews(yourVenues(sport, params.subSport, caller), avatars))
+        }
+        val row = requireOwnIndexedActivity(caller, activity)
+        val start = trackStartVenue(activity.value, caller)
         GetActivityVenues.Output(
-            yours = activityVenueViews(yourVenues(row, caller), avatars),
+            yours = activityVenueViews(yourVenues(row[Activities.sport], row[Activities.subSport], caller), avatars),
             trackStart = start?.let { siteViews(listOf(it), avatars).single() },
         )
     }
@@ -221,10 +227,12 @@ class SiteViews(
     /**
      * The live crags within 2 km of [params]' activity's usable segment track, nearest first, each with its distance and whether the dwell
      * rule chose it (sites/crags): to the activity's athlete alone, empty with no track. `NotFound` for anyone else or an activity not
-     * indexed.
+     * indexed. With them, or alone when no activity is named, the crags [caller] has been to ([yourCrags]).
      */
     suspend fun activityCrags(caller: Did, params: GetActivityCrags.Params): GetActivityCrags.Output = db.tx {
         val activity = params.activity
+        val yours = visitedCragViews(yourCrags(caller), avatars)
+        if (activity == null) return@tx GetActivityCrags.Output(crags = emptyList(), yours = yours)
         requireOwnIndexedActivity(caller, activity)
         val rows =
             ActivityCrags.join(Sites, JoinType.INNER, ActivityCrags.siteUri, Sites.uri)
@@ -244,6 +252,7 @@ class SiteViews(
             rows.zip(views) { row, view ->
                 ActivityCragView(site = view, distance = row[ActivityCrags.distanceM], chosen = row[ActivityCrags.chosen])
             },
+            yours = yours,
         )
     }
 

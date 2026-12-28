@@ -4,12 +4,13 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "The venues an activity's owner may pick in its Venue strip (sites/venues): up to 10 live venues the athlete has a venue visit at, at any visibility, whose facilities admit the activity's sport, most sessions first; and the live venue whose radius holds the first position of the activity's usable segment track, when it admits the sport. Served only to the activity's athlete.",
+      "description": "The venues an activity's owner may pick in its Venue strip (sites/venues): up to 10 live venues the athlete has a venue visit at, at any visibility, whose facilities admit the activity's sport, most sessions first; and the live venue whose radius holds the first position of the activity's usable segment track, when it admits the sport. Served only to the activity's athlete. Without an activity (one not saved yet), the same list of the viewer's own venues for the sport they name, with no trackStart. InvalidRequest with neither.",
       "parameters": {
         "type": "params",
-        "required": ["activity"],
         "properties": {
-          "activity": { "type": "string", "format": "at-uri" }
+          "activity": { "type": "string", "format": "at-uri", "description": "The saved activity whose sport and track the answer fits." },
+          "sport": { "type": "string", "maxLength": 64, "description": "The sport of an activity not saved yet, as on app.activitytracker.feed.activity. Required without an activity, ignored with one." },
+          "subSport": { "type": "string", "maxLength": 64, "description": "Refines sport, as on app.activitytracker.feed.activity." }
         }
       },
       "output": {
