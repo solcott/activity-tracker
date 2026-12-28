@@ -21,7 +21,8 @@ object FormyActivities {
     /**
      * A sanitized ([FormyRecords.sanitize]) [record] as one of our activity records of [kind] ([FormySports.toOurs]), holding only what it
      * holds, in our units. A day-precision record starts at its day's start in UTC with no offset; a record with neither time is 0 seconds
-     * long. Laps, sources, altitude and labels aren't shown.
+     * long. A record with a distance and no average speed gets the one its distance and time give, both public already: an activity of ours
+     * without one reads as pace its athlete hid. Laps, sources, altitude and labels aren't shown.
      */
     fun asActivity(record: FormyActivityRecord, kind: ActivityType): ActivityRecord {
         val day = record.isDayPrecision
@@ -38,7 +39,7 @@ object FormyActivities {
             distance = metres(record.distance),
             elevationGain = metres(record.elevationGain),
             elevationLoss = metres(record.elevationLoss),
-            avgSpeed = millis(record.avgSpeed),
+            avgSpeed = millis(record.avgSpeed) ?: averageSpeed(record),
             maxSpeed = millis(record.maxSpeed),
             avgHeartRate = metrics?.avgHeartRate?.let(::heartRate),
             maxHeartRate = metrics?.maxHeartRate?.let(::heartRate),
@@ -56,6 +57,13 @@ object FormyActivities {
                     ?.let { listOfNotNull(it.manufacturer, it.model).joinToString(" ").trim().take(ActivityRecord.MAX_DEVICE_LENGTH) }
                     ?.ifEmpty { null },
         )
+    }
+
+    /** Millimetres per second over the moving time, or the elapsed time without one; null without a distance or a time. */
+    private fun averageSpeed(record: FormyActivityRecord): Long? {
+        val distance = FormyValues.decimal(record.distance) ?: 0.0
+        val seconds = record.movingTime ?: record.elapsedTime ?: 0L
+        return if (distance > 0 && seconds > 0) (distance * MM_PER_M / seconds).roundToLong() else null
     }
 
     private fun metres(value: String?): Long? = FormyValues.decimal(value)?.roundToLong()

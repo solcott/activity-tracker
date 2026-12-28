@@ -325,6 +325,15 @@ class FormyActivitiesTest {
     }
 
     @Test
+    fun aSharedDistanceAndTimeGiveTheirAverageSpeed() = testApplication {
+        app()
+        profile(alice)
+        shared(alice, "3kpace", extra = """"distance":"10000","movingTime":3000""")
+        val view = client.query(GetActivity.method, null, "?uri=${sharedUri(alice, "3kpace").encodeURLParameter()}").activity
+        assertEquals(3333L, view.record.avgSpeed, "the app left its avgSpeed out, which isn't hiding the pace")
+    }
+
+    @Test
     fun namesTheWritingApp() = testApplication {
         app(formyClients)
         profile(alice)
