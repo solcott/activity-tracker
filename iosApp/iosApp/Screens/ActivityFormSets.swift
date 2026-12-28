@@ -37,13 +37,13 @@ struct ActivityFormSetsStrip: View {
                     .disabled(!enabled)
                 }
             } label: {
-                label
-            }
-            .sheet(isPresented: .shown(field.sheet != nil || field.picker != nil) { send(SetsEvent.Cancel.shared) }) {
-                if let sheet = field.sheet {
-                    SetSheetView(sheet: sheet, picker: field.picker, send: send)
-                } else if let picker = field.picker {
-                    ExercisePickerView(picker: picker, send: send)
+                // The sheet is the label's, the one row that is always there (see `ActivityFormTicksStrip`).
+                label.sheet(isPresented: .shown(field.sheet != nil || field.picker != nil) { send(SetsEvent.Cancel.shared) }) {
+                    if let sheet = field.sheet {
+                        SetSheetView(sheet: sheet, picker: field.picker, send: send)
+                    } else if let picker = field.picker {
+                        ExercisePickerView(picker: picker, send: send)
+                    }
                 }
             }
         }

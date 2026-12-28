@@ -510,11 +510,13 @@ struct ActivityFormTicksStrip: View {
             }
         } label: {
             StripLabel(Text(TicksTexts.shared.title), summary: Text(TicksTexts.shared.summary(field: field)))
-        }
-        .sheet(isPresented: .shown(field.sheet != nil) { send(TicksEvent.Cancel.shared) }) {
-            if let sheet = field.sheet {
-                TickSheetView(sheet: sheet, send: send)
-            }
+                // On the label, the one row that is always there: on the group a form gives the sheet to each of its rows, and one that
+                // comes or goes closes it as it opens.
+                .sheet(isPresented: .shown(field.sheet != nil) { send(TicksEvent.Cancel.shared) }) {
+                    if let sheet = field.sheet {
+                        TickSheetView(sheet: sheet, send: send)
+                    }
+                }
         }
     }
 
