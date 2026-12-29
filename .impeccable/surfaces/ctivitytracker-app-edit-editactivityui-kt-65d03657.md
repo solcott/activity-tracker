@@ -84,3 +84,17 @@ Large text wraps names and their lines in full. Wide windows keep one column, as
 A plain Climb also shows Venue, which the mockups leave out.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/manual-sport-options.html`.
+
+## Dive figures (planned 2026-12-29, `manual-dive-details`)
+
+Shared with Add activity, for dives typed by hand. A Dive strip follows Dive site.
+
+Direction, chosen from three: the strip with tanks in a sheet. Everything in the strip grew by four fields per tank, and depth in the top card parted a dive's main figures from the rest of it.
+
+Closed: "30.2 m · 26° · 2 tanks" or "None". Open: Max depth, Avg depth, Water temp and Visibility; More dive figures (bottom time, water, dive number); Tanks, a line each ("AL80 · Air" over "200 → 60 bar") and Add tank; then one quiet line, "Air use about 16.6 L/min, worked out from your tanks, average depth and time".
+
+The tank sheet is the set editor's: Cancel and Done, then Gas (Air, EAN32, EAN36, Other mix), Size (common tanks with their water volume, Other), Start and End pressure, and Remove tank in the destructive pill. The mockup draws gas and size as chips; the build follows "Choices in a strip", so they are rows with radios (iOS: inline pickers).
+
+For a dive the top card drops the temperature, which moves into the strip, and distance and elevation gain while they are empty. Errors sit under their field, and Done or Save waits. Large text stacks fields in one column. The form never says whether a dive was safe.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/manual-dive-options.html`.
