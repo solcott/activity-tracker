@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.SwimStroke
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.sourcesOf
@@ -592,5 +593,54 @@ class ActivityCombinerTest {
                 laps = listOf(Lap(0, elapsed = 300, distance = 1200), Lap(300, elapsed = 300, distance = 1800)),
             )
         assertEquals(listOf(Lap(0, elapsed = 300, distance = 1800)), ActivityCombiner.shifted(laps, -300).laps)
+    }
+
+    /** A run at an even pace to [meters], corrected from [recorded] when given. */
+    private fun treadmill(rkey: String, from: String, to: String, meters: Int, recorded: Long? = null) =
+        member(
+            rkey,
+            from,
+            to,
+            sport = Sport.RUN,
+            record = {
+                it.copy(
+                    distance = meters.toLong(),
+                    recordedDistance = recorded,
+                    typedFigures = recorded?.let { listOf(TypedFigure.DISTANCE) },
+                )
+            },
+            streams = { d -> d.copy(distance = d.time.map { (it * 100L * meters / d.time.last()).toInt() }) },
+        )
+
+    @Test
+    fun aCorrectedLegCountsWhole() {
+        val outside = treadmill("outside", "09:30", "10:00", 6_000)
+        val before = ActivityCombiner.combine(uri("warmUp"), listOf(treadmill("warmUp", "09:00", "09:20", 3_000), outside), now).record
+        val after =
+            ActivityCombiner.combine(uri("warmUp"), listOf(treadmill("warmUp", "09:00", "09:20", 3_500, recorded = 3_000), outside), now)
+                .record
+        assertEquals(500L, after.distance!! - before.distance!!)
+        assertNull(before.typedFigures)
+        assertEquals(listOf(TypedFigure.DISTANCE), after.typedFigures)
+        assertNull(after.recordedDistance, "nothing to restore on it")
+    }
+
+    @Test
+    fun aRecordedFigureComesBeforeAnAddedOneWhicheverRanksFirst() {
+        val edge = member("edge", "09:00", "10:00", record = { it.copy(calories = 600, typedFigures = listOf(TypedFigure.CALORIES)) })
+        val watch = member("watch", "09:00", "10:00", record = { it.copy(calories = 540) })
+        for (first in listOf("edge", "watch")) {
+            val record = ActivityCombiner.combine(uri(first), listOf(edge, watch), now).record
+            assertEquals(540, record.calories, first)
+            assertNull(record.typedFigures, first)
+        }
+    }
+
+    @Test
+    fun anAddedFigureNoDeviceHasIsTakenAndSaysSo() {
+        val edge = member("edge", "09:00", "10:00", record = { it.copy(calories = 600, typedFigures = listOf(TypedFigure.CALORIES)) })
+        val record = ActivityCombiner.combine(uri("edge"), listOf(edge, member("watch", "09:00", "10:00")), now).record
+        assertEquals(600, record.calories)
+        assertEquals(listOf(TypedFigure.CALORIES), record.typedFigures)
     }
 }

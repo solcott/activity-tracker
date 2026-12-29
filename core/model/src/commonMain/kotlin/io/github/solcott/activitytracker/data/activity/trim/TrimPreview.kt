@@ -3,8 +3,18 @@ package io.github.solcott.activitytracker.data.activity.trim
 import androidx.compose.runtime.Immutable
 import kotlin.math.roundToLong
 
-/** An activity's totals as the trim screen compares them before and after (feed/activity-trim); null where the activity has none. */
-@Immutable data class TrimTotals(val distanceMeters: Double?, val movingSeconds: Long?, val elapsedSeconds: Long, val gainMeters: Double?)
+/**
+ * An activity's totals as the trim screen compares them before and after (feed/activity-trim); null where the activity has none. A gain the
+ * athlete typed ([gainTyped], feed/figure-corrections) says nothing about where it was climbed, so a trim leaves it.
+ */
+@Immutable
+data class TrimTotals(
+    val distanceMeters: Double?,
+    val movingSeconds: Long?,
+    val elapsedSeconds: Long,
+    val gainMeters: Double?,
+    val gainTyped: Boolean = false,
+)
 
 /**
  * What the trim screen draws for an activity while its handles move (feed/activity-trim): its samples for the profile, where a distance
@@ -41,7 +51,8 @@ class TrimPreview private constructor(val input: TrimInput, private val series: 
             distanceMeters = before.distanceMeters?.let { d -> cut.distance?.let { (d - it).coerceAtLeast(0.0) } ?: d },
             movingSeconds = before.movingSeconds?.let { cut.keptMoving(it.toDouble()).roundToLong() },
             elapsedSeconds = span.keptElapsed(input).toLong(),
-            gainMeters = before.gainMeters?.let { (it - cut.gain).coerceAtLeast(0.0) },
+            gainMeters = if (before.gainTyped) before.gainMeters else before.gainMeters?.let { (it - cut.gain).coerceAtLeast(0.0) },
+            gainTyped = before.gainTyped,
         )
     }
 

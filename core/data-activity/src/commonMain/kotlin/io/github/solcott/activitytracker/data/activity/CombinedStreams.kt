@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import kotlin.time.Instant
 
 /** The combined activity's streams ([ActivityCombiner]): one timeline, each sample from the highest-ranked member with one then. */
@@ -27,18 +28,9 @@ internal object CombinedStreams {
         rankings: Map<String, List<AtUri>>,
         start: Instant,
     ): ActivityStreamData? {
-        val pieces = groups.flatMap { it.pieces }.groupBy { it.member.uri }
-        val placed =
-            members
-                .mapNotNull { member ->
-                    val data = member.streams ?: return@mapNotNull null
-                    val moved = shifted(data, offsetOf(member, start))
-                    Placed(member, moved, pieces[member.uri].orEmpty(), maxOf(SAMPLE_TOLERANCE_SECONDS, usualInterval(moved.time)))
-                }
-                .associateBy { it.member.uri }
+        val placed = placed(members, groups, start)
         if (placed.isEmpty()) return null
-        // Only the times a member really recorded: not a dead device's leftovers.
-        val time = placed.values.flatMap { p -> p.data.time.filter { t -> p.pieces.any { t in it } } }.distinct().sorted()
+        val time = times(placed)
         fun ranked(channel: String): List<Placed> = rankings[channel].orEmpty().mapNotNull { placed[it] }
 
         val sampled =
@@ -75,6 +67,31 @@ internal object CombinedStreams {
             legs = legs,
         )
     }
+
+    /** Whether any of the combined distance comes from a member whose distance its athlete corrected (feed/figure-corrections). */
+    fun takesTypedDistance(members: List<CombineMember>, groups: List<Group>, rankings: Map<String, List<AtUri>>, start: Instant): Boolean {
+        if (members.none { it.record.isTyped(TypedFigure.DISTANCE) }) return false
+        val placed = placed(members, groups, start)
+        val sources = rankings[StreamChannel.DISTANCE].orEmpty().mapNotNull { placed[it] }.filter { it.data.distance != null }
+        return times(placed).any { t ->
+            pick(sources, t) { it.data.distance }?.first?.member?.record?.isTyped(TypedFigure.DISTANCE) == true
+        }
+    }
+
+    private fun placed(members: List<CombineMember>, groups: List<Group>, start: Instant): Map<AtUri, Placed> {
+        val pieces = groups.flatMap { it.pieces }.groupBy { it.member.uri }
+        return members
+            .mapNotNull { member ->
+                val data = member.streams ?: return@mapNotNull null
+                val moved = shifted(data, offsetOf(member, start))
+                Placed(member, moved, pieces[member.uri].orEmpty(), maxOf(SAMPLE_TOLERANCE_SECONDS, usualInterval(moved.time)))
+            }
+            .associateBy { it.member.uri }
+    }
+
+    /** Only the times a member really recorded: not a dead device's leftovers. */
+    private fun times(placed: Map<AtUri, Placed>): List<Int> =
+        placed.values.flatMap { p -> p.data.time.filter { t -> p.pieces.any { t in it } } }.distinct().sorted()
 
     /** The first of [sources] (best first) with a sample at [t] in [channel], and that sample. */
     private fun pick(sources: List<Placed>, t: Int, channel: (Placed) -> List<Int?>?): Pair<Placed, Int>? =

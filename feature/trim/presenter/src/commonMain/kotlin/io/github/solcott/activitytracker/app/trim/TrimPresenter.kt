@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.PendingWritesException
 import io.github.solcott.activitytracker.data.activity.TrimSource
+import io.github.solcott.activitytracker.data.activity.isTyped
 import io.github.solcott.activitytracker.data.activity.trim.ActivityTrimmer
 import io.github.solcott.activitytracker.data.activity.trim.KeptSpan
 import io.github.solcott.activitytracker.data.activity.trim.TrimDrafts
@@ -31,6 +32,7 @@ import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.data.segments.SegmentRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -222,6 +224,7 @@ internal sealed interface TrimLoad {
                             movingSeconds = record.movingTime,
                             elapsedSeconds = record.elapsedTime,
                             gainMeters = record.elevationGain?.toDouble(),
+                            gainTyped = record.isTyped(TypedFigure.ELEVATION_GAIN),
                         ),
                     sport = record.sport,
                     utcOffsetMinutes = StartText.startValue(record).utcOffsetMinutes,

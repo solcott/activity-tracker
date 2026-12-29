@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.location.LocationSample
@@ -202,6 +203,22 @@ class ActivityInvitesTest {
         assertNull(record.gear)
         val self = pds.stored[Visibility.SELF].orEmpty().keys
         assertTrue(self.none { it.startsWith(Nsid.FEED_ACTIVITY_TRACK) || it.startsWith(Nsid.FEED_SEGMENT_TRACK) }, "no track: $self")
+    }
+
+    /** feed/figure-corrections, Invite: the copy has the distance as corrected, as if its own, and says nothing of who typed it. */
+    @Test
+    fun theCopyOfACorrectedActivityCarriesNoMark() = runTest {
+        val s = pds.session()
+        val view = inviteView()
+        val corrected = view.copy(record = view.record.copy(recordedDistance = 3000, typedFigures = listOf(TypedFigure.DISTANCE)))
+        val uri = repository(s).accept(GetActivityInvite.Output(corrected), VisibilityChoice(Visibility.PUBLIC), null)
+        s.drain()
+
+        val stored = pds.stored.getValue(pds.repo).getValue("${Nsid.FEED_ACTIVITY}/${uri.rkey}")
+        val record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), stored)
+        assertEquals(3336L, record.distance)
+        assertNull(record.recordedDistance)
+        assertNull(record.typedFigures)
     }
 
     @Test

@@ -3,12 +3,14 @@ package io.github.solcott.activitytracker.data.activity.trim
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.BestEfforts
 import io.github.solcott.activitytracker.data.activity.CardPreviewData
+import io.github.solcott.activitytracker.data.activity.isTyped
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.math.roundToInt
@@ -20,8 +22,9 @@ import kotlin.time.Instant
  * Cuts an activity to a [KeptSpan] (feed/activity-trim), as if it had been recorded over that span only. The start moves to the span's
  * start and every time is re-based to it; samples, points, lengths and laps outside it go, and a lap across a boundary is cut there.
  * Distance, moving time, gain and loss are the original less what was cut ([TrimCut]); averages and maxima come from what's kept
- * ([KeptStats]); totals only a device can measure (calories, training load) scale with the kept share of moving time. The title,
- * description, photos, gear, sport, devices, visibility and source stay as they are.
+ * ([KeptStats]); totals only a device can measure (calories, training load) scale with the kept share of moving time. Figures typed by hand
+ * stay marked (feed/figure-corrections): a corrected distance's recorded one shrinks by the same share as it. The title, description,
+ * photos, gear, sport, devices, visibility and source stay as they are.
  */
 object ActivityTrimmer {
     /** [data] over [span] only, its times re-based to the span's start. */
@@ -85,7 +88,11 @@ object ActivityTrimmer {
                 elapsedTime = elapsed,
                 movingTime = moving,
                 distance = distance,
-                elevationGain = record.elevationGain?.let { (it - cut.gain).roundToLong().coerceAtLeast(0) },
+                recordedDistance = record.recordedDistance?.let { shrunk(it, record.distance, distance) },
+                // A typed gain says nothing about where it was climbed.
+                elevationGain =
+                    if (record.isTyped(TypedFigure.ELEVATION_GAIN)) record.elevationGain
+                    else record.elevationGain?.let { (it - cut.gain).roundToLong().coerceAtLeast(0) },
                 elevationLoss = record.elevationLoss?.let { (it - cut.loss).roundToLong().coerceAtLeast(0) },
                 avgSpeed = if (distance != null && moving != null && moving > 0) distance * MM_PER_M / moving else record.avgSpeed,
                 maxSpeed = kept?.maxSpeed?.toLong() ?: record.maxSpeed,
@@ -110,6 +117,10 @@ object ActivityTrimmer {
             trimmed,
         )
     }
+
+    /** [recorded], shrunk by the share a trim left of a distance: [to] of [from]. */
+    private fun shrunk(recorded: Long, from: Long?, to: Long?): Long =
+        if (from == null || to == null || from <= 0) recorded else (recorded.toDouble() * to / from).roundToLong()
 
     /** [draft] cut to [span]: its route, track, streams and totals, ready to publish. Its source file stays whole. */
     @Suppress("CyclomaticComplexMethod") // One rule per total, each kept when nothing measures it.

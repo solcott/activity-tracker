@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.location.Gpx
 import kotlin.test.Test
@@ -206,5 +207,45 @@ class ActivityTrimmerTest {
         assertEquals(600, KeptSpan(0, 600).keptElapsed(paused))
         assertEquals(3000, KeptSpan(1200, 4200).keptElapsed(paused))
         assertEquals(1200, KeptSpan(0, 1800).keptElapsed(paused))
+    }
+
+    /** An even treadmill run of 40:00, recorded as 8 km and corrected to 9, with typed calories and heart rate. */
+    private val corrected =
+        ActivityStreamData(time = (0..2400 step 10).toList(), distance = (0..2400 step 10).map { it * 375 }).let { streams ->
+            TrimInput(TrimFixtures.start, 2400, streams, emptyList()) to
+                ActivityRecord(
+                    sport = Sport.RUN,
+                    startedAt = TrimFixtures.start,
+                    elapsedTime = 2400,
+                    movingTime = 2400,
+                    createdAt = TrimFixtures.start,
+                    distance = 9_000,
+                    recordedDistance = 8_000,
+                    elevationGain = 120,
+                    calories = 600,
+                    avgHeartRate = 142,
+                    typedFigures =
+                        listOf(TypedFigure.DISTANCE, TypedFigure.ELEVATION_GAIN, TypedFigure.CALORIES, TypedFigure.AVG_HEART_RATE),
+                )
+        }
+
+    @Test
+    fun aTrimKeepsACorrectionAndShrinksWhatWasRecordedWithIt() {
+        val (input, record) = corrected
+        val trimmed = ActivityTrimmer.record(record, input, KeptSpan(0, 2160))
+        assertEquals(8_100L, trimmed.distance)
+        assertEquals(7_200L, trimmed.recordedDistance)
+        assertEquals(540, trimmed.calories?.toInt(), "as a device's are")
+        assertEquals(142, trimmed.avgHeartRate?.toInt(), "nothing says how it was spread")
+        assertEquals(120L, trimmed.elevationGain)
+        assertEquals(record.typedFigures, trimmed.typedFigures)
+    }
+
+    @Test
+    fun aTrimOfAnUncorrectedRunMarksNothing() {
+        val (input, record) = corrected
+        val trimmed = ActivityTrimmer.record(record.copy(recordedDistance = null, typedFigures = null), input, KeptSpan(0, 2160))
+        assertNull(trimmed.recordedDistance)
+        assertNull(trimmed.typedFigures)
     }
 }

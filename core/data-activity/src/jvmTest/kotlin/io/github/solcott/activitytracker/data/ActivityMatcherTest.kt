@@ -12,8 +12,10 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -259,5 +261,28 @@ class ActivityMatcherTest {
         val shifted = ActivityMatcher.match(listOf(imported("2024-05-12T18:00:00Z")), listOf(logged)).single()
         assertEquals(2, shifted?.hoursApart)
         assertEquals(false, shifted?.exactCopy)
+    }
+
+    @Test
+    fun aTypedDistanceDoesntHideACopy() {
+        val start = "2026-12-08T13:00:00Z"
+        val file = imported(start, sport = Sport.RUN).copy(distanceMeters = 8_200.0)
+        fun own(distance: Long?, recorded: Long? = null, typed: Boolean = true) =
+            logged("3kr", start, sport = Sport.RUN).let { own ->
+                val marks = if (typed) listOf(TypedFigure.DISTANCE) else null
+                own.copy(record = own.record.copy(distance = distance, recordedDistance = recorded, typedFigures = marks))
+            }
+        fun same(file: ImportedActivity, own: OwnActivity) = ActivityMatcher.match(listOf(file), listOf(own)).single()
+        // What an untouched copy of the same file is flagged as.
+        val copy = same(file, own(8_200, typed = false))?.copy(of = DuplicateOf.InBatch(0))
+        assertEquals(copy, same(file, own(8_500, recorded = 8_200))?.copy(of = DuplicateOf.InBatch(0)))
+        val without = file.copy(distanceMeters = null)
+        val bare = same(without, own(null, typed = false))?.copy(of = DuplicateOf.InBatch(0))
+        assertEquals(bare, same(without, own(30_000))?.copy(of = DuplicateOf.InBatch(0)))
+        // A combined activity's own total is all it has to compare.
+        val both =
+            own(8_200).let { it.copy(record = it.record.copy(combined = CombinedActivity(members = emptyList(), sources = emptyList()))) }
+        assertEquals(copy, same(file, both)?.copy(of = DuplicateOf.InBatch(0)))
+        assertTrue(copy != null && bare != null)
     }
 }

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.activityfile.ImportedActivity
 import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
@@ -125,7 +126,14 @@ object ActivityMatcher {
 
     private fun MatchSpan.key() = Key(Span(startedAt, elapsed), sport, distanceMeters, device)
 
-    private fun ActivityRecord.key() = Key(span(), sport, distance?.toDouble(), device)
+    /**
+     * Compared by what its device recorded: a distance typed since doesn't hide a copy of the file (feed/figure-corrections). A combined
+     * activity's members hold what was recorded, so its own total is what there is.
+     */
+    private fun ActivityRecord.key(): Key {
+        val meters = if (isTyped(TypedFigure.DISTANCE) && combined == null) recordedDistance else distance
+        return Key(span(), sport, meters?.toDouble(), device)
+    }
 
     /** [spans] indexed by start, so those near one are found without comparing every pair. */
     private class Nearby(val spans: List<Span>) {

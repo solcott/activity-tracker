@@ -11,8 +11,11 @@ import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.DraftSource
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportUnreadableException
+import io.github.solcott.activitytracker.data.activity.FigureEdit
+import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.NotSentYetException
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
+import io.github.solcott.activitytracker.data.activity.corrected
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -449,6 +452,27 @@ class ActivityExporterTest {
         assertFailsWith<ExportUnreadableException> { s.exporter.original(view(uri)) }
         assertFailsWith<ExportUnreadableException>("a recorded activity has none") {
             s.exporter.original(view(s.activities.publish(draft(gpx = false))))
+        }
+    }
+
+    @Test
+    fun aCorrectedRunExportsAsCorrected() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft(gpx = false))
+        val time = (0..1800 step 10).toList()
+        val data = ActivityStreamData(time = time, distance = time.map { it * 820_000 / 1800 }, speed = time.map { 4556 })
+        val recorded = view(uri).let { it.copy(record = it.record.copy(distance = 8_200)) }
+        val change = FiguresChange(distance = FigureEdit(8_500), calories = FigureEdit(480))
+        val corrected = recorded.record.corrected(change, hasTrack = false, data)
+        serveStreams(uri, corrected.data!!)
+
+        for (format in listOf(ExportFormat.FIT, ExportFormat.TCX)) {
+            val file = s.exporter.export(recorded.copy(record = corrected.record), format)
+            val read = ActivityFileReader(GarminJavaFitDecoder()).read(file.bytes).single()
+            assertEquals(8_500.0, read.distanceMeters!!, 0.5, "$format")
+            assertEquals(850_000, read.streams?.distance?.last(), "$format")
+            // TCX keeps calories by lap, so only FIT has the total.
+            if (format == ExportFormat.FIT) assertEquals(480, read.calories)
         }
     }
 }
