@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.goals.ClubGoalScreen
 import io.github.solcott.activitytracker.app.goals.NewClubGoalScreen
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.goals.ClubGoalRepository
 import io.github.solcott.activitytracker.data.goals.GoalRepository
@@ -31,6 +32,10 @@ import kotlinx.collections.immutable.toImmutableList
  */
 internal class ClubGoals(
     val goals: List<ClubGoalView>,
+    /** Whether the goals have been read: only then may the page say there are none. */
+    val read: Boolean,
+    /** Why they couldn't be read, while they haven't been. */
+    val failure: UiError?,
     val joined: ImmutableList<String>,
     private val onEvent: (ClubEvent) -> Boolean,
 ) {
@@ -55,18 +60,23 @@ internal fun rememberClubGoals(
     val goalChanges by goals.changes.collectAsState()
     val clubGoalChanges by clubGoals.changes.collectAsState()
     var joined by rememberRetained(basic?.did) { mutableStateOf(emptyList<String>()) }
-    val shown by
-        produceState(emptyList<ClubGoalView>(), basic?.did, readable, reloadKey, goalChanges, clubGoalChanges) {
+    var failure by rememberRetained(basic?.did) { mutableStateOf<UiError?>(null) }
+    val answered by
+        produceState<List<ClubGoalView>?>(null, basic?.did, readable, reloadKey, goalChanges, clubGoalChanges) {
             val did =
                 basic?.did?.takeIf { readable }
                     ?: run {
-                        value = emptyList()
+                        value = null
                         return@produceState
                     }
+            failure = null
             runSuspendCatching { clubGoals.goals(did) }
                 .onSuccess { read -> value = read.filter { it.status == ClubGoalStatus.IN_PROGRESS } }
+                // A reread that fails leaves what's shown.
+                .onFailure { if (value == null) failure = uiErrorOf(UiError.Kind.LoadGoals, it) }
         }
-    return ClubGoals(shown, joined.toImmutableList()) { event ->
+    val shown = answered.orEmpty()
+    return ClubGoals(shown, answered != null, failure, joined.toImmutableList()) { event ->
         when (event) {
             is ClubEvent.OpenGoal -> navigator.goTo(ClubGoalScreen(event.uri))
             is ClubEvent.JoinGoal -> {

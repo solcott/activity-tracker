@@ -53,6 +53,10 @@ struct ClubThreadPageView: View {
         let threads = state.threadItems
         return List {
             OpenGroup(top: 12) {
+                if let error = state.threadsError {
+                    ErrorMessage(error, layout: .row) { state.eventSink(ClubThreadEvent.RetryThreads.shared) }
+                        .openQuiet()
+                }
                 ForEach(threads, id: \.uri.value) { thread in
                     ClubThreadRow(
                         thread: thread, isNew: false, selected: state.isOpen(thread: thread),
@@ -88,6 +92,10 @@ private struct ClubThreadBody: View {
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadClubThread) { send(ClubThreadEvent.Retry.shared) }
                 .listStatusRow()
+            if let error = state.clubError {
+                ErrorMessage(error, layout: .row) { send(ClubThreadEvent.Retry.shared) }
+                    .listStatusRow()
+            }
             thread
         }
         .alert(

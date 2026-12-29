@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Immutable
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.CardCount
 import io.github.solcott.activitytracker.app.calendar.WeekDay
 import io.github.solcott.activitytracker.app.calendar.WeekStrip
@@ -49,6 +50,8 @@ data class ClubWeek(
     val goals: ImmutableList<ClubGoalView> = persistentListOf(),
     /** Whether the card ends with "Set a club goal": to owners and admins while the club has no goal in progress. */
     val offersSetGoal: Boolean = false,
+    /** Why the club's goals couldn't be read, said with Retry ([ClubEvent.Retry]) in their place. */
+    val goalsError: UiError? = null,
 ) {
     /** Whether the strip shows: this week's events are known and there is one. */
     val showsStrip: Boolean
@@ -60,7 +63,7 @@ data class ClubWeek(
 
     /** Whether the card has anything to show; with nothing, it is left out. */
     val hasAnything: Boolean
-        get() = next != null || showsStrip || showsTotals || goals.isNotEmpty() || offersSetGoal
+        get() = next != null || showsStrip || showsTotals || goals.isNotEmpty() || offersSetGoal || goalsError != null
 
     /** This week's events on [day], in the order they start. */
     fun eventsOn(day: LocalDate): List<ClubEventView> = events.filter { ClubPageTexts.dayOf(it) == day }

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.OwnPlaceBarTag
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -215,5 +216,23 @@ class RaceUiTest {
             onAllNodesWithText("Verify your organization first").onFirst().assertExists()
             onNodeWithText("Ask to close the course").assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun aBoardThatCouldntBeReadIsSaidUnderResultsWithRetry() {
+        val sent = mutableListOf<ClubEventEvent>()
+        val state =
+            RaceSamples.page
+                .getValue("results")
+                .copy(
+                    raceBoard = null,
+                    raceBoardError = UiError(UiError.Kind.LoadRaceBoard),
+                    eventSink = { sent += it },
+                )
+        show({ ClubEventUi(state) }) {
+            scrollTo("Retry")
+            onNodeWithText("Retry").performClick()
+        }
+        assertTrue(ClubEventEvent.Retry in sent)
     }
 }

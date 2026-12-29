@@ -90,6 +90,8 @@ data class CreateClubState(
     val editing: Boolean = false,
     /** Whether Edit profile has read the club's profile; its fields wait until it has. */
     val loaded: Boolean = true,
+    /** Why Edit profile couldn't read the club's profile, said with Retry. */
+    val loadError: UiError? = null,
     /** The club's avatar and cover as saved, kept until removed or replaced, in Edit profile. */
     val keptAvatar: Boolean = false,
     val keptCover: Boolean = false,
@@ -109,6 +111,10 @@ data class CreateClubState(
     val mentions: MentionPickerState = MentionPickerState(),
     val eventSink: (CreateClubEvent) -> Unit = {},
 ) : CircuitUiState, PublishesNew {
+    /** Edit profile is still reading the profile, with nothing to say in its place: progress stands where the fields go. */
+    val loadingProfile: Boolean
+        get() = !loaded && loadError == null && !needsClubSignIn
+
     /** The bar's first line: what pressing it does ([CreateClubTexts.barTitle]). */
     override val publishTitle: AppText
         get() = CreateClubTexts.barTitle(editing)
@@ -259,6 +265,9 @@ sealed interface CreateClubEvent {
     data object Create : CreateClubEvent
 
     data object DismissError : CreateClubEvent
+
+    /** Reads the club's profile again, after [CreateClubState.loadError]. */
+    data object Retry : CreateClubEvent
 
     /** Signs in as the club again, while [CreateClubState.needsClubSignIn]. */
     data object SignInAsClub : CreateClubEvent

@@ -42,7 +42,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -104,18 +103,21 @@ internal fun rememberClubDiscussions(
     val on = toggle.on
     val changes by discussions.changes.collectAsState()
     val clubChanges = club?.let { changes[it.value] }
-    val readable = club?.takeIf { on == true }
+    // Until the club is known to have discussions, the list shows that being read, or why it couldn't be.
+    val listed = club?.takeIf { on != false }
     val threads =
         rememberRetainedPaging(
             pagingKey,
-            readable,
+            listed,
+            on,
+            toggle.failure,
             reloadKey,
             clubChanges,
             idOf = { thread: ClubThreadView -> thread.uri.value },
             onKeyChange = OnKeyChange.KeepItems,
-            enabled = readable != null,
+            enabled = listed != null,
         ) { cursor ->
-            flow { readable?.let { emit(discussions.threadsPage(it, cursor)) } }
+            listed?.let { toggle.page { discussions.threadsPage(it, cursor) } } ?: emptyFlow()
         }
 
     // When Discussions were last opened on this device; Seen(null) when never, null until read.
@@ -247,7 +249,7 @@ internal fun rememberClubDiscussions(
     ) { event ->
         when (event) {
             ClubEvent.LoadMoreThreads -> threads.loadMore()
-            ClubEvent.RetryThreads -> threads.retry()
+            ClubEvent.RetryThreads -> if (toggle.failure != null) toggle.retry() else threads.retry()
             is ClubEvent.OpenThread -> club?.let { navigator.goTo(ClubThreadScreen(it.value, event.uri)) }
             ClubEvent.NewThread -> {
                 composing = true

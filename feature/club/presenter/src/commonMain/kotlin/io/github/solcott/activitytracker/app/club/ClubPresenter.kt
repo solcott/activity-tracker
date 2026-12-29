@@ -250,7 +250,11 @@ fun ClubPresenter(
     val ownerOrAdmin = shell.isMember && club?.basic?.viewer?.roles.orEmpty().any { it == ClubRole.OWNER || it == ClubRole.ADMIN }
     val week =
         rememberClubWeek(club?.basic?.did?.takeIf { reader.isMember }, events.eventsOn, reload.key, eventsRepo, statsRepo, clock)
-            ?.copy(goals = goalsHere.goals.toImmutableList(), offersSetGoal = ownerOrAdmin && goalsHere.goals.isEmpty())
+            ?.copy(
+                goals = goalsHere.goals.toImmutableList(),
+                offersSetGoal = ownerOrAdmin && goalsHere.read && goalsHere.goals.isEmpty(),
+                goalsError = goalsHere.failure,
+            )
     // The pages aren't cached, so a like is laid over the listed activity once it's queued.
     val activityEvents = rememberActivityListEventSink(navigator, activities, onLike = { page.showLocalLike(feed, it) }) { error = it }
     LaunchedEffect(shell.isMember) { if (shell.isMember && prefs.canUse) prefs.load() }

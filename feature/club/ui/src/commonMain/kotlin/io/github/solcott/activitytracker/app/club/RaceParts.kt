@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
@@ -125,6 +126,7 @@ internal fun RaceResults(state: ClubEventState, modifier: Modifier = Modifier) {
             Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
             return@AppGroup
         }
+        state.resultsError?.let { ErrorRetryRow(it, { state.eventSink(ClubEventEvent.Retry) }) }
         state.resultsEmpty?.let {
             Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
         }

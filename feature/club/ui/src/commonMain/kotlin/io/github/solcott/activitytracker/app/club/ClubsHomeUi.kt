@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
+import io.github.solcott.activitytracker.app.ui.adaptive.paddedRowsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -113,7 +114,7 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
                 state.viewLabels.map { it.string() }.toImmutableList(),
                 selected = state.view.ordinal,
                 onSelect = { state.eventSink(ClubsHomeEvent.ViewChosen(ClubsView.entries[it])) },
-                modifier = Modifier.readableWidth(inset = 16.dp),
+                modifier = Modifier.readableWidth(paddedRowsMaxWidth(), inset = 16.dp),
             )
             val below = PaddingValues(bottom = padding.calculateBottomPadding())
             when (state.view) {
@@ -132,7 +133,8 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
         val listState = rememberLazyListState()
         // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
         val footer = showsWebFooter()
-        ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp, inset = 16.dp) { listPadding ->
+        ReadableList(listState, Modifier.fillMaxSize(), padding, minSidePadding = 0.dp, inset = 16.dp, max = paddedRowsMaxWidth()) {
+            listPadding ->
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,

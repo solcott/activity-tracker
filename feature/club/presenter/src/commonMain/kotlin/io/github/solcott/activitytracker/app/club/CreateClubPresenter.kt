@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.mentions.rememberMentionComposer
 import io.github.solcott.activitytracker.app.mentions.stateInClub
+import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberReservedName
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.uiErrorOf
@@ -154,11 +155,13 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?,
             onError = { e -> error = e },
         )
     }
-    LaunchedEffect(editing, signIns) {
-        if (editing != null) needsClubSignIn = !clubs.canUploadPhotos(editing)
-    }
-    LaunchedEffect(editing, signIns) {
-        if (editing == null || edited != null) return@LaunchedEffect
+    var loadError by rememberRetained { mutableStateOf<UiError?>(null) }
+    val profileReload = rememberReload()
+    LaunchedEffect(editing, signIns, profileReload.key) {
+        if (editing == null) return@LaunchedEffect
+        needsClubSignIn = !clubs.canUploadPhotos(editing)
+        if (edited != null) return@LaunchedEffect
+        loadError = null
         // The photos as the AppView serves them, for the picker to show; the records alone hold only their blobs. And who can read it.
         runSuspendCatching { clubs.club(editing.value) }
             .onSuccess {
@@ -181,7 +184,9 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?,
                 edited = read
             }
             // Without a session as the club, the form offers signing in instead.
-            .onFailure { if (it !is GroupSessionRefusedException) error = uiErrorOf(UiError.Kind.LoadClub, it) }
+            .onFailure {
+                if (it is GroupSessionRefusedException) needsClubSignIn = true else loadError = uiErrorOf(UiError.Kind.LoadClub, it)
+            }
     }
     val reservedName = rememberReservedName(name, enabled = editing == null || edited != null) { clubs.reservedName(it, editing) }
     val state =
@@ -210,6 +215,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?,
             error = error,
             editing = editing != null,
             loaded = editing == null || edited != null,
+            loadError = loadError,
             keptAvatar = keptAvatar,
             keptCover = keptCover,
             savedAvatar = saved?.first,
@@ -243,6 +249,7 @@ private fun clubForm(navigator: Navigator, clubs: ClubRepository, editing: Did?,
                 signInFlow?.start?.invoke()
             }
             CreateClubEvent.DismissError -> error = null
+            CreateClubEvent.Retry -> profileReload.retry()
             is CreateClubEvent.AvatarPicked -> avatar = event.jpeg
             CreateClubEvent.RemoveAvatar -> {
                 avatar = null

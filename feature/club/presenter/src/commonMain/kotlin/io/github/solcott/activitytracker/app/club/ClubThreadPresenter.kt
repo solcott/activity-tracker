@@ -61,6 +61,7 @@ import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import io.github.solcott.uistate.errorOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.flow
@@ -99,6 +100,7 @@ fun ClubThreadPresenter(
     val clubContent = produceRetainedContentState<ClubView?>(null, reload.key) { clubs.clubOutcome(screen.club) }
     val club = clubContent.data
     val clubDid = club?.basic?.did
+    val clubError = clubContent.errorOrNull?.takeIf { club == null }?.let { UiError(UiError.Kind.LoadClub, it) }
     val changes by discussions.changes.collectAsState()
     val clubChanges = clubDid?.let { changes[it.value] }
     val content = produceRetainedContentState<ClubThreadView?>(null, reload.key, clubChanges) { discussions.threadOutcome(uri) }
@@ -288,7 +290,7 @@ fun ClubThreadPresenter(
                 }
             ClubThreadEvent.ShowHidden -> revealed = true
             ClubThreadEvent.LoadMoreThreads -> threads.loadMore()
-            ClubThreadEvent.RetryThreads -> threads.retry()
+            ClubThreadEvent.RetryThreads -> if (clubError != null) reload.retry() else threads.retry()
         }
     }
 
@@ -336,6 +338,7 @@ fun ClubThreadPresenter(
         threads = threads.state,
         reporting = host.reporting,
         appealNote = appealNote,
+        clubError = clubError,
         eventSink = sink,
     )
 }

@@ -86,6 +86,9 @@ struct RaceResultsSection: View {
                 if let note = state.resultsNote {
                     Text(note).font(.subheadline).foregroundStyle(.secondary).openInsets(vertical: 0)
                 } else {
+                    if let error = state.resultsError {
+                        ErrorMessage(error, layout: .row) { send(ClubEventEvent.Retry.shared) }.openQuiet()
+                    }
                     if let empty = state.resultsEmpty {
                         Text(empty).font(.subheadline).foregroundStyle(.secondary).openInsets(top: 0, bottom: 11).openQuiet()
                     }

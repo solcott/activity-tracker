@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.CardAction
 import io.github.solcott.activitytracker.app.ui.CardActionRow
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.ListScreen
@@ -88,6 +89,7 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
     val landing = landOnComment(listState, page?.comments, before = 2)
     val retry = { state.eventSink(ClubThreadEvent.Retry) }
     WithWindowWidth(modifier) { width ->
+        val wide = width == WindowWidth.Expanded
         ListScreen(
             // The bar says where the thread lives; its own title heads the post (design D6).
             title = stringResource(Res.string.club_tab_discussions),
@@ -102,11 +104,14 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
             bottomBar = {
                 page
                     ?.takeIf { !it.comments.readOnly }
-                    ?.let { CommentComposerBar(it.comments, hint = ClubPageTexts.replyHint(it.thread).string()) }
+                    ?.let { CommentComposerBar(it.comments, hint = ClubPageTexts.replyHint(it.thread).string(), besidePane = wide) }
             },
-            sidePane = if (width == WindowWidth.Expanded) ({ ThreadsPane(state) }) else null,
+            sidePane = if (wide) ({ ThreadsPane(state) }) else null,
         ) { loaded ->
-            item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry) }
+            item(key = "refresh") {
+                RefreshStatus(state.content, UiError.Kind.LoadClubThread, retry)
+                state.clubError?.let { ErrorRetryRow(it, retry) }
+            }
             commentNotThere(loaded.comments)
             body(loaded, state.eventSink)
             comments(
@@ -275,15 +280,20 @@ private fun Actions(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
 @Composable
 private fun ThreadsPane(state: ClubThreadState) {
     val threads = state.threads.items
-    AppRowGroup(threads, title = stringResource(Res.string.club_threads_heading), top = 0.dp) { _, thread ->
-        ClubThreadRow(
-            thread,
-            isNew = false,
-            onClick = { state.eventSink(ClubThreadEvent.OpenThread(thread.uri.value)) },
-            selected = state.isOpen(thread),
-            shown = ClubLabels.shown(thread, state.page?.viewerDid?.value.orEmpty()),
-            clubName = state.page?.clubName.orEmpty(),
-        )
+    Column {
+        state.threadsError?.let {
+            ErrorRetryRow(it, { state.eventSink(ClubThreadEvent.RetryThreads) }, Modifier.padding(horizontal = 16.dp))
+        }
+        AppRowGroup(threads, title = stringResource(Res.string.club_threads_heading), top = 0.dp) { _, thread ->
+            ClubThreadRow(
+                thread,
+                isNew = false,
+                onClick = { state.eventSink(ClubThreadEvent.OpenThread(thread.uri.value)) },
+                selected = state.isOpen(thread),
+                shown = ClubLabels.shown(thread, state.page?.viewerDid?.value.orEmpty()),
+                clubName = state.page?.clubName.orEmpty(),
+            )
+        }
     }
 }
 

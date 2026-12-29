@@ -38,10 +38,14 @@ import io.github.solcott.activitytracker.lexicon.atgrp.QuerySubjectHistory
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceRecordUri
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventRecord
 import io.github.solcott.activitytracker.lexicon.community.CalendarLocation
+import io.github.solcott.dataresult.Origin
+import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.circuit.produceRetainedContentState
+import io.github.solcott.uistate.errorOrNull
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.json.JsonElement
 
@@ -78,19 +82,27 @@ fun ClubReviewPresenter(
     val club = clubContent.data
     val clubDid = club?.basic?.did
     val rules = club?.rules.orEmpty().toImmutableList()
-    val canReview by produceRetainedState(true, clubDid, reload.key) { value = clubDid?.let { moderation.canReview(it) } ?: true }
+    // Null until the club is read and this device's session as it is looked up.
+    val canReview by produceRetainedState<Boolean?>(null, clubDid, reload.key) { value = clubDid?.let { moderation.canReview(it) } }
+    val clubFailure = clubContent.errorOrNull?.takeIf { club == null }
 
     val queue =
-        produceRetainedContentState<ImmutableList<OpenReport>>(persistentListOf(), clubDid, canReview, reload.key) {
+        produceRetainedContentState<ImmutableList<OpenReport>>(persistentListOf(), clubDid, canReview, clubFailure, reload.key) {
             val did = clubDid
-            if (did == null || !canReview) flowOf()
-            else
-                outcomeFlow {
-                    val open = moderation.openReports(did).map(::openReportOf)
-                    // Opened on one report (a wide window's side pane, or a link): start there.
-                    screen.subject?.let { subject -> open.indexOfFirst { it.subject == subject }.takeIf { it >= 0 }?.let { index = it } }
-                    open.toImmutableList()
-                }
+            when {
+                clubFailure != null -> flowOf(Outcome.Error(clubFailure, Origin.Network))
+                canReview == false -> emptyFlow()
+                did == null || canReview == null -> heldLoad()
+                else ->
+                    outcomeFlow {
+                        val open = moderation.openReports(did).map(::openReportOf)
+                        // Opened on one report (a wide window's side pane, or a link): start there.
+                        screen.subject?.let { subject ->
+                            open.indexOfFirst { it.subject == subject }.takeIf { it >= 0 }?.let { index = it }
+                        }
+                        open.toImmutableList()
+                    }
+            }
         }
     val reports = queue.data
     val current = reports.getOrNull(index)
@@ -159,7 +171,7 @@ fun ClubReviewPresenter(
         answered = answered,
         skipped = skipped,
         answeredSubjects = answeredSubjects,
-        canReview = canReview && pending == null,
+        canReview = canReview != false && pending == null,
         signingIn = signInFlow.signingIn,
         error = error,
     ) { event ->

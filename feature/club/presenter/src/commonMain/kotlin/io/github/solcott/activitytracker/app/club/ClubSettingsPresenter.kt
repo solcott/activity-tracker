@@ -90,10 +90,14 @@ fun ClubSettingsPresenter(
     var choosingHandOver by rememberRetained { mutableStateOf(false) }
     var errorArea by rememberRetained { mutableStateOf<ClubSettingsArea?>(null) }
     var vouchScope by rememberRetained { mutableStateOf<VouchScope?>(null) }
-    var requests by rememberRetained { mutableStateOf(emptyList<ClubJoinRequest>()) }
+    // The requests and members are null until read; why a read failed is kept apart from [error], which a save clears.
+    var requests by rememberRetained { mutableStateOf<List<ClubJoinRequest>?>(null) }
+    var requestsError by rememberRetained { mutableStateOf<UiError?>(null) }
+    var membersError by rememberRetained { mutableStateOf<UiError?>(null) }
+    var discussionsError by rememberRetained { mutableStateOf<UiError?>(null) }
     var reportsWaiting by rememberRetained { mutableIntStateOf(0) }
     var banned by rememberRetained { mutableStateOf(emptySet<String>()) }
-    var members by rememberRetained { mutableStateOf(emptyList<ClubMemberView>()) }
+    var members by rememberRetained { mutableStateOf<List<ClubMemberView>?>(null) }
     var unconfirmed by rememberRetained { mutableStateOf(emptyList<String>()) }
     var rules by rememberRetained { mutableStateOf<List<ClubRuleView>?>(null) }
     var canAct by rememberRetained { mutableStateOf(true) }
@@ -129,16 +133,17 @@ fun ClubSettingsPresenter(
         val did = loaded.basic.did
         canAct = clubs.canActAs(did)
         invites = runSuspendCatching { clubs.sentInvites(did) }.getOrDefault(invites)
-        runSuspendCatching { clubs.members(did, MEMBERS_LISTED) }.onSuccess { members = it }
+        membersError = null
+        runSuspendCatching { clubs.members(did, MEMBERS_LISTED) }
+            .onSuccess { members = it }
+            .onFailure { membersError = uiErrorOf(UiError.Kind.LoadClub, it) }
         // A club of an organization kind may vouch (clubs/delegated-verification); the AppView answers only its owners and admins.
         if (loaded.basic.kind != ClubKind.CLUB) runSuspendCatching { vouches.own(did).scope }.onSuccess { vouchScope = it }
         if (canAct) {
+            requestsError = null
             runSuspendCatching { clubs.joinRequestViews(did) }
                 .onSuccess { requests = it }
-                .onFailure {
-                    error = uiErrorOf(UiError.Kind.LoadJoinRequests, it)
-                    errorArea = ClubSettingsArea.Requests
-                }
+                .onFailure { requestsError = uiErrorOf(UiError.Kind.LoadJoinRequests, it) }
             // A club whose steward role is from before stewards could add photos gets it here, best effort.
             runSuspendCatching { clubs.letStewardsUpload(did) }
         }
@@ -149,7 +154,11 @@ fun ClubSettingsPresenter(
         }
         // Owners and admins turn discussions on from Club's Features; whether the club has them is asked once a load.
         if (loaded.basic.viewerOwnsOrAdmins) {
-            runSuspendCatching { discussions.hasDiscussions(did) }.onSuccess { discussionsOn = it }
+            discussionsError = null
+            runSuspendCatching { discussions.hasDiscussions(did) }
+                .onSuccess { discussionsOn = it }
+                // A reread that fails leaves what's known.
+                .onFailure { if (discussionsOn == null) discussionsError = uiErrorOf(UiError.Kind.LoadClubThreads, it) }
         }
     }
 
@@ -305,10 +314,14 @@ fun ClubSettingsPresenter(
         visibility = shownVisibility,
         membersShown = shownMembersShown,
         appAccess = shownAppAccess,
-        requests = requests.toImmutableList(),
+        requests = requests.orEmpty().toImmutableList(),
+        requestsRead = requests != null,
+        requestsError = requestsError,
         reportsWaiting = reportsWaiting,
         banned = banned.toImmutableSet(),
-        members = members.toImmutableList(),
+        members = members.orEmpty().toImmutableList(),
+        membersRead = members != null,
+        membersError = membersError,
         unconfirmed = unconfirmed.toImmutableList(),
         invites = invites.toImmutableList(),
         revoking = flights.runningAmong(invites.map { REVOKE + it.invitee.did.value }).map { it.removePrefix(REVOKE) }.toImmutableSet(),
@@ -320,6 +333,7 @@ fun ClubSettingsPresenter(
         ruleText = ruleText,
         ruleSheetOpen = ruleSheetOpen,
         discussionsOn = discussionsOn,
+        discussionsError = discussionsError,
         turningOnDiscussions = flights.isRunning(DISCUSSIONS),
         canAct = canAct,
         signingIn = clubSignIn.signingIn,
@@ -376,19 +390,19 @@ fun ClubSettingsPresenter(
             }
             ClubSettingsEvent.CancelAppAccessOff -> confirmingAppAccessOff = false
             is ClubSettingsEvent.Approve -> {
-                val request = requests.firstOrNull { it.requester.did.value == event.did } ?: return@ClubSettingsState
+                val request = requests?.firstOrNull { it.requester.did.value == event.did } ?: return@ClubSettingsState
                 save(event.did, UiError.Kind.AnswerJoinRequest, ClubSettingsArea.Requests) { did ->
                     clubs.approve(did, request.requester.did)
-                    requests = requests - request
-                    members = members + ClubMemberView(request.requester, roles = listOf(ClubRole.MEMBER))
+                    requests = requests?.minus(request)
+                    members = members?.plus(ClubMemberView(request.requester, roles = listOf(ClubRole.MEMBER)))
                     unconfirmed = unconfirmed + request.requester.did.value
                 }
             }
             is ClubSettingsEvent.Deny -> {
-                val request = requests.firstOrNull { it.requester.did.value == event.did } ?: return@ClubSettingsState
+                val request = requests?.firstOrNull { it.requester.did.value == event.did } ?: return@ClubSettingsState
                 save(event.did, UiError.Kind.AnswerJoinRequest, ClubSettingsArea.Requests) { did ->
                     clubs.denyJoinRequest(did, request.requester.did)
-                    requests = requests - request
+                    requests = requests?.minus(request)
                 }
             }
             is ClubSettingsEvent.Revoke -> {
@@ -401,17 +415,17 @@ fun ClubSettingsPresenter(
             ClubSettingsEvent.InvitePeople -> club?.let { navigator.goTo(ClubInvitePeopleScreen(it.basic.did.value)) }
             ClubSettingsEvent.TurnOnDiscussions -> turnOnDiscussions()
             is ClubSettingsEvent.ChangeRole -> {
-                val member = members.firstOrNull { it.actor.did.value == event.did } ?: return@ClubSettingsState
+                val member = members?.firstOrNull { it.actor.did.value == event.did } ?: return@ClubSettingsState
                 if (event.did in unconfirmed && event.change != ClubRoleChange.Remove) return@ClubSettingsState
                 save(event.did, UiError.Kind.ChangeClubRole, ClubSettingsArea.Members) { did ->
                     if (event.change == ClubRoleChange.Remove) {
                         clubs.remove(did, member.actor.did)
-                        members = members - member
+                        members = members?.minus(member)
                         unconfirmed = unconfirmed - member.actor.did.value
                     } else {
                         val roles = rolesAfter(event.change)
                         clubs.saveRoles(did, member.actor.did, roles)
-                        members = members.map { if (it == member) it.copy(roles = roles + ClubRole.MEMBER) else it }
+                        members = members?.map { if (it == member) it.copy(roles = roles + ClubRole.MEMBER) else it }
                     }
                 }
             }
@@ -449,7 +463,7 @@ fun ClubSettingsPresenter(
             ClubSettingsEvent.AskHandOver -> choosingHandOver = true
             is ClubSettingsEvent.HandOverTo -> {
                 choosingHandOver = false
-                handOverTo = members.firstOrNull { it.actor.did.value == event.did && event.did !in unconfirmed }
+                handOverTo = members?.firstOrNull { it.actor.did.value == event.did && event.did !in unconfirmed }
             }
             ClubSettingsEvent.CancelHandOver -> {
                 choosingHandOver = false
@@ -457,7 +471,7 @@ fun ClubSettingsPresenter(
             }
             is ClubSettingsEvent.ConfirmHandOver -> {
                 val to = handOverTo ?: return@ClubSettingsState
-                val owners = members.count { ClubRole.OWNER in it.roles }
+                val owners = members.orEmpty().count { ClubRole.OWNER in it.roles }
                 save(HANDOVER, UiError.Kind.HandOverClub, ClubSettingsArea.Ownership) { did ->
                     clubs.handOver(did, to, event.stayAdmin, owners)
                     handOverTo = null

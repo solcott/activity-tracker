@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.paddedRowsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -52,7 +53,14 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubDiscoverEvent.Retry) }
     // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
     val footer = showsWebFooter()
-    ReadableList(listState, modifier.fillMaxSize(), frame.contentPadding, minSidePadding = 0.dp) { listPadding ->
+    ReadableList(
+        listState,
+        modifier.fillMaxSize(),
+        frame.contentPadding,
+        minSidePadding = 0.dp,
+        inset = 16.dp,
+        max = paddedRowsMaxWidth(),
+    ) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,

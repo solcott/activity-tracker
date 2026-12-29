@@ -186,13 +186,13 @@ struct ClubSettingsView: View {
                 ) { send(ClubSettingsEvent.Review.shared) }
             }
         }
-        if requests.isEmpty {
+        if state.showsNoRequests {
             Section {
                 Text(texts.noRequests).foregroundStyle(.secondary)
             } header: {
                 SectionHeader(texts.requestsTitle(count: 0))
             }
-        } else {
+        } else if !requests.isEmpty {
             Section {
                 WaitingBannerRow(
                     number: texts.waitingNumber(count: count), label: texts.waitingLabel(count: count), spoken: texts.waiting(count: count))
@@ -209,6 +209,11 @@ struct ClubSettingsView: View {
                 }
             } header: {
                 if index == 0 { SectionHeader(texts.requestsTitle(count: count)) }
+            }
+        }
+        if let error = state.requestsError {
+            Section {
+                ErrorMessage(error, layout: .row, retry: retry)
             }
         }
     }
@@ -239,10 +244,22 @@ struct ClubSettingsView: View {
 
     /// The members, the viewer first, each with their role and a menu of only the changes the viewer may make, under a filter once there
     /// are 20.
-    private var members: some View {
-        let texts = ClubSettingsTexts.shared
+    @ViewBuilder private var members: some View {
         let all = state.members.elements(as: ClubMemberView.self)
         let shown = state.shownMembers.elements(as: ClubMemberView.self)
+        if let error = state.membersError {
+            Section {
+                ErrorMessage(error, layout: .row, retry: retry)
+            }
+        }
+        // Until the members are read there is no count to head them with.
+        if state.membersRead {
+            memberRows(all: all, shown: shown)
+        }
+    }
+
+    private func memberRows(all: [ClubMemberView], shown: [ClubMemberView]) -> some View {
+        let texts = ClubSettingsTexts.shared
         return Section {
             if state.offersMemberFilter {
                 AppTextField(
@@ -384,6 +401,13 @@ struct ClubSettingsView: View {
             } header: {
                 SectionHeader(.clubSettingsFeatures)
             }
+        } else if let error = state.discussionsError {
+            Section {
+                ErrorMessage(error, layout: .row, retry: retry)
+                areaError(.Features)
+            } header: {
+                SectionHeader(.clubSettingsFeatures)
+            }
         }
     }
 
@@ -467,6 +491,10 @@ struct ClubSettingsView: View {
                 }
             }
         }
+    }
+
+    private func retry() {
+        send(ClubSettingsEvent.Retry.shared)
     }
 
     private func send(_ event: any ClubSettingsEvent) {

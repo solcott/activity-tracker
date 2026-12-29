@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ClubEventCard
 import io.github.solcott.activitytracker.app.ui.ClubIdentityRow
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.GoalKicker
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -86,6 +87,10 @@ private fun ThisWeek(state: ClubState) {
         week.goals.forEachIndexed { index, goal ->
             if (above || index > 0) AppStripDivider()
             GoalRow(state, goal, week.today)
+        }
+        week.goalsError?.let {
+            if (above) AppStripDivider()
+            ErrorRetryRow(it, { state.eventSink(ClubEvent.Retry) })
         }
         if (week.offersSetGoal) {
             if (above) AppStripDivider()

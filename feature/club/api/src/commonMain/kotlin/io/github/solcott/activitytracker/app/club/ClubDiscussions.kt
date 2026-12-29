@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.currentName
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.pagedStateOf
 import kotlin.time.Instant
@@ -402,8 +403,17 @@ data class ClubThreadState(
     val reporting: Reporting = Reporting(),
     /** The appeal's note, while the sheet is up. */
     val appealNote: TextFieldState = textFieldStateOf(),
+    /**
+     * Why the club couldn't be read, said with Retry: without it the viewer can't be told to be a member, so the thread is read only and
+     * the side pane lists nothing.
+     */
+    val clubError: UiError? = null,
     val eventSink: (ClubThreadEvent) -> Unit = {},
 ) : CircuitUiState {
+    /** Why the side pane lists nothing new: the club or its threads couldn't be read ([ClubThreadEvent.RetryThreads] tries again). */
+    val threadsError: UiError?
+        get() = clubError ?: (threads.refresh as? LoadStatus.Failed)?.let { UiError(UiError.Kind.LoadClubThreads, it.error) }
+
     /** The loaded page, typed for Swift; null until the thread first loads. */
     val page: ClubThreadPage?
         get() = content.data

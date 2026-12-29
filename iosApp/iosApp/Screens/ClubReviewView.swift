@@ -92,9 +92,12 @@ struct ClubReviewView: View {
                     .foregroundStyle(.secondary)
                     .openRow(top: 12)
             }
-            ContentStateRows(state.detailShown, retry: retry) {
-                if let detail = state.shownDetail {
-                    ClubReviewDetailSections(detail: detail, historyOpen: state.historyOpen, send: send)
+            // With no report shown (not signed in as the club) there is no detail to wait for.
+            if state.current != nil {
+                ContentStateRows(state.detailShown, retry: retry) {
+                    if let detail = state.shownDetail {
+                        ClubReviewDetailSections(detail: detail, historyOpen: state.historyOpen, send: send)
+                    }
                 }
             }
         }

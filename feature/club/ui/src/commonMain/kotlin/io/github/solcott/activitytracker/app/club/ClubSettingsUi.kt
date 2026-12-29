@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.VouchTexts
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
@@ -198,19 +199,28 @@ private fun LazyListScope.rules(state: ClubSettingsState, open: String?, toggle:
     }
 }
 
-/** Features: Discussions as a switch saying whether it's on, which turns it on for a club made before it (design D3). */
+/**
+ * Features: Discussions as a switch saying whether it's on, which turns it on for a club made before it (design D3), or why that couldn't
+ * be read, with Retry.
+ */
 private fun LazyListScope.features(state: ClubSettingsState) {
-    val on = state.discussionsOn ?: return
+    val on = state.discussionsOn
+    val error = state.discussionsError
+    if (on == null && error == null) return
     item(key = "features") {
         AppGroup(title = stringResource(Res.string.club_settings_features)) {
-            AppSwitchRow(
-                stringResource(Res.string.club_settings_discussions),
-                on,
-                { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
-                summary = ClubSettingsTexts.discussionsLine(on)?.string(),
-                enabled = state.canTurnOnDiscussions,
-                placement = HighlightPlacement.Row,
-            )
+            if (on != null) {
+                AppSwitchRow(
+                    stringResource(Res.string.club_settings_discussions),
+                    on,
+                    { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
+                    summary = ClubSettingsTexts.discussionsLine(on)?.string(),
+                    enabled = state.canTurnOnDiscussions,
+                    placement = HighlightPlacement.Row,
+                )
+            } else {
+                error?.let { ErrorRetryRow(it, { state.eventSink(ClubSettingsEvent.Retry) }) }
+            }
             AreaError(state, ClubSettingsArea.Features)
         }
     }

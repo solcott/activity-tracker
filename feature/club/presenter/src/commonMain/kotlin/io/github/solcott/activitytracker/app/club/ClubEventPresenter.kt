@@ -94,9 +94,13 @@ fun ClubEventPresenter(
     val choice = race?.let { r -> choices.let { races.shownOn(screen.uri, r.viewer?.shownOnResults == true, r.viewer?.optIn) } }
     var raceRefused by rememberRetained { mutableStateOf(false) }
     val resultsOpen = raceState == RaceState.LIVE || raceState == RaceState.RESULTS
+    var raceBoardError by rememberRetained { mutableStateOf<UiError?>(null) }
     val raceBoard =
         rememberRetainedExtra(screen.uri, resultsOpen, reload.key, choice?.shown, enabled = resultsOpen) {
-            runSuspendCatching { races.board(screen.uri, RaceBoardFilters(), limit = ClubEventState.RESULTS_SHOWN) }.getOrNull()
+            raceBoardError = null
+            runSuspendCatching { races.board(screen.uri, RaceBoardFilters(), limit = ClubEventState.RESULTS_SHOWN) }
+                .onFailure { raceBoardError = uiErrorOf(UiError.Kind.LoadRaceBoard, it) }
+                .getOrNull()
         }
 
     val answer = sentAnswer ?: event?.viewer?.rsvp
@@ -185,6 +189,7 @@ fun ClubEventPresenter(
         notFound = content.isNotFound,
         now = now,
         raceBoard = raceBoard,
+        raceBoardError = raceBoardError,
         raceShown = choice?.shown == true,
         raceChoosing = flights.isRunning(RaceChoosing),
         raceRefused = raceRefused,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +46,6 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -55,7 +55,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -96,7 +95,7 @@ fun ClubReviewUi(state: ClubReviewState, modifier: Modifier = Modifier) {
         ListScreen(
             title = ClubModerationTexts.reviewTitle.string(),
             onBack = { send(ClubReviewEvent.Back) },
-            content = state.queue,
+            content = state.shownQueue,
             errorKind = UiError.Kind.LoadClubReports,
             onRetry = { send(ClubReviewEvent.Retry) },
             verticalPadding = 12.dp,
@@ -143,15 +142,7 @@ private fun LazyListScope.review(state: ClubReviewState) {
     when {
         !state.canReview -> {
             item(key = "signIn") {
-                AppNotice(
-                    ClubModerationTexts.review.string(),
-                    ClubSettingsTexts.signIn(state.signingIn).string(),
-                    action = {
-                        AppButton(onClick = { send(ClubReviewEvent.SignInAsClub) }, enabled = !state.signingIn) {
-                            Text(ClubSettingsTexts.signIn(state.signingIn).string())
-                        }
-                    },
-                )
+                ClubSignInNote(state.signingIn, { send(ClubReviewEvent.SignInAsClub) }, contentPadding = PaddingValues(0.dp))
             }
         }
         state.done -> item(key = "done") { Done(state) }

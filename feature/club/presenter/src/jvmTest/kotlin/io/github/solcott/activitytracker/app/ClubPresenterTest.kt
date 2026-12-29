@@ -254,6 +254,7 @@ import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.lexicon.app.rkey
 import io.github.solcott.activitytracker.lexicon.atgrp.CheckAddress
 import io.github.solcott.activitytracker.lexicon.atgrp.ListJoinRequests
+import io.github.solcott.activitytracker.lexicon.atgrp.ListSpaceRecords
 import io.github.solcott.activitytracker.lexicon.atgrp.ModEventView
 import io.github.solcott.activitytracker.lexicon.atgrp.ModReasonType
 import io.github.solcott.activitytracker.lexicon.atgrp.QuerySelfHistory
@@ -271,6 +272,7 @@ import io.github.solcott.activitytracker.lexicon.community.MAX_NAME_GRAPHEMES
 import io.github.solcott.activitytracker.location.ActivityRecorder
 import io.github.solcott.activitytracker.location.FakeLocationTracker
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasAnswer
@@ -309,6 +311,7 @@ import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.todayIn
+import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.jsonArray
@@ -385,6 +388,15 @@ class ClubPresenterTest {
     /** Whether the AppView fails `getClub`. */
     private var failingClub = false
 
+    /** Whether `club.getMembers`, the host's join requests, the race board and the club's goals fail. */
+    private var failingMembers = false
+    private var failingJoinRequests = false
+    private var failingRaceBoard = false
+    private var failingGoals = false
+
+    /** The club's about as its host holds it; its read fails while null. */
+    private var heldAboutName: String? = null
+
     /** Whether the AppView fails `getClubStats`. */
     private var failingStats = false
 
@@ -422,6 +434,8 @@ class ClubPresenterTest {
                             json,
                         )
                     path.endsWith("com.atproto.space.getDelegationToken") &&
+                        unreachableSpace?.let { it in request.url.encodedQuery } == true -> throw IOException("offline")
+                    path.endsWith("com.atproto.space.getDelegationToken") &&
                         !discussionSpace &&
                         "clubDiscussion" in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
@@ -429,6 +443,21 @@ class ClubPresenterTest {
                         !eventsSpace &&
                         Nsid.SPACE_CLUB_EVENTS in request.url.encodedQuery ->
                         respond("""{"error":"SpaceNotFound"}""", HttpStatusCode.BadRequest, json)
+                    failingMembers && path.endsWith(GetMembers.method.nsid) ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    failingJoinRequests && path.endsWith(ListJoinRequests.method.nsid) ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    heldAboutName != null && request.url.host == "host.test" && path.endsWith(ListSpaceRecords.method.nsid) -> {
+                        val about =
+                            """{"uri":"at:space/did:plc:lonepeak/org.atgrp.meta/self/did:plc:lonepeak/org.atgrp.about/self",""" +
+                                """"repo":"did:plc:lonepeak","value":{"displayName":"$heldAboutName"}}"""
+                        val records = about.takeIf { request.url.parameters["collection"] == Nsid.ATGRP_ABOUT }.orEmpty()
+                        respond("""{"records":[$records]}""", HttpStatusCode.OK, json)
+                    }
+                    failingRaceBoard && path.endsWith(GetRaceBoard.method.nsid) ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
+                    failingGoals && path.endsWith(Nsid.CLUB_GET_CLUB_GOALS) ->
+                        respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                     path.endsWith(GetRaceBoard.method.nsid) -> {
                         raceBoardAsked += request.url.encodedQuery
                         respond(AtJson.encodeToString(GetRaceBoard.Output.serializer(), raceBoard), HttpStatusCode.OK, json)
@@ -1029,6 +1058,9 @@ class ClubPresenterTest {
     private lateinit var profiles: ProfileRepository
     private lateinit var blocks: BlockRepository
     private lateinit var reports: ReportRepository
+
+    /** The type of a club space whose authority can't be reached, or null. */
+    private var unreachableSpace: String? = null
 
     /** Whether the club has a discussion space; without, its authority answers `SpaceNotFound`. */
     private var discussionSpace = true
@@ -2023,7 +2055,7 @@ class ClubPresenterTest {
         }
         actAsClub(AppScopes.CLUB_SCOPE)
         presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
-            assertFalse(awaitUntil { it.loaded || it.error != null }.needsClubSignIn)
+            assertFalse(awaitUntil { it.loaded || it.loadError != null }.needsClubSignIn)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -3535,6 +3567,221 @@ class ClubPresenterTest {
         )
 
     @Test
+    fun discussionsThatCannotBeReadSayWhyAndTryAgain() = runTest {
+        unreachableSpace = "clubDiscussion"
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3kt1"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.SelectTab(ClubTab.Discussions))
+            val failed = awaitUntil { it.tab == ClubTab.Discussions && it.threads.refresh is LoadStatus.Failed }
+            assertEquals(LoadStatus.Failed(DataError.Network), failed.threads.refresh)
+            assertEquals(null, failed.discussionsOn)
+            assertEquals(null, failed.discussionsNote)
+            assertFalse(failed.canPost)
+            unreachableSpace = null
+            failed.eventSink(ClubEvent.RetryThreads)
+            val loaded = awaitUntil { it.threads.items.isNotEmpty() }
+            assertEquals(true, loaded.discussionsOn)
+            assertEquals(LoadStatus.Idle, loaded.threads.refresh)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun eventsThatCannotBeReadSayWhyAndTryAgain() = runTest {
+        unreachableSpace = Nsid.SPACE_CLUB_EVENTS
+        club = fakeClubView(roles = listOf("member"))
+        upcomingEvents = listOf(event("3ke1"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            awaitUntil { it.view != null }.eventSink(ClubEvent.SelectTab(ClubTab.Events))
+            val failed = awaitUntil { it.tab == ClubTab.Events && it.events.refresh is LoadStatus.Failed }
+            assertEquals(LoadStatus.Failed(DataError.Network), failed.events.refresh)
+            assertEquals(null, failed.eventsOn)
+            assertEquals(null, failed.eventsNote)
+            unreachableSpace = null
+            failed.eventSink(ClubEvent.RetryEvents)
+            val loaded = awaitUntil { it.events.items.isNotEmpty() }
+            assertEquals(true, loaded.eventsOn)
+            assertEquals(LoadStatus.Idle, loaded.events.refresh)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun membersThatCannotBeReadAreNotCountedAsNoOwnersAndCanBeReadAgain() = runTest {
+        failingMembers = true
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn, vouches) }) {
+            val failed = awaitUntil { it.membersError != null }
+            assertEquals(UiError.Kind.LoadClub, failed.membersError?.kind)
+            assertFalse(failed.membersRead)
+            assertFalse(failed.onlyOwner, "nothing is known of the owners")
+            failingMembers = false
+            failed.eventSink(ClubSettingsEvent.Retry)
+            val read = awaitUntil { it.membersRead }
+            assertNull(read.membersError)
+            assertTrue(read.members.isNotEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun joinRequestsThatCannotBeReadDontSayNoOneWaitsEvenAfterASave() = runTest {
+        failingJoinRequests = true
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        actAsClub()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn, vouches) }) {
+            val failed = awaitUntil { it.requestsError != null }
+            assertEquals(UiError.Kind.LoadJoinRequests, failed.requestsError?.kind)
+            assertFalse(failed.showsNoRequests)
+            // A save clears its own error, never the read's.
+            failed.eventSink(ClubSettingsEvent.JoinPolicyChanged("open"))
+            val saving = awaitUntil { it.joinPolicy == "open" }
+            assertEquals(UiError.Kind.LoadJoinRequests, saving.requestsError?.kind)
+            assertFalse(saving.showsNoRequests)
+            failingJoinRequests = false
+            saving.eventSink(ClubSettingsEvent.Retry)
+            val read = awaitUntil { it.requestsRead }
+            assertNull(read.requestsError)
+            assertEquals(1, read.requests.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedReadOfDiscussionsKeepsFeaturesWithRetry() = runTest {
+        unreachableSpace = "clubDiscussion"
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = ClubSettingsScreen("did:plc:lonepeak")
+        presenterTestOf({ ClubSettingsPresenter(screen, FakeNavigator(screen), repository, discussions, moderation, signIn, vouches) }) {
+            val failed = awaitUntil { it.discussionsError != null }
+            assertEquals(UiError.Kind.LoadClubThreads, failed.discussionsError?.kind)
+            assertNull(failed.discussionsOn)
+            unreachableSpace = null
+            failed.eventSink(ClubSettingsEvent.Retry)
+            val read = awaitUntil { it.discussionsOn != null }
+            assertNull(read.discussionsError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aReviewWhoseClubCannotBeReadSaysSoAndTriesAgain() = runTest {
+        failingClub = true
+        club = fakeClubView(roles = listOf("moderator", "member"))
+        twoReports()
+        val repository = clubs()
+        actAsClub()
+        presenterTestOf({ review(repository) }) {
+            val failed = awaitUntil { it.queue.errorOrNull != null }
+            assertTrue(failed.canReview, "no sign-in is asked for over a failed read")
+            failingClub = false
+            failed.eventSink(ClubReviewEvent.Retry)
+            val loaded = awaitUntil { it.reports.isNotEmpty() }
+            assertNull(loaded.queue.errorOrNull)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aThreadWhoseClubCannotBeReadSaysSoAndTriesAgain() = runTest {
+        failingClub = true
+        club = fakeClubView(roles = listOf("member"))
+        threads = listOf(thread("3ka"))
+        val repository = clubs()
+        presenterTestOf({ threadPage(repository, threads.single().uri.value) }) {
+            val failed = awaitUntil { it.clubError != null && it.page != null }
+            assertEquals(UiError.Kind.LoadClub, failed.clubError?.kind)
+            assertEquals(failed.clubError, failed.threadsError, "the side pane says why it lists nothing")
+            assertFalse(assertNotNull(failed.page).canInteract)
+            failingClub = false
+            failed.eventSink(ClubThreadEvent.RetryThreads)
+            val read = awaitUntil { it.page?.canInteract == true && it.threads.items.isNotEmpty() }
+            assertNull(read.clubError)
+            assertNull(read.threadsError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editingAProfileThatCannotBeReadShowsNoFormAndTriesAgain() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        actAsClub(AppScopes.CLUB_SCOPE)
+        val screen = EditClubProfileScreen("did:plc:lonepeak")
+        presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val failed = awaitUntil { it.loadError != null }
+            assertEquals(UiError.Kind.LoadClub, failed.loadError?.kind)
+            assertFalse(failed.loaded)
+            assertFalse(failed.loadingProfile)
+            heldAboutName = "Lone Peak Riders"
+            failed.eventSink(CreateClubEvent.Retry)
+            val read = awaitUntil { it.loaded }
+            assertNull(read.loadError)
+            assertEquals("Lone Peak Riders", read.name.text.toString())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun editingAProfileWithNoSessionAsTheClubAsksToSignInAndLoadsNoForm() = runTest {
+        club = fakeClubView(roles = listOf("owner", "member"))
+        val repository = clubs()
+        val screen = EditClubProfileScreen("did:plc:lonepeak")
+        presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
+            val signedOut = awaitUntil { it.needsClubSignIn }
+            testScheduler.runCurrent()
+            assertFalse(signedOut.loaded)
+            assertFalse(signedOut.loadingProfile)
+            assertNull(mostRecentItemOr(signedOut).loadError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aRaceBoardThatCannotBeReadSaysSoInResultsAndTriesAgain() = runTest {
+        failingRaceBoard = true
+        club = fakeClubView(roles = listOf("member"))
+        val base = Instant.parse("2026-05-16T12:00:00Z")
+        upcomingEvents = listOf(raceEvent(base, opens = 1.hours, closes = 8.hours, RaceState.RESULTS))
+        raceBoard = GetRaceBoard.Output(listOf(racer(1, "did:plc:bob", 6_138)))
+        val repository = clubs()
+        presenterTestOf({ racePage(repository, raceClock(base + 9.hours)) }) {
+            val failed = awaitUntil { it.resultsError != null }
+            assertEquals(UiError.Kind.LoadRaceBoard, failed.resultsError?.kind)
+            failingRaceBoard = false
+            failed.eventSink(ClubEventEvent.Retry)
+            val read = awaitUntil { it.topResults.isNotEmpty() }
+            assertNull(read.resultsError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun goalsThatCannotBeReadOfferNoNewGoalUntilReadAgain() = runTest {
+        failingGoals = true
+        club = fakeClubView(roles = listOf("admin", "member"))
+        val repository = clubs()
+        presenterTestOf({ clubPage(repository) }) {
+            val failed = awaitUntil { it.week?.goalsError != null }
+            assertEquals(UiError.Kind.LoadGoals, failed.week?.goalsError?.kind)
+            assertFalse(assertNotNull(failed.week).offersSetGoal)
+            failingGoals = false
+            failed.eventSink(ClubEvent.Retry)
+            val read = awaitUntil { it.week?.offersSetGoal == true }
+            assertNull(read.week?.goalsError)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun onlyOwnersAndAdminsAreOfferedToTurnDiscussionsOn() = runTest {
         discussionSpace = false
         club = fakeClubView(roles = listOf("member"))
@@ -3945,7 +4192,7 @@ class ClubPresenterTest {
         for ((failing, note) in listOf(true to null, false to MentionTexts.anyoneReadsNames)) {
             failingClub = failing
             presenterTestOf({ EditClubProfilePresenter(screen, FakeNavigator(screen), repository, signIn) }) {
-                val read = awaitUntil { it.visibilityKnown != failing && (it.loaded || it.error != null) }
+                val read = awaitUntil { it.visibilityKnown != failing && (it.loaded || it.loadError != null) }
                 val named = typeMention(read.about, "with @bo", "did:plc:bob") { it.mentions }
                 assertEquals(note, named.namesNote)
                 cancelAndIgnoreRemainingEvents()

@@ -13,7 +13,9 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubRuleView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.atproto.LabelValue
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.hasLoaded
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -169,6 +171,13 @@ data class ClubReviewState(
     val error: UiError? = null,
     val eventSink: (ClubReviewEvent) -> Unit = {},
 ) : CircuitUiState {
+    /**
+     * [queue] as the page draws it: without a session as the club there is no queue to wait for, so the page shows, with its sign-in
+     * notice.
+     */
+    val shownQueue: ContentState<ImmutableList<OpenReport>>
+        get() = if (canReview || queue.hasLoaded) queue else ContentState(persistentListOf(), Origin.Network, LoadStatus.Idle)
+
     /** The open reports, typed for Swift. */
     val reports: ImmutableList<OpenReport>
         get() = queue.data
@@ -205,7 +214,7 @@ data class ClubReviewState(
 
     /** What the page shows in place of its body while the queue loads or fails; null once it has loaded. */
     val queueShown: ContentShown
-        get() = ContentShown.of(queue, UiError.Kind.LoadClubReports)
+        get() = ContentShown.of(shownQueue, UiError.Kind.LoadClubReports)
 
     /** What the report's body shows while its details load or fail. */
     val detailShown: ContentShown

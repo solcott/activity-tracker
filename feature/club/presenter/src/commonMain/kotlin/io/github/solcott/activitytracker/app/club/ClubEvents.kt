@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubEventsWhen
 import io.github.solcott.uistate.PagedState
 import io.github.solcott.uistate.circuit.rememberRetainedPaging
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 
 /** The club page's Events as the presenter fills [ClubState] with them, and its handler for their events. */
@@ -75,16 +76,20 @@ internal fun rememberClubEvents(
         )
     val listReload = rememberReload()
     val readable = club?.takeIf { toggle.on == true && shown }
+    // Until the club is known to have events, the list shows that being read, or why it couldn't be.
+    val listed = club?.takeIf { toggle.on != false && shown }
     val upcoming =
         rememberRetainedPaging(
             pagingKey,
-            readable,
+            listed,
+            toggle.on,
+            toggle.failure,
             reloadKey,
             listReload.key,
             idOf = { event: ClubEventView -> event.uri.value },
-            enabled = readable != null,
+            enabled = listed != null,
         ) { cursor ->
-            flow { readable?.let { emit(events.eventsPage(it, ClubEventsWhen.UPCOMING, cursor)) } }
+            listed?.let { toggle.page { events.eventsPage(it, ClubEventsWhen.UPCOMING, cursor) } } ?: emptyFlow()
         }
     // Past follows once upcoming has no more to load, so it never interleaves with an upcoming page still to come.
     val pastFor = readable?.takeIf { upcoming.state.endReached }
@@ -162,10 +167,13 @@ internal fun rememberClubEvents(
     ) { event ->
         when (event) {
             ClubEvent.LoadMoreEvents -> if (upcoming.state.canLoadMore) upcoming.loadMore() else past.loadMore()
-            ClubEvent.RetryEvents -> {
-                upcoming.retry()
-                past.retry()
-            }
+            ClubEvent.RetryEvents ->
+                if (toggle.failure != null) {
+                    toggle.retry()
+                } else {
+                    upcoming.retry()
+                    past.retry()
+                }
             is ClubEvent.OpenEvent -> club?.let { did -> navigator.goTo(ClubEventScreen(did.value, event.uri.substringAfterLast('/'))) }
             ClubEvent.NewEvent -> if (toggle.needsClubSignIn) signInFlow.start() else newEvent()
             ClubEvent.TurnOnEvents -> if (toggle.needsClubSignIn) signInFlow.start() else toggle.turnOn()

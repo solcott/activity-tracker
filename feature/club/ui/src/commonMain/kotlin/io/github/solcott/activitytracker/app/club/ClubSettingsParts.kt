@@ -17,7 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.DecisionCard
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.SearchField
@@ -93,9 +95,9 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
             )
         }
     }
-    if (state.requests.isEmpty()) {
+    if (state.showsNoRequests) {
         item(key = "requestsNone") { ListNote(ClubSettingsTexts.noRequests.string()) }
-    } else {
+    } else if (state.requests.isNotEmpty()) {
         val count = state.requests.size
         item(key = "waiting") {
             WaitingBanner(
@@ -114,6 +116,7 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
             }
         }
     }
+    readErrorItem(state, state.requestsError, key = "requestsReadError")
     errorItem(state.errorIn(ClubSettingsArea.Requests), key = "requestsError")
 }
 
@@ -134,6 +137,14 @@ private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, 
         modifier = modifier,
         divider = divider,
     )
+}
+
+/** Why a part of the page couldn't be read, with Retry, as an item inset like its rows. Nothing when there's no [error]. */
+private fun LazyListScope.readErrorItem(state: ClubSettingsState, error: UiError?, key: String) {
+    if (error == null) return
+    item(key = key) {
+        ErrorRetryRow(error, { state.eventSink(ClubSettingsEvent.Retry) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    }
 }
 
 /** "Invites waiting (n)" with Invite people as its trailing link, then each invite as a person row with Revoke (design D2). */
@@ -166,6 +177,7 @@ internal fun LazyListScope.invites(state: ClubSettingsState) {
 
 /** "Members (n)", a filter field once the club passes 20, then the members as person rows (design D2). */
 internal fun LazyListScope.members(state: ClubSettingsState) {
+    readErrorItem(state, state.membersError, key = "membersReadError")
     if (state.members.isEmpty()) return
     item(key = "members") {
         AppGroup(title = ClubSettingsTexts.membersTitle(state.members.size).string()) {

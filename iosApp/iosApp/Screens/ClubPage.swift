@@ -250,6 +250,10 @@ struct ClubPage: View {
                     .openQuiet()
                 }
                 ForEach(week.goals.elements(as: ClubGoalView.self), id: \.uri.value) { goalRow($0, today: week.today) }
+                if let error = week.goalsError {
+                    ErrorMessage(error, layout: .row) { send(ClubEvent.Retry.shared) }
+                        .openQuiet()
+                }
                 if week.offersSetGoal {
                     // The list of goals ends with its add row (DESIGN.md "Create actions"), as the shared page's does.
                     AddRow(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }
@@ -707,6 +711,12 @@ struct ClubViewRow: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 picker.pickerStyle(.segmented).fixedSize().id(Self.control)
+                    // Again once a name grows (an unread count read late), which pushes the chosen one out of sight.
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: { _ in
+                        proxy.scrollTo(Self.control, anchor: place(of: selected))
+                    }
             }
             .sidewaysEdgeFades()
             .onAppear { proxy.scrollTo(Self.control, anchor: place(of: selected)) }

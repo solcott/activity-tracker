@@ -33,6 +33,33 @@ struct CreateClubView: View {
     }
 
     var body: some View {
+        page
+            .pageTitle(Text(CreateClubTexts.shared.title(editing: state.editing)))
+    }
+
+    /// The form once there is a profile to fill it with; until then Edit profile shows progress, why it failed or the sign-in, and no
+    /// fields or save bar: an empty form would read as a club with nothing in it.
+    @ViewBuilder private var page: some View {
+        if state.loaded {
+            form
+        } else {
+            unloaded
+        }
+    }
+
+    private var unloaded: some View {
+        Form {
+            FormErrorSection(state.error)
+            if state.needsClubSignIn {
+                ClubSignInRows(signingIn: state.signingIn) { send(CreateClubEvent.SignInAsClub.shared) }
+            }
+            if state.loadError != nil || state.loadingProfile {
+                FirstLoadStatus(error: state.loadError, inList: true) { send(CreateClubEvent.Retry.shared) }
+            }
+        }
+    }
+
+    private var form: some View {
         FormWithSaveBar(mentions: state.mentions) {
             Form {
                 if state.hostUnavailable {
@@ -66,7 +93,6 @@ struct CreateClubView: View {
                 send(CreateClubEvent.Create.shared)
             }
         }
-        .pageTitle(Text(CreateClubTexts.shared.title(editing: state.editing)))
     }
 
     private var identity: some View {

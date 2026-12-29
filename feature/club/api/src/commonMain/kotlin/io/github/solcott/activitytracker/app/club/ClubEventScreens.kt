@@ -161,6 +161,8 @@ data class ClubEventState(
     val now: Instant? = null,
     /** A live or finished race's first three and the viewer's own place, for the Results card; null until read, and for any other event. */
     val raceBoard: GetRaceBoard.Output? = null,
+    /** Why the Results card's board couldn't be read, while none has been. */
+    val raceBoardError: UiError? = null,
     /** Whether the viewer is shown on the race's results, as they last chose here or the AppView said (segments/race-boards). */
     val raceShown: Boolean = false,
     /** Whether their choice is on its way. */
@@ -428,6 +430,10 @@ data class ClubEventState(
     /** "No one listed yet" when an open race's board lists no one; null otherwise. */
     val resultsEmpty: AppText?
         get() = RaceTexts.boardEmpty.takeIf { resultsNote == null && raceBoard != null && raceBoard.entries.isEmpty() }
+
+    /** What the Results card says with Retry ([ClubEventEvent.Retry]) when it has nothing to list because the board couldn't be read. */
+    val resultsError: UiError?
+        get() = raceBoardError.takeIf { resultsNote == null && raceBoard == null }
 
     /** Whether the bar offers "Show me on this race's results": to members of a race that wasn't cancelled. */
     val showsRaceSwitch: Boolean

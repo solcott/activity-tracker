@@ -24,13 +24,16 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
+import io.github.solcott.uistate.ContentState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /** The Clubs tab and a club's page (clubs/club-page). */
@@ -415,5 +418,111 @@ class ClubUiTest {
             onNodeWithText("All 37").performClick()
         }
         assertEquals(ClubEvent.ShowAllMembers, events.last())
+    }
+
+    @Test
+    fun manageClubSaysWhyRequestsAndMembersCouldntBeReadAndClaimsNothingOfThem() {
+        val events = mutableListOf<ClubSettingsEvent>()
+        val state =
+            ClubSettingsSamples.all
+                .getValue(SampleKind.LOADED)
+                .copy(
+                    requests = persistentListOf(),
+                    requestsRead = false,
+                    requestsError = UiError(UiError.Kind.LoadJoinRequests),
+                    members = persistentListOf(),
+                    membersRead = false,
+                    membersError = UiError(UiError.Kind.LoadClub),
+                    eventSink = { events += it },
+                )
+        show({ ClubSettingsUi(state) }) {
+            onNodeWithText("No one is waiting to join").assertDoesNotExist()
+            onNodeWithText("You're the only owner").assertDoesNotExist()
+            onAllNodesWithText("Retry")[0].performClick()
+            onAllNodesWithText("Retry")[1].performClick()
+        }
+        assertEquals(listOf<ClubSettingsEvent>(ClubSettingsEvent.Retry, ClubSettingsEvent.Retry), events)
+    }
+
+    @Test
+    fun editProfileShowsNoFormUntilTheProfileIsRead() {
+        val events = mutableListOf<CreateClubEvent>()
+        val state =
+            CreateClubSamples.all
+                .getValue("editing")
+                .copy(
+                    loaded = false,
+                    loadError = UiError(UiError.Kind.LoadClub),
+                    eventSink = { events += it },
+                )
+        show({ EditClubProfileUi(state) }) {
+            onNodeWithText("Sports").assertDoesNotExist()
+            onNodeWithText("Save").assertDoesNotExist()
+            onNodeWithText("Retry").performClick()
+        }
+        assertEquals(listOf<CreateClubEvent>(CreateClubEvent.Retry), events)
+    }
+
+    @Test
+    fun theReviewWithoutASessionAsTheClubOffersSigningInRatherThanAFailure() {
+        val events = mutableListOf<ClubReviewEvent>()
+        val state =
+            ClubReviewSamples.all
+                .getValue(SampleKind.LOADED)
+                .copy(
+                    queue = ContentState(persistentListOf()),
+                    canReview = false,
+                    eventSink = { events += it },
+                )
+        show({ ClubReviewUi(state) }) {
+            onNodeWithText("Retry").assertDoesNotExist()
+            onNode(hasText("Sign in as the club") and hasClickAction()).performClick()
+        }
+        assertEquals(listOf<ClubReviewEvent>(ClubReviewEvent.SignInAsClub), events)
+    }
+
+    @Test
+    fun manageClubKeepsFeaturesWithRetryWhenDiscussionsCouldntBeRead() {
+        val events = mutableListOf<ClubSettingsEvent>()
+        val state =
+            ClubSettingsSamples.variants
+                .getValue("club")
+                .copy(
+                    discussionsOn = null,
+                    discussionsError = UiError(UiError.Kind.LoadClubThreads),
+                    eventSink = { events += it },
+                )
+        show({ ClubSettingsUi(state) }) {
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Features"))
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Retry"))
+            onNodeWithText("Retry").performClick()
+        }
+        assertEquals(listOf<ClubSettingsEvent>(ClubSettingsEvent.Retry), events)
+    }
+
+    @Test
+    fun aThreadWhoseClubCouldntBeReadOffersRetry() {
+        val events = mutableListOf<ClubThreadEvent>()
+        val state =
+            ClubThreadSamples.all
+                .getValue(SampleKind.LOADED)
+                .copy(
+                    clubError = UiError(UiError.Kind.LoadClub),
+                    eventSink = { events += it },
+                )
+        show({ ClubThreadUi(state) }) { onAllNodesWithText("Retry").onFirst().performClick() }
+        assertTrue(events.single() is ClubThreadEvent.Retry || events.single() is ClubThreadEvent.RetryThreads)
+    }
+
+    @Test
+    fun goalsThatCouldntBeReadAreRetriedAndNoneIsOffered() {
+        val events = mutableListOf<ClubEvent>()
+        val loaded = ClubSamples.feed.getValue(SampleKind.LOADED)
+        val week = checkNotNull(loaded.week).copy(goalsError = UiError(UiError.Kind.LoadGoals), offersSetGoal = false)
+        show({ ClubUi(loaded.copy(week = week, eventSink = { events += it })) }) {
+            onNodeWithText("Set a club goal").assertDoesNotExist()
+            onNodeWithText("Retry").performClick()
+        }
+        assertTrue(ClubEvent.Retry in events)
     }
 }

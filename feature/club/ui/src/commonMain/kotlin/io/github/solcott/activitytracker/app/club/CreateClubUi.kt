@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -40,14 +41,17 @@ import io.github.solcott.activitytracker.app.mentions.MentionHost
 import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.EditFormCardGap
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -137,98 +141,114 @@ fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier, opened: Stri
                         contentPadding = PaddingValues(0.dp),
                     )
                 }
-                ClubPhotos(state)
-                AppGroup(top = 0.dp, inset = 0.dp) {
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_name),
-                        state.name.text.toString(),
-                        open == NAME,
-                        { toggle(NAME) },
-                    ) {
-                        NameFields(state, handleWrong)
-                    }
-                    AppStripDivider()
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_sports),
-                        CreateClubTexts.sports(state).string(),
-                        open == SPORTS,
-                        { toggle(SPORTS) },
-                    ) {
-                        FlexBox(
-                            config = {
-                                wrap(FlexWrap.Wrap)
-                                gap(8.dp)
-                            },
-                        ) {
-                            state.sportOptions.forEach { sport ->
-                                AppFilterChip(
-                                    selected = state.isChosen(sport),
-                                    onClick = { state.eventSink(CreateClubEvent.ToggleSport(sport)) },
-                                    label = { Text(ClubSearchTexts.sport(sport).string()) },
-                                )
-                            }
+                // Edit profile's fields wait for the profile: an empty form would read as a club with nothing in it.
+                if (state.loaded) {
+                    ClubFields(state, handleWrong, open, toggle)
+                } else {
+                    state.loadError?.let { ErrorRetryRow(it, { state.eventSink(CreateClubEvent.Retry) }) }
+                    if (state.loadingProfile) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
                         }
-                    }
-                    AppStripDivider()
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_kind),
-                        CreateClubTexts.kind(state.kind).string(),
-                        open == KIND,
-                        { toggle(KIND) },
-                    ) {
-                        ChoiceOptions(
-                            CreateClubTexts.kindOptions,
-                            state.kind,
-                            onSelect = { state.eventSink(CreateClubEvent.KindChanged(it)) },
-                        )
-                    }
-                    AppStripDivider()
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_home),
-                        CreateClubTexts.home(state).string(),
-                        open == HOME,
-                        { toggle(HOME) },
-                    ) {
-                        HomeFields(state)
-                    }
-                    AppStripDivider()
-                    AppSummaryStrip(
-                        stringResource(Res.string.create_club_about),
-                        CreateClubTexts.about(state).string(),
-                        open == CLUB_FORM_ABOUT,
-                        { toggle(CLUB_FORM_ABOUT) },
-                    ) {
-                        MentionTextField(
-                            state.about,
-                            state.mentions,
-                            label = stringResource(Res.string.create_club_about),
-                            supportingText = state.namesNote?.string(),
-                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
-                        )
-                    }
-                }
-                // Edit profile leaves the access choices to Manage club.
-                if (!state.editing) {
-                    AppGroup(
-                        title = stringResource(Res.string.create_club_access),
-                        top = PageRhythm.SectionGap - EditFormCardGap,
-                        inset = 0.dp,
-                    ) {
-                        ClubAccessStrips(
-                            stringResource(Res.string.create_club_find),
-                            state.visibility,
-                            ClubSettingsTexts.visibilityOptions,
-                            state.joinPolicy,
-                            state.membersShown.takeIf { state.offersMembersShown },
-                            open,
-                            toggle,
-                            onVisibilityChange = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
-                            onJoinPolicyChange = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
-                            onMembersShownChange = { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
-                        )
                     }
                 }
             }
+        }
+    }
+}
+
+/** The form's fields: the photos, the summary strips and, for a new club, Access. */
+@Composable
+private fun ColumnScope.ClubFields(state: CreateClubState, handleWrong: Boolean, open: String?, toggle: (String) -> Unit) {
+    ClubPhotos(state)
+    AppGroup(top = 0.dp, inset = 0.dp) {
+        AppSummaryStrip(
+            stringResource(Res.string.create_club_name),
+            state.name.text.toString(),
+            open == NAME,
+            { toggle(NAME) },
+        ) {
+            NameFields(state, handleWrong)
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.create_club_sports),
+            CreateClubTexts.sports(state).string(),
+            open == SPORTS,
+            { toggle(SPORTS) },
+        ) {
+            FlexBox(
+                config = {
+                    wrap(FlexWrap.Wrap)
+                    gap(8.dp)
+                },
+            ) {
+                state.sportOptions.forEach { sport ->
+                    AppFilterChip(
+                        selected = state.isChosen(sport),
+                        onClick = { state.eventSink(CreateClubEvent.ToggleSport(sport)) },
+                        label = { Text(ClubSearchTexts.sport(sport).string()) },
+                    )
+                }
+            }
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.create_club_kind),
+            CreateClubTexts.kind(state.kind).string(),
+            open == KIND,
+            { toggle(KIND) },
+        ) {
+            ChoiceOptions(
+                CreateClubTexts.kindOptions,
+                state.kind,
+                onSelect = { state.eventSink(CreateClubEvent.KindChanged(it)) },
+            )
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.create_club_home),
+            CreateClubTexts.home(state).string(),
+            open == HOME,
+            { toggle(HOME) },
+        ) {
+            HomeFields(state)
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.create_club_about),
+            CreateClubTexts.about(state).string(),
+            open == CLUB_FORM_ABOUT,
+            { toggle(CLUB_FORM_ABOUT) },
+        ) {
+            MentionTextField(
+                state.about,
+                state.mentions,
+                label = stringResource(Res.string.create_club_about),
+                supportingText = state.namesNote?.string(),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
+            )
+        }
+    }
+    // Edit profile leaves the access choices to Manage club.
+    if (!state.editing) {
+        AppGroup(
+            title = stringResource(Res.string.create_club_access),
+            top = PageRhythm.SectionGap - EditFormCardGap,
+            inset = 0.dp,
+        ) {
+            ClubAccessStrips(
+                stringResource(Res.string.create_club_find),
+                state.visibility,
+                ClubSettingsTexts.visibilityOptions,
+                state.joinPolicy,
+                state.membersShown.takeIf { state.offersMembersShown },
+                open,
+                toggle,
+                onVisibilityChange = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
+                onJoinPolicyChange = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
+                onMembersShownChange = { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
+            )
         }
     }
 }
@@ -246,7 +266,7 @@ private fun SubmitBar(state: CreateClubState) {
                 Text(error?.let { errorText(it) } ?: stringResource(Res.string.create_club_host_unavailable))
             }
         }
-        PublishBar(state, onPublish = { state.eventSink(CreateClubEvent.Create) })
+        if (state.loaded) PublishBar(state, onPublish = { state.eventSink(CreateClubEvent.Create) })
     }
 }
 

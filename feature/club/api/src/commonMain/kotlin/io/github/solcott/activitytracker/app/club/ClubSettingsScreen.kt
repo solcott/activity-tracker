@@ -93,12 +93,20 @@ data class ClubSettingsState(
     val appAccess: Boolean = true,
     /** Pending join requests, read live from the host; empty until loaded. */
     val requests: ImmutableList<ClubJoinRequest> = persistentListOf(),
+    /** Whether [requests] have been read: until then the page can't say no one is waiting. */
+    val requestsRead: Boolean = true,
+    /** Why the last read of [requests] failed, said with Retry. */
+    val requestsError: UiError? = null,
     /** How many reports wait for review, for owners, admins and moderators holding a session as the club (clubs/club-moderation). */
     val reportsWaiting: Int = 0,
     /** DIDs the club banned, whose join requests are marked. */
     val banned: ImmutableSet<String> = persistentSetOf(),
     /** The members, owners and admins first. */
     val members: ImmutableList<ClubMemberView> = persistentListOf(),
+    /** Whether [members] have been read: until then nothing is claimed about who owns the club. */
+    val membersRead: Boolean = true,
+    /** Why the last read of [members] failed, said with Retry. */
+    val membersError: UiError? = null,
     /**
      * DIDs of [members] approved here who haven't confirmed yet: they can be removed, but not given a role or the club until they confirm
      * (clubs/club-membership).
@@ -126,6 +134,8 @@ data class ClubSettingsState(
     val ruleSheetOpen: Boolean = false,
     /** Whether the club has its discussion space; null until known (clubs/club-discussions). */
     val discussionsOn: Boolean? = null,
+    /** Why whether the club has discussions couldn't be read, while that isn't known, said with Retry. */
+    val discussionsError: UiError? = null,
     /** Whether turning discussions on is running. */
     val turningOnDiscussions: Boolean = false,
     /** Whether this account can write as the club here; without it the page says where it can. */
@@ -259,7 +269,11 @@ data class ClubSettingsState(
 
     /** Whether the page leads with the only-owner notice ([ClubSettingsTexts.oneOwnerTitle]), so the viewer hands over before leaving. */
     val onlyOwner: Boolean
-        get() = isOwner && ownerCount <= 1
+        get() = isOwner && membersRead && ownerCount <= 1
+
+    /** Whether People says that no one is waiting to join: only once the requests have been read. */
+    val showsNoRequests: Boolean
+        get() = requestsRead && requests.isEmpty()
 
     /** What [request] says to the club, or null. Naming the type here also exports it to Swift, which reads [requests] erased. */
     fun message(request: ClubJoinRequest): String? = request.message?.takeIf { it.isNotBlank() }
