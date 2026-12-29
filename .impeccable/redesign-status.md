@@ -10,7 +10,19 @@ Statuses:
 
 Rounds run one group at a time, in the order below, so each locked direction can inform the next.
 
-The whole app moves next to the open page, with a violet header on the activity page: `open-page-redesign`, direction chosen 2026-12-28. The tables below record the round before it.
+The whole app follows the open page, with a violet header on the activity page: `open-page-redesign`, direction chosen 2026-12-28, built 2026-12-29. The tables below record the round before it; a "card" in them is now a group on the page.
+
+| Group moved to the open page | Screens (the names used below) | Status |
+|---|---|---|
+| Activity page | Activity page and All data | done |
+| Feed and social | #2 Feed & social | done |
+| Profile and people | Profile and Edit profile, #8 People | done |
+| Places | Trail and segment pages, Boards, #6 Map browse, #7 Places, and the site, race, peak, water, cave, crag, route, venue, amenity, whitewater, winter and lap-track pages | done |
+| Clubs | #10 Clubs home & search, #11 Club page, #12 Club management, club moderation, trail stewards, race organizers and course grants | done |
+| Gear and goals | #5 Gear, Goals and a goal's page, club goals | done |
+| Record, add and edit | #1 Record & import, #3 Edit activity, duplicate compare | done |
+| Settings, sign-in and safety | #4 Settings & account, Zone pages, Threshold history, sensors, organization settings, #9 Sign-in & safety, create account, onboarding | done; iOS Settings and forms keep the system's grouped lists |
+| Admin site (web) | Its own layout | unchanged |
 
 ## Done
 

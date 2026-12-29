@@ -61,20 +61,20 @@ Every group from 3 on ends the same way. "Land" below means:
 
 ## 9. Record, add and edit
 
-- [ ] 9.1 Move Record's sheet, heart zones and live segments, checking them in the largest text and in light mode for outdoor use; land the group
-- [ ] 9.2 Move import, batch, duplicate compare and uploads; land the group
-- [ ] 9.3 Move Add and Edit activity, trim and combine, after rebasing on any in-flight change to the activity form; land the group
+- [x] 9.1 Move Record's sheet, heart zones and live segments, checking them in the largest text and in light mode for outdoor use; land the group
+- [x] 9.2 Move import, batch, duplicate compare and uploads; land the group
+- [x] 9.3 Move Add and Edit activity, trim and combine, after rebasing on any in-flight change to the activity form; land the group
 
 ## 10. Settings, sign-in and safety
 
-- [ ] 10.1 Move Settings, zones, thresholds, privacy zones, sensors and account pages on Android, desktop and web, confirming iOS stays on the system's grouped lists; land the group
-- [ ] 10.2 Move sign-in, create account, onboarding, report, moderation and the privacy page; land the group
+- [x] 10.1 Move Settings, zones, thresholds, privacy zones, sensors and account pages on Android, desktop and web, confirming iOS stays on the system's grouped lists; land the group
+- [x] 10.2 Move sign-in, create account, onboarding, report, moderation and the privacy page; land the group
 
 ## 11. Remove the card
 
-- [ ] 11.1 Delete `AppCard`, `AppStripCard`, `HighlightPlacement.Fill`, `AppCardColors.container` and `cardSpacing()`, and leave `NoCardSurface` with an empty `allowed` list; verify a search finds none of them
-- [ ] 11.2 Run the full `check`, `scripts/ios-test.sh` and the finish review over captures of every platform; verify all pass and the review's findings are fixed
-- [ ] 11.3 Record the finished groups in `.impeccable/redesign-status.md`; verify every screen it lists is marked for the open page
+- [x] 11.1 Delete `AppCard`, `AppStripCard`, `HighlightPlacement.Fill`, `AppCardColors.container` and `cardSpacing()`, and leave `NoCardSurface` with an empty `allowed` list; verify a search finds none of them
+- [x] 11.2 Run the full `check`, `scripts/ios-test.sh` and the finish review over captures of every platform; verify all pass and the review's findings are fixed
+- [x] 11.3 Record the finished groups in `.impeccable/redesign-status.md`; verify every screen it lists is marked for the open page
 
 ## Workflow follow-up
 
