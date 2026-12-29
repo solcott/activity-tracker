@@ -14,14 +14,15 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSection
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -70,7 +71,9 @@ private fun Toggles() {
             AppSwitch(checked = true, onCheckedChange = {})
             AppSwitch(checked = false, onCheckedChange = {})
         }
-        AppSegmentedControl(persistentListOf("Week", "Month", "Year"), selected = 1, onSelect = {})
+        AppTabs(persistentListOf("Feed", "Events", "Discussions", "Stats", "About"), selected = 1, onSelect = {})
+        AppChoiceRow(persistentListOf("Metric", "Imperial"), selected = 1, onSelect = {})
+        AppChoiceRow(persistentListOf("Going", "Maybe", "Not going"), selected = -1, onSelect = {}, even = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AppFilterChip(selected = true, onClick = {}, label = { Text("Rides") })
             AppFilterChip(selected = false, onClick = {}, label = { Text("Runs") })

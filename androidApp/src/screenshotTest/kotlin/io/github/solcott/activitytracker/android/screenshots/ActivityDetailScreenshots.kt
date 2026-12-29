@@ -46,6 +46,21 @@ private fun ActivityDetailMosaicStates(@PreviewParameter(ActivityDetailMosaicSta
 
 class ActivityDetailMosaicStates : OtherSamples<ActivityDetailState>(ActivityDetailMosaicSamples.variants)
 
+/** One upright photo in the wide header's frame keeps its shape: the map takes the rest, or nothing does (feed/activity-page-layout). */
+@PreviewTest
+@Preview(name = "900x500", widthDp = 900, heightDp = 500, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailUprightPhoto() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailMosaicSamples.variants.getValue("uprightPhoto")) }
+}
+
+@PreviewTest
+@Preview(name = "900x500", widthDp = 900, heightDp = 500, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailUprightPhotoAlone() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailMosaicSamples.variants.getValue("uprightPhotoAlone")) }
+}
+
 /** With no charts, segments or lifts, a wide window draws one centred column rather than a pane beside nothing. */
 @PreviewTest
 @PreviewScreenSizes
@@ -203,7 +218,7 @@ private fun ActivityDetailCragHidden() {
 }
 
 /**
- * The athlete's own ride that finished a race (segments/race-boards): its Race card under the logbook panel with the switch off, on, and
+ * The athlete's own ride that finished a race (segments/race-boards): its Race card under the activity header with the switch off, on, and
  * with the sign-in-again note; a tall phone to reach it.
  */
 @PreviewTest
