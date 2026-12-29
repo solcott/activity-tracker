@@ -154,6 +154,8 @@ private struct LiveRouteMap: View {
                     }
                     MapZoomButtons(shown: shown, position: $position)
                 }
+                // Clear of what the page draws over the map's top: a place page's map runs up under the bars.
+                .padding(.top, overlayTop)
             }
         }
         .onChange(of: amenities?.focus?.id) { focus() }
