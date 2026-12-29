@@ -46,8 +46,8 @@ Every group from 3 on ends the same way. "Land" below means:
 
 ## 6. Places and map browse
 
-- [ ] 6.1 Move segment, trail, site, route and board pages: groups on the page or on their sheet, and signs unchanged; verify a trail page with every section reads clearly at phone width
-- [ ] 6.2 Move map browse, starred segments, reports and photos; keep the floating selection as a filled surface; land the group
+- [x] 6.1 Move segment, trail, site, route and board pages: groups on the page or on their sheet, and signs unchanged; verify a trail page with every section reads clearly at phone width
+- [x] 6.2 Move map browse, starred segments, reports and photos; keep the floating selection as a filled surface; land the group
 
 ## 7. Clubs
 
