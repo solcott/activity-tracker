@@ -167,6 +167,32 @@ class PhotoThumbnailsTest {
     }
 
     @Test
+    fun aResizeThatThrowsGivesEveryWaiterNothingAndIsTriedAgain(): Unit = runBlocking {
+        val failures = mutableListOf<String>()
+        val gate = CompletableDeferred<Unit>()
+        var broken = true
+        val thumbnails =
+            PhotoThumbnails(
+                permits = 1,
+                failures = { failures += it },
+                scale = { bytes, bucket -> if (broken) error("can't scale") else resize(bytes, bucket) },
+            )
+        val source: suspend () -> ByteArray? = {
+            gate.await()
+            jpeg(800, 600)
+        }
+        val waiting =
+            (1..3).map { async(start = CoroutineStart.UNDISPATCHED) { thumbnails.thumbnail("did:plc:alice", "bafyphoto", 160, source) } }
+        gate.complete(Unit)
+        assertEquals(listOf(null, null, null), waiting.awaitAll())
+        assertEquals(listOf(PhotoThumbnails.ERROR), failures)
+        assertEquals(1, thumbnails.resizing.availablePermits)
+
+        broken = false
+        assertNotNull(thumbnails.thumbnail("did:plc:alice", "bafyphoto", 160, source))
+    }
+
+    @Test
     fun aResizeThatCantStartInTimeGivesUp(): Unit = runBlocking {
         val failures = mutableListOf<String>()
         val thumbnails = PhotoThumbnails(permits = 1, wait = 50.milliseconds, failures = { failures += it })

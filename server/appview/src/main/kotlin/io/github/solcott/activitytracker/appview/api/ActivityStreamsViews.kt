@@ -285,7 +285,8 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
 
     /**
      * The blob from [StreamSource], held to sane limits (it's untrusted), checked against its CID and cached by it. Null when it's missing,
-     * doesn't match its CID or isn't stream data, which is remembered as a failure.
+     * doesn't match its CID or isn't stream data, which is remembered as a failure. Every view waiting on the fetch shares what this gives,
+     * so what can't be stored ([storing]) is only fetched again by a later view.
      */
     private suspend fun fetch(source: Source): ActivityStreamData? {
         val fetched = runSuspendCatching {
@@ -323,9 +324,15 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
         .onFailure { log.debug("Skipping undecodable stream data {} from {}: {}", source.blobCid, source.author, it.message) }
         .getOrNull()
 
+    /** Runs [write], what a fetch from [source] leaves in the database; a failure is logged, not thrown. */
+    private suspend fun storing(source: Source, write: JdbcTransaction.() -> Unit) {
+        runSuspendCatching { db.tx { write() } }
+            .onFailure { log.warn("Couldn't store the fetch of stream data {} from {}", source.blobCid, source.author, it) }
+    }
+
     /** Caches [data] by its CID and forgets the CID's failures. */
     private suspend fun held(source: Source, data: ActivityStreamData) {
-        db.tx {
+        storing(source) {
             StreamDataCache.upsert {
                 it[StreamDataCache.blobCid] = source.blobCid
                 it[StreamDataCache.data] = AtJson.encodeToString(ActivityStreamData.serializer(), data)
@@ -341,7 +348,7 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
      */
     private suspend fun failed(source: Source, kind: String, reason: String) {
         val now = clock.now().toEpochMilliseconds()
-        db.tx {
+        storing(source) {
             val key =
                 (ActivityStreamFetchFailures.blobCid eq source.blobCid) and
                     (ActivityStreamFetchFailures.authorDid eq source.author) and
