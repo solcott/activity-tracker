@@ -101,7 +101,6 @@ activitytracker:
   NoCardSurface:
     active: true
     allowed:
-      - AcceptInviteUi
       - ActivityForm
       - ActivityFormCragScreenshots
       - ActivityFormSetsScreenshots
@@ -111,7 +110,6 @@ activitytracker:
       - ActivityFormVenueScreenshots
       - AdaptiveControlsScreenshots
       - ChoiceListScreenshots
-      - ClimbingPyramidUi
       - ClubDiscussionsUi
       - ClubEventCard
       - ClubEventEditUi
@@ -134,12 +132,10 @@ activitytracker:
       - CreateRouteUi
       - CreateSegmentUi
       - CreateSiteUi
-      - DecisionCard
       - DuplicateCompareUi
       - EditActivityUi
       - EditGearCollectionUi
       - EditGearUi
-      - EditProfileUi
       - EntryFieldsScreenshots
       - EntryFieldsUiTest
       - GearCollectionUi
@@ -154,8 +150,6 @@ activitytracker:
       - IgnoredSensorsUi
       - ImportActivityUi
       - ImportBatchParts
-      - InboxClubRows
-      - InboxUi
       - LoginUi
       - MentionListUi
       - MentionScreenshots
@@ -165,19 +159,12 @@ activitytracker:
       - NewDevicesForm
       - NewGoalUi
       - OnboardingUi
-      - OrganizationHeaderUi
       - OrganizationSettingsUi
       - PathConditions
       - PathUi
-      - PersonRow
-      - PersonRowScreenshots
       - PhotoDescriptionUi
       - PlaceRowScreenshots
       - PrivacyZonesUi
-      - ProfileClimbingCard
-      - ProfileGoalsCard
-      - ProfileHeaderUi
-      - ProfileUi
       - RaceEditParts
       - RaceParts
       - RankBoards

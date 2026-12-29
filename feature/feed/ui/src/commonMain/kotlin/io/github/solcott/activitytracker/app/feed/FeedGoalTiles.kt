@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,9 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.ui.GoalBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
 import io.github.solcott.activitytracker.app.ui.adaptive.pageBleed
@@ -49,7 +47,7 @@ internal fun FeedGoalTiles(goals: GoalGlance, onAll: () -> Unit, onGoal: (String
         AppGroupHeader(
             stringResource(Res.string.goal_your_goals),
             trailing = {
-                AppTextButton(onClick = onAll, Modifier.offset(x = AppHighlight.Horizontal)) { Text(stringResource(Res.string.goal_all)) }
+                AppGroupAction(stringResource(Res.string.goal_all), onClick = onAll)
             },
             top = 0.dp,
             inset = 0.dp,

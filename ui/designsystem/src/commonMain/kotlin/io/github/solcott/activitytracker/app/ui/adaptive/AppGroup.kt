@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +63,12 @@ inline fun <T> AppRowGroup(
     crossinline row: @Composable ColumnScope.(index: Int, item: T) -> Unit,
 ) {
     AppGroup(modifier, title, detail, help, trailing, top, inset) { AppStripRows(items) { index, item -> row(index, item) } }
+}
+
+/** A group heading's text button ("All goals", "Clear"), as [AppGroupHeader]'s `trailing`: its label ends where the page's text does. */
+@Composable
+fun AppGroupAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AppTextButton(onClick = onClick, modifier.offset(x = AppHighlight.Horizontal)) { Text(label) }
 }
 
 /**

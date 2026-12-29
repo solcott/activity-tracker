@@ -11,8 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -20,13 +18,12 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.chart.PyramidBars
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -67,17 +64,15 @@ fun ClimbingPyramidUi(state: ClimbingPyramidState, modifier: Modifier = Modifier
             }
         }
         item(key = "chart") {
-            AppCard(Modifier.testTag(PYRAMID_CHART_TAG)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppChartPanel {
-                        PyramidBars(chart, selected = state.grade, onGrade = { state.eventSink(ClimbingPyramidEvent.SelectGrade(it)) })
-                    }
-                    Text(
-                        state.caption.string(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Column(Modifier.testTag(PYRAMID_CHART_TAG), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppChartPanel {
+                    PyramidBars(chart, selected = state.grade, onGrade = { state.eventSink(ClimbingPyramidEvent.SelectGrade(it)) })
                 }
+                Text(
+                    state.caption.string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         state.shownGrade?.let { grade -> item(key = "grade-${grade.grade}") { GradeRoutes(state, grade) } }
@@ -121,22 +116,14 @@ private fun Choices(state: ClimbingPyramidState) {
 /** The tapped grade's routes under the chart: "5.11c · 5 routes", then a row per route, opening it. */
 @Composable
 private fun GradeRoutes(state: ClimbingPyramidState, grade: PyramidGrade) {
-    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(state.gradeHeading(grade).string(), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        AppCard {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                grade.routes.forEachIndexed { i, sent ->
-                    if (i > 0) AppStripDivider()
-                    RouteRow(
-                        sent.route,
-                        onClick = { state.eventSink(ClimbingPyramidEvent.OpenRoute(sent.route.uri.value)) },
-                        best = sent.result,
-                    )
-                }
-            }
-        }
+    AppRowGroup(grade.routes, title = state.gradeHeading(grade).string(), inset = 0.dp) { _, sent ->
+        RouteRow(
+            sent.route,
+            onClick = { state.eventSink(ClimbingPyramidEvent.OpenRoute(sent.route.uri.value)) },
+            best = sent.result,
+        )
     }
 }
 
-/** Where tests find the pyramid's card. */
+/** Where tests find the pyramid. */
 internal const val PYRAMID_CHART_TAG = "pyramid-chart"

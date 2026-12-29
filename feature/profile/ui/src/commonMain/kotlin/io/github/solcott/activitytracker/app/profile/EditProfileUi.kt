@@ -28,19 +28,19 @@ import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.VisibilityPicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.countryName
 import io.github.solcott.activitytracker.app.ui.detailGroupLabel
@@ -61,11 +61,10 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports in one card, then each detail
- * group folded to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't
- * hold a valid value), then Approve followers. Save is in [ChangesSaveBar] at the bottom, naming what changed, and Back asks before
- * dropping changes; a failed save or the need to sign in again shows at the top, and so does a note while the last save is waiting to
- * upload.
+ * Edit profile, laid out like the profile it edits: the photo beside the name over the name, bio and sports, then each detail group folded
+ * to a line saying what it holds and who may see it, opening in place to edit both (one at a time, and any whose fields don't hold a valid
+ * value), then Approve followers. Save is in [ChangesSaveBar] at the bottom, naming what changed, and Back asks before dropping changes; a
+ * failed save or the need to sign in again shows at the top, and so does a note while the last save is waiting to upload.
  */
 @CircuitInject(EditProfileScreen::class, SessionScope::class)
 @Composable
@@ -83,53 +82,51 @@ fun EditProfileUi(state: EditProfileState, modifier: Modifier = Modifier) {
         mentions = state.mentions,
     ) {
         state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditProfileEvent.SignInAgain) }) }
-        if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
-        IdentityCard(state)
-        DetailsCard(state)
-        AppCard { ApproveFollowers(state, Modifier.padding(horizontal = 16.dp)) }
+        if (state.saveWaiting) SaveWaitingNote(EditProfileTexts.saveWaiting)
+        IdentityFields(state)
+        Details(state)
+        AppGroup(top = PageRhythm.GroupGap - EditFormCardGap, inset = 0.dp) { ApproveFollowers(state) }
     }
     DiscardChangesDialog(state)
 }
 
-/** The photo beside the name as it will show, then the name, bio and sports: everything everyone sees, in one card. */
+/** The photo beside the name as it will show, then the name, bio and sports: everything everyone sees. */
 @Composable
-private fun IdentityCard(state: EditProfileState, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                EditableAvatar(state)
-                val name = state.displayName.text.toString().trim()
-                Text(
-                    name.ifEmpty { stringResource(Res.string.edit_profile_display_name) },
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (name.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            LimitedTextField(
-                state.displayName,
-                label = stringResource(Res.string.edit_profile_display_name),
-                counter = state.displayNameCounter.takeIf { state.displayNameCounterShown || !state.displayNameValid },
-                isError = !state.displayNameValid,
-                enabled = state.loaded,
-                singleLine = true,
-                // A reserved name only warns (identity/reserved-names): Save stays enabled.
-                warning = state.nameWarning,
+private fun IdentityFields(state: EditProfileState, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            EditableAvatar(state)
+            val name = state.displayName.text.toString().trim()
+            Text(
+                name.ifEmpty { stringResource(Res.string.edit_profile_display_name) },
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (name.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            MentionTextField(
-                state.description,
-                state.mentions,
-                label = stringResource(Res.string.edit_profile_description),
-                enabled = state.loaded,
-                isError = !state.descriptionValid,
-                supportingText = state.descriptionCounter.takeIf { state.descriptionCounterShown || !state.descriptionValid }?.string(),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
-            )
-            SportsField(state, Modifier.padding(top = 4.dp))
         }
+        LimitedTextField(
+            state.displayName,
+            label = stringResource(Res.string.edit_profile_display_name),
+            counter = state.displayNameCounter.takeIf { state.displayNameCounterShown || !state.displayNameValid },
+            isError = !state.displayNameValid,
+            enabled = state.loaded,
+            singleLine = true,
+            // A reserved name only warns (identity/reserved-names): Save stays enabled.
+            warning = state.nameWarning,
+        )
+        MentionTextField(
+            state.description,
+            state.mentions,
+            label = stringResource(Res.string.edit_profile_description),
+            enabled = state.loaded,
+            isError = !state.descriptionValid,
+            supportingText = state.descriptionCounter.takeIf { state.descriptionCounterShown || !state.descriptionValid }?.string(),
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
+        )
+        SportsField(state, Modifier.padding(top = 4.dp))
     }
 }
 
@@ -146,54 +143,53 @@ private fun EditableAvatar(state: EditProfileState, modifier: Modifier = Modifie
     )
 }
 
-/** The detail groups under their heading, each folded to a strip, split by hairlines in one card. */
+/** The detail groups under their heading, each folded to a strip, split by hairlines. */
 @Composable
-private fun DetailsCard(state: EditProfileState, modifier: Modifier = Modifier) {
+private fun Details(state: EditProfileState, modifier: Modifier = Modifier) {
     // A group's name, kept across a rotation; the one open strip, or none.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(modifier) {
-        AppSectionHeader(
-            stringResource(Res.string.edit_profile_details_heading),
-            help = EditProfileTexts.detailsHelp.string(),
-            gap = AppSectionHeaderGap,
-        )
-        AppStripCard(DetailGroup.profile) { _, group ->
-            DetailStrip(
-                group,
-                state,
-                // An invalid group stays open so its error shows, since Save waits on it.
-                isOpen = open == group.name || !state.groupValid(group),
-                onToggle = { open = if (open == group.name) null else group.name },
-            ) {
-                when (group) {
-                    DetailGroup.Location -> {
-                        DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
-                        DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
-                        CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
-                    }
-                    DetailGroup.BirthDate ->
-                        BirthDateField(
-                            state.birthDate,
-                            EditProfileTexts.birthDate(state)?.string().orEmpty(),
-                            { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
-                            enabled = state.loaded,
-                        )
-                    DetailGroup.Gender ->
-                        GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
-                    DetailGroup.Body -> {
-                        HeightFields(state)
-                        AppTextField(
-                            state.weight,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = state.loaded,
-                            label = state.weightLabel.string(),
-                            isError = !state.weightValid,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                        )
-                    }
-                    DetailGroup.Training -> Unit
+    AppRowGroup(
+        DetailGroup.profile,
+        modifier,
+        title = stringResource(Res.string.edit_profile_details_heading),
+        help = EditProfileTexts.detailsHelp.string(),
+        top = PageRhythm.SectionGap - EditFormCardGap,
+        inset = 0.dp,
+    ) { _, group ->
+        DetailStrip(
+            group,
+            state,
+            // An invalid group stays open so its error shows, since Save waits on it.
+            isOpen = open == group.name || !state.groupValid(group),
+            onToggle = { open = if (open == group.name) null else group.name },
+        ) {
+            when (group) {
+                DetailGroup.Location -> {
+                    DetailTextField(state, state.locality, stringResource(Res.string.edit_profile_locality))
+                    DetailTextField(state, state.region, stringResource(Res.string.edit_profile_region))
+                    CountryField(state.country, { state.eventSink(EditProfileEvent.CountryChanged(it)) }, enabled = state.loaded)
                 }
+                DetailGroup.BirthDate ->
+                    BirthDateField(
+                        state.birthDate,
+                        EditProfileTexts.birthDate(state)?.string().orEmpty(),
+                        { state.eventSink(EditProfileEvent.BirthDateChanged(it)) },
+                        enabled = state.loaded,
+                    )
+                DetailGroup.Gender -> GenderField(state, { state.eventSink(EditProfileEvent.GenderChanged(it)) }, enabled = state.loaded)
+                DetailGroup.Body -> {
+                    HeightFields(state)
+                    AppTextField(
+                        state.weight,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = state.loaded,
+                        label = state.weightLabel.string(),
+                        isError = !state.weightValid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                    )
+                }
+                DetailGroup.Training -> Unit
             }
         }
     }
@@ -259,7 +255,6 @@ private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modif
             state.approveFollowers,
             { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
             enabled = state.loaded && !state.saving,
-            // The card's first row fills it on hover (DESIGN.md "Card rows").
             placement = HighlightPlacement.Fill,
         )
         Text(

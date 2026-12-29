@@ -26,9 +26,9 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
@@ -113,7 +113,7 @@ private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org:
 private fun ClubThrough(org: ProfileOrganization, onOpen: (String) -> Unit) {
     val club = org.club ?: return
     val line = org.clubLine ?: return
-    AppStripCard {
+    AppGroup(top = 0.dp, inset = 0.dp) {
         AppItemRow(
             title = { Text(line.string(), style = MaterialTheme.typography.bodyLarge) },
             onClick = { onOpen(club) },

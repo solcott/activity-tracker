@@ -26,10 +26,11 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RoutePreview
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
+import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -70,7 +71,7 @@ fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
                     return@ReadableScrollColumn
                 }
                 // Who added the athlete, as their person row (graph/people-lists), with Decline beside it: the decline is about the invite.
-                AppStripCard {
+                AppGroup(top = 0.dp, inset = 0.dp) {
                     PersonRow(
                         invite.inviter,
                         onClick = null,
@@ -91,9 +92,7 @@ fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
                 Explanation(AcceptInviteTexts.introLine, AcceptInviteTexts.introMore)
                 // The overlap is a decision, so it stays a visible notice rather than folding under More.
                 if (state.overlaps) {
-                    AppCard(Modifier.fillMaxWidth()) {
-                        Text(AcceptInviteTexts.overlap.string(), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    AppBanner(AppBannerTone.Info) { Text(AcceptInviteTexts.overlap.string()) }
                 }
                 // The shared activity form, narrowed to what a copy holds: the map and figures, Title and Who sees it.
                 ActivityForm(

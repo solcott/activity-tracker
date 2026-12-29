@@ -2,9 +2,7 @@
 
 package io.github.solcott.activitytracker.app.inbox
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,10 +35,11 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.WaitingBanner
 import io.github.solcott.activitytracker.app.ui.WaitingFigure
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
@@ -91,7 +90,9 @@ fun InboxUi(state: InboxState, modifier: Modifier = Modifier) {
         }
         // No section answered yet, or all failed: said once for the page (ui/content-loading).
         state.pageShown?.let { page ->
-            item(key = "page") { SectionStatus(page, onRetry = { state.eventSink(InboxEvent.Retry) }) }
+            item(key = "page") {
+                SectionStatus(page, onRetry = { state.eventSink(InboxEvent.Retry) }, Modifier.padding(horizontal = 16.dp))
+            }
             return@ListScreen
         }
         state.pageRefreshError?.let { error ->
@@ -126,7 +127,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             if (state.pendingRequests.isEmpty()) {
                 NothingHere(InboxTexts.noRequests)
             } else {
-                FoldedCards(state.pendingRequests.size) { RequestCard(state, state.pendingRequests[it]) }
+                FoldedCards(state.pendingRequests.size) { RequestCard(state, state.pendingRequests[it], divider = it > 0) }
             }
             if (state.requests.data.truncated) Note(InboxTexts.truncated)
         }
@@ -139,7 +140,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.invitesShown),
             onRetry = { state.eventSink(InboxEvent.RetryInvites) },
         ) {
-            FoldedCards(state.pendingInvites.size) { InviteCard(state, state.pendingInvites[it]) }
+            FoldedCards(state.pendingInvites.size) { InviteCard(state, state.pendingInvites[it], divider = it > 0) }
         }
     }
     if (state.showsClubInvites) {
@@ -150,7 +151,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.clubInvitesShown),
             onRetry = { state.eventSink(InboxEvent.RetryClubInvites) },
         ) {
-            FoldedCards(state.pendingClubInvites.size) { ClubInviteCard(state, state.pendingClubInvites[it]) }
+            FoldedCards(state.pendingClubInvites.size) { ClubInviteCard(state, state.pendingClubInvites[it], divider = it > 0) }
         }
     }
     if (state.showsClubReports) {
@@ -161,7 +162,7 @@ private fun LazyListScope.kinds(state: InboxState) {
             refreshError = state.sectionRefreshError(state.clubReportsShown),
             onRetry = { state.eventSink(InboxEvent.RetryClubReports) },
         ) {
-            FoldedCards(state.waitingClubReports.size) { ClubReportsCard(state, state.waitingClubReports[it]) }
+            FoldedCards(state.waitingClubReports.size) { ClubReportsCard(state, state.waitingClubReports[it], divider = it > 0) }
         }
     }
 }
@@ -190,11 +191,11 @@ internal fun ShowAll(count: Int, open: Boolean, onShow: () -> Unit) {
     }
 }
 
-/** What was said to the athlete, last on the page: one card of rows split by hairlines, a page at a time, or that nothing has been yet. */
+/** What was said to the athlete, last on the page: rows split by hairlines, a page at a time, or that nothing has been yet. */
 private fun LazyListScope.comments(state: InboxState) {
     val retry = { state.eventSink(InboxEvent.RetryComments) }
     item(key = "comments-heading") {
-        AppSectionHeader(InboxTexts.comments.string(), Modifier.padding(horizontal = 16.dp).padding(top = 16.dp))
+        AppGroupHeader(InboxTexts.comments.string())
     }
     state.commentsRefreshError?.let { error ->
         item(key = "comments-refresh") {
@@ -203,7 +204,7 @@ private fun LazyListScope.comments(state: InboxState) {
     }
     if (state.comments.items.isNotEmpty()) {
         item(key = "comments", contentType = "comments") {
-            AppStripCard(state.comments.items, Modifier.padding(horizontal = 16.dp)) { _, item -> InboxCommentRow(state, item) }
+            AppRowGroup(state.comments.items, top = 0.dp) { _, item -> InboxCommentRow(state, item) }
         }
     }
     pagedFooter(
@@ -228,12 +229,11 @@ private fun LazyListScope.section(
     content: @Composable () -> Unit,
 ) {
     item(key = key) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-            AppSectionHeader(title.string())
+        AppGroup(title = title.string()) {
             when (shown) {
                 is ContentShown.Content -> {
                     refreshError?.let { ErrorRetryRow(it, onRetry, Modifier.padding(bottom = 8.dp).testTag(TestTags.REFRESH_ERROR)) }
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+                    content()
                 }
                 else -> SectionStatus(shown, onRetry)
             }
@@ -243,14 +243,14 @@ private fun LazyListScope.section(
 
 /** Progress before an answer, or the failure with Try again ([onRetry]); nothing for loaded content. */
 @Composable
-private fun SectionStatus(shown: ContentShown, onRetry: () -> Unit) {
+private fun SectionStatus(shown: ContentShown, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     when (shown) {
         ContentShown.Progress ->
-            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+            Box(modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                 AppProgressIndicator(Modifier.testTag(TestTags.LOADING), small = true)
             }
         is ContentShown.Failure ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 ErrorText(shown.error, Modifier.weight(1f).testTag(TestTags.LOAD_ERROR))
                 AppTextButton(onClick = onRetry, Modifier.testTag(TestTags.RETRY)) { Text(stringResource(Res.string.action_retry)) }
             }
@@ -260,7 +260,7 @@ private fun SectionStatus(shown: ContentShown, onRetry: () -> Unit) {
 
 /** A follow request as a decision card: the requester's row, what they ask, Decline outlined and Approve the card's one filled action. */
 @Composable
-private fun RequestCard(state: InboxState, account: ProfileViewBasic) {
+private fun RequestCard(state: InboxState, account: ProfileViewBasic, divider: Boolean) {
     DecisionCard(
         lead = { PersonRow(account, onClick = { state.eventSink(InboxEvent.OpenProfile(account.did)) }, badge = state.badge(account)) },
         asks = InboxTexts.wantsToFollow.string(),
@@ -268,12 +268,13 @@ private fun RequestCard(state: InboxState, account: ProfileViewBasic) {
         decline = { state.eventSink(InboxEvent.DeclineRequest(account.did)) }.takeIf { state.offersDecline },
         primary = InboxTexts.approve,
         onPrimary = { state.eventSink(InboxEvent.Approve(account.did)) },
+        divider = divider,
     )
 }
 
 /** An activity invite as a decision card: the inviter's row, the activity's title, distance and time, Decline and View. */
 @Composable
-private fun InviteCard(state: InboxState, invite: InviteView) {
+private fun InviteCard(state: InboxState, invite: InviteView, divider: Boolean) {
     DecisionCard(
         lead = {
             PersonRow(
@@ -288,6 +289,7 @@ private fun InviteCard(state: InboxState, invite: InviteView) {
         decline = { state.eventSink(InboxEvent.DeclineInvite(invite.uri)) }.takeIf { state.offersDecline },
         primary = InboxTexts.view,
         onPrimary = { state.eventSink(InboxEvent.View(invite.uri)) },
+        divider = divider,
     )
 }
 
@@ -296,7 +298,7 @@ private fun InviteCard(state: InboxState, invite: InviteView) {
  * Decline outlined and Accept filled; Accept is left out while the session predates clubs, leaving Decline.
  */
 @Composable
-private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
+private fun ClubInviteCard(state: InboxState, invite: ClubInvite, divider: Boolean) {
     DecisionCard(
         lead = {
             ClubRow(
@@ -313,12 +315,13 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite) {
         decline = { state.eventSink(InboxEvent.DeclineClubInvite(invite.uri)) },
         primary = InboxTexts.accept.takeIf { state.offersClubAccept },
         onPrimary = { state.eventSink(InboxEvent.AcceptClubInvite(invite.uri)) },
+        divider = divider,
     )
 }
 
 /** A club the athlete moderates with open reports (clubs/club-moderation): its row, how many wait, and Review, its one action. */
 @Composable
-private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting) {
+private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting, divider: Boolean) {
     val open = { state.eventSink(InboxEvent.ReviewClub(waiting.club)) }
     DecisionCard(
         lead = {
@@ -343,6 +346,7 @@ private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting) {
         decline = null,
         primary = InboxTexts.review,
         onPrimary = open,
+        divider = divider,
     )
 }
 
@@ -358,6 +362,7 @@ internal fun DecisionCard(
     onPrimary: () -> Unit,
     detail: String? = null,
     message: String? = null,
+    divider: Boolean = false,
 ) {
     DecisionCard(
         lead = lead,
@@ -369,6 +374,7 @@ internal fun DecisionCard(
         onPrimary = onPrimary,
         detail = detail,
         message = message,
+        divider = divider,
     )
 }
 
@@ -378,66 +384,64 @@ internal fun DecisionCard(
  */
 @Composable
 private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 16.dp)) {
-        AppStripCard {
-            AppSummaryStrip(
-                title = InboxTexts.declined(state.declinedCount).string(),
-                // The first kind's note is the fold's summary; the second's heads its own rows.
-                summary =
-                    when {
-                        state.declinedRequests.isNotEmpty() -> InboxTexts.declinedRequestsNote
-                        state.declinedInvites.isNotEmpty() -> InboxTexts.declinedInvitesNote
-                        else -> InboxTexts.declinedClubInvitesNote
-                    }.string(),
-                isOpen = open,
-                onToggle = onToggle,
-            ) {
-                AppStripRows(state.declinedRequests) { _, account ->
-                    PersonRow(account, onClick = { state.eventSink(InboxEvent.OpenProfile(account.did)) }) {
-                        AppSecondaryButton(
-                            onClick = { state.eventSink(InboxEvent.Approve(account.did)) },
-                            enabled = state.canAnswer(account),
-                        ) {
-                            Text(InboxTexts.approve.string())
+    AppGroup(Modifier.padding(bottom = 16.dp)) {
+        AppSummaryStrip(
+            title = InboxTexts.declined(state.declinedCount).string(),
+            // The first kind's note is the fold's summary; the second's heads its own rows.
+            summary =
+                when {
+                    state.declinedRequests.isNotEmpty() -> InboxTexts.declinedRequestsNote
+                    state.declinedInvites.isNotEmpty() -> InboxTexts.declinedInvitesNote
+                    else -> InboxTexts.declinedClubInvitesNote
+                }.string(),
+            isOpen = open,
+            onToggle = onToggle,
+        ) {
+            AppStripRows(state.declinedRequests) { _, account ->
+                PersonRow(account, onClick = { state.eventSink(InboxEvent.OpenProfile(account.did)) }) {
+                    AppSecondaryButton(
+                        onClick = { state.eventSink(InboxEvent.Approve(account.did)) },
+                        enabled = state.canAnswer(account),
+                    ) {
+                        Text(InboxTexts.approve.string())
+                    }
+                }
+            }
+            if (state.declinedInvites.isNotEmpty()) {
+                if (state.declinedRequests.isNotEmpty()) {
+                    AppStripDivider()
+                    Note(InboxTexts.declinedInvitesNote)
+                }
+                state.declinedInvites.forEach { invite ->
+                    PersonRow(
+                        invite.inviter,
+                        onClick = { state.eventSink(InboxEvent.OpenProfile(invite.inviter.did)) },
+                        activity = InboxTexts.inviteTitle(invite),
+                    ) {
+                        AppSecondaryButton(onClick = { state.eventSink(InboxEvent.View(invite.uri)) }) {
+                            Text(InboxTexts.view.string())
                         }
                     }
                 }
-                if (state.declinedInvites.isNotEmpty()) {
-                    if (state.declinedRequests.isNotEmpty()) {
-                        AppStripDivider()
-                        Note(InboxTexts.declinedInvitesNote)
-                    }
-                    state.declinedInvites.forEach { invite ->
-                        PersonRow(
-                            invite.inviter,
-                            onClick = { state.eventSink(InboxEvent.OpenProfile(invite.inviter.did)) },
-                            activity = InboxTexts.inviteTitle(invite),
-                        ) {
-                            AppSecondaryButton(onClick = { state.eventSink(InboxEvent.View(invite.uri)) }) {
-                                Text(InboxTexts.view.string())
-                            }
-                        }
-                    }
+            }
+            if (state.declinedClubInvites.isNotEmpty()) {
+                if (state.declinedRequests.isNotEmpty() || state.declinedInvites.isNotEmpty()) {
+                    AppStripDivider()
+                    Note(InboxTexts.declinedClubInvitesNote)
                 }
-                if (state.declinedClubInvites.isNotEmpty()) {
-                    if (state.declinedRequests.isNotEmpty() || state.declinedInvites.isNotEmpty()) {
-                        AppStripDivider()
-                        Note(InboxTexts.declinedClubInvitesNote)
-                    }
-                    state.declinedClubInvites.forEach { invite ->
-                        ClubRow(
-                            invite.club,
-                            ClubRowKind.Invite,
-                            onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
-                            placement = HighlightPlacement.Fill,
-                        ) {
-                            if (state.offersClubAccept) {
-                                AppSecondaryButton(
-                                    onClick = { state.eventSink(InboxEvent.AcceptClubInvite(invite.uri)) },
-                                    enabled = state.canAnswer(invite),
-                                ) {
-                                    Text(InboxTexts.accept.string())
-                                }
+                state.declinedClubInvites.forEach { invite ->
+                    ClubRow(
+                        invite.club,
+                        ClubRowKind.Invite,
+                        onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
+                        placement = HighlightPlacement.Fill,
+                    ) {
+                        if (state.offersClubAccept) {
+                            AppSecondaryButton(
+                                onClick = { state.eventSink(InboxEvent.AcceptClubInvite(invite.uri)) },
+                                enabled = state.canAnswer(invite),
+                            ) {
+                                Text(InboxTexts.accept.string())
                             }
                         }
                     }
@@ -447,12 +451,12 @@ private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
     }
 }
 
-/** That a section holds nothing: one quiet line in line with the cards' text, so what comes after it stays near. */
+/** That a section holds nothing: one quiet line in line with the page's text, so what comes after it stays near. */
 @Composable
 private fun NothingHere(text: AppText, modifier: Modifier = Modifier) {
     Text(
         text.string(),
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().padding(vertical = 8.dp),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

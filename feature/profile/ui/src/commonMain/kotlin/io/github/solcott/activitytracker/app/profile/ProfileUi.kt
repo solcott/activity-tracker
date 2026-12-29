@@ -57,19 +57,20 @@ import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -391,13 +392,13 @@ internal fun ProfileActionsRow(state: ProfileState) {
                 }
                 val rest = entries.drop(1)
                 if (rest.isNotEmpty()) {
-                    AppCard {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            rest.forEach { entry ->
-                                AppListRow(entry.label.string(), onClick = { state.eventSink(entry.event) }) {
-                                    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                    AppRowGroup(rest, top = 0.dp, inset = 0.dp) { _, entry ->
+                        AppListRow(
+                            entry.label.string(),
+                            onClick = { state.eventSink(entry.event) },
+                            placement = HighlightPlacement.Fill,
+                        ) {
+                            PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

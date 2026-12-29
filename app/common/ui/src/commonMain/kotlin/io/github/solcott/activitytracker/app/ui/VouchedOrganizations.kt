@@ -1,19 +1,19 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.uistate.PagedState
 
@@ -30,14 +30,13 @@ fun LazyListScope.vouchedOrganizations(
     pagedRefreshStatus(state, UiError.Kind.LoadVouched, onRetry)
     itemsIndexed(state.items, key = { _, member -> "vouched:${member.organization.did.value}" }) { index, member ->
         val org = member.organization
-        // A mixed tab lists each relation under its heading (Teams, then Chapters), as getVouched orders them, each a card of rows in the
-        // page's own inset.
+        // A mixed tab lists each relation under its heading (Teams, then Chapters), as getVouched orders them, its rows on the page.
         val heading = VouchTexts.memberHeading(state.items, index)
-        val last = index == state.items.lastIndex || VouchTexts.memberHeading(state.items, index + 1) != null
         Column {
-            heading?.let { AppSectionHeader(it.string(), Modifier.padding(top = 8.dp)) }
+            heading?.let { AppGroupHeader(it.string(), top = if (index == 0) 8.dp else PageRhythm.SectionGap, inset = 0.dp) }
             val name = LabelText.name(VouchTexts.memberName(org)).string()
-            Box(Modifier.lazyCardRow(first = index == 0 || heading != null, last = last, side = 0.dp)) {
+            AppGroup(top = 0.dp, inset = 0.dp) {
+                if (index > 0 && heading == null) AppStripDivider()
                 AppItemRow(
                     title = { Text(name, style = MaterialTheme.typography.bodyLarge) },
                     onClick = { onOpen(org.did.value, member.isClub) },

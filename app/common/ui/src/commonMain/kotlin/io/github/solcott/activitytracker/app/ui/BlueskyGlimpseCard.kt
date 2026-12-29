@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.people.BlueskyGlimpse
 import io.github.solcott.activitytracker.app.people.BlueskyGlimpseEvent
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.bluesky_suggestions_dismiss
@@ -31,9 +32,10 @@ fun BlueskyGlimpseCard(glimpse: BlueskyGlimpse, modifier: Modifier = Modifier) {
             stringResource(Res.string.bluesky_suggestions_title),
             glimpse.accounts,
             trailing = {
-                AppTextButton(onClick = { glimpse.eventSink(BlueskyGlimpseEvent.SeeAll) }) {
-                    Text(stringResource(Res.string.bluesky_suggestions_see_all))
-                }
+                AppGroupAction(
+                    stringResource(Res.string.bluesky_suggestions_see_all),
+                    onClick = { glimpse.eventSink(BlueskyGlimpseEvent.SeeAll) },
+                )
             },
         ) { account ->
             PersonRow(account, onClick = { glimpse.eventSink(BlueskyGlimpseEvent.Open(account.did)) }) {

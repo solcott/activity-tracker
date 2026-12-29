@@ -17,10 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.ui.GoalBar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -32,30 +31,29 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The profile's Goals card (goals/goals-page, "What's left now"): on the athlete's own profile this week's line, then up to three goals in
+ * The profile's goals (goals/goals-page, "What's left now"): on the athlete's own profile this week's line, then up to three goals in
  * progress, each its name, figure and bar, and All goals opening the Goals page.
  */
 @Composable
 internal fun ProfileGoalsCard(goals: GoalGlance, onAll: () -> Unit, onGoal: (String) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.goals_title)) {
-            AppTextButton(onClick = onAll) { Text(stringResource(Res.string.goal_all)) }
+    AppGroup(
+        modifier,
+        title = stringResource(Res.string.goals_title),
+        trailing = { AppGroupAction(stringResource(Res.string.goal_all), onClick = onAll) },
+        top = HeaderGroupTop,
+        inset = 0.dp,
+    ) {
+        goals.weekLine?.let {
+            Text(
+                it.string(),
+                Modifier.padding(bottom = 4.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        AppCard {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                goals.weekLine?.let {
-                    Text(
-                        it.string(),
-                        Modifier.padding(top = 12.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                goals.rows.forEachIndexed { i, goal ->
-                    if (i > 0) AppStripDivider()
-                    GoalRow(goals, goal) { onGoal(goal.uri.value) }
-                }
-            }
+        goals.rows.forEachIndexed { i, goal ->
+            if (i > 0) AppStripDivider()
+            GoalRow(goals, goal) { onGoal(goal.uri.value) }
         }
     }
 }

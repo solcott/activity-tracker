@@ -1,11 +1,8 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.people.PeopleGroup
@@ -24,10 +22,10 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.uistate.PagedState
@@ -35,6 +33,9 @@ import kotlinx.collections.immutable.ImmutableList
 
 /** How big a person row's avatar is (DESIGN.md, Person row). */
 private val PersonAvatar = 44.dp
+
+/** Over the people that open a page, where a later group keeps [PageRhythm.SectionGap]. */
+val PeopleFirstTop: Dp = 16.dp
 
 /**
  * One person, drawn the same way in every list of people (DESIGN.md, Person row; graph/people-lists): a 44dp avatar, the name in semibold
@@ -130,7 +131,7 @@ fun PersonFollowButton(account: ProfileViewBasic, follows: RowFollows, modifier:
 
 /**
  * A titled group of people (DESIGN.md, Relationship sections): [title] (a section's name with its count) as the one section heading, over a
- * card of [accounts], each drawn by [row] (a [PersonRow]) with a hairline between, and [trailing] beside the heading (Recent's Clear).
+ * rows of [accounts], each drawn by [row] (a [PersonRow]) with a hairline between, and [trailing] beside the heading (Recent's Clear).
  */
 @Composable
 fun PeopleCard(
@@ -138,8 +139,10 @@ fun PeopleCard(
     accounts: ImmutableList<ProfileViewBasic>,
     modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    /** Over it: less for the first thing on a page ([PeopleFirstTop]). */
+    top: Dp = if (title != null) PageRhythm.SectionGap else PeopleFirstTop,
     row: @Composable (ProfileViewBasic) -> Unit,
-) = PeopleCardRows(title, accounts.size, modifier, trailing) { row(accounts[it]) }
+) = PeopleCardRows(title, accounts.size, modifier, trailing, top) { row(accounts[it]) }
 
 /** A [PeopleCard] of [count] rows, the row at each index drawn by [row], for a list whose entries hold a person (a block list's). */
 @Composable
@@ -148,12 +151,10 @@ private fun PeopleCardRows(
     count: Int,
     modifier: Modifier = Modifier,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    top: Dp = PeopleFirstTop,
     row: @Composable (Int) -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-        title?.let { AppSectionHeader(it, trailing = trailing) }
-        AppStripCard(0 until count) { index, _ -> row(index) }
-    }
+    AppRowGroup(0 until count, modifier, title, trailing = trailing, top = top) { index, _ -> row(index) }
 }
 
 /**
@@ -170,8 +171,11 @@ fun LazyListScope.pagedPeople(
     row: @Composable (ProfileViewBasic) -> Unit,
 ) {
     pagedRefreshStatus(state, errorKind, onRetry)
-    groups.forEach { group ->
-        item(key = "people-${group.section.name}", contentType = "people") { PeopleCard(group.title.string(), group.accounts, row = row) }
+    groups.forEachIndexed { index, group ->
+        item(key = "people-${group.section.name}", contentType = "people") {
+            val top = if (index == 0) PeopleFirstTop else PageRhythm.SectionGap
+            PeopleCard(group.title.string(), group.accounts, top = top, row = row)
+        }
     }
     pagedFooter(state, errorKind, onRetry, empty ?: {})
 }

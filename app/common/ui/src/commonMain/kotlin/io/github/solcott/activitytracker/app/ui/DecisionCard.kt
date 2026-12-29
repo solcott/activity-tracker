@@ -17,18 +17,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * The card every request and invite is answered on (DESIGN.md "Inbox"; the Inbox's and Manage club's join requests): who asks ([lead], a
- * person's or a club's row), what they ask ([asks], then the [message] they wrote and a [detail] line), then [declineLabel] outlined (left
- * out when [onDecline] is null: a session that can't decline) and [primary] filled (left out when null), both held while [enabled] is
- * false. It reads in that order: who, what, then the answers.
+ * What every request and invite is answered on (DESIGN.md "Inbox"; the Inbox's and Manage club's join requests), on the page: who asks
+ * ([lead], a person's or a club's row), what they ask ([asks], then the [message] they wrote and a [detail] line), then [declineLabel]
+ * outlined (left out when [onDecline] is null: a session that can't decline) and [primary] filled (left out when null), both held while
+ * [enabled] is false. It reads in that order: who, what, then the answers.
  */
 @Composable
 @Suppress("LongParameterList") // Who asks, what they ask, and the card's two actions.
@@ -43,9 +43,12 @@ fun DecisionCard(
     modifier: Modifier = Modifier,
     detail: String? = null,
     message: String? = null,
+    /** A hairline over it, for every one but the first of a run. */
+    divider: Boolean = false,
 ) {
-    AppCard(modifier) {
-        Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal).padding(bottom = 16.dp)) {
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
+        if (divider) AppStripDivider()
+        Column(Modifier.padding(bottom = 16.dp)) {
             lead()
             Text(asks, style = MaterialTheme.typography.bodyLarge)
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }

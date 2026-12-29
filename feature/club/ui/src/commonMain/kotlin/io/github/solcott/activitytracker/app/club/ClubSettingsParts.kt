@@ -102,9 +102,9 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
         item(key = "requestsHeader") {
             AppSectionHeader(ClubSettingsTexts.requestsTitle(count).string(), Modifier.padding(horizontal = 16.dp).padding(top = 10.dp))
         }
-        state.requests.forEach { request ->
+        state.requests.forEachIndexed { index, request ->
             item(key = "request:${request.requester.did.value}") {
-                JoinRequestCard(state, request, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp))
+                JoinRequestCard(state, request, divider = index > 0, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
             }
         }
     }
@@ -113,7 +113,7 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
 
 /** A join request as a decision card (DESIGN.md "Inbox"): the requester, what they ask, then Decline outlined and Approve filled. */
 @Composable
-private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, modifier: Modifier = Modifier) {
+private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, divider: Boolean, modifier: Modifier = Modifier) {
     val did = request.requester.did.value
     DecisionCard(
         lead = {
@@ -126,6 +126,7 @@ private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, 
         primary = stringResource(Res.string.club_settings_approve),
         onPrimary = { state.eventSink(ClubSettingsEvent.Approve(did)) },
         modifier = modifier,
+        divider = divider,
     )
 }
 

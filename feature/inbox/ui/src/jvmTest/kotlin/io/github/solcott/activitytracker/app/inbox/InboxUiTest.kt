@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -267,7 +268,7 @@ class InboxUiTest {
         setContent { AppPreview { InboxUi(InboxSamples.variants.getValue("commentsFailed").copy(eventSink = { events += it })) } }
         onNodeWithContentDescription("7 waiting").assertExists()
         scrollTo(hasText("Couldn't load the latest", substring = true))
-        onNodeWithTag(TestTags.RETRY, useUnmergedTree = true).performClick()
+        onNodeWithTag(TestTags.RETRY, useUnmergedTree = true).performScrollTo().performClick()
         assertEquals(InboxEvent.RetryComments, events.last())
     }
 

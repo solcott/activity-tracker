@@ -53,15 +53,15 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignedOutCard
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -96,7 +96,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         }
         return
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(HEADER_SPACING)) {
         // The activities show their own refresh below; the header's shows here only when they don't.
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
         state.error?.let { ErrorText(it) }
@@ -140,12 +140,12 @@ private fun SignedOutProfileCard(state: ProfileState) {
 
 /**
  * An organization's latest trail updates (clubs/organization-accounts): each trail's name over what changed and when, with its status
- * badge, opening the trail: the Updates tab's card, which the tab names. One stop for a screen reader per row, its sentence.
+ * badge, opening the trail: the Updates tab's rows, which the tab names. One stop for a screen reader per row, its sentence.
  */
 @Composable
 internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modifier) {
     Column(modifier) {
-        AppStripCard(state.organizationUpdates) { _, row ->
+        AppRowGroup(state.organizationUpdates, top = 0.dp, inset = 0.dp) { _, row ->
             val description = row.spoken.string()
             AppListRow(
                 title = row.name,
@@ -279,7 +279,7 @@ internal fun Counts(counts: ImmutableList<ProfileCount>, eventSink: (ProfileEven
 
 /**
  * The details this viewer may see under their heading, a row each with the label over the value. On the athlete's own profile each says who
- * may see it, with a note under the card; nothing shows when there are no details.
+ * may see it, with a note under them; nothing shows when there are no details.
  */
 @Composable
 private fun About(state: ProfileState) {
@@ -290,19 +290,18 @@ private fun About(state: ProfileState) {
     val rows = remember(state.profile, state.ownVisibility, state.isSelf, now, units, country) { state.aboutRows(now, units, country) }
     if (rows.isEmpty()) return
     Column {
-        AppSectionHeader(ProfileTexts.about.string(), gap = AppSectionHeaderGap)
-        AppStripCard {
+        AppGroup(title = ProfileTexts.about.string(), top = HeaderGroupTop, inset = 0.dp) {
             AppStripRows(rows) { _, fact ->
                 FactRow(fact)
             }
             if (state.offersAddDetails) {
                 AppStripDivider()
-                // The owner's Add details at the end of an About card with nothing but when they joined: opens Edit profile.
+                // The owner's Add details at the end of an About with nothing but when they joined: opens Edit profile.
                 AppAddRow(ProfileTexts.addDetails.string(), onClick = { state.eventSink(ProfileEvent.EditProfile) })
             }
         }
         if (rows.any { it.audience != null }) {
-            AppSectionFooter(ProfileTexts.aboutOwnNote.string(), Modifier.padding(top = 8.dp))
+            AppSectionFooter(ProfileTexts.aboutOwnNote.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
         }
     }
 }
@@ -333,6 +332,12 @@ private fun FactRow(fact: ProfileFact) {
         fact.audience?.let { AudienceMark(it.string(), fact.audienceDescription?.string(), fact.audienceIcon) }
     }
 }
+
+/** Between the header's parts. */
+private val HEADER_SPACING = 16.dp
+
+/** Over a titled group in the header, whose column already puts [HEADER_SPACING] there. */
+internal val HeaderGroupTop = PageRhythm.SectionGap - HEADER_SPACING
 
 /** A count that opens nothing keeps the inset of the ones that do, so the three line up. */
 private val AppHighlightInsetPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)

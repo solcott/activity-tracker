@@ -26,13 +26,14 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
 import io.github.solcott.activitytracker.app.ui.PeopleCard
+import io.github.solcott.activitytracker.app.ui.PeopleFirstTop
 import io.github.solcott.activitytracker.app.ui.PersonFollowButton
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.SearchField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -123,8 +124,9 @@ private fun Recent(state: AthleteSearchState) {
         AthleteSearchTexts.recent.string(),
         state.recent,
         trailing = {
-            AppTextButton(onClick = { state.eventSink(AthleteSearchEvent.ClearRecent) }) { Text(AthleteSearchTexts.clearRecent.string()) }
+            AppGroupAction(AthleteSearchTexts.clearRecent.string(), onClick = { state.eventSink(AthleteSearchEvent.ClearRecent) })
         },
+        top = PeopleFirstTop,
     ) { account ->
         PersonRow(account, onClick = { state.eventSink(AthleteSearchEvent.Open(account.did)) }) {
             AppIconButton(

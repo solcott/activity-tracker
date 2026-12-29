@@ -28,8 +28,9 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.StatusBadge
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -38,28 +39,27 @@ import io.github.solcott.activitytracker.lexicon.app.ClubEventUpdate
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 
 /**
- * Your clubs (clubs/club-updates; DESIGN.md, Inbox): a card for each club that approved the athlete's request, then one card of rows for
- * their events that changed, folded together. It loads and fails with Latest, which says so.
+ * Your clubs (clubs/club-updates; DESIGN.md, Inbox): each club that approved the athlete's request, then a row for each of their events
+ * that changed, folded together. It loads and fails with Latest, which says so.
  */
 internal fun LazyListScope.yourClubs(state: InboxState) {
     item(key = "yourClubs") {
         var open by rememberSaveable { mutableStateOf(false) }
         val clubs = state.yourClubs
         val updates = clubs.updatesShown(open)
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-            AppSectionHeader(InboxClubTexts.title.string())
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                clubs.approvedShown(open).forEach { ApprovedClubCard(state, it) }
-                if (updates.isNotEmpty()) AppStripCard(updates) { _, update -> ClubUpdateRow(state, update) }
-                ShowAll(clubs.count, open) { open = true }
-            }
+        val approved = clubs.approvedShown(open)
+        AppGroup(title = InboxClubTexts.title.string()) {
+            approved.forEachIndexed { index, club -> ApprovedClubCard(state, club, divider = index > 0) }
+            if (approved.isNotEmpty() && updates.isNotEmpty()) AppStripDivider()
+            AppStripRows(updates) { _, update -> ClubUpdateRow(state, update) }
+            ShowAll(clubs.count, open) { open = true }
         }
     }
 }
 
 /** A club that approved the athlete's request to join: its row, that it did, and Open, which finishes joining, its one action. */
 @Composable
-private fun ApprovedClubCard(state: InboxState, club: ClubViewBasic) {
+private fun ApprovedClubCard(state: InboxState, club: ClubViewBasic, divider: Boolean) {
     val open = { state.eventSink(InboxEvent.OpenApprovedClub(club.did)) }
     DecisionCard(
         lead = { ClubRow(club, ClubRowKind.Invite, onClick = open, placement = HighlightPlacement.Fill) },
@@ -68,6 +68,7 @@ private fun ApprovedClubCard(state: InboxState, club: ClubViewBasic) {
         decline = null,
         primary = InboxClubTexts.open,
         onPrimary = open,
+        divider = divider,
     )
 }
 

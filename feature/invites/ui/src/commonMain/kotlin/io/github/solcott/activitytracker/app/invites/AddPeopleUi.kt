@@ -19,8 +19,8 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -57,7 +57,7 @@ fun AddPeopleUi(state: AddPeopleState, modifier: Modifier = Modifier) {
         item(key = "notice") {
             AppExplanation(
                 stringResource(Res.string.add_people_notice),
-                Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
+                Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                 more = stringResource(Res.string.add_people_notice_more),
             )
         }
@@ -80,7 +80,7 @@ fun AddPeopleUi(state: AddPeopleState, modifier: Modifier = Modifier) {
                 }
             }
         }
-        item(key = "followersHeading") { Heading(stringResource(Res.string.add_people_followers)) }
+        item(key = "followersHeading") { AppGroupHeader(stringResource(Res.string.add_people_followers)) }
         if (state.full) item(key = "full") { ListNote(stringResource(Res.string.add_people_full)) }
         if (content.followers.isEmpty()) {
             item(key = "noFollowers") { ListNote(stringResource(Res.string.add_people_no_followers)) }
@@ -112,10 +112,4 @@ fun AddPeopleUi(state: AddPeopleState, modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-@Composable
-private fun Heading(text: String) {
-    // Inset like PeopleCard's own heading, so "Added" and "Your followers" line up.
-    AppSectionHeader(text, Modifier.padding(horizontal = 16.dp).padding(top = 16.dp))
 }
