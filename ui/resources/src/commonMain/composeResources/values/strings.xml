@@ -2651,6 +2651,7 @@
     <string name="export_format_uddf">UDDF</string>
     <string name="export_note">The file is rebuilt from what the app keeps, so it has no laps, sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others.</string>
     <string name="export_note_with_laps">The file is rebuilt from what the app keeps, so it has no sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others.</string>
+    <string name="export_note_typed">It also holds the figures you edited or added by hand.</string>
     <string name="export_preparing">Preparing the file…</string>
     <string name="export_original">Original file</string>
     <string name="export_original_explained">The file you imported, exactly as it was.</string>
@@ -2990,6 +2991,29 @@
     <string name="entry_max_heart_rate">Max heart rate (bpm)</string>
     <string name="entry_avg_power">Avg power (W)</string>
     <string name="entry_calories">Calories (kcal)</string>
+    <!-- %1$s is a distance: "Recorded 8.2 km". -->
+    <string name="entry_recorded_distance">Recorded %1$s</string>
+    <!-- "Distance in kilometers, recorded as 8.2 km", to a screen reader. -->
+    <string name="entry_spoken_recorded">%1$s, recorded as %2$s</string>
+    <string name="entry_restore">Restore</string>
+    <string name="entry_restore_spoken">Restore the recorded distance</string>
+    <!-- %1$s lists figures: "time and heart rate". -->
+    <string name="entry_kept">Your device recorded the %1$s, so those stay as they are.</string>
+    <string name="entry_kept_time">Your device recorded the time, so it stays as it is.</string>
+    <string name="entry_kept_rest">Your device recorded the rest, so it stays as it is.</string>
+    <string name="entry_marked">Anyone who sees a figure you type also sees that you typed it.</string>
+    <!-- Under an activity's stats: "Distance edited, recorded as 8.2 km. Calories and power added by hand." -->
+    <string name="typed_distance_recorded">Distance edited, recorded as %1$s.</string>
+    <string name="typed_distance_edited">Distance edited.</string>
+    <string name="typed_added">%1$s added by hand.</string>
+    <!-- The first figure in that list, with a capital; the next ones are the entry_name strings. -->
+    <string name="typed_first_distance">Distance</string>
+    <string name="typed_first_elevation">Elevation gain</string>
+    <string name="typed_first_temperature">Temperature</string>
+    <string name="typed_first_avg_heart_rate">Average heart rate</string>
+    <string name="typed_first_max_heart_rate">Max heart rate</string>
+    <string name="typed_first_power">Power</string>
+    <string name="typed_first_calories">Calories</string>
     <string name="entry_spoken_distance_km">Distance in kilometers</string>
     <string name="entry_spoken_distance_mi">Distance in miles</string>
     <string name="entry_spoken_elevation_m">Elevation gain in meters</string>
@@ -3021,6 +3045,8 @@
     <string name="entry_check_many">Check the figures marked above</string>
     <string name="entry_name_start">start time</string>
     <string name="entry_name_duration">duration</string>
+    <string name="entry_name_time">time</string>
+    <string name="entry_name_heart_rate">heart rate</string>
     <string name="entry_name_distance">distance</string>
     <string name="entry_name_elevation">elevation gain</string>
     <string name="entry_name_temperature">temperature</string>

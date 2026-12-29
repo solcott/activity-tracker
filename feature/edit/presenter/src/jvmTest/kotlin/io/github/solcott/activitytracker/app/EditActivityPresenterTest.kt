@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.EntryEvent
+import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
@@ -88,6 +89,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.TickResult
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.GeoPoint
@@ -2423,27 +2425,97 @@ class EditActivityPresenterTest {
         assertTrue("put self" in writes, "$writes")
     }
 
-    /** record/manual-entry, Recordings keep their figures: samples, a map, or being combined leaves both strips out. */
+    /** feed/figure-corrections, Gaps on a GPS ride: heart rate is offered, not the distance its track gives, and there is no When. */
     @Test
-    fun aRecordingHasNoFigureStrips() = runTest {
-        servedChannels = listOf("heartRate")
-        record = run
-        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
-            assertNull(awaitLoaded().entry, "it has samples")
-            cancelAndIgnoreRemainingEvents()
-        }
-        servedChannels = null
+    fun aRecordingOffersOnlyItsGaps() = runTest {
+        servedChannels = listOf("power")
         record = run.replace("""{"sport"""", """{"polyline":"_p~iF~ps|U_ulLnnqC","sport"""")
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
-            assertNull(awaitLoaded().entry, "it has a map")
+            val entry = assertNotNull(awaitUntil { it.entry?.correction != null }.entry)
+            assertFalse(entry.unreadable)
+            assertFalse(entry.offersTimes)
+            assertTrue(EntryFigure.AvgHeartRate in entry.figures, "${entry.figures}")
+            assertFalse(EntryFigure.Distance in entry.figures, "${entry.figures}")
+            assertFalse(EntryFigure.AvgPower in entry.figures, "it has a power chart: ${entry.figures}")
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** feed/figure-corrections: a combined activity's figures come from its members, so it has no strip. */
+    @Test
+    fun aCombinedActivityHasNoFigureStrips() = runTest {
         val members = listOf("3kone", "3ktwo").joinToString(",") { """"at://${alice.value}/${Nsid.FEED_ACTIVITY}/$it"""" }
         record = run.replace("""{"sport"""", """{"combined":{"members":[$members],"sources":[]},"sport"""")
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
-            assertNull(awaitLoaded().entry, "it's combined")
+            assertNull(awaitLoaded().entry)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    /** feed/figure-corrections, Wrong treadmill distance: the save bar names Figures, and the record keeps what was recorded. */
+    @Test
+    fun aTreadmillRunsDistanceIsCorrected() = runTest {
+        servedChannels = listOf("heartRate")
+        record = run
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.distanceMeters == 10_000L }
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            assertNotNull(loaded.entry).distance.text.setTextAndPlaceCursorAtEnd("12")
+            val edited = awaitUntil { it.changes.isNotEmpty() && it.preview?.activity?.record?.distance == 12_000L }
+            assertEquals(listOf(EditPart.Figures), edited.parts())
+            assertEquals(10_000L, edited.entry?.correction?.recordedDistance)
+            assertTrue(edited.canSave)
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = putRecords.last()
+        assertEquals(12_000L to 10_000L, saved.distance to saved.recordedDistance)
+        assertEquals(listOf(TypedFigure.DISTANCE), saved.typedFigures)
+        assertEquals(3_000, saved.elapsedTime)
+        assertEquals(Instant.parse("2026-09-30T10:00:20Z"), saved.startedAt)
+    }
+
+    /** feed/figure-corrections: a typed heart rate offers its audience at the default, and is stored there with its mark. */
+    @Test
+    fun aFigureAddedToARecordingGoesToItsOwnAudience() = runTest {
+        servedChannels = listOf("power")
+        record = run
+        heartRateDefault = Visibility.SELF
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.distanceMeters == 10_000L && it.visibility?.defaults != null }
+            assertNull(loaded.audienceOf(DetailCategory.HEART_RATE))
+            assertNotNull(loaded.audienceOf(DetailCategory.POWER), "a category with only a chart keeps its choice")
+            assertNotNull(loaded.entry).avgHeartRate.text.setTextAndPlaceCursorAtEnd("148")
+            awaitUntil { it.audienceOf(DetailCategory.HEART_RATE) == Visibility.SELF && it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertTrue(putRecords.all { it.avgHeartRate == null && it.typedFigures.isNullOrEmpty() }, "the public record names nothing")
+        assertTrue("put self" in writes, "$writes")
+    }
+
+    /** feed/figure-corrections, Couldn't be read: one strip says so, and the rest of the form still saves. */
+    @Test
+    fun aRecordingThatCantBeReadLeavesItsFiguresAlone() = runTest {
+        failStreams = true
+        record = run.replace("""{"sport"""", """{"polyline":"_p~iF~ps|U_ulLnnqC","sport"""")
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitLoaded()
+            val entry = assertNotNull(loaded.entry)
+            assertTrue(entry.unreadable && !entry.offersTimes)
+            loaded.title.setTextAndPlaceCursorAtEnd("Lunch run")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertEquals("Lunch run" to 10_000L, putRecords.last().let { it.title to it.distance })
     }
 
     /** record/manual-entry, Couldn't be loaded: the strips say so and the rest of the form still saves, touching no figure. */

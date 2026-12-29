@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
@@ -57,20 +58,27 @@ class EntryEditorTest {
     private lateinit var scheduler: TestCoroutineScheduler
     private var last: Form? = null
 
+    @Suppress("LongParameterList") // What the form is over, each with a default.
     private fun form(
         record: ActivityRecord? = null,
         units: UnitSystem = UnitSystem.Metric,
         zone: TimeZone = denver,
         sport: String = Sport.RUN,
+        correctable: Set<String>? = null,
         block: suspend CircuitReceiveTurbine<Form>.() -> Unit,
     ) = runTest {
         scheduler = testScheduler
+        last = null
         presenterTestOf({
             val editor = rememberEntryEditor(clock, zone, units)
-            androidx.compose.runtime.SideEffect { if (record != null && last == null) editor.seed(record, refill = false) }
+            androidx.compose.runtime.SideEffect {
+                if (record != null && last == null) {
+                    if (correctable == null) editor.seed(record, refill = false)
+                    else editor.seedRecording(record, correctable, refill = false)
+                }
+            }
             Form(editor.fields(sport), editor, editor.change)
         }) {
-            last = null
             block()
             cancelAndIgnoreRemainingEvents()
         }
@@ -362,5 +370,87 @@ class EntryEditorTest {
         form(saved.copy(movingTime = 2_400)) {
             assertEquals(StatText.pace(10_000.0, 2_400, UnitSystem.Metric), settled().fields.rate)
             assertEquals(StatText.pace(10_000.0, 3_300, UnitSystem.Metric), type({ minutes }, "55").fields.rate)
+        }
+
+    /** A treadmill run of 8,214 m in 45:12, its calories left at the 0 its device wrote. */
+    private val treadmill = saved.copy(distance = 8_214, elapsedTime = 2_712, movingTime = 2_700, calories = 0)
+    private val gaps = setOf(TypedFigure.DISTANCE, TypedFigure.CALORIES)
+
+    private fun recording(
+        record: ActivityRecord = treadmill,
+        units: UnitSystem = UnitSystem.Metric,
+        block: suspend CircuitReceiveTurbine<Form>.() -> Unit,
+    ) = form(record, units, correctable = gaps, block = block)
+
+    @Test
+    fun aRecordingOffersOnlyItsFigures() = recording {
+        val fields = settled().fields
+        assertFalse(fields.offersTimes)
+        assertEquals(listOf(EntryFigure.Distance, EntryFigure.Calories), fields.figures)
+        assertEquals("", fields.calories.text.text.toString(), "a recorded 0 is a gap")
+        assertNull(fields.correction?.recordedDistance)
+        assertNull(settled().change)
+        assertNull(EntryTexts.endsLine(fields))
+    }
+
+    @Test
+    fun aCorrectedDistanceShowsTheRecordedOneAndItsPaceOverTheMovingTime() = recording {
+        val typed = type({ distance.text }, "9")
+        assertEquals(8_214, typed.fields.correction?.recordedDistance)
+        assertEquals(FigureEdit(9_000), typed.change?.distance)
+        assertEquals(StatText.pace(9_000.0, 2_700, UnitSystem.Metric), typed.fields.rate)
+    }
+
+    @Test
+    fun aFigureLeftAloneKeepsItsStoredValue() = recording {
+        val typed = type({ calories.text }, "540")
+        assertNull(typed.change?.distance, "8.21 shown of 8,214 m isn't a change")
+        assertEquals(FigureEdit(540), typed.change?.calories)
+        assertNull(type({ calories.text }, "").change)
+    }
+
+    /** Restore and typing what it says both end at the recorded meter, not at the digits shown of it. */
+    @Test
+    fun restoringEndsAtExactlyWhatWasRecorded() {
+        val corrected = treadmill.copy(distance = 9_000, recordedDistance = 8_214, typedFigures = listOf(TypedFigure.DISTANCE))
+        for (units in UnitSystem.entries) {
+            recording(corrected, units) {
+                assertEquals(8_214, settled().fields.correction?.recordedDistance)
+                val restored = after(EntryEvent.RestoreDistance)
+                assertEquals(FigureEdit(8_214), restored.change?.distance, "$units")
+                assertNull(restored.fields.correction?.recordedDistance)
+                val text = restored.fields.distance.text.text.toString()
+                type({ distance.text }, "3")
+                assertEquals(FigureEdit(8_214), type({ distance.text }, text).change?.distance, "typed, $units")
+            }
+        }
+    }
+
+    /** 8,210 m reads "8.21" as 8,214 m does: Restore still puts the recorded one back, in either unit. */
+    @Test
+    fun restoringADistanceThatReadsTheSameStillRestoresIt() =
+        recording(treadmill.copy(distance = 8_210, recordedDistance = 8_214, typedFigures = listOf(TypedFigure.DISTANCE))) {
+            assertNull(settled().change)
+            assertEquals(FigureEdit(8_214), after(EntryEvent.RestoreDistance).change?.distance)
+            assertEquals(FigureEdit(8_214), after(EntryEvent.UnitsChanged(UnitSystem.Imperial)).change?.distance)
+        }
+
+    @Test
+    fun aRecordedDistanceCantBeTakenAway() = recording {
+        for (text in listOf("", "0")) {
+            val none = type({ distance.text }, text)
+            assertEquals(EntryTexts.wrong(EntryFigure.Distance, UnitSystem.Metric), none.fields.distance.problem, "'$text'")
+            assertFalse(none.fields.complete)
+        }
+    }
+
+    /** With no distance recorded, one typed is added, and can be cleared again. */
+    @Test
+    fun anAddedDistanceCanBeCleared() =
+        recording(treadmill.copy(distance = 5_000, typedFigures = listOf(TypedFigure.DISTANCE))) {
+            assertNull(settled().fields.correction?.recordedDistance)
+            val cleared = type({ distance.text }, "")
+            assertNull(cleared.fields.distance.problem)
+            assertEquals(FigureEdit(null), cleared.change?.distance)
         }
 }

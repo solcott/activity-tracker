@@ -13,6 +13,7 @@ object EntryTags {
     const val SECONDS = "entry_seconds"
     const val MORE = "entry_more"
     const val LINE = "entry_line"
+    const val RESTORE = "entry_restore"
 
     fun figure(figure: EntryFigure): String = "entry_figure_${figure.name}"
 }

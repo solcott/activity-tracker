@@ -43,7 +43,7 @@ enum class EditPart {
     /** A manual entry's date and start (record/manual-entry). */
     When,
 
-    /** A manual entry's duration, distance and other figures. */
+    /** A manual entry's duration, distance and other figures, or those typed into a recording (feed/figure-corrections). */
     Figures,
 
     /** The title or the description. */

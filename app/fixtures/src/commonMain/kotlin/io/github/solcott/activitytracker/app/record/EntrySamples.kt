@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 
 /** A manual entry's date and figures (record/manual-entry), as Add activity's card and Edit's two strips draw them. */
@@ -115,4 +116,53 @@ object EntrySamples {
     /** Offline, or a failed read: both strips say so and don't open. */
     val unreadable: EntryFields
         get() = EntryFields(unreadable = true)
+
+    /** A treadmill run corrected from 8.2 to 8.5 km, its calories added (feed/figure-corrections). */
+    val corrected: EntryFields
+        get() =
+            empty.copy(
+                endsNow = false,
+                durationSeconds = 2_712,
+                needsDuration = false,
+                distance = figure("8.5"),
+                calories = figure("540"),
+                distanceMeters = 8_500,
+                rate = AppText.named("unit_pace_per_km", AppText.written("5:19")),
+                correction =
+                    EntryCorrection(
+                        persistentListOf(
+                            EntryFigure.Distance,
+                            EntryFigure.ElevationGain,
+                            EntryFigure.Temperature,
+                            EntryFigure.AvgPower,
+                            EntryFigure.Calories,
+                        ),
+                        recordedDistance = 8_200,
+                    ),
+            )
+
+    /** A GPS ride recorded without a heart rate strap: only what its device left out. */
+    val gaps: EntryFields
+        get() =
+            corrected.copy(
+                durationSeconds = 6_130,
+                distance = figure("42.3"),
+                calories = figure(""),
+                distanceMeters = 42_300,
+                rate = AppText.named("unit_speed_kmh", AppText.written("24.8")),
+                correction = EntryCorrection(persistentListOf(EntryFigure.AvgHeartRate, EntryFigure.MaxHeartRate, EntryFigure.Calories)),
+            )
+
+    /** A corrected distance that was cleared, which it can't be. */
+    val correctedWrong: EntryFields
+        get() =
+            corrected.copy(
+                distance = figure("", EntryTexts.wrong(EntryFigure.Distance, UnitSystem.Metric)),
+                distanceMeters = null,
+                rate = null,
+            )
+
+    /** A recording whose charts couldn't be read: its one strip says so. */
+    val unreadableRecording: EntryFields
+        get() = EntryFields(unreadable = true, correction = EntryCorrection())
 }

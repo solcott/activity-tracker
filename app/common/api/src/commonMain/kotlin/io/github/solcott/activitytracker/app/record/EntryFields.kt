@@ -10,6 +10,8 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
@@ -25,6 +27,12 @@ enum class EntryFigure {
     AvgPower,
     Calories,
 }
+
+/**
+ * What of a recording its athlete may type (feed/figure-corrections): only [figures], in order, with no date, start or duration. While its
+ * distance as typed isn't the one the device recorded, [recordedDistance] is that one, in meters, to restore.
+ */
+@Immutable data class EntryCorrection(val figures: ImmutableList<EntryFigure> = persistentListOf(), val recordedDistance: Long? = null)
 
 /** One figure's field: its [text] as typed, in the form's units, and why it can't be saved so ([problem]), else null. */
 @Immutable data class EntryFigureField(val text: TextFieldState = textFieldStateOf(""), val problem: AppText? = null)
@@ -72,8 +80,21 @@ data class EntryFields(
     val moreOpen: Boolean = false,
     /** The figures couldn't be read, or whether it's a manual entry couldn't: both strips say so and can't open. */
     val unreadable: Boolean = false,
+    /** Set for a recording, of which only some figures can change; null for a manual entry, all of which can. */
+    val correction: EntryCorrection? = null,
     val eventSink: (EntryEvent) -> Unit = {},
 ) {
+    /** Whether the form offers the date, start and duration: a manual entry's, never a recording's. */
+    val offersTimes: Boolean
+        get() = correction == null
+
+    /** The figures the form offers, in order. */
+    val figures: List<EntryFigure>
+        get() = correction?.figures ?: EntryFigure.entries
+
+    /** Whether [figure] is one of [figures]: a list of enums can't reach Swift. */
+    fun offers(figure: EntryFigure): Boolean = figure in figures
+
     fun field(figure: EntryFigure): EntryFigureField =
         when (figure) {
             EntryFigure.Distance -> distance
@@ -142,6 +163,9 @@ sealed interface EntryEvent {
     data class UnitsChanged(val value: UnitSystem) : EntryEvent
 
     data class MoreChanged(val open: Boolean) : EntryEvent
+
+    /** Puts back the distance the device recorded ([EntryCorrection.recordedDistance]). */
+    data object RestoreDistance : EntryEvent
 }
 
 /** What a manual entry's fields say (record/manual-entry), for the shared and the native forms. */
@@ -159,6 +183,12 @@ object EntryTexts {
     val minutes: AppText = AppText.named("entry_minutes")
     val seconds: AppText = AppText.named("entry_seconds")
     val optional: AppText = AppText.named("entry_optional")
+
+    /** What [figure]'s empty field reads: "Optional", but nothing for a distance the device recorded, which can't be left out. */
+    fun hint(figure: EntryFigure, fields: EntryFields): AppText? = optional.takeUnless {
+        figure == EntryFigure.Distance && fields.correction?.recordedDistance != null
+    }
+
     val more: AppText = AppText.named("entry_more")
     val less: AppText = AppText.named("entry_less")
     val needsDuration: AppText = AppText.named("manual_publish_needs_duration")
@@ -209,9 +239,10 @@ object EntryTexts {
 
     /**
      * Under the fields, when it ends and its pace or speed: "Ends 8:02 AM · 5:09 /km", or "Ends now" for an entry that ends as it's saved;
-     * null with nothing to say.
+     * null with nothing to say, and for a recording.
      */
     fun endsLine(fields: EntryFields): AppText? {
+        if (!fields.offersTimes) return null
         val ends =
             when {
                 fields.endsNow -> AppText.named("entry_ends_now")
@@ -227,6 +258,47 @@ object EntryTexts {
         val times = if (fields.durationSeconds == 0L) start(fields) else AppText.range(start(fields), end(fields))
         return AppText.dotted(day(fields), times)
     }
+
+    /** Under a recording's corrected distance: "Recorded 8.2 km"; null while it's as recorded. */
+    fun recordedDistance(fields: EntryFields): AppText? = recorded(fields)?.let { AppText.named("entry_recorded_distance", it) }
+
+    private fun recorded(fields: EntryFields): AppText? =
+        fields.correction?.recordedDistance?.let { StatText.distance(it.toDouble(), fields.units) }
+
+    /** The button beside it, and what a screen reader calls it: "Restore the recorded distance". */
+    val restore: AppText = AppText.named("entry_restore")
+    val restoreSpoken: AppText = AppText.named("entry_restore_spoken")
+
+    /** What a screen reader calls [figure]'s field on this form: a corrected distance with the recorded one after it. */
+    fun spokenLabel(figure: EntryFigure, fields: EntryFields): AppText {
+        val label = spokenLabel(figure, fields.units)
+        val recorded = if (figure == EntryFigure.Distance) recorded(fields) else null
+        return if (recorded == null) label else AppText.named("entry_spoken_recorded", label, recorded)
+    }
+
+    /**
+     * Under a recording's fields, why the others aren't there: "Your device recorded the time and heart rate, so those stay as they are.";
+     * null for a manual entry.
+     */
+    fun keptLine(fields: EntryFields): AppText? {
+        val offered = fields.correction?.figures ?: return null
+        val kept = EntryFigure.entries - offered.toSet()
+        val heartRates = setOf(EntryFigure.AvgHeartRate, EntryFigure.MaxHeartRate)
+        val names =
+            if (kept.containsAll(heartRates)) {
+                kept.filter { it != EntryFigure.MaxHeartRate }.map { if (it in heartRates) "entry_name_heart_rate" else name(it) }
+            } else {
+                kept.map(::name)
+            }
+        return when {
+            names.isEmpty() -> AppText.named("entry_kept_time")
+            names.size >= MAX_NAMED -> AppText.named("entry_kept_rest")
+            else -> AppText.prose((listOf("entry_name_time") + names).map { AppText.named(it) })?.let { AppText.named("entry_kept", it) }
+        }
+    }
+
+    /** After it: that whoever sees a figure sees that it was typed. Null for a manual entry. */
+    fun markedLine(fields: EntryFields): AppText? = if (fields.correction == null) null else AppText.named("entry_marked")
 
     /** The closed Figures strip, what it has of: "10.20 km · 52:30 · 5:09 /km". */
     fun figuresSummary(fields: EntryFields): AppText {

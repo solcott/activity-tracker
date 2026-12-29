@@ -86,7 +86,8 @@ data class EditActivityState(
     val sets: SetsField? = null,
     /**
      * When a manual entry happened and its figures, as edited, which the When and Figures strips show (record/manual-entry); null while it
-     * loads and for a recording, whose figures come from what was recorded.
+     * loads. For a recording it holds what its device left out or may have got wrong (feed/figure-corrections), which the Figures strip
+     * alone shows; null when nothing of it can change.
      */
     val entry: EntryFields? = null,
     /**

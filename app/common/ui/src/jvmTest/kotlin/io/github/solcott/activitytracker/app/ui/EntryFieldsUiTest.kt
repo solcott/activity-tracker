@@ -1,7 +1,12 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryFields
@@ -32,6 +38,7 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlinx.datetime.LocalDate
 
 /** A manual entry's fields (record/manual-entry): Add activity's card, and Edit's When and Figures strips. */
@@ -204,5 +211,59 @@ class EntryFieldsUiTest {
         for (tag in listOf(EntryTags.WHEN, EntryTags.FIGURES)) {
             onNodeWithTag(tag).assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.OnClick))
         }
+    }
+
+    private fun ComposeUiTest.openStrip(fields: EntryFields, fontScale: Float = 1f) = setContent {
+        AppPreview(platform = UiPlatform.Desktop, use24Hour = false) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    EntryStrips(fields.copy(eventSink = { events += it }), EntryTags.FIGURES, enabled = true, toggle = {})
+                }
+            }
+        }
+    }
+
+    /** feed/figure-corrections: a recording's strip has only what can change, and says why the rest isn't there. */
+    @Test
+    fun aRecordingOffersOnlyWhatCanChange() = runComposeUiTest {
+        openStrip(EntrySamples.gaps)
+        onNodeWithTag(EntryTags.WHEN).assertDoesNotExist()
+        onNodeWithTag(EntryTags.HOURS).assertDoesNotExist()
+        onNodeWithTag(EntryTags.figure(EntryFigure.Distance)).assertDoesNotExist()
+        onNodeWithTag(EntryTags.figure(EntryFigure.AvgHeartRate)).assertExists()
+        onNodeWithTag(EntryTags.RESTORE).assertDoesNotExist()
+        onNodeWithText("Your device recorded the rest, so it stays as it is.").assertExists()
+    }
+
+    /** The distance is read with the recorded one, and Tab goes on to Restore, which Enter presses. */
+    @Test
+    fun aCorrectedDistanceIsRestoredByKeyboard() = runComposeUiTest {
+        openStrip(EntrySamples.corrected)
+        val distance = EntryTags.figure(EntryFigure.Distance)
+        assertEquals("Distance in kilometers, recorded as 8.20 km", nameOf(distance))
+        onNodeWithText("Your device recorded the time and heart rate, so those stay as they are.").assertExists()
+        onNodeWithTag(distance).requestFocus()
+        onNodeWithTag(distance).performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
+        onNodeWithTag(EntryTags.RESTORE).assertIsFocused()
+        assertEquals("Restore the recorded distance", nameOf(EntryTags.RESTORE))
+        onNodeWithTag(EntryTags.RESTORE).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<EntryEvent>(EntryEvent.RestoreDistance), events)
+    }
+
+    /** At twice the size, what was recorded and Restore are both whole, neither over the other. */
+    @Test
+    fun largeTextKeepsRestoreClearOfWhatWasRecorded() = runComposeUiTest {
+        openStrip(EntrySamples.corrected, fontScale = 2f)
+        val recorded = onNodeWithText("Recorded 8.20 km").fetchSemanticsNode().boundsInRoot
+        val restore = onNodeWithTag(EntryTags.RESTORE).fetchSemanticsNode().boundsInRoot
+        assertFalse(recorded.overlaps(restore), "$recorded $restore")
+    }
+
+    @Test
+    fun aRecordingThatCouldNotBeReadSaysSoOnce() = runComposeUiTest {
+        openStrip(EntrySamples.unreadableRecording)
+        onNodeWithText("Couldn’t load this, so it can’t be edited now. Saving keeps it.").assertExists()
+        onNodeWithTag(EntryTags.WHEN).assertDoesNotExist()
     }
 }

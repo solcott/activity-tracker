@@ -14,6 +14,8 @@ import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.FigureEdit
 import io.github.solcott.activitytracker.data.activity.FiguresChange
+import io.github.solcott.activitytracker.data.activity.figure
+import io.github.solcott.activitytracker.data.activity.recorded
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
@@ -22,6 +24,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -29,6 +32,7 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -68,10 +72,18 @@ internal constructor(
     more: MutableState<Boolean>,
     filled: MutableState<Boolean>,
     stored: MutableState<ActivityRecord?>,
+    correctable: MutableState<Set<EntryFigure>?>,
+    restored: MutableState<Boolean>,
 ) {
     /** The entry as saved, every detail on it; null for a new one. */
     private var stored by stored
     private var units by units
+
+    /** The figures a recording's form offers (feed/figure-corrections); null for a manual entry, whose every figure is. */
+    private var correctable by correctable
+
+    /** The recorded distance was put back, where it reads the same as the corrected one in these units. */
+    private var restored by restored
 
     /** The date and start as the athlete picked them, on the entry's clock; null while they haven't. Text, so it can be saved. */
     private var picked by picked
@@ -79,10 +91,21 @@ internal constructor(
     private var filled by filled
 
     /** Fills the form from [record], the athlete's own entry; again only when [refill], else what they typed before stays. */
-    fun seed(record: ActivityRecord, refill: Boolean) {
+    fun seed(record: ActivityRecord, refill: Boolean) = seed(record, null, refill)
+
+    /**
+     * Fills the form from [record], a recording of the athlete's whose [correctable] figures ([TypedFigure] tokens,
+     * feed/figure-corrections) they may type.
+     */
+    fun seedRecording(record: ActivityRecord, correctable: Set<String>, refill: Boolean) =
+        seed(record, EntryFigure.entries.filterTo(mutableSetOf()) { it.token in correctable }, refill)
+
+    private fun seed(record: ActivityRecord, offered: Set<EntryFigure>?, refill: Boolean) {
         stored = record
+        correctable = offered
         if (filled && !refill) return
         filled = true
+        restored = false
         picked = null
         showDuration(record.elapsedTime)
         EntryFigure.entries.forEach { texts[it].setTextAndPlaceCursorAtEnd(storedText(it, units)) }
@@ -108,7 +131,7 @@ internal constructor(
             hours = texts.hours,
             minutes = texts.minutes,
             seconds = texts.seconds,
-            durationSeconds = duration.value ?: 0,
+            durationSeconds = (if (correctable == null) duration.value else recordingSeconds) ?: 0,
             durationProblem = duration.problem,
             // One stored without is kept so until it's changed.
             needsDuration = duration.problem == null && (duration.value ?: 0) == 0L && (stored == null || duration.changed),
@@ -123,6 +146,11 @@ internal constructor(
             rate = rate(sport, distance, duration),
             units = units,
             moreOpen = moreOpen,
+            correction =
+                correctable?.let { offered ->
+                    val recorded = recordedDistance?.takeIf { EntryFigure.Distance in offered && it != distance.value }
+                    EntryCorrection(EntryFigure.entries.filter { it in offered }.toImmutableList(), recorded)
+                },
             eventSink = ::onEvent,
         )
     }
@@ -187,6 +215,11 @@ internal constructor(
             is EntryEvent.DurationPicked -> showDuration(event.seconds.coerceIn(0, EntryFields.MAX_SECONDS))
             is EntryEvent.UnitsChanged -> showIn(event.value)
             is EntryEvent.MoreChanged -> moreOpen = event.open
+            is EntryEvent.RestoreDistance ->
+                recordedDistance?.let {
+                    texts[EntryFigure.Distance].setTextAndPlaceCursorAtEnd(shownText(EntryFigure.Distance, it, units))
+                    restored = true
+                }
         }
     }
 
@@ -201,9 +234,11 @@ internal constructor(
 
     /** Shows the stored figures in [next] units; what the athlete typed keeps its digits. */
     private fun showIn(next: UnitSystem) {
+        val putBack = recordedDistance?.takeIf { restored && isRecordedText() }
         EntryFigure.entries
             .filter { texts[it].typed == storedText(it, units) }
             .forEach { texts[it].setTextAndPlaceCursorAtEnd(storedText(it, next)) }
+        if (putBack != null) texts[EntryFigure.Distance].setTextAndPlaceCursorAtEnd(shownText(EntryFigure.Distance, putBack, next))
         units = next
     }
 
@@ -260,9 +295,14 @@ internal constructor(
     private fun read(figure: EntryFigure): Typed {
         val text = texts[figure].typed
         val saved = storedValue(figure)
+        val recorded = recordedDistance.takeIf { figure == EntryFigure.Distance }
+        if (recorded != null && restored && isRecordedText()) return Typed(recorded, changed = recorded != saved)
         if (text == storedText(figure, units)) return Typed(saved)
-        if (text.isEmpty()) return Typed(null, changed = true)
-        val value = parsed(figure, text, units)
+        // What it says of the recorded one is that one, not the digits shown of it.
+        if (recorded != null && isRecordedText()) return Typed(recorded, changed = true)
+        // A recorded distance can be corrected but not taken away.
+        if (text.isEmpty()) return Typed(null, changed = true, problem = recorded?.let { EntryTexts.wrong(figure, units) })
+        val value = parsed(figure, text, units)?.takeIf { it != 0L || recorded == null }
         return when {
             value == null || value !in figure.limits -> Typed(null, changed = true, problem = EntryTexts.wrong(figure, units))
             value == saved -> Typed(saved)
@@ -272,35 +312,43 @@ internal constructor(
         }
     }
 
-    private fun storedValue(figure: EntryFigure): Long? = stored?.let { record ->
-        when (figure) {
-            EntryFigure.Distance -> record.distance
-            EntryFigure.ElevationGain -> record.elevationGain
-            EntryFigure.Temperature -> record.avgTemperature
-            EntryFigure.AvgHeartRate -> record.avgHeartRate?.toLong()
-            EntryFigure.MaxHeartRate -> record.maxHeartRate?.toLong()
-            EntryFigure.AvgPower -> record.avgPower?.toLong()
-            EntryFigure.Calories -> record.calories?.toLong()
-        }
-    }
+    /** The figure as stored. A device writes 0 for what it doesn't measure, so a recording's is none, but for a temperature. */
+    private fun storedValue(figure: EntryFigure): Long? =
+        stored?.figure(figure.token)?.takeIf { it != 0L || correctable == null || figure == EntryFigure.Temperature }
+
+    /** The distance a recording's device measured, whatever it was corrected to; null for a manual entry. */
+    private val recordedDistance: Long?
+        get() = if (correctable == null) null else stored?.recorded(EntryFigure.Distance.token)
+
+    /** Whether the distance field reads as the recorded one does. */
+    private fun isRecordedText(): Boolean =
+        recordedDistance?.let { shownText(EntryFigure.Distance, it, units) } == texts[EntryFigure.Distance].typed
+
+    /** How long a recording's athlete was moving, which its pace is over; the elapsed time when that isn't known. */
+    private val recordingSeconds: Long?
+        get() = stored?.let { it.movingTime?.takeIf { moving -> moving > 0 } ?: it.elapsedTime }
 
     private fun storedText(figure: EntryFigure, units: UnitSystem): String =
-        storedValue(figure)
-            ?.let { value ->
-                when (figure) {
-                    EntryFigure.Distance -> DistanceFieldValue.format(value.toDouble(), units, DISTANCE_DECIMALS, trimZeros = true)
-                    EntryFigure.ElevationGain ->
-                        formatDecimal(UnitConversions.toElevationUnit(value.toDouble(), units), decimals = 0, grouping = null)
-                    EntryFigure.Temperature ->
-                        formatDecimal(UnitConversions.toTemperatureUnit(value, units), decimals = 1, trimZeros = true, grouping = null)
-                    else -> value.toString()
-                }
-            }
-            .orEmpty()
+        storedValue(figure)?.let { shownText(figure, it, units) }.orEmpty()
 
-    /** The pace or speed of what's entered: over the moving time stored while neither figure it comes from changed. */
+    private fun shownText(figure: EntryFigure, value: Long, units: UnitSystem): String =
+        when (figure) {
+            EntryFigure.Distance -> DistanceFieldValue.format(value.toDouble(), units, DISTANCE_DECIMALS, trimZeros = true)
+            EntryFigure.ElevationGain ->
+                formatDecimal(UnitConversions.toElevationUnit(value.toDouble(), units), decimals = 0, grouping = null)
+            EntryFigure.Temperature ->
+                formatDecimal(UnitConversions.toTemperatureUnit(value, units), decimals = 1, trimZeros = true, grouping = null)
+            else -> value.toString()
+        }
+
+    /**
+     * The pace or speed of what's entered: over the moving time stored while neither figure it comes from changed, and always for a
+     * recording, whose times stay.
+     */
     private fun rate(sport: String, distance: Typed, duration: Typed): AppText? {
-        val seconds = stored?.movingTime?.takeIf { !distance.changed && !duration.changed } ?: duration.value
+        val seconds =
+            if (correctable != null) recordingSeconds
+            else stored?.movingTime?.takeIf { !distance.changed && !duration.changed } ?: duration.value
         if (distance.value == null || seconds == null) return null
         return StatText.rate(sport, distance.value.toDouble(), seconds, units)?.value?.takeIf { it != StatText.missing }
     }
@@ -310,6 +358,19 @@ internal constructor(
 private data class Typed(val value: Long?, val changed: Boolean = false, val problem: AppText? = null)
 
 private class Start(val at: Instant, val zone: TimeZone, val changed: Boolean = false, val problem: AppText? = null)
+
+/** The record's name for it ([TypedFigure]). */
+private val EntryFigure.token: String
+    get() =
+        when (this) {
+            EntryFigure.Distance -> TypedFigure.DISTANCE
+            EntryFigure.ElevationGain -> TypedFigure.ELEVATION_GAIN
+            EntryFigure.Temperature -> TypedFigure.AVG_TEMPERATURE
+            EntryFigure.AvgHeartRate -> TypedFigure.AVG_HEART_RATE
+            EntryFigure.MaxHeartRate -> TypedFigure.MAX_HEART_RATE
+            EntryFigure.AvgPower -> TypedFigure.AVG_POWER
+            EntryFigure.Calories -> TypedFigure.CALORIES
+        }
 
 private val EntryFigure.limits: LongRange
     get() =
@@ -369,5 +430,7 @@ fun rememberEntryEditor(clock: Clock, zone: TimeZone, units: UnitSystem): EntryE
     val filled = rememberSaveable { mutableStateOf(false) }
     // Kept while another page is on top, as the form that seeded it is; after process death the form seeds it again.
     val stored = rememberRetained { mutableStateOf<ActivityRecord?>(null) }
-    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored) }
+    val correctable = rememberRetained { mutableStateOf<Set<EntryFigure>?>(null) }
+    val restored = rememberSaveable { mutableStateOf(false) }
+    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored) }
 }

@@ -626,7 +626,9 @@ Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a tit
 
 ### Edit activity
 Changing a saved activity is three headed groups of folded strips and rows, by what each changes, never a wall of open fields:
-- **About it:** the activity form's Sport, Title and description and Gear strips, with Photos as a strip (thumbnails trailing, "3 of 10") and a dive's Dive site, in the order the activity page shows them.
+- **About it:** the activity form's Sport, Title and description and Gear strips, with Photos as a strip (thumbnails trailing, "3 of 10") and a dive's Dive site, in the order the activity page shows them. After Sport, a manual entry has a When and a Figures strip (record/manual-entry), and a recording a Figures strip alone (feed/figure-corrections).
+  - **A recording's Figures strip** holds only the fields its device left out or may have got wrong: Distance first, across the strip, then the missing figures, each "Optional". Once the distance typed differs from the recorded one, "Recorded 8.20 km" sits under it with a Restore text button trailing. Two muted lines end the strip: why the other figures aren't there, and that anyone who sees a typed figure sees it was typed. A figure that can't change is never drawn as a disabled field.
+  - **On the activity page** one muted line under the header's figures says which were typed ("Distance edited, recorded as 8.20 km. Calories added by hand."), with no icon or badge on the figures. Cards, link pictures and stories don't say it.
 - **Who sees it:** the activity's audience, then a row per detail category with its audience mark, each opening to its choices; the cap's note under the group.
 - **The recording:** rows that open Trim, Combine and People, each with its state on one line, and the leaderboards switch. While anything is unsaved the three rows wait under "Save your changes first", since they rebuild the activity from what's stored.
 

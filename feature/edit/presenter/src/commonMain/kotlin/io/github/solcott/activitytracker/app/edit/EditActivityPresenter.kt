@@ -26,6 +26,7 @@ import io.github.solcott.activitytracker.app.mentions.saying
 import io.github.solcott.activitytracker.app.profile.rememberApprovesFollowers
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoice
 import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
+import io.github.solcott.activitytracker.app.record.EntryCorrection
 import io.github.solcott.activitytracker.app.record.EntryEditor
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.GearChoice
@@ -52,12 +53,15 @@ import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineRules
 import io.github.solcott.activitytracker.data.activity.CombinedRebuild
 import io.github.solcott.activitytracker.data.activity.CragChange
+import io.github.solcott.activitytracker.data.activity.FigureCorrections
 import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.ManualEntryRule
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
+import io.github.solcott.activitytracker.data.activity.RecordingCharts
 import io.github.solcott.activitytracker.data.activity.SetsChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VenueChange
+import io.github.solcott.activitytracker.data.activity.corrected
 import io.github.solcott.activitytracker.data.activity.withFigures
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -83,6 +87,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.app.heldBy
 import io.github.solcott.activitytracker.location.PlaceLocator
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -140,6 +145,14 @@ fun EditActivityPresenter(
                     if (streams.isSuccess) runSuspendCatching { manualEntries.isManual(view, streams.getOrNull()?.data) }.getOrNull()
                     else manualEntries.known(view)
                 val figures = runSuspendCatching { manager.queuedFigures(view.uri) }
+                // Which of a recording's figures can be typed (feed/figure-corrections): unknown while anything it's judged by can't be
+                // read,
+                // unless its record alone leaves none.
+                val correctable =
+                    if (manual != false) null
+                    else if (streams.isSuccess && figures.isSuccess)
+                        runSuspendCatching { manualEntries.correctable(view, streams.getOrNull()?.data) }.getOrNull()
+                    else FigureCorrections.offered(view.effectiveRecord(), hasTrack = false, streams = null).takeIf { it.isEmpty() }
                 EditActivityLoad(
                     view,
                     streams.getOrNull(),
@@ -147,6 +160,7 @@ fun EditActivityPresenter(
                     queuedSets,
                     isManual = if (manual == true && figures.isFailure) null else manual,
                     queuedFigures = figures.getOrNull(),
+                    correctable = correctable,
                 )
             }
         }
@@ -171,7 +185,7 @@ fun EditActivityPresenter(
     val namesVenue = remember { mutableStateOf(false) }
     // Whether the Sets strip lists a set, which offers Sets under Who sees it; null while the stored ones can't be read.
     val listsSets = remember { mutableStateOf<Boolean?>(null) }
-    // The categories a manual entry's figures are in, each offered under Who sees it from its first one; null for a recording.
+    // The categories the figures typed here are in, each offered under Who sees it from its first one; null while none can be.
     val entryHolds = remember { mutableStateOf<Set<String>?>(null) }
     val loadedType = loaded.data?.view?.record?.activityType ?: ActivityType(Sport.OTHER)
     val type = typeChoices.produce(loadedType, dives = EditSport.dives(loadedType))
@@ -250,15 +264,17 @@ fun EditActivityPresenter(
         )
     SideEffect { listsSets.value = sets.listsSets.takeIf { storedSets != null } }
     val isManual = shown != null && seed.load.isManual == true
-    val figures = entry.change.takeIf { isManual }
+    val isCorrecting = shown != null && !seed.load.correctable.isNullOrEmpty()
+    val figures = entry.change.takeIf { isManual || isCorrecting }
     SideEffect {
-        entryHolds.value =
-            shown
-                .takeIf { isManual }
-                ?.let { view ->
-                    val edited = view.effectiveRecord().withFigures(seed?.load?.queuedFigures).withFigures(entry.change)
-                    DetailCategory.SUMMARY_FIELDS.filter { it.isSet(edited) }.mapTo(mutableSetOf()) { it.category }
-                }
+        entryHolds.value = shown?.let { view ->
+            val load = seed.load
+            when {
+                isManual -> DetailCategory.heldBy(view.effectiveRecord().withFigures(load.queuedFigures).withFigures(entry.change), null)
+                isCorrecting -> DetailCategory.heldBy(load.corrected(load.asCorrected(view), entry.change), load.streams?.data)
+                else -> null
+            }
+        }
     }
     val changes =
         EditChange.of(
@@ -268,7 +284,7 @@ fun EditActivityPresenter(
                 buildSet {
                     if (type.selected != shown.record.activityType) add(EditPart.Sport)
                     if (isManual && entry.whenChanged) add(EditPart.When)
-                    if (isManual && entry.figuresChanged) add(EditPart.Figures)
+                    if ((isManual || isCorrecting) && entry.figuresChanged) add(EditPart.Figures)
                     if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
                     if (crag.change != null) add(EditPart.Crag)
                     if (venue.change != null) add(EditPart.Venue)
@@ -323,6 +339,9 @@ fun EditActivityPresenter(
                     sets.change?.let { SetsChange(it, shown = seed?.load?.streams, streamsRead = seed?.load?.streamsAnswered == true) },
                     figures,
                     rebuild,
+                    // As the page shows them now, so what a trim or an earlier correction left is what's rescaled.
+                    recording =
+                        seed?.load?.takeIf { isCorrecting }?.let { RecordingCharts(feed.localStreams.applyTo(current.uri, it.streams)) },
                 ),
             )
             // The athlete chose to take the Bluesky post down with the narrowing (feed/bluesky-cross-post); queued after the move.
@@ -363,10 +382,12 @@ fun EditActivityPresenter(
         sets = sets.field.takeIf { shown != null },
         entry =
             shown?.let {
-                when (load?.isManual) {
-                    true -> entry.fields(type.selected.sport)
-                    false -> null
-                    null -> EntryFields(unreadable = true)
+                val correctable = load?.correctable
+                when {
+                    isManual || isCorrecting -> entry.fields(type.selected.sport)
+                    load?.isManual == null -> EntryFields(unreadable = true)
+                    correctable == null -> EntryFields(unreadable = true, correction = EntryCorrection())
+                    else -> null
                 }
             },
         venue = venue.field?.copy(audience = visibility.fields?.audienceOf(DetailCategory.MAP)),
@@ -386,7 +407,9 @@ fun EditActivityPresenter(
             },
         preview =
             shown?.let { view ->
-                visibility.fields?.let { fields -> EditPreview.of(view.withEntry(figures), title.text.toString(), type.selected, fields) }
+                visibility.fields?.let { fields ->
+                    EditPreview.of(view.withEntry(figures, load?.takeIf { isCorrecting }), title.text.toString(), type.selected, fields)
+                }
             },
         visibilityWaiting = visibilityWaiting,
     ) { event ->
@@ -395,7 +418,7 @@ fun EditActivityPresenter(
             // Narrowing a Public activity can't recall what's already been published: the athlete is asked first.
             // The start is checked again now: it can't be later than when it's saved.
             EditActivityEvent.Save -> {
-                val entryFits = !isManual || entry.fields(type.selected.sport).complete
+                val entryFits = !(isManual || isCorrecting) || entry.fields(type.selected.sport).complete
                 if (textsFit && entryFits && changes.isNotEmpty()) visibility.save(saveLoaded)
             }
 
@@ -440,16 +463,20 @@ fun EditActivityPresenter(
     }
 }
 
-/** This activity with a manual entry's figures as edited, for the preview. */
-private fun ActivityView.withEntry(figures: FiguresChange?): ActivityView =
-    if (figures == null) this else copy(record = effectiveRecord().withFigures(figures), details = null)
+/** This activity with its figures as edited, for the preview: a manual entry's, or a recording's when [correcting] is its load. */
+private fun ActivityView.withEntry(figures: FiguresChange?, correcting: EditActivityLoad?): ActivityView =
+    when {
+        figures == null -> this
+        correcting != null -> copy(record = correcting.corrected(correcting.asCorrected(this), figures), details = null)
+        else -> copy(record = effectiveRecord().withFigures(figures), details = null)
+    }
 
 /** The parts of Edit saved in the activity's record itself, rewritten by [ActivityManager.edit]. */
 private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
 
 /**
  * The edits to fields placed by their category, each null when unchanged: the gear, the crag pick, the ticks, the venue pick, the sets and
- * a manual entry's figures, with what rebuilding the combined activity it's in needs.
+ * the figures typed, with what rebuilding the combined activity it's in needs and, for a [recording], its charts.
  */
 @Suppress("LongParameterList") // One per field a category places.
 private class PlacedEdits(
@@ -460,6 +487,7 @@ private class PlacedEdits(
     val sets: SetsChange?,
     val figures: FiguresChange?,
     val rebuild: CombinedRebuild?,
+    val recording: RecordingCharts?,
 ) {
     val any: Boolean
         get() = gear != null || crag != null || ticks != null || venue != null || sets != null || figures != null
@@ -482,6 +510,7 @@ private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityV
         sets = edits.sets,
         figures = edits.figures,
         rebuild = edits.rebuild,
+        recording = edits.recording,
     )
 }
 
@@ -541,13 +570,18 @@ private fun rememberEditSeed(
             holders.visibility.seed(view, load.streams)
             holders.gear.seed(view.effectiveRecord().gear.orEmpty())
             holders.type.select(view.record.activityType)
-            // As last saved, a change still waiting to upload included.
-            if (load.isManual == true) holders.entry.seed(view.effectiveRecord().withFigures(load.queuedFigures), refill)
+            holders.entry.seed(load, view, refill)
             holdersFilled = true
         }
         if (current == null || refill) seed = EditSeed(load, view, rewritten = rewrite != null)
     }
     return seed?.takeIf { holdersFilled }
+}
+
+/** Fills these fields from [view] as last saved, a change still waiting to upload included, with those of [load] the athlete may type. */
+private fun EntryEditor.seed(load: EditActivityLoad, view: ActivityView, refill: Boolean) {
+    if (load.isManual == true) seed(view.effectiveRecord().withFigures(load.queuedFigures), refill)
+    load.correctable?.takeIf { it.isNotEmpty() }?.let { seedRecording(load.asCorrected(view), it, refill) }
 }
 
 /** The description as its author wrote it, with every mention in it, whether or not each counts just now (feed/mentions). */
@@ -585,6 +619,7 @@ private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclus
  * [queuedSets] are those of a change of sets still waiting to upload.
  */
 @Immutable
+@Suppress("LongParameterList") // Everything the form is filled from, read together.
 internal class EditActivityLoad(
     val view: ActivityView,
     val streams: GetActivityStreams.Output?,
@@ -594,7 +629,17 @@ internal class EditActivityLoad(
     val isManual: Boolean?,
     /** The figures changed earlier and still waiting to upload. */
     val queuedFigures: FiguresChange?,
+    /** A recording's figures the athlete may type (feed/figure-corrections); null for a manual entry, or when that can't be read. */
+    val correctable: Set<String>?,
 ) {
+    /** [view], a recording, as last saved, a correction still waiting to upload included. */
+    fun asCorrected(view: ActivityView): ActivityRecord = corrected(view.effectiveRecord(), queuedFigures)
+
+    /** [record], a recording, with [change] typed into it. */
+    fun corrected(record: ActivityRecord, change: FiguresChange?): ActivityRecord =
+        // A track found when it loaded has left distance out of the form, so of any change too.
+        if (change == null) record else record.corrected(change, hasTrack = false, streams?.data).record
+
     /**
      * Its sets as last saved, rests included; null when they can't be read. A save replaces the whole list, so an answer with fewer or more
      * sets than the record counts isn't one: the AppView leaves out a part it can't fetch, serves none it hasn't indexed yet and stops at

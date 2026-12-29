@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui
 
+import io.github.solcott.activitytracker.app.record.EntryCorrection
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntrySamples
@@ -11,6 +12,8 @@ import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** Every string a manual entry's fields choose exists (record/manual-entry; dev/shared-display-text). */
 class EntryTextNamesTest {
@@ -19,7 +22,10 @@ class EntryTextNamesTest {
         val samples =
             with(EntrySamples) {
                 val overnight = run.copy(durationSeconds = 100_000)
-                listOf(empty, run, more, imperial, wrong, allWrong, unreadable, overnight) + EntryFigure.entries.map(::onlyWrong)
+                val treadmillOnly = corrected.copy(correction = EntryCorrection(persistentListOf(EntryFigure.Distance)))
+                val everyGap = corrected.copy(correction = EntryCorrection(EntryFigure.entries.toImmutableList()))
+                listOf(empty, run, more, imperial, wrong, allWrong, unreadable, overnight, corrected, gaps, treadmillOnly, everyGap) +
+                    EntryFigure.entries.map(::onlyWrong)
             }
         val texts =
             samples.flatMap(::fieldTexts) +
@@ -30,7 +36,18 @@ class EntryTextNamesTest {
                 } +
                 with(EntryTexts) {
                     listOf(whenTitle, figuresTitle, date, started, chooseDate, chooseStart, duration, hours, minutes, seconds) +
-                        listOf(optional, more, less, needsDuration, cantSave, startInFuture, wrongDuration, maxBelowAverage)
+                        listOf(
+                            restore,
+                            restoreSpoken,
+                            optional,
+                            more,
+                            less,
+                            needsDuration,
+                            cantSave,
+                            startInFuture,
+                            wrongDuration,
+                            maxBelowAverage,
+                        )
                 }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -61,6 +78,11 @@ class EntryTextNamesTest {
                 endsLine(fields),
                 whenSummary(fields),
                 figuresSummary(fields),
+                keptLine(fields),
+                markedLine(fields),
+                recordedDistance(fields),
+                spokenLabel(EntryFigure.Distance, fields),
+                hint(EntryFigure.Calories, fields),
             ) + listOfNotNull(fields.blocked, fields.rate)
         }
 

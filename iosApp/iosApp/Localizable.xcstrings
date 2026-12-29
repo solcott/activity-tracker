@@ -17073,6 +17073,39 @@
         }
       }
     },
+    "entry_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device recorded the %1$@, so those stay as they are."
+          }
+        }
+      }
+    },
+    "entry_kept_rest" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device recorded the rest, so it stays as it is."
+          }
+        }
+      }
+    },
+    "entry_kept_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device recorded the time, so it stays as it is."
+          }
+        }
+      }
+    },
     "entry_less" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17080,6 +17113,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fewer figures"
+          }
+        }
+      }
+    },
+    "entry_marked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who sees a figure you type also sees that you typed it."
           }
         }
       }
@@ -17172,6 +17216,17 @@
         }
       }
     },
+    "entry_name_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart rate"
+          }
+        }
+      }
+    },
     "entry_name_max_heart_rate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17216,6 +17271,17 @@
         }
       }
     },
+    "entry_name_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "time"
+          }
+        }
+      }
+    },
     "entry_optional" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17223,6 +17289,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Optional"
+          }
+        }
+      }
+    },
+    "entry_recorded_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded %1$@"
+          }
+        }
+      }
+    },
+    "entry_restore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        }
+      }
+    },
+    "entry_restore_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded distance"
           }
         }
       }
@@ -17322,6 +17421,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Max heart rate in beats per minute"
+          }
+        }
+      }
+    },
+    "entry_spoken_recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, recorded as %2$@"
           }
         }
       }
@@ -20776,6 +20886,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file is rebuilt from what the app keeps, so it has no laps, sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others."
+          }
+        }
+      }
+    },
+    "export_note_typed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It also holds the figures you edited or added by hand."
           }
         }
       }
@@ -57395,6 +57516,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ types"
+          }
+        }
+      }
+    },
+    "typed_added" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ added by hand."
+          }
+        }
+      }
+    },
+    "typed_distance_edited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance edited."
+          }
+        }
+      }
+    },
+    "typed_distance_recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance edited, recorded as %1$@."
+          }
+        }
+      }
+    },
+    "typed_first_avg_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average heart rate"
+          }
+        }
+      }
+    },
+    "typed_first_calories" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories"
+          }
+        }
+      }
+    },
+    "typed_first_distance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Distance"
+          }
+        }
+      }
+    },
+    "typed_first_elevation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elevation gain"
+          }
+        }
+      }
+    },
+    "typed_first_max_heart_rate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max heart rate"
+          }
+        }
+      }
+    },
+    "typed_first_power" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power"
+          }
+        }
+      }
+    },
+    "typed_first_temperature" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperature"
           }
         }
       }

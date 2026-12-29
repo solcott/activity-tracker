@@ -341,6 +341,18 @@ object EditActivitySamples {
                 changes = EditChange.of(setOf(EditPart.When, EditPart.Figures)),
             )
 
+    /** A treadmill run whose recorded distance is corrected and calories added (feed/figure-corrections). */
+    private val corrected: EditActivityState
+        get() =
+            full.copy(
+                sport = sport(ActivityType(Sport.RUN, SubSport.TREADMILL)),
+                title = textFieldStateOf("Treadmill"),
+                entry = EntrySamples.corrected,
+                changes = EditChange.of(setOf(EditPart.Figures)),
+                recording = recording(locked = true),
+                preview = null,
+            )
+
     /** A description past its limit: its strip stays open, and Save waits. */
     private val pastLimit: EditActivityState
         get() =
@@ -362,6 +374,8 @@ object EditActivitySamples {
                 "figuresChanged" to figuresChanged,
                 "figuresWrong" to figuresChanged.copy(entry = EntrySamples.wrong),
                 "figuresUnreadable" to noRecording.copy(entry = EntrySamples.unreadable),
+                "corrected" to corrected,
+                "correctedUnreadable" to full.copy(entry = EntrySamples.unreadableRecording),
                 "pastLimit" to pastLimit,
                 "cragPicker" to cragPicker,
                 "venuePicker" to venuePicker,

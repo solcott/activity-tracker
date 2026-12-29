@@ -41,7 +41,10 @@ internal constructor(
     private val spacesUnsupported: Boolean = false,
     private val namesVenue: () -> Boolean = { false },
     private val listsSets: () -> Boolean? = { null },
-    /** The categories a manual entry's figures are in, as typed so far; null for a recording, or while they can't be read. */
+    /**
+     * The categories the activity's figures are in, with those typed so far: a manual entry's, or a recording's whose figures can be typed
+     * (feed/figure-corrections). Null when none can be, or while they can't be read.
+     */
     private val entryHolds: () -> Set<String>? = { null },
 ) {
     private var saved by mutableStateOf<VisibilityChoice?>(null)
@@ -93,7 +96,7 @@ internal constructor(
             val figures = entryHolds()
             return DetailCategory.all.filter {
                 (it in offered && !(it == DetailCategory.SETS && sets == false) && !(it in FIGURES && figures?.contains(it) == false)) ||
-                    figures?.contains(it) == true ||
+                    (it in FIGURES && figures?.contains(it) == true) ||
                     (sets == true && it == DetailCategory.SETS) ||
                     (gear && it == DetailCategory.GEAR) ||
                     (ticks && it == DetailCategory.TICKS) ||
