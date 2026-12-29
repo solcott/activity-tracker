@@ -62,7 +62,7 @@ service_auth() {
 query() {
   local name=$1 method=$2 params=$3 auth=() out
   [[ $name != - ]] && auth=(-H "Authorization: Bearer $(service_auth "$name" "$method")")
-  out=$(curl -sS -w '\n%{http_code}' "${auth[@]}" "$appview/xrpc/$method?$params")
+  out=$(curl -sS -w '\n%{http_code}' ${auth[@]+"${auth[@]}"} "$appview/xrpc/$method?$params")
   last_status=${out##*$'\n'}
   last_body=${out%$'\n'*}
 }

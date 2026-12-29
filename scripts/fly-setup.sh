@@ -78,7 +78,7 @@ done
 [[ -n $APP && -n $HOST ]] || usage 1
 [[ $APP =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "--app must be lowercase letters, digits and dashes"
 [[ $HOST =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] || die "--host must be a lowercase hostname, no scheme or port"
-for admin in "${ADMINS[@]}"; do
+for admin in ${ADMINS[@]+"${ADMINS[@]}"}; do
   [[ $admin =~ ^did:[a-z]+:[^=,]+=(viewer|operator)$ ]] || die "--admin takes DID=viewer or DID=operator, not $admin"
 done
 [[ -z $IMPORTER || $IMPORTER =~ ^did:[a-z]+:.+$ ]] || die "--importer takes a DID"
