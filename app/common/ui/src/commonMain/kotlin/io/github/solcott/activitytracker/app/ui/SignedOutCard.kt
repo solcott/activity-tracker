@@ -15,9 +15,9 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 
 /**
  * The one card a shared page shows someone who isn't signed in (feed/signed-out-pages): whose page it is and what signing in gives, worded
@@ -35,7 +35,7 @@ fun SignedOutCard(
 ) {
     val signIn = SignedOutTexts.signIn.string()
     val createAccount = SignedOutTexts.createAccount.string()
-    AppCard(modifier.testTag(SIGN_IN_CARD_TAG)) {
+    AppTile(modifier.testTag(SIGN_IN_CARD_TAG)) {
         Column(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title.string(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

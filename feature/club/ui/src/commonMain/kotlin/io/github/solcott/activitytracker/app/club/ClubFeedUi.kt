@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppViewRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -33,14 +33,12 @@ internal fun LazyListScope.tabs(state: ClubState) {
     if (tabs.isEmpty()) return
     stickyHeader(key = TABS_KEY) {
         // The page's own background behind it, so cards scroll under the control rather than through it.
-        // A row of pills that scrolls sideways on a phone, where five don't fit, and the segmented control once they do.
-        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 8.dp)) {
-            AppViewRow(
+        Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+            AppTabs(
                 labels = tabs.map { state.tabLabel(it).string() }.toImmutableList(),
                 selected = tabs.indexOf(state.tab),
                 onSelect = { state.eventSink(ClubEvent.SelectTab(tabs[it])) },
                 modifier = Modifier.fillMaxWidth(),
-                edgePadding = 16.dp,
             )
         }
     }
@@ -67,14 +65,15 @@ internal fun LazyListScope.tabContent(state: ClubState) {
 internal fun LazyListScope.feed(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryFeed) }
     pagedRefreshStatus(state.feed, UiError.Kind.LoadClubFeed, retry)
-    items(state.feed.items, key = { it.uri.value }) { activity ->
+    itemsIndexed(state.feed.items, key = { _, item -> item.uri.value }) { i, activity ->
         ActivityListCard(
             activity,
             state.viewerDid,
             authorClickable = true,
             state.revealed,
             onEvent = { state.eventSink(ClubEvent.Activity(it)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
+            divider = i > 0,
         )
     }
     pagedFooter(state.feed, UiError.Kind.LoadClubFeed, onRetry = retry) { EmptyListText(ClubPageTexts.feedEmpty.string()) }

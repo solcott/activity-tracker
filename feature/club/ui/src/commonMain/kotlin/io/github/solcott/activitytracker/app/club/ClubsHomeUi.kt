@@ -44,7 +44,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -68,8 +68,8 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then a segmented control between Your
- * clubs and Discover, in one readable column at every width.
+ * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then tabs for Your clubs and Discover, in
+ * one readable column at every width.
  * - **Your clubs:** the invite row while any invite waits, Coming up (the next events across the athlete's clubs), "Your clubs (n)" over
  *   one card of rows with the clubs asked to join last, marked Pending.
  * - **Discover:** club search ([ClubDiscoverSubScreen]).
@@ -107,11 +107,11 @@ fun ClubsHomeUi(state: ClubsHomeState, modifier: Modifier = Modifier) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            AppSegmentedControl(
+            AppTabs(
                 state.viewLabels.map { it.string() }.toImmutableList(),
                 selected = state.view.ordinal,
                 onSelect = { state.eventSink(ClubsHomeEvent.ViewChosen(ClubsView.entries[it])) },
-                modifier = Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.readableWidth(inset = 16.dp),
             )
             val below = PaddingValues(bottom = padding.calculateBottomPadding())
             when (state.view) {

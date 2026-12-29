@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 
 /**
  * Settings → AI use (profile/ai-preference): another app's account-wide preference as a notice when there is one, the intro, the three
- * choices as described rows, and an Advanced strip opening to a segmented Allow / Don't allow per use. Each choice saves at once.
+ * choices as described rows, and an Advanced strip opening to an Allow / Don't allow row per use. Each choice saves at once.
  */
 @CircuitInject(AiUseScreen::class, SessionScope::class)
 @Composable

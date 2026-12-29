@@ -28,10 +28,10 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -112,7 +112,7 @@ private fun StatusForm(sheet: TrailStatusSheet) {
                     contentPadding = PaddingValues(0.dp),
                 )
             }
-            AppSegmentedControl(
+            AppChoiceRow(
                 labels = persistentListOf(sheet.openLabel.string(), sheet.closedLabel.string()),
                 selected = sheet.statusIndex,
                 onSelect = { send(TrailStatusEvent.SetClosed(sheet.closesAt(it))) },

@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
 
 /** A wide window's side pane (DESIGN.md "Wide windows"): 400dp. */
 val SidePaneWidth = 400.dp
@@ -40,7 +42,7 @@ fun WithSidePane(
         Box(modifier.fillMaxSize()) { movable() }
     } else {
         Row(modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { movable() }
+            Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalPageBleed provides 0.dp) { movable() } }
             Column(
                 Modifier.width(SidePaneWidth).fillMaxHeight().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
                 content = sidePane,

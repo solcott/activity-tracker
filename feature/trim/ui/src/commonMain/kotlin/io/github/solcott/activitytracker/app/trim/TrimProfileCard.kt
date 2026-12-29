@@ -16,8 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.RangeSliderLabels
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
@@ -41,7 +42,7 @@ internal fun ProfileCard(state: TrimState, editor: TrimEditor) {
     val sink = state.eventSink
     AppCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppSegmentedControl(
+            AppChoiceRow(
                 labels = persistentListOf(stringResource(Res.string.trim_mode_time), stringResource(Res.string.trim_mode_distance)),
                 selected = if (editor.byDistance) 1 else 0,
                 onSelect = { sink(TrimEvent.ModeChanged(it == 1)) },
@@ -54,7 +55,7 @@ internal fun ProfileCard(state: TrimState, editor: TrimEditor) {
             val chart = remember(editor.profile, editor.byDistance, units, editor.elapsed) { TrimTexts.profile(editor, units) }
             chart?.let { profile ->
                 val spans = TrimTexts.cutSpans(editor)
-                LineChartUi(remember(profile, spans) { profile.withSpans(spans) }, interactive = false)
+                AppChartPanel { LineChartUi(remember(profile, spans) { profile.withSpans(spans) }, interactive = false) }
             }
             var scrub by remember { mutableStateOf<Float?>(null) }
             AppRangeSlider(

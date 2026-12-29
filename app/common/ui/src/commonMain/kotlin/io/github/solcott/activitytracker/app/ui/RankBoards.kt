@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -42,10 +44,10 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -231,15 +233,14 @@ fun BoardChipRow(modifier: Modifier = Modifier, chips: @Composable RowScope.() -
 /** The test tag of a [BoardChipRow]. */
 const val BoardChipRowTag = "board-chip-row"
 
-/** A board's [choice] as a segmented control of its options, such as Everyone / Following. */
+/** A board's [choice] as filter chips, one per option, the chosen one filled (Everyone / Following): it only narrows the list. */
 @Composable
-fun BoardSegments(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
-    AppSegmentedControl(
-        choice.options.map { it.label.string() }.toImmutableList(),
-        selected = choice.options.indexOfFirst(choice::isChosen).coerceAtLeast(0),
-        onSelect = { onSelect(choice.options[it].value) },
-        modifier = modifier.fillMaxWidth(),
-    )
+fun BoardChips(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choice.options.forEach { option ->
+            AppFilterChip(choice.isChosen(option), onClick = { onSelect(option.value) }, label = { Text(option.label.string()) })
+        }
+    }
 }
 
 /**

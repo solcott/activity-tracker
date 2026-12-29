@@ -62,7 +62,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AmenityCard
-import io.github.solcott.activitytracker.app.ui.BoardSegments
+import io.github.solcott.activitytracker.app.ui.BoardChips
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
@@ -300,12 +300,14 @@ private fun SportsHereCard(state: SiteState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The sport narrowing a venue's Regulars and Activities: segments for two to four sports and All, else a menu chip naming the choice. */
+/**
+ * The sport narrowing a venue's Regulars and Activities: filter chips for two to four sports and All, else a menu chip naming the choice.
+ */
 @Composable
 private fun SportChoice(choice: BoardChoice, segmented: Boolean, eventSink: (SiteEvent) -> Unit) {
     val choose = { sport: String? -> eventSink(SiteEvent.SportChosen(sport)) }
     if (segmented) {
-        BoardSegments(choice, choose, Modifier.testTag(SiteTags.SPORT_CHOICE))
+        BoardChips(choice, choose, Modifier.testTag(SiteTags.SPORT_CHOICE))
     } else {
         AppMenuChip(
             label = AppText.named("venue_sport_menu", choice.label).string(),
@@ -540,7 +542,7 @@ private fun About(state: SiteState, site: SiteView) {
 private fun LazyListScope.dives(state: SiteState) {
     item { AppSectionHeader(SiteTexts.visitsHeading(state.kind).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(SiteEvent.RetryDives) }
-    items(state.dives.items, key = { it.uri.value }) { dive ->
+    itemsIndexed(state.dives.items, key = { _, item -> item.uri.value }) { i, dive ->
         val open = { state.eventSink(SiteEvent.OpenDive(dive.uri)) }
         ActivityCard(
             dive,
@@ -549,6 +551,7 @@ private fun LazyListScope.dives(state: SiteState) {
             onLike = null,
             onOpenMedia = { open() },
             showActions = false,
+            divider = i > 0,
         )
     }
     pagedFooter(state.dives, UiError.Kind.LoadDiveSiteDives, onRetry = { state.eventSink(SiteEvent.RetryDives) }) {

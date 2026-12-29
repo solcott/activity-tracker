@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -50,6 +50,7 @@ import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.StatusBadges
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
@@ -58,7 +59,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -206,14 +206,15 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
         item(key = "went-head") { ClubListHeading(stringResource(Res.string.club_event_who_went)) }
         val retryActivities = { state.eventSink(ClubEventEvent.RetryActivities) }
         pagedRefreshStatus(state.activities, UiError.Kind.LoadEventActivities, retryActivities)
-        items(state.activities.items, key = { it.uri.value }) { activity ->
+        itemsIndexed(state.activities.items, key = { _, item -> item.uri.value }) { i, activity ->
             ActivityListCard(
                 activity,
                 state.viewerDid,
                 authorClickable = true,
                 state.revealed,
                 onEvent = { state.eventSink(ClubEventEvent.Activity(it)) },
-                modifier = pad,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                divider = i > 0,
             )
         }
         pagedFooter(state.activities, UiError.Kind.LoadEventActivities, onRetry = retryActivities) {}
@@ -438,12 +439,12 @@ private fun RsvpAnswers(state: ClubEventState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.signInNotice?.let { SignInAgainNoticeUi(it, onSignInAgain = { state.eventSink(ClubEventEvent.SignInAgain) }) }
         state.barLine?.let { Text(it.string(), style = MaterialTheme.typography.bodySmall, color = muted) }
-        AppSegmentedControl(
+        AppChoiceRow(
             labels = state.answerLabels.map { it.string() }.toImmutableList(),
             selected = state.shownAnswer?.let { RsvpAnswer.entries.indexOf(it) } ?: -1,
             onSelect = { state.eventSink(ClubEventEvent.Answer(RsvpAnswer.entries[it])) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             enabled = state.canAnswer,
+            even = true,
         )
         state.groupChip?.let { chip ->
             val groups = state.paceGroups

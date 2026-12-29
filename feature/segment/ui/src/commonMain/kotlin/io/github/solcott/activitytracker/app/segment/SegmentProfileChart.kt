@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.chart.GradeBands
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 
@@ -20,5 +21,5 @@ const val SEGMENT_PROFILE_TAG = "segmentProfile"
 internal fun SegmentProfileChart(profile: SegmentProfile, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val chart = remember(profile, units) { profile.chart(units) }
-    LineChartUi(chart, modifier.testTag(SEGMENT_PROFILE_TAG))
+    AppChartPanel(modifier) { LineChartUi(chart, Modifier.testTag(SEGMENT_PROFILE_TAG)) }
 }

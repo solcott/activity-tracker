@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A titled group of [AppListRow]s, like a section of Settings: the app's one section heading ([AppSectionHeader]) over plain rows.
- * [content] stacks top to bottom and may also hold other controls (a segmented control), padded by the caller.
+ * [content] stacks top to bottom and may also hold other controls (an [AppChoiceRow]), padded by the caller.
  */
 @Composable
 fun AppListSection(title: String?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

@@ -21,13 +21,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.gear.gearTypeLabel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
@@ -66,7 +66,7 @@ private fun NewDeviceCardUi(card: NewDeviceCard, fields: NewDevicesFields, enabl
                 )
             }
             val decisions = ImportActivityTexts.deviceDecisions.map { it.decision }
-            AppSegmentedControl(
+            AppChoiceRow(
                 labels = decisions.map { ImportActivityTexts.decision(it).string() }.toImmutableList(),
                 selected = decisions.indexOf(card.decision),
                 onSelect = { send(NewDeviceEvent.Decide(card.id, decisions[it])) },

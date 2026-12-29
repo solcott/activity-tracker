@@ -61,6 +61,7 @@ internal fun DesktopTopBar(
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     titleShown: Boolean = true,
+    header: PageHeader = PageHeader.None,
 ) {
     val page = remember(chrome) { ShellPage() }
     // A page whose own headline names it hides the title while the headline shows, then the toolbar shows it: the heading never does.
@@ -69,6 +70,7 @@ internal fun DesktopTopBar(
     page.title = title
     page.titleMenu = titleMenu
     page.barState = scrollBehavior?.state
+    page.header = header
     page.headlineGone = if (ownHeadline) titleShown else null
     page.back = back
     page.actions = actions

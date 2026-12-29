@@ -16,6 +16,7 @@ class ActivityTrackerRuleSetProvider : RuleSetProvider {
                 ::UseAppTextFieldState,
                 ::UseSingleFlight,
                 ::UseAdaptiveComponents,
+                ::NoCardSurface,
                 ::NoSystemClockInUi,
                 ::NoSaveInTopBar,
                 ::NoPairInApi,

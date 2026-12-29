@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -199,7 +200,7 @@ private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHis
 private fun ChartPanel(section: ThresholdHistorySection, placed: ThresholdChart, chart: LineChart, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        LineChartUi(chart, height = CHART_HEIGHT)
+        AppChartPanel { LineChartUi(chart, height = CHART_HEIGHT) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ThresholdHistoryTexts.chartStart(placed).string(), style = MaterialTheme.typography.labelSmall, color = muted)
             Text(

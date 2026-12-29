@@ -34,17 +34,22 @@ import io.github.solcott.activitytracker.app.activitylist.ExerciseRow
 import io.github.solcott.activitytracker.app.activitylist.SetsPicture
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
  * [picture], drawn from the activity's own data (feed/effort-pictures): its title with its caption beside it, then a workout's exercises as
  * rows of blocks, a swim's lengths or a day's runs as tinted bars, a climb's routes as lines up to their grades, or a chart [chartHeight]
- * tall. It is one image to a screen reader, named by its kind and caption. It draws no background of its own.
+ * tall. It is one image to a screen reader, named by its kind and caption. On a page ([panel]) a drawing other than a workout's rows stands
+ * on a grey panel ([AppChartPanel]); on the activity page's violet header it takes none.
  */
 @Composable
-fun EffortPictureUi(picture: EffortPicture, chartHeight: Dp, modifier: Modifier = Modifier) {
+fun EffortPictureUi(picture: EffortPicture, chartHeight: Dp, modifier: Modifier = Modifier, panel: Boolean = true) {
     Column(modifier.fillMaxWidth().readAs(picture), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(picture.title.string(), style = MaterialTheme.typography.titleSmall)
@@ -60,24 +65,36 @@ fun EffortPictureUi(picture: EffortPicture, chartHeight: Dp, modifier: Modifier 
         }
         val canvas = Modifier.fillMaxWidth().height(chartHeight)
         picture.sets?.let { ExerciseRows(it) }
-        picture.bars?.let { BarsUi(it, solid = false, canvas) }
-        picture.routes?.let { RoutesUi(it, labelled = true, canvas) }
-        picture.chart?.let { LineChartUi(it, Modifier.fillMaxWidth(), height = chartHeight, interactive = false) }
+        picture.bars?.let { OnPanel(panel) { BarsUi(it, solid = false, canvas) } }
+        picture.routes?.let { OnPanel(panel) { RoutesUi(it, labelled = true, canvas) } }
+        picture.chart?.let { OnPanel(panel) { LineChartUi(it, height = chartHeight, interactive = false) } }
     }
 }
 
+@Composable
+private fun OnPanel(panel: Boolean, drawing: @Composable () -> Unit) {
+    if (panel) AppChartPanel(content = drawing) else drawing()
+}
+
 /**
- * [picture] on the tonal tile that heads a card or a page, [chartHeight] tall under its title. [onClick], on a page that has the section it
- * is drawn from, opens it.
+ * [picture] heading an activity, in its page's header or in a list, on the ground it is given and [chartHeight] tall under its title.
+ * [onClick], on a page that has the section it is drawn from, opens it.
  */
 @Composable
 fun EffortPictureHead(
     picture: EffortPicture,
     chartHeight: Dp,
     modifier: Modifier = Modifier,
-    shape: Shape? = null,
     onClick: (() -> Unit)? = null,
-) = EffortPictureUi(picture, chartHeight, modifier.effortTile(shape, onClick).padding(16.dp))
+    panel: Boolean = true,
+) {
+    val opens =
+        if (onClick == null) Modifier
+        else {
+            Modifier.highlight(placement = HighlightPlacement.Bleed).clickable(role = Role.Image, onClick = onClick).highlightInset()
+        }
+    EffortPictureUi(picture, chartHeight, modifier.testTag(TestTags.EFFORT_PICTURE).then(opens), panel)
+}
 
 /** [picture] as a mosaic's small tile beside photos: its title and the drawing alone, a workout's sets as bars since names don't fit. */
 @Composable

@@ -27,13 +27,13 @@ import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
@@ -223,7 +223,7 @@ private fun ConfirmSheet(draft: VouchDraft, state: VerifiedOrganizationsState) {
             Fact(VouchTexts.confirmKind, draft.kindText.string())
             Text(VouchTexts.confirmRelation.string(), style = MaterialTheme.typography.titleSmall)
             val relations = draft.relations
-            AppSegmentedControl(
+            AppChoiceRow(
                 relations.map { draft.relationText(it).string() }.toImmutableList(),
                 selected = relations.indexOf(draft.relation).coerceAtLeast(0),
                 onSelect = { state.eventSink(VerifiedOrganizationsEvent.SetRelation(relations[it])) },

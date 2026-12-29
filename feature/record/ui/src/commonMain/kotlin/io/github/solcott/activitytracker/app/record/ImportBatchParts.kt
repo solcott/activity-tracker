@@ -66,8 +66,7 @@ internal fun DecisionsBanner(text: AppText, enabled: Boolean, onReview: () -> Un
 
 /**
  * One duplicate as a decision (DESIGN.md "Decisions lead"): this import beside what it repeats, why it's a duplicate, and Ignore, Import
- * anyway or Combine with the current choice shown, as a segmented control, or a menu at the largest text sizes, where three segments don't
- * fit.
+ * anyway or Combine with the current choice shown, in a row that stacks at the largest text sizes, where three don't fit.
  */
 @Composable
 internal fun DecisionCard(

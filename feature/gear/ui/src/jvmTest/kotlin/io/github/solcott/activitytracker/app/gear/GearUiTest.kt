@@ -19,7 +19,6 @@ import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * A gear item's page (gear/gear-usage, gear-redesign): the ledger led by the main total, the year bars and their selection, On it now with
@@ -126,12 +125,12 @@ class GearUiTest {
         }
 
     @Test
-    fun activityCardsAreSpacedApart() =
+    fun aBandSplitsTheActivities() =
         show(GearSamples.follower) {
             fun card(title: String) = onNode(hasClickAction() and hasText(title, substring = true))
             scrollTo("Morning Ride")
             val first = card("Gravel loop").getUnclippedBoundsInRoot()
             val second = card("Morning Ride").getUnclippedBoundsInRoot()
-            assertTrue(second.top - first.bottom >= 12.dp, "gap ${second.top - first.bottom}")
+            assertEquals(10.dp, second.top - first.bottom)
         }
 }

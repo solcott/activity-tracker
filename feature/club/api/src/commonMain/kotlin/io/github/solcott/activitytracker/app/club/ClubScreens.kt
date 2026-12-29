@@ -53,7 +53,7 @@ import kotlinx.datetime.LocalDate
 /** The Clubs tab's root: the athlete's clubs. */
 @CircuitSerializable(SessionScope::class) data object ClubsHomeScreen : Screen
 
-/** The Clubs tab's two views, switched by a segmented control (design D1 of redesign-clubs-home). */
+/** The Clubs tab's two views, switched by tabs (iOS: a segmented control) (design D1 of redesign-clubs-home). */
 enum class ClubsView {
     /** The invite row, Coming up, the athlete's clubs and requests, Create club. */
     Yours,
@@ -151,11 +151,11 @@ data class ClubsHomeState(
     val isNew: Boolean
         get() = content.hasLoaded && content.data.clubs.isEmpty() && content.data.invites.isEmpty() && content.data.requested.isEmpty()
 
-    /** The views' labels, in the segmented control's order. */
+    /** The views' labels, in the order they are listed. */
     val viewLabels: ImmutableList<AppText>
         get() = ClubsView.entries.map(::viewLabel).toImmutableList()
 
-    /** A view's label on the segmented control. */
+    /** A view's label. */
     fun viewLabel(view: ClubsView): AppText =
         when (view) {
             ClubsView.Yours -> AppText.named("clubs_yours")
@@ -803,7 +803,7 @@ sealed interface ClubEvent {
 
     data object SignInAgain : ClubEvent
 
-    /** Feed or About picked on the segmented control. */
+    /** Feed or About picked among the page's views. */
     data class SelectTab(val tab: ClubTab) : ClubEvent
 
     /** Opens what the club's description mentions: a person's DID or a place's URI. */

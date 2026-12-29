@@ -180,7 +180,7 @@ private fun BatchFilters(state: ImportActivityState, batch: ImportBatch, enabled
         }
         if (ImportActivityTexts.offersBulkActions(batch)) {
             Text(ImportActivityTexts.bulkHeading.string(), style = MaterialTheme.typography.labelLarge)
-            // Buttons, not a segmented control: the shown duplicates can each be set differently, so none is "selected".
+            // Buttons, not a choice row: the shown duplicates can each be set differently, so none is "selected".
             FlexBox(
                 config = {
                     wrap(FlexWrap.Wrap)

@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,7 +23,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -36,24 +33,17 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeColors
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeDark
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_back
 import io.github.solcott.activitytracker.data.layout.SkyRanges
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The web shell's header (ui/web-shell), which a page's [AppTopBar] draws into while the shell provides it ([LocalWebChrome]): the bar the
@@ -92,15 +82,15 @@ val WebChromeMaxWidth = 1104.dp
 fun webChromeMargin(compact: Boolean): Dp = if (compact) 16.dp else 32.dp
 
 /**
- * A page's heading in the web shell's sky: the back button, the title (a picker with [titleMenu]) and [subtitle] on the left, [actions] on
- * the right, then the two ranges. With a [barState] it scrolls away with the page, unsquashed: its height shrinks by what the page has
- * scrolled and its content moves up by the same, so the shell's bar takes over the title.
+ * A page's heading in the web shell's sky: the title (a picker with [titleMenu]) and [subtitle] on the left, [actions] on the right, then
+ * the two ranges. It draws no back button: a website's Back is the browser's, which runs the page's own (ui/web-history). With a [barState]
+ * it scrolls away with the page, unsquashed: its height shrinks by what the page has scrolled and its content moves up by the same, so the
+ * shell's bar takes over the title.
  */
 @Composable
 internal fun SkyTopBar(
     chrome: WebChrome,
     title: String,
-    back: (() -> Unit)?,
     subtitle: String?,
     barState: TopAppBarState?,
     titleMenu: ImmutableList<AppMenuItem>?,
@@ -109,6 +99,7 @@ internal fun SkyTopBar(
     modifier: Modifier = Modifier,
     titleShown: Boolean = true,
     skyWeek: SkyWeek? = null,
+    header: PageHeader = PageHeader.None,
 ) {
     val page = remember(chrome) { ShellPage() }
     // A page whose own headline names it never has its title in the heading, only in the shell's bar, as on desktop. Added once the
@@ -118,86 +109,12 @@ internal fun SkyTopBar(
     page.title = title
     page.titleMenu = titleMenu
     page.barState = barState
+    // A header holding the title is taller than the heading, so the bar takes the title when the header's own has gone.
+    page.headlineGone = if (header != PageHeader.None && ownHeadline) titleShown else null
     RegisterShellPage(chrome, page)
     val colors = webChromeColors()
     ScrollAwayHeading(barState, modifier) {
-        SkyContent(colors, title.takeUnless { ownHeadline }, back, subtitle, titleMenu, titleIcon, actions, skyWeek)
-    }
-}
-
-@Composable
-private fun SkyContent(
-    colors: WebChromeColors,
-    title: String?,
-    back: (() -> Unit)?,
-    subtitle: String?,
-    titleMenu: ImmutableList<AppMenuItem>?,
-    titleIcon: (@Composable () -> Unit)?,
-    actions: @Composable RowScope.() -> Unit,
-    skyWeek: SkyWeek?,
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < WindowWidth.MEDIUM_MIN
-        CompositionLocalProvider(LocalContentColor provides colors.onSky) {
-            Column(Modifier.fillMaxWidth()) {
-                Box(Modifier.fillMaxWidth().background(colors.sky), contentAlignment = Alignment.TopCenter) {
-                    Row(
-                        Modifier.widthIn(max = WebChromeMaxWidth)
-                            .fillMaxWidth()
-                            .padding(horizontal = webChromeMargin(compact))
-                            .padding(top = if (compact) 12.dp else 28.dp, bottom = if (compact) 4.dp else 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        back?.let {
-                            AppIconButton(AppIcon.Back, stringResource(Res.string.action_back), it, Modifier.testTag(TestTags.BACK))
-                        }
-                        titleIcon?.invoke()
-                        Column(Modifier.weight(1f).semantics { heading() }) {
-                            if (title != null) {
-                                val style =
-                                    if (compact) {
-                                        MaterialTheme.typography.headlineMedium.copy(color = colors.onSky)
-                                    } else {
-                                        // A website's page heading: larger than the app's display size, tightened (ui/web-shell).
-                                        MaterialTheme.typography.displaySmall.copy(
-                                            color = colors.onSky,
-                                            fontSize = SKY_HEADING,
-                                            lineHeight = SKY_HEADING_LINE,
-                                            letterSpacing = SKY_HEADING_TRACKING,
-                                        )
-                                    }
-                                // A heading wraps once before it gives up, as a website's would; the bar's copy stays one line.
-                                if (titleMenu != null) {
-                                    TopBarTitle(title, style, titleMenu, maxLines = 2)
-                                } else {
-                                    // What names the page can be copied (ui/text-selection).
-                                    SelectableText { TopBarTitle(title, style, null, maxLines = 2) }
-                                }
-                            }
-                            subtitle?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.onSkyMuted,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                    // A line saying what a page is (the front page's) wraps once on a phone.
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-                    }
-                }
-                val ranges = Modifier.fillMaxWidth().height(if (compact) 72.dp else 120.dp)
-                // Whether the week has grown in this visit: the page's, above the choice below, so a week that goes and comes back
-                // doesn't rise again.
-                var grown by rememberSaveable { mutableStateOf(false) }
-                // The athlete's weeks on the feed and their own profile; the default ranges everywhere else.
-                if (skyWeek != null) WeekRanges(skyWeek, colors, compact, grown, { grown = true }, ranges) else RidgeRanges(colors, ranges)
-            }
-        }
+        SkyContent(colors, title.takeUnless { ownHeadline }, subtitle, titleMenu, titleIcon, actions, skyWeek, header)
     }
 }
 
@@ -318,10 +235,6 @@ internal fun Density.projected(points: List<Offset>, width: Float, height: Float
 }
 
 /** The sky's heading in a wide window: 40px, tracked in a little, as the approved web sketch sets it. */
-private val SKY_HEADING = 40.sp
-private val SKY_HEADING_LINE = 48.sp
-private val SKY_HEADING_TRACKING = (-0.6).sp
-
 private fun ranges(xy: List<Float>): ImmutableList<Offset> = xy.chunked(2) { (x, y) -> Offset(x, y) }.toImmutableList()
 
 /** How wide one run of a range is, in dp: a window wider repeats it, a narrower one shows part of it, so the slopes keep their angle. */

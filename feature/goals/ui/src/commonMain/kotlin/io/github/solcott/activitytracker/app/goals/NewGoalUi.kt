@@ -29,13 +29,13 @@ import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -138,14 +138,14 @@ private fun ColumnScope.GoalForm(state: NewGoalState) {
 private fun ColumnScope.GoalFields(state: NewGoalState, enabled: Boolean) {
     val send = state.eventSink
     Section(stringResource(Res.string.goal_kind_label)) {
-        Segmented(state.kinds.map { state.kindName(it).string() }.toImmutableList(), state.kinds.indexOf(state.kind), state.canChangeKind) {
+        ChoiceRow(state.kinds.map { state.kindName(it).string() }.toImmutableList(), state.kinds.indexOf(state.kind), state.canChangeKind) {
             send(NewGoalEvent.KindChosen(state.kinds[it]))
         }
     }
     if (state.showsSports) SportsSection(state, enabled)
     if (state.showsMeasure) {
         Section(stringResource(Res.string.goal_measure_label)) {
-            Segmented(
+            ChoiceRow(
                 state.measures.map { state.measureName(it).string() }.toImmutableList(),
                 state.measures.indexOf(state.measure),
                 enabled,
@@ -217,7 +217,7 @@ private fun SportsSection(state: NewGoalState, enabled: Boolean) {
 private fun MarkFields(state: NewGoalState, enabled: Boolean) {
     val send = state.eventSink
     Section(stringResource(Res.string.goal_mark_subject_label)) {
-        Segmented(
+        ChoiceRow(
             state.subjects.map { state.subjectName(it).string() }.toImmutableList(),
             state.subjects.indexOf(state.subject),
             state.canChangeKind && enabled,
@@ -266,7 +266,7 @@ private fun SpanFields(state: NewGoalState, enabled: Boolean) {
     val send = state.eventSink
     Section(stringResource(Res.string.goal_span_label)) {
         val spans = GoalSpan.entries
-        Segmented(
+        ChoiceRow(
             persistentListOf(stringResource(Res.string.goal_span_repeating), stringResource(Res.string.goal_span_once)),
             spans.indexOf(state.span),
             enabled,
@@ -278,7 +278,7 @@ private fun SpanFields(state: NewGoalState, enabled: Boolean) {
                 stringResource(Res.string.goal_every_label),
                 style = MaterialTheme.typography.labelMedium,
             )
-            Segmented(
+            ChoiceRow(
                 state.everyOptions.map { state.everyName(it).string() }.toImmutableList(),
                 state.everyOptions.indexOf(state.every),
                 enabled,
@@ -328,8 +328,8 @@ internal fun Section(title: String, help: String? = null, content: @Composable C
 }
 
 @Composable
-internal fun Segmented(labels: ImmutableList<String>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
-    AppSegmentedControl(labels, selected.coerceAtLeast(0), onSelect, Modifier.fillMaxWidth(), enabled = enabled)
+internal fun ChoiceRow(labels: ImmutableList<String>, selected: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+    AppChoiceRow(labels, selected.coerceAtLeast(0), onSelect, Modifier.fillMaxWidth(), enabled = enabled)
 }
 
 /** A date with its label, and Choose a date opening the calendar. */

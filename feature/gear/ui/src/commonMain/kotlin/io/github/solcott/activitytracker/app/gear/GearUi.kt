@@ -145,7 +145,6 @@ private fun LazyListScope.pageItems(
         state.viewerDid,
         authorClickable = state.authorClickable,
         state.revealed,
-        gap = ACTIVITY_GAP,
     ) {
         state.eventSink(GearEvent.Activity(it))
     }
@@ -359,6 +358,3 @@ private val BAR_HEIGHT = 112.dp
 
 /** The pane's photo, wider than tall. */
 private const val PANE_PHOTO_RATIO = 4f / 3f
-
-/** Between activity cards, as the feed spaces them. */
-private val ACTIVITY_GAP = 12.dp

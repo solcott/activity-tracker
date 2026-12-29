@@ -101,11 +101,15 @@ fun rememberAppTopBarScrollBehavior(tabSky: Boolean = false): TopAppBarScrollBeh
  *
  * On Android the first page of a tab opens in the sky too, with a [tabSky] ([TabSkyTopBar], ui/phone-sky); it's ignored elsewhere.
  *
+ * A page that opens on a violet header says where it is with [header]: while it is under the bar, the bar and the status bar are its
+ * violet, and the web's sky leaves out its ranges, since the header goes on with it (feed/activity-page-layout).
+ *
  * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
  * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
  *
- * On desktop and web Escape runs the shown back as its button does, so a page that asks before leaving (unsaved changes, Record's Save
- * step) asks then too ([BackOnEscape]).
+ * No page draws a back button on the web, a pane's or a full-screen form's included: Back is the browser's (ui/web-shell). On desktop and
+ * web Escape runs [onBack] as the button does, and so does the browser's Back, so a page that asks before leaving (unsaved changes,
+ * Record's Save step) asks then too ([BackOnEscape]).
  *
  * In a pane beside another under one heading (Settings on a wide window, [LocalPaneHeader]) the page pane's bar is a small header of its
  * own ([PaneHeader.Compact]) and the list pane's draws nothing, handing its title and back to the heading ([PaneHeader.Hidden]).
@@ -122,14 +126,17 @@ fun AppTopBar(
     titleIcon: (@Composable () -> Unit)? = null,
     skyWeek: SkyWeek? = null,
     tabSky: TabSky? = null,
+    header: PageHeader = PageHeader.None,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
     BackOnEscape(back)
+    val button = back?.takeUnless { LocalUiPlatform.current == UiPlatform.Web }
     when (LocalPaneHeader.current) {
         PaneHeader.None if tabSky != null && showsTabSky() ->
             TabSkyTopBar(title, subtitle, titleMenu, scrollBehavior?.state, tabSky, actions, modifier)
-        PaneHeader.None -> ScreenTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, actions, modifier)
+        PaneHeader.None ->
+            ScreenTopBar(title, button, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, header, actions, modifier)
         // The heading over the split names the list and runs its back (ui/settings-layout), handed over once this composition applies
         // rather than written while composing.
         PaneHeader.Hidden -> {
@@ -139,7 +146,7 @@ fun AppTopBar(
                 heading?.back = back
             }
         }
-        PaneHeader.Compact -> PaneTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, actions, modifier)
+        PaneHeader.Compact -> PaneTopBar(title, button, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, actions, modifier)
     }
 }
 
@@ -206,19 +213,53 @@ private fun ScreenTopBar(
     titleShown: Boolean,
     titleIcon: (@Composable () -> Unit)?,
     skyWeek: SkyWeek?,
+    header: PageHeader,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalWebChrome.current
     if (chrome != null) {
-        SkyTopBar(chrome, title, back, subtitle, scrollBehavior?.state, titleMenu, titleIcon, actions, modifier, titleShown, skyWeek)
+        SkyTopBar(
+            chrome,
+            title,
+            subtitle,
+            scrollBehavior?.state,
+            titleMenu,
+            titleIcon,
+            actions,
+            modifier,
+            titleShown,
+            skyWeek,
+            header,
+        )
         return
     }
     val desktop = LocalDesktopChrome.current
     if (desktop != null) {
-        DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown)
+        DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown, header)
         return
     }
+    val onHeader = header == PageHeader.UnderBar
+    if (onHeader) LightStatusBarIcons()
+    HeaderColors(onHeader) {
+        MaterialTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, onHeader, actions, modifier)
+    }
+}
+
+/** Material's top app bar on the theme's surface, the violet of a header under it included ([HeaderColors]). */
+@Composable
+private fun MaterialTopBar(
+    title: String,
+    back: (() -> Unit)?,
+    subtitle: String?,
+    scrollBehavior: TopAppBarScrollBehavior?,
+    titleMenu: ImmutableList<AppMenuItem>?,
+    titleShown: Boolean,
+    titleIcon: (@Composable () -> Unit)?,
+    onHeader: Boolean,
+    actions: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
     TopAppBar(
         title = {
             AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
@@ -239,7 +280,12 @@ private fun ScreenTopBar(
             back?.let { AppIconButton(AppIcon.Back, stringResource(Res.string.action_back), it, Modifier.testTag(TestTags.BACK)) }
         },
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                // On a header the bar stays the header's own violet as the page scrolls under it.
+                scrolledContainerColor = if (onHeader) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+            ),
         scrollBehavior = scrollBehavior,
     )
 }

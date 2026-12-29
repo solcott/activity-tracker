@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,31 +39,69 @@ import kotlinx.collections.immutable.ImmutableList
  * with the site footer full width under them all. When every one of [lists] fits, the panes leave the footer's height free so it sits at
  * the window's foot; otherwise they take the window's height and the footer follows once the page ends: a scroll moves the page only when
  * no list can scroll on, and a scroll back up hides the footer before any list moves. Outside the web shell, [panes] alone.
+ *
+ * A page that opens on a full-width [head] (the activity page's header) has it over the panes on every platform: a scroll down takes it
+ * away before any list moves, the panes then stay while their lists scroll, and it comes back once a list is at its top. Panes shorter than
+ * the window end where they do, so the page never scrolls into nothing. [page] is the scroll of the head and the footer.
  */
 // One branch runs at a time, so the panes are placed once.
 @Suppress("ContentSlotReused")
 @Composable
-fun PanesThenFooter(lists: ImmutableList<LazyListState>, modifier: Modifier = Modifier, panes: @Composable (Modifier) -> Unit) {
-    if (!showsWebFooter()) {
+fun PanesThenFooter(
+    lists: ImmutableList<LazyListState>,
+    modifier: Modifier = Modifier,
+    page: PanesScroll = rememberPanesScroll(),
+    head: (@Composable () -> Unit)? = null,
+    panes: @Composable (Modifier) -> Unit,
+) {
+    if (head == null && !showsWebFooter()) {
         panes(modifier.fillMaxSize())
         return
     }
-    val page = rememberScrollState()
     val connection = remember(page, lists) { PageEndsLast(page, lists) }
     var footerHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val window = constraints.maxHeight
-        val room = (window - footerHeight).coerceAtLeast(0)
+        val room = (window - footerHeight - if (head == null) 0 else page.headHeight).coerceAtLeast(0)
         // Each list's whole height against the room left above the footer, never its current viewport, so the choice can't flip back.
-        val fit by remember(lists, room) { computedStateOf { lists.all { list -> list.contentHeight()?.let { it <= room } ?: false } } }
-        val panesHeight = if (fit && footerHeight > 0) room else window
+        val tallest by remember(lists) { computedStateOf { lists.map { it.contentHeight() }.tallest() } }
+        val fit = tallest.let { it != null && it <= room }
+        val panesHeight =
+            when {
+                fit && (head != null || footerHeight > 0) -> room
+                // Under a header the panes are as tall as what is in them, so nothing empty scrolls into view.
+                head != null -> tallest?.coerceAtMost(window) ?: window
+                else -> window
+            }
         val density = LocalDensity.current
-        Column(Modifier.fillMaxSize().verticalScroll(page)) {
+        Column(Modifier.fillMaxSize().verticalScroll(page.state)) {
+            head?.let { Box(Modifier.fillMaxWidth().onSizeChanged { size -> page.headHeight = size.height }) { it() } }
             panes(Modifier.fillMaxWidth().height(with(density) { panesHeight.toDp() }).nestedScroll(connection))
             WebChromeFooter(Modifier.onSizeChanged { footerHeight = it.height })
         }
     }
 }
+
+/** The scroll of a page of panes ([PanesThenFooter]): its header and footer, with the header's height for what is under it. */
+@Stable
+class PanesScroll(val state: ScrollState, headHeight: Int = 0) {
+    /** The header's height in pixels, 0 until it is laid out or without one. */
+    var headHeight: Int by mutableIntStateOf(headHeight)
+        internal set
+
+    /** Whether the header has scrolled out of view. */
+    val pastHead: Boolean
+        get() = headHeight > 0 && state.value >= headHeight
+}
+
+@Composable
+fun rememberPanesScroll(): PanesScroll {
+    val state = rememberScrollState()
+    return remember(state) { PanesScroll(state) }
+}
+
+/** The tallest of these heights; null while any is unknown. */
+private fun List<Int?>.tallest(): Int? = if (any { it == null }) null else filterNotNull().maxOrNull()
 
 /**
  * This list's whole height in pixels, padding included, from its last layout while every row was laid out and it was at its top; null while
@@ -84,13 +124,16 @@ private fun LazyListState.contentHeight(): Int? {
 }
 
 /**
- * Between the page and its panes' lists: a scroll down moves the page (bringing the footer up) only once no list can scroll on, and a
- * scroll back up takes the page's footer away first, so the lists move only once it has gone below the window.
+ * Between the page and its panes' lists: a scroll down takes the header away first, then moves the page (bringing the footer up) only once
+ * no list can scroll on, and a scroll back up takes the page's footer away first, so the lists move only while the panes fill the window.
  */
-private class PageEndsLast(private val page: ScrollState, private val lists: ImmutableList<LazyListState>) : NestedScrollConnection {
+private class PageEndsLast(private val page: PanesScroll, private val lists: ImmutableList<LazyListState>) : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (available.y <= 0f || page.value == 0) return Offset.Zero
-        return Offset(0f, -page.dispatchRawDelta(-available.y))
+        // How far the page is from its panes filling the window: under them while the header still shows, past them in the footer.
+        val toPanes = (page.headHeight - page.state.value).toFloat()
+        val scroll = -available.y
+        val moves = if (scroll > 0f) scroll.coerceAtMost(toPanes.coerceAtLeast(0f)) else scroll.coerceAtLeast(toPanes.coerceAtMost(0f))
+        return if (moves == 0f) Offset.Zero else Offset(0f, -page.state.dispatchRawDelta(moves))
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =

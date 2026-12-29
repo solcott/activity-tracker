@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
@@ -153,12 +154,12 @@ private fun History(state: GoalDetailState, detail: GoalHistory) {
                     Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 bars?.let { HistoryBars(state, detail, it) }
-                pace?.let { PaceChart(it, height = 160.dp, interactive = true) }
+                pace?.let { AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) } }
                 marks?.let {
                     state.attemptsHeadline(detail)?.let { line ->
                         Text(line.string(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
-                    PaceChart(it, height = 160.dp, interactive = true)
+                    AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) }
                 }
                 if (figures.isNotEmpty()) {
                     if (drawn) AppStripDivider()
@@ -176,7 +177,7 @@ private fun History(state: GoalDetailState, detail: GoalHistory) {
 private fun HistoryBars(state: GoalDetailState, detail: GoalHistory, bars: PeriodBarChart) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         HistoryHeadline(state, detail)
-        PeriodBars(bars, height = 120.dp)
+        AppChartPanel { PeriodBars(bars, height = 120.dp) }
         Legend(state)
         state.setAside(detail).forEach {
             Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
+import io.github.solcott.activitytracker.app.ui.BoardChips
 import io.github.solcott.activitytracker.app.ui.BoardChoiceChip
-import io.github.solcott.activitytracker.app.ui.BoardSegments
 import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.string
@@ -53,7 +53,7 @@ fun SiteRegularsUi(state: SiteRegularsState, modifier: Modifier = Modifier) {
 @Composable
 private fun Filters(state: SiteRegularsState) {
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BoardSegments(state.scopeChoice, onSelect = { it?.let { scope -> state.eventSink(SiteRegularsEvent.ScopeChanged(scope)) } })
+        BoardChips(state.scopeChoice, onSelect = { it?.let { scope -> state.eventSink(SiteRegularsEvent.ScopeChanged(scope)) } })
         BoardChoiceChip(
             state.periodChoice,
             onSelect = { it?.let { period -> state.eventSink(SiteRegularsEvent.PeriodChanged(period)) } },

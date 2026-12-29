@@ -272,5 +272,6 @@ internal fun FeedFilterButton(state: FeedFilterState, modifier: Modifier = Modif
         selected = filter.isNarrowed,
         items = (types + dates).toImmutableList(),
         modifier = modifier.testTag(FEED_FILTER_BUTTON_TAG),
+        onHeader = true,
     )
 }

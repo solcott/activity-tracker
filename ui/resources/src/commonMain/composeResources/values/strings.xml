@@ -529,7 +529,6 @@
     <string name="share_copy_link">Copy link</string>
     <string name="share_menu">Share options</string>
     <string name="share_link_copied">Link copied</string>
-    <string name="detail_device_after_type">· %1$s</string>
 
     <!-- Login -->
     <string name="login_handle_label">Handle (e.g. you.bsky.social)</string>
@@ -3051,6 +3050,8 @@
     <string name="entry_figures">Figures</string>
     <string name="entry_date">Date</string>
     <string name="entry_started">Started</string>
+    <!-- iOS: a menu of values with nothing chosen yet, at the largest text sizes -->
+    <string name="choice_unset">Choose</string>
     <string name="entry_choose_date">Choose the date</string>
     <string name="entry_choose_start">Choose the start time</string>
     <string name="entry_duration">Duration</string>

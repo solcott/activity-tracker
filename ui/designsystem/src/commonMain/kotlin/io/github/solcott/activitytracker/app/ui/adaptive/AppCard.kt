@@ -32,7 +32,7 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        CompositionLocalProvider(LocalFocusRingClip provides clip, content)
+        CompositionLocalProvider(LocalFocusRingClip provides clip, LocalOnPage provides false, content = content)
     }
 }
 
@@ -60,7 +60,7 @@ fun AppCard(onClick: () -> Unit, modifier: Modifier = Modifier, onClickLabel: St
         color = AppCardColors.container,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        CompositionLocalProvider(LocalFocusRingClip provides clip, content)
+        CompositionLocalProvider(LocalFocusRingClip provides clip, LocalOnPage provides false, content = content)
     }
 }
 

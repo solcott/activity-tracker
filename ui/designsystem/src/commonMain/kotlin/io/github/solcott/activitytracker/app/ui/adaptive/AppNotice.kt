@@ -13,9 +13,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Why the athlete is on this page (DESIGN.md "Notices"): a card with a semibold [title] and one [line] in ink, with More opening [more] in
- * place ([AppExplanation]), and an optional [action] under it (Sign in again). It takes the place of the page's intro, so the field and the
- * main action never move. A notice is never in the error colour: a failure shows under what failed, in the error colour.
+ * Why the athlete is on this page (DESIGN.md "Notices"): a filled tile with a semibold [title] and one [line] in ink, with More opening
+ * [more] in place ([AppExplanation]), and an optional [action] under it (Sign in again). It takes the place of the page's intro, so the
+ * field and the main action never move. A notice is never in the error colour: a failure shows under what failed, in the error colour.
  */
 @Composable
 fun AppNotice(
@@ -25,7 +25,7 @@ fun AppNotice(
     more: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    AppCard(modifier) {
+    AppTile(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 title,

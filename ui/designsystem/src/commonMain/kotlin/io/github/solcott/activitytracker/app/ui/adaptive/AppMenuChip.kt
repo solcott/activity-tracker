@@ -26,18 +26,24 @@ fun AppMenuChip(
     icon: AppIcon? = null,
     contentDescription: String? = null,
     floating: Boolean = false,
+    /** On a violet header, whose colours it takes ([HeaderColors]). */
+    onHeader: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
-        AppFilterChip(
-            selected = selected,
-            onClick = { open = true },
-            modifier = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier,
-            label = { Text(label) },
-            leadingIcon = icon?.let { { PlatformIcon(it, null, size = AppFilterChipIconSize) } },
-            trailingIcon = { AppMenuChipChevron() },
-            floating = floating,
-        )
+        // The chip alone: its menu opens over the page.
+        HeaderColors(onHeader) {
+            AppFilterChip(
+                selected = selected,
+                onClick = { open = true },
+                modifier =
+                    if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier,
+                label = { Text(label) },
+                leadingIcon = icon?.let { { PlatformIcon(it, null, size = AppFilterChipIconSize) } },
+                trailingIcon = { AppMenuChipChevron() },
+                floating = floating,
+            )
+        }
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }
 }

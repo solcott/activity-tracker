@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.detail.ActivityCharts
 import io.github.solcott.activitytracker.app.detail.ActivityPageContent
 import io.github.solcott.activitytracker.app.detail.AvgMaxTable
+import io.github.solcott.activitytracker.app.detail.COLUMN_GAP
 import io.github.solcott.activitytracker.app.detail.DetailSection
 import io.github.solcott.activitytracker.app.detail.Figure
 import io.github.solcott.activitytracker.app.detail.HeroRow
@@ -32,8 +32,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormSport
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.CategoryLock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MOSAIC_TILE_SHAPE
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.chart.EffortPictureHead
 import io.github.solcott.activitytracker.app.ui.string
@@ -41,7 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * A single file before saving (ui/card-pages, Importing a file): a From card naming the file, its device and start, then the notices that
+ * A single file before saving (ui/card-pages, Importing a file): a From group naming the file, its device and start, then the notices that
  * change what's saved (its time zone, a duplicate, the activity a recording is added to, the trim offered), all above the shared form.
  */
 @Composable
@@ -63,16 +62,19 @@ internal fun PreviewContent(state: ImportActivityState, preview: ImportPreview) 
 /** Where the activity comes from: the file, the device that recorded it and when it started. */
 @Composable
 private fun FromCard(preview: ImportPreview, shared: SharedImport?, start: Figure?) {
-    AppCard(Modifier.fillMaxWidth().testTag(ImportTags.FROM)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(ImportActivityTexts.fromTitle.string(), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                ImportActivityTexts.fromLine(preview, shared).string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            StartLine(start)
-        }
+    AppGroup(
+        Modifier.testTag(ImportTags.FROM),
+        title = ImportActivityTexts.fromTitle.string(),
+        top = 0.dp,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            ImportActivityTexts.fromLine(preview, shared).string(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        StartLine(start)
     }
 }
 
@@ -111,7 +113,7 @@ private fun importPicture(page: ActivityPageContent?): EffortPicture? {
 
 @Composable
 private fun ImportPicture(picture: EffortPicture) {
-    EffortPictureHead(picture, IMPORT_CHART_HEIGHT, shape = MOSAIC_TILE_SHAPE)
+    EffortPictureHead(picture, IMPORT_CHART_HEIGHT)
 }
 
 private val IMPORT_CHART_HEIGHT = 120.dp
@@ -120,7 +122,7 @@ private val IMPORT_CHART_HEIGHT = 120.dp
 @Composable
 internal fun PreviewRest(page: ActivityPageContent?, medium: Boolean) {
     page ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+    Column {
         page.mapMark?.let { CategoryLock(DetailCategory.MAP, it) }
         if (medium) AvgMaxTable(page.avgMax)
         TrainingLoadCard(page.trainingLoad)
@@ -161,7 +163,7 @@ private fun PreviewCards(cards: ImmutableList<MetricCard>, charts: ActivityChart
         if (last != null && fitsBeside(last, card, columns)) rows[rows.lastIndex] = last + card else rows += listOf(card)
     }
     rows.forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
             row.forEach {
                 val modifier = if (it.section in TABLE_SECTIONS) Modifier.fillMaxWidth() else Modifier.weight(1f)
                 MetricCardUi(it, charts, modifier)

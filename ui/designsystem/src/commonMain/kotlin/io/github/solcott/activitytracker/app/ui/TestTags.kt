@@ -19,7 +19,7 @@ object TestTags {
     /** The page pane's small header beside Settings' list ([io.github.solcott.activitytracker.app.ui.adaptive.PaneHeader.Compact]). */
     const val PANE_HEADER = "pane-header"
 
-    /** A page's views as `AppViewRow` lays them out on a compact width: the pills' scrolling row. */
+    /** A page's views: `AppTabs`' scrolling row. */
     const val VIEW_ROW = "viewRow"
 
     /** The name sheet's Share to feed switch (feed/posts). */

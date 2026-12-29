@@ -6,9 +6,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,11 +27,13 @@ class WebChromeTest {
                 CompositionLocalProvider(LocalWebChrome provides chrome) {
                     Column(Modifier.requiredSize(1000.dp, 800.dp)) {
                         WebChromeTitle(chrome)
-                        AppTopBar(title = "Settings", scrollBehavior = rememberAppTopBarScrollBehavior())
+                        AppTopBar(title = "Settings", onBack = {}, scrollBehavior = rememberAppTopBarScrollBehavior())
                     }
                 }
             }
         }
+        // No back button: Back is the browser's.
+        onAllNodesWithTag(TestTags.BACK, useUnmergedTree = true).assertCountEquals(0)
         // In view: the heading alone, and the page registered with the shell.
         onAllNodesWithText("Settings").assertCountEquals(1)
         val page = checkNotNull(chrome.page)

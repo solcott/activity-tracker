@@ -45,11 +45,11 @@ import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
@@ -282,7 +282,7 @@ private fun ColumnScope.NameFields(state: CreateClubState, handleWrong: Boolean)
 private fun ColumnScope.HomeFields(state: CreateClubState) {
     if (!state.placeSearch.unavailable) {
         val modes = persistentListOf(stringResource(Res.string.create_club_home_search), stringResource(Res.string.create_club_home_pin))
-        AppSegmentedControl(
+        AppChoiceRow(
             modes,
             selected = state.homeMode.ordinal,
             onSelect = { state.eventSink(CreateClubEvent.HomeModeChanged(HomeMode.entries[it])) },

@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -155,14 +156,19 @@ fun ReadableList(
     reserve: Dp = 0.dp,
     /** How far the items pad their cards in ([readableSpan]), so the cards' edges line up with the heading. */
     inset: Dp = 0.dp,
+    /** The widest the column gets; a page whose heading is part of its header lets it reach the heading's edges. */
+    max: Dp = ReadableMaxWidth,
     content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
     ReportPaneScroll(state)
     val alignment = contentAlignment()
     BoxWithConstraints(modifier) {
-        val span = readableSpan(maxWidth, alignment, minSide = minSidePadding, reserve = reserve, inset = inset)
+        val span = readableSpan(maxWidth, alignment, max, minSide = minSidePadding, reserve = reserve, inset = inset)
         val end = maxOf(minSidePadding, maxWidth - span.start - span.width)
-        content(contentPadding + PaddingValues(start = span.start, end = end))
+        val bleed = LocalPageBleed.current ?: if (maxWidth < WindowWidth.MEDIUM_MIN) PageRhythm.Gutter else 0.dp
+        CompositionLocalProvider(LocalPageBleed provides bleed) {
+            content(contentPadding + PaddingValues(start = span.start, end = end))
+        }
         AppVerticalScrollbar(state, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
     }
 }

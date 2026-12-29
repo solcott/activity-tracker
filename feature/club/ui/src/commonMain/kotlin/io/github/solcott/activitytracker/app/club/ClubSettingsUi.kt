@@ -19,11 +19,11 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -45,8 +45,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Manage club (clubs/club-page, redesign-club-management D1–D4): People (requests, invites, members) and Club (profile, access, rules,
- * features, ownership), switched by a segmented control under the title; a moderator gets People with no control. Each part shows only to
- * the roles that can change it, every choice saves at once, and a failed save says why under the part it was made in.
+ * features, ownership), switched by tabs under the title; a moderator gets People with no control. Each part shows only to the roles that
+ * can change it, every choice saves at once, and a failed save says why under the part it was made in.
  */
 @CircuitInject(ClubSettingsScreen::class, SessionScope::class)
 @Composable
@@ -67,11 +67,11 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
         if (state.offersParts) {
             item(key = "parts") {
-                AppSegmentedControl(
+                AppTabs(
                     state.parts.map { ClubSettingsTexts.part(it.part).string() }.toImmutableList(),
                     selected = state.shownPart.ordinal,
                     onSelect = { state.eventSink(ClubSettingsEvent.ViewChosen(ClubSettingsPart.entries[it])) },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

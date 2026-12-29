@@ -21,11 +21,11 @@ import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
@@ -67,7 +67,7 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
                 // Inside a club: who it goes to, the club's moderators first (clubs/club-moderation).
                 AppSectionHeader(ReportTexts.sendTo.string(), inset = 0.dp)
                 val destinations = ReportDestination.entries
-                AppSegmentedControl(
+                AppChoiceRow(
                     labels = destinations.map { ReportTexts.destination(it).string() }.toImmutableList(),
                     selected = destinations.indexOf(state.destination),
                     onSelect = { state.eventSink(ReportEvent.PickDestination(destinations[it])) },

@@ -21,12 +21,12 @@ import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
@@ -139,9 +139,7 @@ internal fun ChoiceStrip(
     }
 }
 
-/**
- * Two short choices ([options]: Metric and Imperial) in a card's row: [title], a segmented control, and [note] or the chosen one's line.
- */
+/** Two short choices ([options]: Metric and Imperial) in one row: [title], an [AppChoiceRow], and [note] or the chosen one's line. */
 @Composable
 internal fun SegmentedSetting(
     title: String,
@@ -154,7 +152,7 @@ internal fun SegmentedSetting(
 ) {
     Column(modifier.padding(vertical = 12.dp)) {
         Text(title, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
-        AppSegmentedControl(
+        AppChoiceRow(
             options.map { it.title.string() }.toImmutableList(),
             options.indexOfFirst { it.key == selected },
             onSelect = { onSelect(options[it].key) },

@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
@@ -112,7 +113,7 @@ private fun LazyListScope.pageItems(state: ClubGoalState, page: ClubGoalContent)
 @Composable
 private fun Total(state: ClubGoalState, page: ClubGoalContent) {
     GoalFigureCard(state.progress(page).string(), state.line(page)?.string()) {
-        state.chart(page)?.let { PaceChart(it, height = 160.dp, interactive = true) }
+        state.chart(page)?.let { AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) } }
     }
 }
 

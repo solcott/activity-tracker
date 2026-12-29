@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,16 +66,18 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
@@ -250,11 +253,12 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
     // A single tab (a brand's Posts) draws no tab row: its list sits directly under the header.
     if (state.showsActivities && state.showsTabRow) {
         item(key = TABS_KEY) {
-            AppSegmentedControl(
+            AppTabs(
                 labels = tabs.map { it.label.string() }.toImmutableList(),
                 selected = tabs.indexOfFirst { it.tab == state.shownTab },
                 onSelect = { state.eventSink(ProfileEvent.SelectTab(tabs[it].tab)) },
-                modifier = motion.modifierFor(MotionKeys.TABS).fillMaxWidth(),
+                // The list pads its items; the tabs' line runs to its edges and their first name stays on the gutter.
+                modifier = motion.modifierFor(MotionKeys.TABS).fillMaxWidth().outdent(PageRhythm.Gutter),
             )
         }
     }
@@ -298,7 +302,7 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
             }
         }
         val onEvent = { event: ActivityListEvent -> state.eventSink(ProfileEvent.Activity(event)) }
-        items(state.activities.data, key = { it.uri.value }) { activity ->
+        itemsIndexed(state.activities.data, key = { _, item -> item.uri.value }) { i, activity ->
             ActivityListCard(
                 activity,
                 state.viewerDid,
@@ -306,6 +310,7 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
                 state.revealed,
                 onEvent,
                 motion.modifierFor(MotionKeys.activity(activity.uri.value)),
+                divider = i > 0,
             )
         }
         if (state.activitiesEmpty) {
@@ -325,13 +330,14 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
     if (state.blocking) return
     val retry = { state.eventSink(ProfileEvent.RetryPosts) }
     pagedRefreshStatus(state.posts, UiError.Kind.LoadPosts, retry)
-    items(state.posts.items, key = { "post:${it.uri.value}" }) { post ->
+    itemsIndexed(state.posts.items, key = { _, item -> "post:${item.uri.value}" }) { i, post ->
         PostCard(
             post,
             state.viewerDid,
             state.reporting.available,
             onEvent = { state.eventSink(ProfileEvent.Post(it)) },
             modifier = motion.modifierFor(MotionKeys.post(post.uri.value)),
+            divider = i > 0,
         )
     }
     pagedFooter(state.posts, UiError.Kind.LoadPosts, retry) {

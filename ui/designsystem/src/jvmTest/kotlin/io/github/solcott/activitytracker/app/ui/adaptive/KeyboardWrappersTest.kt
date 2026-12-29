@@ -229,7 +229,7 @@ class KeyboardWrappersTest {
             AppTheme(darkTheme = false) {
                 Column {
                     Box(Modifier.size(8.dp).testTag(START).focusable())
-                    AppSegmentedControl(persistentListOf("Metric", "Imperial", "Nautical"), selected, onSelect = { selected = it })
+                    AppChoiceRow(persistentListOf("Metric", "Imperial", "Nautical"), selected, onSelect = { selected = it })
                 }
             }
         }

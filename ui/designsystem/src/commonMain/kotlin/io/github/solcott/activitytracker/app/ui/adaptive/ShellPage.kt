@@ -46,6 +46,10 @@ class ShellPage internal constructor() {
     var headlineGone: Boolean? by mutableStateOf(null)
         internal set
 
+    /** Where the page's violet header is, whose colours desktop's toolbar takes while it is under it. */
+    var header: PageHeader by mutableStateOf(PageHeader.None)
+        internal set
+
     /** What the page's back does (a page may ask before leaving), or null at a tab's root or a pane's first page. */
     var back: (() -> Unit)? by mutableStateOf(null)
         internal set

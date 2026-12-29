@@ -30,12 +30,12 @@ import io.github.solcott.activitytracker.app.record.SetsEvent
 import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.SetsTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFormSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -119,7 +119,7 @@ fun SetSheetContent(sheet: SetSheet, wide: Boolean, send: (SetsEvent) -> Unit, m
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppSegmentedControl(
+            AppChoiceRow(
                 persistentListOf(SetsTexts.reps.string(), SetsTexts.time.string()),
                 selected = if (sheet.timed) 1 else 0,
                 onSelect = { send(SetsEvent.TimedChanged(it == 1)) },

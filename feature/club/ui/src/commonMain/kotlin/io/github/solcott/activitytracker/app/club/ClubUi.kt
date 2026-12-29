@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
@@ -164,7 +167,10 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                             }
                         }
                     } else {
-                        NarrowClubPage(state, club, identityList, padding + PAGE_PADDING, retry, leave)
+                        // The feed's pictures run edge to edge on a phone, as in the feed (feed/feed-cards).
+                        CompositionLocalProvider(LocalPageBleed provides if (width == WindowWidth.Compact) PageRhythm.Gutter else 0.dp) {
+                            NarrowClubPage(state, club, identityList, padding + PAGE_PADDING, retry, leave)
+                        }
                     }
                     LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
                         state.eventSink(

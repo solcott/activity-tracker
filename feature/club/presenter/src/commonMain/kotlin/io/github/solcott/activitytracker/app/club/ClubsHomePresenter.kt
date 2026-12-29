@@ -28,9 +28,9 @@ import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * The Clubs tab (clubs/club-page, redesign-clubs-home): two views on a segmented control. Your clubs lists the athlete's clubs and those
- * they asked to join, with their pending invites (opening the Inbox); invites and requests load beside the athlete's own clubs and never
- * hold them up: a failure there leaves them out. Discover is club search ([ClubDiscoverSubScreen]), which loads nothing until it's shown.
+ * The Clubs tab (clubs/club-page, redesign-clubs-home): two views. Your clubs lists the athlete's clubs and those they asked to join, with
+ * their pending invites (opening the Inbox); invites and requests load beside the athlete's own clubs and never hold them up: a failure
+ * there leaves them out. Discover is club search ([ClubDiscoverSubScreen]), which loads nothing until it's shown.
  *
  * The tab opens on Your clubs when the athlete has any club, request or invite, and on Discover otherwise, decided once all three have
  * answered; the view chosen then, or by the athlete, is kept while the session lasts. Coming up lists the next events across the athlete's

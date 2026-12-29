@@ -19,10 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The one look of every background that answers hover, press or selection, other than buttons, the segmented control and navigation
- * indicators, which stay pills: a rounded rectangle ([shape], 12dp on touch screens and 8dp with a pointer) with its content [inset] 12dp
- * from its sides and 8dp from its top and bottom. A row draws it with [highlight], its own click, toggle or select modifier, then
- * [highlightInset].
+ * The one look of every background that answers hover, press or selection, other than buttons, navigation indicators, which stay pills: a
+ * rounded rectangle ([shape], 12dp on touch screens and 8dp with a pointer) with its content [inset] 12dp from its sides and 8dp from its
+ * top and bottom. A row draws it with [highlight], its own click, toggle or select modifier, then [highlightInset].
  */
 object AppHighlight {
     /** The highlight's corners: the theme's medium shape, so they tighten with a pointer as the rest of the UI does. */
@@ -75,7 +74,8 @@ enum class HighlightPlacement {
      * Past the row's edges by a card's side padding ([AppHighlight.CardHorizontal]), with square corners, for a row spanning a card's width
      * in a card padded 16dp at the sides and nothing above or below (a card's toggle or header row, a strip, a row of a card of rows). It
      * reaches the card's edges, the card's own clip rounds the corners it touches (DESIGN.md "Card rows"), and given the same placement its
-     * [highlightInset] keeps the content where the card's padding puts it.
+     * [highlightInset] keeps the content where the card's padding puts it. On the page itself ([AppGroup]) there is no card to fill, so it
+     * is drawn as [Bleed] is, rounded, with this placement's height.
      */
     Fill,
 }
@@ -92,14 +92,15 @@ fun Modifier.highlight(
     placement: HighlightPlacement = HighlightPlacement.Inside,
 ): Modifier {
     val colors = MaterialTheme.colorScheme
+    val onPage = LocalOnPage.current
     val placed =
         when (placement) {
             HighlightPlacement.Inside -> this
             HighlightPlacement.Bleed -> this.outdent(AppHighlight.Horizontal)
             HighlightPlacement.Gutter -> this.padding(horizontal = AppHighlight.Gutter)
-            HighlightPlacement.Fill -> this.outdent(AppHighlight.CardHorizontal)
+            HighlightPlacement.Fill -> this.outdent(if (onPage) AppHighlight.Horizontal else AppHighlight.CardHorizontal)
         }
-    val clipped = if (placement == HighlightPlacement.Fill) placed.clipToBounds() else placed.clip(AppHighlight.shape)
+    val clipped = if (placement == HighlightPlacement.Fill && !onPage) placed.clipToBounds() else placed.clip(AppHighlight.shape)
     return when {
         selected -> clipped.background(colors.secondaryContainer)
         hovered -> clipped.background(colors.surfaceContainerHigh)
@@ -121,7 +122,7 @@ fun Modifier.highlightInset(
 ): Modifier {
     val pointer = if (clickable) handCursor() else this
     val fill = placement == HighlightPlacement.Fill
-    val horizontal = if (fill) AppHighlight.CardHorizontal else AppHighlight.Horizontal
+    val horizontal = if (fill && !LocalOnPage.current) AppHighlight.CardHorizontal else AppHighlight.Horizontal
     return if (compact) {
         pointer.padding(horizontal = horizontal, vertical = AppHighlight.CompactVertical)
     } else {
@@ -142,13 +143,17 @@ fun Modifier.quietLink(compact: Boolean = true, onClick: () -> Unit): Modifier =
  * Widens an element by [by] on each side and draws it that far past the space its parent gives it, so its content stays where it would be
  * without it. Its parent lays it out at its own size.
  */
-fun Modifier.outdent(by: Dp): Modifier = layout { measurable, constraints ->
-    val extra = 2 * by.roundToPx()
+fun Modifier.outdent(by: Dp): Modifier = outdent(by, by)
+
+/** [outdent] by [start] and [end] apart, for a full-width band in a column that isn't centred. */
+fun Modifier.outdent(start: Dp, end: Dp): Modifier = layout { measurable, constraints ->
+    val lead = start.roundToPx()
+    val extra = lead + end.roundToPx()
     val wide =
         constraints.copy(
             minWidth = constraints.minWidth + extra,
             maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth,
         )
     val placeable = measurable.measure(wide)
-    layout((placeable.width - extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra / 2, 0) }
+    layout((placeable.width - extra).coerceAtLeast(0), placeable.height) { placeable.placeRelative(-lead, 0) }
 }

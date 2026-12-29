@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -68,7 +69,9 @@ fun ClimbingPyramidUi(state: ClimbingPyramidState, modifier: Modifier = Modifier
         item(key = "chart") {
             AppCard(Modifier.testTag(PYRAMID_CHART_TAG)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PyramidBars(chart, selected = state.grade, onGrade = { state.eventSink(ClimbingPyramidEvent.SelectGrade(it)) })
+                    AppChartPanel {
+                        PyramidBars(chart, selected = state.grade, onGrade = { state.eventSink(ClimbingPyramidEvent.SelectGrade(it)) })
+                    }
                     Text(
                         state.caption.string(),
                         style = MaterialTheme.typography.bodySmall,
