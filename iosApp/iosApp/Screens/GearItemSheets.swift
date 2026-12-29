@@ -29,16 +29,18 @@ struct MountSheet: View {
             EmptyMessage(.gearMountNone, fillsPage: true, lines: .leading)
         } else {
             List {
-                ForEach(candidates, id: \.rkey) { candidate in
-                    AppItemRow(
-                        Text(verbatim: candidate.name), lines: [Text(GearPageTexts.shared.candidateLine(candidate: candidate))],
-                        opens: { send(GearEvent.ChooseMount(rkey: candidate.rkey)) }
-                    ) {
-                        EmptyView()
+                OpenGroup(top: 0) {
+                    ForEach(candidates, id: \.rkey) { candidate in
+                        AppItemRow(
+                            Text(verbatim: candidate.name), lines: [Text(GearPageTexts.shared.candidateLine(candidate: candidate))],
+                            opens: { send(GearEvent.ChooseMount(rkey: candidate.rkey)) }
+                        ) {
+                            EmptyView()
+                        }
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .openPage()
         }
     }
 }

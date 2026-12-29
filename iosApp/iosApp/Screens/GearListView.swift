@@ -4,7 +4,7 @@ import SwiftUI
 /// New collection, then their active items by type as `GearItemRow`s (thumbnail, name, kind and audience, the main total as value over
 /// unit), then More: Retired, a row naming the retired items that opens to them in place, and Ignored devices with its count. The words,
 /// the figures and when the collections show are Kotlin's (`GearTexts`, `GearListTexts`, `GearLists`), shared with the Compose page.
-/// Everything it opens (an item, a collection, a new one, Ignored devices) opens full width over Settings.
+/// Each is a group on the open page (`openPage`), alone or beside Settings' list. Everything it opens (an item, a collection, a new one, Ignored devices) opens full width over Settings.
 struct GearListView: View {
     let state: GearListState
     @Environment(\.stats) private var stats
@@ -26,35 +26,36 @@ struct GearListView: View {
                     AppSecondaryButton(.gearAdd) { send(GearListEvent.Add.shared) }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
-                .listStatusRow()
+                .openRow(top: 24, bottom: 24)
             } else {
                 if lists.showsCollections {
                     collections(lists)
                 }
-                ForEach(lists.active.elements(as: GearGroup.self), id: \.type) { group in
-                    Section {
+                let active = lists.active.elements(as: GearGroup.self)
+                ForEach(active, id: \.type) { group in
+                    let first = !lists.showsCollections && group.type == active.first?.type
+                    OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
                         items(group.items.elements(as: GearRow.self), showRetired: false)
-                    } header: {
+                    } heading: {
                         SectionHeader(Text(GearListTexts.shared.section(type: group.type)))
                     }
                 }
-                more(lists)
+                more(lists, first: !lists.showsCollections && active.isEmpty)
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     /// The athlete's collections with their counts, then New collection as an action; while there are none, what collections are.
     private func collections(_ lists: GearLists) -> some View {
-        Section {
+        PageGroup(top: PageRhythm.top(first: true, titled: true)) {
             ForEach(lists.collections.elements(as: GearCollectionRow.self), id: \.rkey) { row in
                 AppListRow(
                     Text(verbatim: row.name), summary: Text(GearListTexts.shared.collectionCount(row: row)),
                     opens: { send(GearListEvent.OpenCollection(rkey: row.rkey)) })
             }
             AddRow(.gearCollectionNew) { send(GearListEvent.AddCollection.shared) }
-        } header: {
+        } heading: {
             SectionHeader(Text(.gearCollections))
         } footer: {
             if lists.explainsCollections {
@@ -64,8 +65,8 @@ struct GearListView: View {
     }
 
     /// Retired, naming the retired items and opening to them in place, and Ignored devices with its count.
-    private func more(_ lists: GearLists) -> some View {
-        Section {
+    private func more(_ lists: GearLists, first: Bool) -> some View {
+        OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
             let retired = lists.retired.elements(as: GearRow.self)
             if let summary = GearListTexts.shared.retiredSummary(retired: lists.retired.elements(as: GearRow.self)) {
                 DisclosureGroup(isExpanded: $retiredOpen) {
@@ -78,7 +79,7 @@ struct GearListView: View {
                 Text(.gearIgnoredSensors),
                 summary: GearListTexts.shared.ignoredCount(count: lists.ignoredSensors).map { Text($0) },
                 opens: { send(GearListEvent.OpenIgnoredSensors.shared) })
-        } header: {
+        } heading: {
             SectionHeader(Text(.gearMore))
         }
     }

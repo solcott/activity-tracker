@@ -56,8 +56,8 @@ Every group from 3 on ends the same way. "Land" below means:
 
 ## 8. Gear and goals
 
-- [ ] 8.1 Move the gear list, items, collections and ignored sensors; land the group
-- [ ] 8.2 Move Goals, a goal's page, new goal and pauses; land the group
+- [x] 8.1 Move the gear list, items, collections and ignored sensors; land the group
+- [x] 8.2 Move Goals, a goal's page, new goal and pauses; land the group
 
 ## 9. Record, add and edit
 

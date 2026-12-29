@@ -17,6 +17,7 @@ struct GearItemRow<Trailing: View>: View {
     var total: (value: Text, unit: Text)?
     var opens: (() -> Void)?
     @ViewBuilder var trailing: () -> Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
@@ -41,7 +42,11 @@ struct GearItemRow<Trailing: View>: View {
                         StatusBadge(mark: GearTexts.shared.retired)
                     }
                 }
-                HStack(spacing: 8) {
+                // At the largest text the mark goes under the kind, which it would leave a letter or two.
+                let kindLine =
+                    typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+                kindLine {
                     kind.font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     if let visibility {
                         AudienceMark(visibility: visibility)

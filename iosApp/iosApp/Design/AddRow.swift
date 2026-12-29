@@ -7,6 +7,7 @@ struct AddRow: View {
     private let title: Text
     private let help: Text?
     private let action: () -> Void
+    @Environment(\.openEdges) private var edges
 
     init(_ title: LocalizedStringResource, help: LocalizedStringResource? = nil, action: @escaping () -> Void) {
         self.title = Text(title)
@@ -22,7 +23,13 @@ struct AddRow: View {
     }
 
     var body: some View {
-        Button(action: action) { AddRowLabel(title: title, help: help) }
+        let button = Button(action: action) { AddRowLabel(title: title, help: help) }
+        if edges != nil {
+            // An open page's plain list draws a row's button in ink, where the grouped list tints it.
+            button.buttonStyle(.borderless)
+        } else {
+            button
+        }
     }
 }
 

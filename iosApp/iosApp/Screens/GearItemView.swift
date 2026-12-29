@@ -15,6 +15,8 @@ struct GearItemView: View {
     let state: GearState
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    /// Above what leads the page, and in a wide window each of its columns.
+    private static let top: CGFloat = 12
     /// The year whose share the hero's note names, by its index in `GearLedger.years`; UI state, never saved.
     @State private var selectedYear: Int?
     @State private var previousOpen = false
@@ -23,7 +25,6 @@ struct GearItemView: View {
 
     var body: some View {
         content
-            .cardSpacing()
             .pageTitle(Text(verbatim: state.title)) {
                 if state.showsEdit {
                     AppTextButton(.actionEdit) { send(GearEvent.Edit.shared) }
@@ -65,15 +66,14 @@ struct GearItemView: View {
         let ledger = GearLedger.Companion.shared.of(page: page, units: stats.units)
         SidePaneReader { wide in
             if wide && page.hasPaneContent {
-                SidePaneStack {
+                SidePaneStack(divided: false) {
                     List {
-                        Section { GearIdentity(page: page, wide: true) }
+                        GearIdentity(page: page, wide: true).openRow(top: Self.top)
                         paneSections(page, ledger)
                     }
-                    .listStyle(.insetGrouped)
-                    .cardSpacing()
+                    .openPage(edges: OpenEdges())
                 } main: {
-                    activities(page, ledger, paned: true).frame(maxWidth: 720)
+                    activities(page, ledger, paned: true)
                 }
             } else {
                 activities(page, ledger, paned: false)
@@ -85,14 +85,14 @@ struct GearItemView: View {
     private func activities(_ page: GearPage, _ ledger: GearLedger, paned: Bool) -> some View {
         PagedList(
             state.activities, of: ActivityView.self, errorKind: .LoadGearActivities, id: { $0.uri.value }, keepsTop: true,
-            sections: { activities in PagedSection.each(activities) { $0.uri.value } }, retry: retry,
+            sections: { activities in PagedSection.each(activities) { $0.uri.value } }, open: true, retry: retry,
             loadMore: { send(GearEvent.LoadMore.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadGearItem, retry: retry).listStatusRow()
             if !paned {
-                Section { GearIdentity(page: page, wide: false) }
+                GearIdentity(page: page, wide: false).openRow(top: Self.top)
             }
-            ledgerSection(ledger)
+            ledgerSection(ledger, top: paned ? Self.top : PageRhythm.groupGap)
             if ledger.showsYears {
                 years(ledger)
             }
@@ -100,9 +100,9 @@ struct GearItemView: View {
                 paneSections(page, ledger)
             }
             // The activities' heading, with why the last action failed (a like, a collection change, an unlink) under it.
-            Section {
+            OpenGroup {
                 ListErrorRow(state.activitiesError)
-            } header: {
+            } heading: {
                 SectionHeader(Text(.gearPageActivities))
             }
         } row: { activity in
@@ -126,13 +126,15 @@ struct GearItemView: View {
 
     /// The ledger, with no heading: the hero at display size over its note (the selected year's share while one is), the three
     /// figures in thirds, then the rest as label-and-value rows.
-    private func ledgerSection(_ ledger: GearLedger) -> some View {
-        Section {
+    private func ledgerSection(_ ledger: GearLedger, top: CGFloat) -> some View {
+        OpenGroup(top: top) {
             VStack(alignment: .leading, spacing: 16) {
                 StatBlock(
                     value: Text(ledger.hero),
                     label: Text(ledger.yearNoteAt(index: Int32(selectedYear ?? -1))),
-                    alignment: .leading, font: .largeTitle)
+                    alignment: .leading, font: .largeTitle
+                )
+                .fixedSize(horizontal: false, vertical: true)
                 FigureRow(ledger.figures.elements(as: LabeledText.self))
             }
             .padding(.vertical, 4)
@@ -146,7 +148,7 @@ struct GearItemView: View {
     /// that year's share under the hero until it is tapped again. VoiceOver reads each bar as one button.
     private func years(_ ledger: GearLedger) -> some View {
         let bars = ledger.years.elements(as: GearYearBar.self)
-        return Section {
+        return OpenGroup {
             VStack(spacing: 6) {
                 // One category a bar (its index as text), so `.ratio` sizes each bar against its own band.
                 Chart(Array(bars.enumerated()), id: \.offset) { index, bar in
@@ -200,7 +202,7 @@ struct GearItemView: View {
                     }
                 }
             }
-        } header: {
+        } heading: {
             SectionHeader(Text(.gearPageByYear))
         }
     }
@@ -212,7 +214,7 @@ struct GearItemView: View {
 
     /// By sport: each activity type with its total over its activity count, trailing.
     private func sports(_ ledger: GearLedger) -> some View {
-        Section {
+        OpenGroup {
             ForEach(Array(ledger.sports.elements(as: GearSportRow.self).enumerated()), id: \.offset) { _, row in
                 HStack {
                     Text(row.label)
@@ -224,7 +226,7 @@ struct GearItemView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-        } header: {
+        } heading: {
             SectionHeader(Text(.gearLedgerBySport))
         }
     }
@@ -232,7 +234,7 @@ struct GearItemView: View {
     /// On it now: what is mounted on the item, a failed mount change, Mount a component, and Previous, opening to what was mounted
     /// before.
     @ViewBuilder private func components(_ page: GearPage) -> some View {
-        Section {
+        OpenGroup {
             ForEach(page.components.elements(as: GearComponent.self), id: \.gear.uri.value) { component in
                 AppItemRow(
                     Text(verbatim: component.gear.name).fontWeight(.semibold),
@@ -263,7 +265,7 @@ struct GearItemView: View {
                         summary: Text(GearPageTexts.shared.previousSummary(previous: page.previous.elements(as: GearComponent.self))))
                 }
             }
-        } header: {
+        } heading: {
             SectionHeader(Text(.gearLedgerOnIt))
         }
     }
@@ -279,7 +281,7 @@ struct GearItemView: View {
     @ViewBuilder private func mounts(_ page: GearPage) -> some View {
         let mounts = page.mounts.elements(as: GearMountView.self)
         if !mounts.isEmpty {
-            Section {
+            OpenGroup {
                 ForEach(Array(mounts.enumerated()), id: \.offset) { _, mount in
                     gearRow(
                         mount.parent,
@@ -288,7 +290,7 @@ struct GearItemView: View {
                             Text(GearPageTexts.shared.mountDates(mount: mount, zone: clock.kotlinZone)),
                         ])
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(.gearMountedOn))
             }
         }
@@ -323,7 +325,7 @@ struct GearItemView: View {
         let links = GearPageTexts.shared.linksSummary(
             sensors: state.linkedSensors.elements(as: LinkedSensor.self), profiles: state.linkedProfiles.elements(as: String.self))
         if state.showsCollections || links != nil {
-            Section {
+            PageGroup {
                 if state.showsCollections {
                     DisclosureGroup(isExpanded: $collectionsOpen) {
                         ForEach(state.collections.elements(as: GearCollectionChoice.self), id: \.rkey) { choice in
@@ -362,7 +364,7 @@ struct GearItemView: View {
                         StripLabel(Text(.gearLinkedSensors), summary: Text(links))
                     }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(.gearLedgerYoursOnly))
             } footer: {
                 Text(.gearLedgerYoursOnlyFooter)

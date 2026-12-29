@@ -8,6 +8,7 @@ import SwiftUI
 struct GoalsView: View {
     let state: GoalsState
     @State private var pausedOpen = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ContentStateView(state.content, as: GoalsPage.self, errorKind: .LoadGoals, retry: { send(GoalsEvent.Retry.shared) }) { page in
@@ -24,10 +25,11 @@ struct GoalsView: View {
                 empty
             } else {
                 if let week = page.week {
-                    Section { weekCard(page, week) }
+                    weekGroup(page, week)
                 }
-                ForEach(page.cards.elements(as: GoalCard.self), id: \.kind) { card in
-                    Section {
+                let cards = page.cards.elements(as: GoalCard.self)
+                ForEach(cards, id: \.kind) { card in
+                    OpenGroup(top: PageRhythm.top(first: page.week == nil && card.kind == cards.first?.kind, titled: true)) {
                         ForEach(card.goals.elements(as: GoalView.self), id: \.uri.value) { goal in
                             switch card.kind {
                             case .Events: eventRow(goal)
@@ -36,13 +38,13 @@ struct GoalsView: View {
                             default: longerRow(page, goal)
                             }
                         }
-                    } header: {
+                    } heading: {
                         SectionHeader(Text(state.cardTitle(card: card)))
                     }
                 }
                 let paused = page.paused.elements(as: GoalView.self)
                 if !paused.isEmpty {
-                    Section {
+                    OpenGroup(top: page.week == nil && cards.isEmpty ? 12 : PageRhythm.groupGap) {
                         DisclosureGroup(isExpanded: $pausedOpen) {
                             ForEach(paused, id: \.uri.value) { goal in
                                 Button {
@@ -63,25 +65,26 @@ struct GoalsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .pullToRefresh(refreshing: refreshing(state.content, .LoadGoals)) { send(GoalsEvent.Refresh.shared) }
     }
 
     /// This week: the kicker, the sentence, the week strip (own page only), a row per weekly goal and the last weeks as bars.
-    private func weekCard(_ page: GoalsPage, _ week: GoalWeek) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                GoalKicker(text: state.weekKicker(week: week))
-                Text(state.weekSentence(week: week)).font(.title3.weight(.semibold))
+    private func weekGroup(_ page: GoalsPage, _ week: GoalWeek) -> some View {
+        OpenGroup(top: 12) {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    GoalKicker(text: state.weekKicker(week: week))
+                    Text(state.weekSentence(week: week)).font(.title3.weight(.semibold))
+                }
+                if state.showsWeekStrip {
+                    WeekStrip(
+                        days: state.weekDays(week: week).elements(as: WeekDay.self),
+                        spoken: AppStrings.string(state.weekStripSpoken(week: week)), onDay: { _ in })
+                }
             }
-            if state.showsWeekStrip {
-                WeekStrip(
-                    days: state.weekDays(week: week).elements(as: WeekDay.self),
-                    spoken: AppStrings.string(state.weekStripSpoken(week: week)), onDay: { _ in })
-            }
-            VStack(spacing: 14) {
-                ForEach(week.goals.elements(as: GoalView.self), id: \.uri.value) { goal in weekRow(goal) }
-            }
+            .openRow(bottom: 6)
+            ForEach(week.goals.elements(as: GoalView.self), id: \.uri.value) { goal in weekRow(goal) }
             if let bars = state.recentBars(page: page) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(bars.spoken).font(.caption).foregroundStyle(.secondary)
@@ -91,9 +94,9 @@ struct GoalsView: View {
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .openRow(top: 8)
             }
         }
-        .padding(.vertical, 8)
     }
 
     /// A weekly goal: its name and figure (with a check once met) over its bar, opening its page; skipped, it's dimmed with Skipped this
@@ -199,7 +202,8 @@ struct GoalsView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(state.name(goal: goal)).foregroundStyle(Color(.label))
                             if let line = state.clubLine(goal: goal) {
-                                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                                // The label's own colour: `.secondary` in a borderless button is a shade of its tint.
+                                Text(line).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -230,13 +234,15 @@ struct GoalsView: View {
         .padding(.vertical, 4)
     }
 
-    /// An event's or a mark's name over its line, filling the row's width up to what trails it.
+    /// An event's or a mark's name over its line, filling the row's width up to what trails it; at the largest text who sees it goes under
+    /// them, or it would leave them a few letters.
     private func nameAndLine(_ goal: GoalView) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(state.name(goal: goal)).foregroundStyle(Color(.label))
             if let line = state.line(goal: goal) {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)
             }
+            if state.isOwn && typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -249,7 +255,7 @@ struct GoalsView: View {
             HStack(spacing: 12) {
                 GoalDateBlock(month: state.eventMonth(goal: goal), day: state.eventDay(goal: goal))
                 nameAndLine(goal)
-                if state.isOwn { GoalAudience(visibility: goal.visibility) }
+                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
             }
             .foregroundStyle(Color(.label))
         }
@@ -266,7 +272,7 @@ struct GoalsView: View {
                 if state.isMet(goal: goal) {
                     Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)
                 }
-                if state.isOwn { GoalAudience(visibility: goal.visibility) }
+                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
             }
             .foregroundStyle(Color(.label))
         }
@@ -279,7 +285,7 @@ struct GoalsView: View {
             Text(state.emptyTitle).font(.title2.weight(.semibold))
             Text(state.emptyLine).foregroundStyle(.secondary)
         }
-        .listStatusRow()
+        .openRow(top: 12)
         if state.offersKinds {
             kinds
         }
@@ -292,7 +298,7 @@ struct GoalsView: View {
     @ViewBuilder private func fromYourClubs(_ page: GoalsPage) -> some View {
         let goals = page.fromClubs.elements(as: ClubGoalView.self)
         if !goals.isEmpty {
-            Section {
+            OpenGroup {
                 ForEach(goals, id: \.uri.value) { goal in
                     HStack(spacing: 12) {
                         Button {
@@ -302,7 +308,7 @@ struct GoalsView: View {
                                 ClubAvatar(club: goal.club, size: 36)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(goal.record.name).foregroundStyle(Color(.label))
-                                    Text(state.fromClubsLine(goal: goal)).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(state.fromClubsLine(goal: goal)).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -311,7 +317,7 @@ struct GoalsView: View {
                         AppSecondaryButton(.clubGoalJoin, small: true) { send(GoalsEvent.JoinClubGoal(uri: goal.uri.value)) }
                     }
                 }
-            } header: {
+            } heading: {
                 // Its line is the group's help, under its title, as the shared page sets it.
                 SectionHeader(.clubGoalFromYourClubs, help: .clubGoalFromYourClubsLine)
             }
@@ -320,7 +326,7 @@ struct GoalsView: View {
 
     /// A row per kind of goal with its example, opening New goal on the athlete's own page.
     @ViewBuilder private var kinds: some View {
-        Section {
+        OpenGroup(top: 12) {
             ForEach(GoalsPackage.goalKinds.elements(as: String.self), id: \.self) { kind in
                 if state.offersNew {
                     AppListRow(Text(state.kindName(kind: kind)), summary: Text(state.kindExample(kind: kind))) {

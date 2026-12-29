@@ -9,6 +9,7 @@ struct GoalDetailView: View {
     let state: GoalDetailState
     @State private var headline = ListHeadline()
     @State private var titleGone = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let legendKinds: [PeriodBarKind] = [.Met, .Missed, .Skipped, .Paused]
 
@@ -37,14 +38,16 @@ struct GoalDetailView: View {
             GoalHead(kicker: state.kicker(detail: detail), name: Text(state.name(detail: detail)), headline: headline) {
                 if state.isOwn { GoalAudience(visibility: detail.goal.visibility) }
             }
-            .listStatusRow()
-            SaveWaitingSection(waiting: detail.saveWaiting, text: GoalTexts.shared.saveWaiting)
+            .openRow(top: 12)
+            if detail.saveWaiting {
+                Text(GoalTexts.shared.saveWaiting).foregroundStyle(.secondary).openRow(top: 12)
+            }
             thisPeriod(detail)
             history(detail)
             if state.offersChanges {
                 strips(detail)
-                Section {
-                    Text(.goalEndLine).foregroundStyle(.secondary)
+                OpenGroup {
+                    Text(.goalEndLine).foregroundStyle(.secondary).openQuiet()
                     Button(role: .destructive) {
                         send(GoalDetailEvent.End.shared)
                     } label: {
@@ -55,7 +58,7 @@ struct GoalDetailView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .listHeadlineTitle($titleGone, headline)
         .pullToRefresh(refreshing: refreshing(state.content, .LoadGoal)) { send(GoalDetailEvent.Refresh.shared) }
     }
@@ -63,7 +66,7 @@ struct GoalDetailView: View {
     /// This period: its figure large, how it stands, and its bar.
     @ViewBuilder private func thisPeriod(_ detail: GoalHistory) -> some View {
         if let progress = state.progress(detail: detail) {
-            Section {
+            OpenGroup(top: PageRhythm.top(first: true, titled: true)) {
                 GoalFigureCard(figure: progress, line: state.periodLine(detail: detail)) {
                     if state.showsBar(detail: detail) {
                         GoalBar(
@@ -71,7 +74,9 @@ struct GoalDetailView: View {
                             dimmed: state.isDimmed(detail: detail))
                     }
                 }
-            } header: {
+                // The figure sits close under its heading.
+                .openInsets(top: 0, bottom: 11)
+            } heading: {
                 SectionHeader(Text(state.periodTitle(detail: detail)))
             }
         }
@@ -86,7 +91,7 @@ struct GoalDetailView: View {
         let first = state.firstPeriodLine(detail: detail)
         let figures = state.figures(detail: detail)
         if bars != nil || pace != nil || marks != nil || first != nil || !figures.isEmpty {
-            Section {
+            OpenGroup(top: PageRhythm.top(first: state.progress(detail: detail) == nil, titled: true)) {
                 // Only with something to draw, so a goal with no finished period shows no empty row.
                 if bars != nil || pace != nil || marks != nil || first != nil {
                     VStack(alignment: .leading, spacing: 12) {
@@ -100,6 +105,7 @@ struct GoalDetailView: View {
                                 }
                                 if let line = state.headlineDetail(detail: detail) {
                                     Text(line).font(.subheadline).foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             PeriodBars(chart: bars, height: 120).chartPanel()
@@ -118,12 +124,13 @@ struct GoalDetailView: View {
                             LineChartView(chart: marks, height: 160).chartPanel()
                         }
                     }
-                    .padding(.vertical, 6)
+                    .openInsets(top: 0, bottom: 11)
+                    .openQuiet()
                 }
                 if !figures.isEmpty {
                     FigureRow(figures, font: .headline).padding(.vertical, 4)
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(.goalHistory))
             }
         }
@@ -143,7 +150,7 @@ struct GoalDetailView: View {
 
     /// Who sees it and Pause or skip, each folded to its summary, then Change the goal.
     private func strips(_ detail: GoalHistory) -> some View {
-        Section {
+        OpenGroup {
             DisclosureGroup(isExpanded: strip(state.choosingVisibility, GoalDetailEvent.ChooseVisibility.shared)) {
                 ChoiceList(
                     Text(.goalWhoSees),
@@ -166,7 +173,14 @@ struct GoalDetailView: View {
                     StripLabel(Text(.goalPauseOrSkip), summary: Text(state.pauseSummary(detail: detail)))
                 }
             }
-            AppListRow(Text(.goalChange), summary: Text(.goalChangeLine)) { send(GoalDetailEvent.Edit.shared) }
+            if typeSize.isAccessibilitySize {
+                // Beside the title at these sizes the line would break inside its words.
+                AppListRow(opens: { send(GoalDetailEvent.Edit.shared) }) {
+                    StripLabel(Text(.goalChange), summary: Text(.goalChangeLine))
+                }
+            } else {
+                AppListRow(Text(.goalChange), summary: Text(.goalChangeLine)) { send(GoalDetailEvent.Edit.shared) }
+            }
         }
     }
 

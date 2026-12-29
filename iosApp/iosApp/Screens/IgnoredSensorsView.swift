@@ -20,12 +20,11 @@ struct IgnoredSensorsView: View {
                 .listStatusRow()
             // Why the last un-ignore failed, over the devices, which stay.
             ListErrorRow(state.error)
-            Explanation(state.explanation).listStatusRow()
+            Explanation(state.explanation).openRow(top: 12)
             if sensors.isEmpty {
-                EmptyMessage(.gearIgnoredEmpty)
-                    .listStatusRow()
+                EmptyMessage(.gearIgnoredEmpty).openRow(top: PageRhythm.groupGap)
             } else {
-                Section {
+                OpenGroup(top: 12) {
                     ForEach(sensors, id: \.id) { sensor in
                         LinkedSensorRow(
                             sensor: sensor, action: .gearUnignore, actionLabel: LinkedSensorTexts.shared.unignore(sensor: sensor)
@@ -36,7 +35,7 @@ struct IgnoredSensorsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     private func send(_ event: any IgnoredSensorsEvent) {

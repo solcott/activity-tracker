@@ -250,7 +250,7 @@ struct ClubPage: View {
                 ForEach(week.goals.elements(as: ClubGoalView.self), id: \.uri.value) { goalRow($0, today: week.today) }
                 if week.offersSetGoal {
                     // The list of goals ends with its add row (DESIGN.md "Create actions"), as the shared page's does.
-                    AddRow(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }.buttonStyle(.borderless)
+                    AddRow(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }
                 }
             } heading: {
                 SectionHeader(ClubPageTexts.shared.weekHeading)

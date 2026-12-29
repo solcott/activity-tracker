@@ -34,14 +34,14 @@ struct GearCollectionView: View {
             // Why the delete failed, over the items, which stay.
             ListErrorRow(state.error)
             let members = detail.members.elements(as: GearRow.self)
-            Section {
+            OpenGroup(top: PageRhythm.top(first: true, titled: true)) {
                 if members.isEmpty {
                     Text(.gearCollectionEmpty).foregroundStyle(.secondary)
                 }
                 ForEach(members, id: \.rkey) { row in
                     GearListRow(row: row, showRetired: true, units: stats.units, opens: { send(GearCollectionEvent.Open(rkey: row.rkey)) })
                 }
-            } header: {
+            } heading: {
                 if let notes = detail.notes {
                     SectionHeader(Text(.gearCollectionItems), help: { Text(verbatim: notes).selectable() })
                 } else {
@@ -49,15 +49,12 @@ struct GearCollectionView: View {
                 }
             }
             if state.showsActions {
-                Section {
-                    AppDestructiveButton(.gearCollectionDelete) { send(GearCollectionEvent.Delete.shared) }
-                        .disabled(!state.actionsEnabled)
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                AppDestructiveButton(.gearCollectionDelete) { send(GearCollectionEvent.Delete.shared) }
+                    .disabled(!state.actionsEnabled)
+                    .openRow(top: PageRhythm.sectionGap, bottom: 16)
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     /// Edit, as the shared page's bar has it, once the collection's name is known; not while it is being deleted. Delete collection is
