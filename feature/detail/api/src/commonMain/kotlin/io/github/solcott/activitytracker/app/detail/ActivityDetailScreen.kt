@@ -438,6 +438,8 @@ data class ActivityExportState(
     val file: ExportedFile? = null,
     /** The activity's streams hold laps, so the file has them and the note doesn't say it lacks them. */
     val hasLaps: Boolean = false,
+    /** The athlete edited or added some of its figures by hand, which a rebuilt file holds (feed/figure-corrections). */
+    val hasTypedFigures: Boolean = false,
     /** The file the activity was imported from, stored or still queued; null for one recorded in the app or entered by hand. */
     val original: OriginalFile? = null,
 )

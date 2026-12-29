@@ -11,10 +11,14 @@ import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
+import io.github.solcott.activitytracker.app.text.TypedFigureTexts
+import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.Did
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.activityType
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -69,7 +73,11 @@ class ActivityLogbook(
     val authorDid: Did,
     val figures: ImmutableList<Figure>,
     val story: ImmutableList<LogbookStory>,
+    private val record: ActivityRecord,
 ) {
+    /** Under the figures, which of them the athlete edited or added by hand, in [units] (feed/figure-corrections); null for none. */
+    fun typedFigures(units: UnitSystem): AppText? = TypedFigureTexts.line(record, units)
+
     /** Whether the header has a story line. */
     val hasStory: Boolean
         get() = story.isNotEmpty()
@@ -94,6 +102,7 @@ object LogbookTexts {
             authorDid = activity.author.did,
             figures = page.page.hero,
             story = story(page),
+            record = activity.effectiveRecord(),
         )
     }
 

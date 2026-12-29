@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.CategoryLock
+import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.SummitIcon
 import io.github.solcott.activitytracker.app.ui.VenueSwatch
@@ -182,6 +183,14 @@ private fun HeaderWords(
                 Description(state)
             }
             if (logbook.figures.isNotEmpty()) HeaderFigures(logbook.figures, Modifier.padding(top = 14.dp))
+            logbook.typedFigures(LocalUnitSystem.current)?.let {
+                Text(
+                    it.string(),
+                    Modifier.padding(top = 8.dp).testTag(HeaderTags.TYPED),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (logbook.hasStory) Story(logbook.story, onJump, Modifier.padding(top = 6.dp))
             state.page.mapMark?.let { CategoryLock(DetailCategory.MAP, it, Modifier.padding(top = 8.dp)) }
             after()
@@ -325,6 +334,7 @@ internal object HeaderTags {
     const val AUTHOR = "activityAuthor"
     const val FIGURES = "activityFigures"
     const val STORY = "activityStory"
+    const val TYPED = "activityTypedFigures"
 }
 
 private val AVATAR = 36.dp

@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -770,6 +771,29 @@ object ActivityDetailSamples {
                         page.copy(
                             activity = fakeActivity("3krun", record = fakeActivityRecord(sport = Sport.RUN, title = "Tempo run")),
                             page = runPage,
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                // A treadmill run whose distance was corrected and calories added (feed/figure-corrections).
+                "typedFigures" to
+                    state(
+                        page.copy(
+                            activity =
+                                fakeActivity(
+                                    "3krun",
+                                    record =
+                                        fakeActivityRecord(sport = Sport.RUN, title = "Treadmill")
+                                            .copy(
+                                                distance = 10_200,
+                                                recordedDistance = 9_800,
+                                                calories = 540,
+                                                typedFigures = listOf(TypedFigure.DISTANCE, TypedFigure.CALORIES),
+                                                polyline = null,
+                                            ),
+                                ),
+                            route = null,
+                            page = runPage,
+                            segments = persistentListOf(),
                             partners = persistentListOf(),
                         ),
                     ),

@@ -101,6 +101,14 @@ private fun ActivityDetailMetGoal() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("metGoal")) }
 }
 
+/** A treadmill run whose figures were corrected and added by hand, which the header says under them (feed/figure-corrections). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailTypedFigures() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("typedFigures")) }
+}
+
 /** A run whose story starts with its PRs over distances (feed/activity-highlights). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

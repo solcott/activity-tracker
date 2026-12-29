@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.activity.NotSentYetException
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.ImmutableList
@@ -73,7 +74,15 @@ internal fun rememberExport(
                 .onFailure { error = UiError(if (it is NotSentYetException) notSent else failed) }
         }
     return Export(
-        ActivityExportState(formats, busy = flights.isRunning(key), error = error, file = file, hasLaps = hasLaps, original = original),
+        ActivityExportState(
+            formats,
+            busy = flights.isRunning(key),
+            error = error,
+            file = file,
+            hasLaps = hasLaps,
+            hasTypedFigures = !activity.effectiveRecord().typedFigures.isNullOrEmpty(),
+            original = original,
+        ),
         export = { format -> run(UiError.Kind.ExportNotSent, UiError.Kind.ExportActivity) { exporter.export(activity, format) } },
         downloadOriginal = { run(UiError.Kind.OriginalNotSent, UiError.Kind.DownloadOriginal) { exporter.original(activity) } },
         handedOff = { file = null },

@@ -184,6 +184,7 @@ class ActivityPageTextsTest {
                 ActivityPageTexts.exportPreparing,
                 ActivityPageTexts.exportNote(export),
                 ActivityPageTexts.exportNote(export.copy(hasLaps = true)),
+                ActivityPageTexts.exportNote(export.copy(hasTypedFigures = true)),
             ) +
                 ActivityPageTexts.notices(
                     page.copy(visibilityWaiting = true, zoneAdded = true, segmentCreated = true, diveSiteCreated = true),

@@ -85,6 +85,7 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.OrganizationTexts
 import io.github.solcott.activitytracker.app.text.StartText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.text.TypedFigureTexts
 import io.github.solcott.activitytracker.app.text.VerificationTexts
 import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.text.ZoneNameText
@@ -125,6 +126,7 @@ import io.github.solcott.activitytracker.lexicon.app.CardPreview
 import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.ClimbResult
 import io.github.solcott.activitytracker.lexicon.app.ClubRole
+import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -156,6 +158,7 @@ import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -564,6 +567,33 @@ class SharedTextNamesTest {
                     HighlightTexts.firstTime,
                 )
         assertAllExist(texts)
+    }
+
+    @Test
+    fun everyTypedFigureLineNamesAString() {
+        val at = Instant.fromEpochSeconds(0)
+        val run =
+            ActivityRecord(
+                sport = Sport.RUN,
+                startedAt = at,
+                elapsedTime = 60,
+                createdAt = at,
+                distance = 100,
+                elevationGain = 1,
+                avgTemperature = 1,
+                avgHeartRate = 1,
+                maxHeartRate = 1,
+                avgPower = 1,
+                calories = 1,
+            )
+        val edited = run.copy(typedFigures = listOf(TypedFigure.DISTANCE))
+        // Alone each is first in its sentence; together each but the first is further on.
+        val records =
+            TypedFigure.all.map { run.copy(typedFigures = listOf(it)) } +
+                run.copy(typedFigures = TypedFigure.all) +
+                edited.copy(recordedDistance = 90) +
+                edited.copy(combined = CombinedActivity(members = emptyList()))
+        assertAllExist(records.map { assertNotNull(TypedFigureTexts.line(it, UnitSystem.Metric)) })
     }
 
     @Test

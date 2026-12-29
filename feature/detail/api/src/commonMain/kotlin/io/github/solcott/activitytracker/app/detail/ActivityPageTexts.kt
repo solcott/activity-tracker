@@ -442,7 +442,10 @@ object ActivityPageTexts {
     val exportPreparing: AppText = AppText.named("export_preparing")
 
     /** What a rebuilt file lacks, and that it holds the full route. */
-    fun exportNote(export: ActivityExportState): AppText = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
+    fun exportNote(export: ActivityExportState): AppText {
+        val note = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
+        return if (export.hasTypedFigures) AppText.sentences(listOf(note, AppText.named("export_note_typed"))) ?: note else note
+    }
 
     // The combine suggestion.
 
