@@ -1,5 +1,11 @@
 package io.github.solcott.activitytracker.app.segment
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -8,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -25,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.fixtures.ContentStates
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -106,6 +114,17 @@ class PathUiTest {
         onNodeWithTag(TestTags.PATH_PROFILE).assertExists()
         onNodeWithText("Elevation").assertExists()
         onNodeWithText("2,969 ft up · 2,959 ft down").assertExists()
+    }
+
+    /** segments/path-page: beside the map the profile is docked, so narrowing the window opens the list on it, not just past it. */
+    @Test
+    fun narrowingTheWindowOpensTheListOnItsProfile() = runComposeUiTest {
+        var width by mutableStateOf(1000.dp)
+        setContent { AppPreview(width = null) { Box(Modifier.size(width, 440.dp)) { PathUi(PathSamples.profile) } } }
+        waitForIdle()
+        width = 390.dp
+        onNodeWithTag(TestTags.PATH_PROFILE).assertIsDisplayed()
+        onNodeWithText("Elevation").assertIsDisplayed()
     }
 
     @Test

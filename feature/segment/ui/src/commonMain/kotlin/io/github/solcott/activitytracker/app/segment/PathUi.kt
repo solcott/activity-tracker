@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +95,7 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
     // Where the profile's readout is along the chart, which the map marks (segments/path-profile); null while it isn't showing.
     var scrubbed by remember { mutableStateOf<Double?>(null) }
     val sheet = rememberMapSheetState()
+    var wasDocked by remember { mutableStateOf(false) }
     // Keyed on the selection alone: collapsing or expanding another section leaves the list where it is. A selection that expands its
     // section changes both at once, so the row's index here is already the expanded one.
     val reduced = reducesMotion()
@@ -135,6 +137,11 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
                 sign = state.sign(LocalUnitSystem.current),
                 map = { m, covered -> PathMap(state, hover, state.profilePoint(scrubbed), covered, m) },
                 list = { m, inSheet ->
+                    // The page's first showing isn't a move, so a selection it opens on still scrolls to its row.
+                    SideEffect(inSheet) {
+                        if (inSheet && wasDocked) listState.openOnProfile()
+                        wasDocked = !inSheet
+                    }
                     if (inSheet) PathList(state, listState, hover, m, profile) else PathList(state, listState, hover, m)
                 },
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -144,6 +151,14 @@ fun PathUi(state: PathState, modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/**
+ * Opens a list at its top on its profile once a narrowed window has moved the profile into it from under the map. Its row there was empty,
+ * so the list rested on the header, and would keep the header at the top with the profile scrolled off above it.
+ */
+private fun LazyListState.openOnProfile() {
+    if (firstVisibleItemIndex < HEADER_ROWS && firstVisibleItemScrollOffset == 0) requestScrollToItem(0)
 }
 
 /**
