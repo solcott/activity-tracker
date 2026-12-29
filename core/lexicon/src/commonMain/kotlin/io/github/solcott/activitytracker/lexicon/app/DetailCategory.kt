@@ -53,7 +53,11 @@ object DetailCategory {
         val inDetails: (ActivityDetailsRecord) -> Boolean,
     )
 
-    val SUMMARY_FIELDS: List<SummaryField> =
+    /** Every summary field; the marks of typed figures ([ActivityRecord.typedFigures]) are one per category that has any. */
+    val SUMMARY_FIELDS: List<SummaryField>
+        get() = FIGURE_FIELDS + MARK_FIELDS
+
+    private val FIGURE_FIELDS: List<SummaryField> =
         listOf(
             SummaryField(
                 "startedAt",
@@ -291,6 +295,30 @@ object DetailCategory {
             ),
         )
 
+    /** The field [ActivityRecord.typedFigures], by serial name. */
+    const val TYPED_FIGURES = "typedFigures"
+
+    /**
+     * The marks of typed figures (feed/figure-corrections) in each category that has a figure an athlete can type: each goes with its
+     * figure, so a record never names one kept narrower. A mark whose figure is core, or that this version doesn't know, stays on the
+     * record it's on.
+     */
+    private val MARK_FIELDS: List<SummaryField> =
+        listOf(HEART_RATE, POWER, CALORIES).map { category ->
+            val figures = FIGURE_FIELDS.filter { it.category == category }.map { it.name }.toSet()
+            fun held(marks: List<String>?) = marks.orEmpty().filter { it in figures }
+            fun joined(marks: List<String>?, more: List<String>?) = TypedFigureMarks.ordered(marks.orEmpty() + held(more)).ifEmpty { null }
+            SummaryField(
+                TYPED_FIGURES,
+                category,
+                { held(it.typedFigures).isNotEmpty() },
+                { it.copy(typedFigures = it.typedFigures?.filterNot { mark -> mark in figures }?.ifEmpty { null }) },
+                { d, r -> d.copy(typedFigures = joined(d.typedFigures, r.typedFigures)) },
+                { r, d -> r.copy(typedFigures = joined(r.typedFigures, d.typedFigures)) },
+                { held(it.typedFigures).isNotEmpty() },
+            )
+        }
+
     /** [ActivityRecord] fields in no category, always at the activity's tier, by serial name. */
     val CORE_RECORD_FIELDS: Set<String> =
         setOf(
@@ -302,6 +330,7 @@ object DetailCategory {
             "elapsedTime",
             "movingTime",
             "distance",
+            "recordedDistance",
             "elevationGain",
             "elevationLoss",
             "avgTemperature",
@@ -540,9 +569,21 @@ object DetailCategory {
     }
 }
 
+/** The order a record lists its typed figures in ([ActivityRecord.typedFigures]). */
+object TypedFigureMarks {
+    private val ORDER = DetailCategory.SUMMARY_FIELDS.map { it.name }
+
+    /** [marks], each once: the core figures and any this version doesn't know first, then the rest as the categories list them. */
+    fun ordered(marks: Collection<String>): List<String> = marks.distinct().sortedWith(compareBy({ ORDER.indexOf(it) }, { it }))
+}
+
 /** [record] with each of [details] laid over it, in order (widest first, so a narrower tier's value wins). */
 fun effectiveRecord(record: ActivityRecord, details: List<ActivityDetailsRecord>): ActivityRecord =
     details.fold(record) { r, d -> DetailCategory.SUMMARY_FIELDS.fold(r) { acc, f -> f.overlay(acc, d) } }
+
+/** The categories [record], with every detail laid over it, and its [streams] have data for. */
+fun DetailCategory.heldBy(record: ActivityRecord, streams: ActivityStreamData?): Set<String> =
+    SUMMARY_FIELDS.filter { it.isSet(record) }.mapTo(mutableSetOf()) { it.category } + streams?.heldCategories().orEmpty()
 
 /**
  * Whether [record] has data in [DetailCategory.MAP], so that the category is offered: a track, or a venue pick naming a venue

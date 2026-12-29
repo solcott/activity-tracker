@@ -857,6 +857,14 @@
           "long": true,
           "reason": "Work in kilojoules, held as Long like the mirror's other totals, so sums of it can't overflow."
         },
+        "recordedDistance": {
+          "long": true,
+          "reason": "A length, held as Long like the mirror's other lengths, so totals summed from it can't overflow."
+        },
+        "typedFigures[]": {
+          "constants": "TypedFigure",
+          "reason": "The figures an athlete can type into a recording."
+        },
         "sport": {
           "constants": "Sport",
           "reason": "The sports an activity can be."

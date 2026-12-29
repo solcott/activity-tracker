@@ -528,6 +528,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrainingDetails
       - io.github.solcott.activitytracker.lexicon.app.TrainingLoad
       - io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
+      - io.github.solcott.activitytracker.lexicon.app.TypedFigure
       - io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
       - io.github.solcott.activitytracker.lexicon.app.VenueFacility
       - io.github.solcott.activitytracker.lexicon.app.VenuePick

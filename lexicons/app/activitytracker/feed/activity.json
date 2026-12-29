@@ -34,6 +34,7 @@
           "elapsedTime": { "type": "integer", "minimum": 0, "description": "Wall-clock duration in seconds." },
           "movingTime": { "type": "integer", "minimum": 0, "description": "Seconds spent moving." },
           "distance": { "type": "integer", "minimum": 0, "description": "Meters." },
+          "recordedDistance": { "type": "integer", "minimum": 0, "description": "Meters: the distance the device recorded, only while the athlete's correction in distance replaces it (feed/figure-corrections)." },
           "elevationGain": { "type": "integer", "minimum": 0, "description": "Meters." },
           "elevationLoss": { "type": "integer", "minimum": 0, "description": "Meters." },
           "avgSpeed": { "type": "integer", "minimum": 0, "description": "Millimeters per second (lexicons have no floats)." },
@@ -48,6 +49,12 @@
           "normalizedPower": { "type": "integer", "minimum": 0, "description": "Watts." },
           "work": { "type": "integer", "minimum": 0, "description": "Kilojoules." },
           "calories": { "type": "integer", "minimum": 0, "description": "Kilocalories." },
+          "typedFigures": {
+            "type": "array",
+            "maxLength": 32,
+            "items": { "type": "string", "maxLength": 64, "knownValues": ["distance", "elevationGain", "avgTemperature", "avgHeartRate", "maxHeartRate", "avgPower", "calories"] },
+            "description": "Which of this record's own figures the athlete typed into a recording, each by its field's name: corrected when the value the device recorded is kept beside it (recordedDistance), else added where the device recorded none. Never names a figure kept on app.activitytracker.feed.activityDetails. Absent when none was typed, and on an entry typed in whole."
+          },
           "poolLength": { "type": "integer", "minimum": 0, "description": "A pool swim's pool length, in centimeters." },
           "cycles": { "type": "integer", "minimum": 0, "description": "Steps on foot, strokes swimming, rowing or paddling, pushes in a wheelchair, crank revolutions on a ride: the recording device's cycle count, with a run's strides doubled to steps." },
           "avgStrokeDistance": { "type": "integer", "minimum": 0, "description": "Average distance per stroke, in centimeters." },

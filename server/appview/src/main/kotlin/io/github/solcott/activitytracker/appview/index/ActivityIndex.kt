@@ -16,6 +16,8 @@ import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.placeTierRow
+import io.github.solcott.activitytracker.data.activity.FigureCorrections
+import io.github.solcott.activitytracker.data.activity.figure
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -211,6 +213,8 @@ private fun JdbcTransaction.upsertActivity(
                         // Untrusted: an offset no zone has is dropped, counts that can't be are too.
                         utcOffset = record.utcOffset?.takeIf { o -> o in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
                         cycles = record.cycles?.takeIf { c -> c >= 0 },
+                        recordedDistance = record.recordedDistance?.takeIf { d -> d >= 0 },
+                        typedFigures = boundedMarks(record.typedFigures) { figure -> record.figure(figure) != null },
                         avgStrokeDistance = record.avgStrokeDistance?.takeIf { d -> d >= 0 },
                         // The feed card's previews (feed/feed-cards): the lexicon's length, nothing negative.
                         lapSpeeds = boundedPreview(record.lapSpeeds),
@@ -355,6 +359,23 @@ internal const val MAX_DEVICE_LENGTH = 256
 internal const val MAX_URI_LENGTH = 512
 private const val MAX_SENSOR_KIND_LENGTH = 64
 private const val MAX_SENSOR_NAME_LENGTH = 128
+
+/**
+ * Records are untrusted: hold the marks of figures typed by hand (feed/figure-corrections) to the lexicon's limits, and drop those naming a
+ * figure the same record doesn't hold ([holds]), so a wider record can't say one was typed that is kept narrower. A name this AppView
+ * doesn't know stays.
+ */
+internal fun boundedMarks(marks: List<String>?, holds: (figure: String) -> Boolean): List<String>? =
+    marks
+        ?.asSequence()
+        ?.filter { it.length <= MAX_MARK_LENGTH && (it !in FigureCorrections.ALL || holds(it)) }
+        ?.distinct()
+        ?.take(MAX_MARKS)
+        ?.toList()
+        ?.ifEmpty { null }
+
+private const val MAX_MARK_LENGTH = 64
+private const val MAX_MARKS = 32
 
 /** A feed card preview list (feed/feed-cards) from an untrusted record: at most the lexicon's length, nothing negative. */
 internal fun boundedPreview(values: List<Long>?): List<Long>? = values?.take(ActivityRecord.MAX_PREVIEW)?.map { it.coerceAtLeast(0) }

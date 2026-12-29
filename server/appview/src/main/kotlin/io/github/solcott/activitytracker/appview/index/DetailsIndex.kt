@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.upsert
 
@@ -41,6 +42,7 @@ internal fun JdbcTransaction.upsertDetails(
                 lapSpeeds = boundedPreview(record.lapSpeeds),
                 depthProfile = boundedPreview(record.depthProfile),
                 ticks = boundedTicks(record.ticks),
+                typedFigures = boundedMarks(record.typedFigures) { figure -> record.holds(figure) },
             )
     ActivityDetails.upsert {
         it[ActivityDetails.uri] = uri.value
@@ -53,6 +55,16 @@ internal fun JdbcTransaction.upsertDetails(
     replaceBestEfforts(activity, author, placement, ActivityBestEfforts.SOURCE_DETAILS, record.bestEfforts)
     replaceTicks(activity, author, placement, RouteTicks.SOURCE_DETAILS, record.ticks)
 }
+
+/** Whether these details hold [figure] ([TypedFigure]); never one that's core, which only an activity record does. */
+private fun ActivityDetailsRecord.holds(figure: String): Boolean =
+    when (figure) {
+        TypedFigure.AVG_HEART_RATE -> avgHeartRate
+        TypedFigure.MAX_HEART_RATE -> maxHeartRate
+        TypedFigure.AVG_POWER -> avgPower
+        TypedFigure.CALORIES -> calories
+        else -> null
+    } != null
 
 // The lexicon's maxLength for polyline.
 private const val MAX_POLYLINE_LENGTH = 50_000

@@ -41,10 +41,15 @@ class DetailCategoryTest {
     @Test
     fun everyRecordFieldHasOneCategoryOrIsCore() {
         val names = ActivityRecord.serializer().descriptor.let { d -> (0 until d.elementsCount).map { d.getElementName(it) } }
-        val categorized = DetailCategory.SUMMARY_FIELDS.map { it.name }
+        // The marks of typed figures are the one field split between categories, each mark going with its figure.
+        val categorized = DetailCategory.SUMMARY_FIELDS.map { it.name }.filterNot { it == DetailCategory.TYPED_FIGURES }
         assertEquals(categorized.size, categorized.toSet().size, "a summary field in two categories")
         assertEquals(emptySet(), categorized.toSet() intersect DetailCategory.CORE_RECORD_FIELDS)
-        assertEquals(emptySet(), names.toSet() - categorized.toSet() - DetailCategory.CORE_RECORD_FIELDS, "uncategorized record fields")
+        assertEquals(
+            emptySet(),
+            names.toSet() - categorized.toSet() - DetailCategory.CORE_RECORD_FIELDS - DetailCategory.TYPED_FIGURES,
+            "uncategorized record fields",
+        )
         assertTrue(DetailCategory.SUMMARY_FIELDS.all { it.category in DetailCategory.all })
     }
 
@@ -317,6 +322,46 @@ class DetailCategoryTest {
         val moved = DetailCategory.detailsFor(follower, URI, Visibility.PUBLIC, narrowed)
         assertEquals(setOf(Visibility.SELF), moved.filterValues { it.heartRateProfile != null }.keys)
         assertNull(DetailCategory.recordFor(follower, Visibility.PUBLIC, narrowed).heartRateProfile)
+    }
+
+    @Test
+    fun aTypedFiguresMarkGoesWhereItsFigureDoes() {
+        val typed = listOf("distance", "avgHeartRate", "avgPower", "calories")
+        val ride = RIDE.copy(recordedDistance = 29_000, typedFigures = typed)
+        val public = DetailCategory.all.associateWith { Visibility.PUBLIC }
+        assertEquals(typed, DetailCategory.recordFor(ride, Visibility.PUBLIC, public).typedFigures)
+
+        val oneHidden = public + (DetailCategory.HEART_RATE to Visibility.SELF)
+        assertEquals(listOf("distance", "avgPower", "calories"), DetailCategory.recordFor(ride, Visibility.PUBLIC, oneHidden).typedFigures)
+        val self = DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, oneHidden)
+        assertEquals(listOf("avgHeartRate"), self.getValue(Visibility.SELF).typedFigures)
+
+        val twoHidden = oneHidden + (DetailCategory.POWER to Visibility.FOLLOWERS)
+        val stored = DetailCategory.recordFor(ride, Visibility.PUBLIC, twoHidden)
+        assertEquals(listOf("distance", "calories"), stored.typedFigures)
+        assertEquals(29_000, stored.recordedDistance, "core, as distance is")
+        val details = DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, twoHidden)
+        val follower = effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS)))
+        assertEquals(setOf("distance", "calories", "avgPower"), follower.typedFigures?.toSet())
+        val all = effectiveRecord(stored, listOf(details.getValue(Visibility.FOLLOWERS), details.getValue(Visibility.SELF)))
+        assertEquals(typed.toSet(), all.typedFigures?.toSet())
+        // Widened again, whole; and nothing hidden is named by a record wider than its figure.
+        assertEquals(typed.toSet(), DetailCategory.recordFor(all, Visibility.PUBLIC, public).typedFigures?.toSet())
+        for ((tier, held) in details) for (mark in held.typedFigures.orEmpty()) {
+            val category = if (mark == "avgPower") DetailCategory.POWER else DetailCategory.HEART_RATE
+            assertEquals(tier, twoHidden[category], mark)
+        }
+    }
+
+    @Test
+    fun aMarkThisVersionDoesntKnowStaysOnItsRecord() {
+        val ride = RIDE.copy(typedFigures = listOf("avgHeartRate", "snowDepth"))
+        val hidden = DetailCategory.all.associateWith { Visibility.SELF }
+        assertEquals(listOf("snowDepth"), DetailCategory.recordFor(ride, Visibility.PUBLIC, hidden).typedFigures)
+        assertEquals(
+            listOf("avgHeartRate"),
+            DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, hidden).getValue(Visibility.SELF).typedFigures,
+        )
     }
 
     @Test

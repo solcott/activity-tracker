@@ -402,4 +402,41 @@ class DetailVisibilityTest {
         assertEquals(listOf(rkey), byStart("2026-10-05T00:00:00Z", "2026-10-06T00:00:00Z"))
         assertEquals(listOf(rkey), filtered("2026-10-05T00:00:00Z", "2026-10-06T00:00:00Z"))
     }
+
+    /** A Public ride whose record has [fields] too. */
+    private fun rideWith(fields: String) =
+        put(
+            Nsid.FEED_ACTIVITY,
+            Visibility.PUBLIC,
+            """{"sport":"ride","startedAt":"2026-10-05T00:00:00Z","elapsedTime":3600,$fields"createdAt":"2026-10-05T08:00:00Z"}""",
+        )
+
+    @Test
+    fun aTypedFiguresMarkGoesOnlyToThoseServedTheFigure() = testApplication {
+        start()
+        // A hostile record names a heart rate it doesn't hold: that would tell everyone one was typed.
+        rideWith(""""distance":30000,"recordedDistance":29000,"typedFigures":["distance","avgHeartRate"],""")
+        details(Visibility.FOLLOWERS, """"calories":600,"typedFigures":["calories"],""")
+        details(Visibility.SELF, """"avgHeartRate":142,"typedFigures":["avgHeartRate","distance"],""")
+
+        for (viewer in listOf(dave, null)) {
+            val record = client.view(viewer).effectiveRecord()
+            assertEquals(listOf("distance"), record.typedFigures, viewer)
+            assertEquals(29_000, record.recordedDistance, viewer)
+        }
+        assertEquals(setOf("distance", "calories"), client.view(carol).effectiveRecord().typedFigures?.toSet())
+        assertEquals(setOf("distance", "avgHeartRate", "calories"), client.view(alice).effectiveRecord().typedFigures?.toSet())
+    }
+
+    @Test
+    fun hostileMarksAreHeldToTheLexiconsLimits() = testApplication {
+        start()
+        val names = (0..40).joinToString(",") { "\"later$it\"" }
+        rideWith(""""distance":30000,"recordedDistance":-5,"typedFigures":["later1","${"x".repeat(200)}",$names],""")
+        val record = client.view(dave).effectiveRecord()
+        assertEquals(32, record.typedFigures?.size)
+        assertEquals(32, record.typedFigures?.toSet()?.size, "each once")
+        assertEquals(true, record.typedFigures?.all { it.length <= 64 })
+        assertNull(record.recordedDistance)
+    }
 }

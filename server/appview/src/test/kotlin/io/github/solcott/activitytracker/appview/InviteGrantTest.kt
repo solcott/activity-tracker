@@ -74,6 +74,9 @@ class InviteGrantTest {
             normalizedPower = 220,
             work = 720_000,
             calories = 800,
+            // Copied by nobody: the copy is the invitee's own entry (feed/figure-corrections).
+            typedFigures = listOf("distance", "avgHeartRate", "avgPower", "calories"),
+            recordedDistance = 29_000,
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
             heartRateProfile = listOf(120, 150),

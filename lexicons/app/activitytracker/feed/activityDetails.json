@@ -36,6 +36,12 @@
           "normalizedPower": { "type": "integer", "minimum": 0, "description": "Watts." },
           "work": { "type": "integer", "minimum": 0, "description": "Kilojoules." },
           "calories": { "type": "integer", "minimum": 0, "description": "Kilocalories." },
+          "typedFigures": {
+            "type": "array",
+            "maxLength": 32,
+            "items": { "type": "string", "maxLength": 64, "knownValues": ["distance", "elevationGain", "avgTemperature", "avgHeartRate", "maxHeartRate", "avgPower", "calories"] },
+            "description": "Which of this record's own figures the athlete typed into a recording, as on app.activitytracker.feed.activity."
+          },
           "ticks": {
             "type": "array",
             "maxLength": 100,
