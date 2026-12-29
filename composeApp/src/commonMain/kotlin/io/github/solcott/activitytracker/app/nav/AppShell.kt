@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.backstack.SaveableBackStack
@@ -80,6 +82,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFabSlot
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddRailFab
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddScrim
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.WebDocumentTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
@@ -178,7 +181,7 @@ fun AppShell(
         )
     }
     val shellAdd = rememberShellAdd()
-    val pageFrame = remember(chrome, shellAdd) { PageFrame(chrome, shellAdd) }
+    val pageFrame = remember(chrome, shellAdd) { WebPageFrame(chrome, shellAdd) }
     val addLabel = ShellAddChoices.label().string()
     val addItems = shellAddItems(canRecord) { navigator.goTo(addScreen(it)) }
     val hideAdd = with(LocalDensity.current) { remember { AddScrollHider(ADD_HIDE_AFTER.toPx()) } }
@@ -186,6 +189,7 @@ fun AppShell(
     SideEffect(backStack.topRecord?.key) { hideAdd.reset() }
     val window = LocalDesktopWindow.current ?: remember { DesktopWindow() }
     val desktopChrome = remember { DesktopChrome() }
+    val desktopFrame = remember(desktopChrome, shellAdd, window) { DesktopPageFrame(desktopChrome, shellAdd, window) }
     val commands =
         if (platform == UiPlatform.Desktop) {
             desktopCommands(backStack, navigator, viewerDid, current, showNavigation, window, desktopChrome, select)
@@ -200,8 +204,7 @@ fun AppShell(
         val style = NavigationStyle.of(platform, maxWidth, showNavigation)
         val compact = maxWidth < WindowWidth.MEDIUM_MIN
         when (style) {
-            // A full-screen flow on macOS leaves the transparent title bar its row, so its own bar isn't under the traffic lights.
-            null -> FullScreenFlow(platform == UiPlatform.Desktop && window.fullWindowContent, window, screens)
+            null -> screens(Modifier.fillMaxSize())
             NavigationStyle.Bar -> {
                 // The keyboard takes the bar's place, so a page's field sits just above it.
                 val showBar = !imeVisible
@@ -260,35 +263,45 @@ fun AppShell(
                 }
             NavigationStyle.Website ->
                 Box(Modifier.fillMaxSize()) {
+                    // Not in the header, which a full-screen flow hides: the tab is named after the flow too.
+                    WebDocumentTitle(chrome)
                     CompositionLocalProvider(LocalPageFrame provides pageFrame) { screens(Modifier.fillMaxSize()) }
                     // Over the page, so its shadow falls on the content passing under it. It goes and comes back with the page it frames,
                     // out by the time a full-screen flow's page has faded in.
                     AnimatedVisibility(
                         visible = showNavigation,
-                        enter = fadeIn(tween(PAGE_FADE_MS, easing = LinearEasing)),
-                        exit = fadeOut(tween(PAGE_FADE_MS, delayMillis = PAGE_FADE_DELAY_MS, easing = LinearEasing)),
+                        enter = NavigationEnter,
+                        exit = NavigationExit,
                     ) {
                         WebHeader(WebHeaderMode.SignedIn(current, select, navigator, shellAdd, inbox), chrome, compact = compact)
                     }
                 }
-            NavigationStyle.Panel ->
-                DesktopShellPanel(
-                    PanelForm.of(maxWidth, window.sidebarHidden),
-                    current,
-                    select,
-                    navigator,
-                    avatarUrl,
-                    inbox,
-                    clubs,
-                    window,
-                    desktopChrome,
-                    checkNotNull(commands),
-                    shellAdd,
-                    addLabel,
-                    addItems,
-                    search,
-                    screens,
-                )
+            NavigationStyle.Panel -> {
+                val form = PanelForm.of(maxWidth, window.sidebarHidden)
+                desktopFrame.form = form
+                // A group, so the panel and toolbar come before the page for screen readers ([readBeforeThePage]).
+                Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+                    // Composed before the page, so Tab reaches them first.
+                    DesktopShellPanel(
+                        showNavigation,
+                        form,
+                        current,
+                        select,
+                        navigator,
+                        avatarUrl,
+                        inbox,
+                        clubs,
+                        window,
+                        desktopChrome,
+                        checkNotNull(commands),
+                        shellAdd,
+                        addLabel,
+                        addItems,
+                        search,
+                    )
+                    CompositionLocalProvider(LocalPageFrame provides desktopFrame) { screens(Modifier.fillMaxSize()) }
+                }
+            }
         }
     }
 }
@@ -304,15 +317,15 @@ internal enum class NavigationStyle {
 
     companion object {
         /**
-         * The style on [platform] at [width], or null where a full-screen flow hides the navigation ([showsNavigation] false). The web
-         * keeps its style there, and its header leaves by itself.
+         * The style on [platform] at [width], or null where a full-screen flow hides the navigation ([showsNavigation] false). The web and
+         * desktop keep their style there, and their navigation leaves by itself.
          */
         fun of(platform: UiPlatform, width: Dp, showsNavigation: Boolean): NavigationStyle? =
             when {
                 // Its pages choose their own frame ([PageFrame]), so a full-screen flow opens over the page it came from.
                 platform == UiPlatform.Web -> Website
-                !showsNavigation -> null
                 platform == UiPlatform.Desktop -> Panel
+                !showsNavigation -> null
                 width < WindowWidth.MEDIUM_MIN -> Bar
                 else -> Rail
             }
@@ -511,10 +524,17 @@ internal fun webPrivacyUrl(): String? = "${NetworkConfigs.APPVIEW_URL}/privacy".
 internal fun webSourceUrl(): String? = SOURCE_URL.takeIf { BuildInfo.isDebug }
 
 /**
- * How long Circuit's page changes take to fade the new page in, and wait first when it opens over another: the web header keeps to both.
+ * How long Circuit's page changes take to fade the new page in, and wait first when it opens over another: navigation laid over the pages
+ * keeps to both, out by the time a full-screen flow's page has faded in.
  */
 private const val PAGE_FADE_MS = 83
 private const val PAGE_FADE_DELAY_MS = 50
+
+/** How the web's header and desktop's panel and toolbar come back with the page they frame. */
+internal val NavigationEnter = fadeIn(tween(PAGE_FADE_MS, easing = LinearEasing))
+
+/** How they leave with it, under a full-screen flow. */
+internal val NavigationExit = fadeOut(tween(PAGE_FADE_MS, delayMillis = PAGE_FADE_DELAY_MS, easing = LinearEasing))
 
 /** Whether the page on top shows the shell's navigation: not in a full-screen flow. */
 private fun showsNavigation(backStack: SaveableBackStack): Boolean =

@@ -1,25 +1,46 @@
 package io.github.solcott.activitytracker.app.nav
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onParent
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import com.slack.circuit.backstack.SaveableBackStack
+import com.slack.circuit.foundation.Circuit
+import com.slack.circuit.foundation.CircuitCompositionLocals
+import com.slack.circuit.foundation.NavigableCircuitContent
 import com.slack.circuit.foundation.rememberCircuitNavigator
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
@@ -29,9 +50,12 @@ import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
 import io.github.solcott.activitytracker.app.feed.FeedScreen
+import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -54,9 +78,10 @@ class DesktopShellTest {
         assertEquals(NavigationStyle.Bar, NavigationStyle.of(UiPlatform.Android, 400.dp, showsNavigation = true))
         assertEquals(NavigationStyle.Rail, NavigationStyle.of(UiPlatform.Android, 1280.dp, showsNavigation = true))
         assertEquals(NavigationStyle.Website, NavigationStyle.of(UiPlatform.Web, 400.dp, showsNavigation = true))
-        assertNull(NavigationStyle.of(UiPlatform.Desktop, 1280.dp, showsNavigation = false))
-        // The web's pages choose their own frame, so a full-screen form can open over the page it came from.
+        assertNull(NavigationStyle.of(UiPlatform.Android, 1280.dp, showsNavigation = false))
+        // The web's and desktop's pages choose their own frame, so a full-screen form can open over the page it came from.
         assertEquals(NavigationStyle.Website, NavigationStyle.of(UiPlatform.Web, 1280.dp, showsNavigation = false))
+        assertEquals(NavigationStyle.Panel, NavigationStyle.of(UiPlatform.Desktop, 1280.dp, showsNavigation = false))
     }
 
     @Test
@@ -194,14 +219,15 @@ class DesktopShellTest {
         shell(
             1280.dp,
             DesktopWindow(),
-            page = { modifier ->
-                AppScaffold(
-                    modifier = modifier,
-                    topBar = {
-                        AppTopBar("Page", actions = { if (LocalShellAdd.current == null) Text("Own add") else Text("Shell add") })
-                    },
-                ) {}
-            },
+            page =
+                framed { modifier ->
+                    AppScaffold(
+                        modifier = modifier,
+                        topBar = {
+                            AppTopBar("Page", actions = { if (LocalShellAdd.current == null) Text("Own add") else Text("Shell add") })
+                        },
+                    ) {}
+                },
         ) {
             // The page's actions are drawn in the toolbar, outside the page, and still leave Add to the shell (ui/app-shell).
             onNodeWithText("Shell add").assertExists()
@@ -213,13 +239,18 @@ class DesktopShellTest {
         shell(
             1280.dp,
             DesktopWindow(),
-            page = { modifier -> ActivityDetailUi(checkNotNull(ActivityDetailSamples.variants["ownRide"]), modifier) },
+            page = framed { modifier -> ActivityDetailUi(checkNotNull(ActivityDetailSamples.variants["ownRide"]), modifier) },
         ) {
             // The page's "…" is drawn in the toolbar (ui/app-shell), and a click opens the owner's menu with Edit first.
             onNodeWithContentDescription("More").assertExists().performClick()
             waitForIdle()
             onNodeWithText("Edit").assertExists()
         }
+
+    /** [page] in the shell's frame, as the app's navigation puts every page. */
+    private fun framed(page: @Composable (Modifier) -> Unit): @Composable (Modifier) -> Unit = { modifier ->
+        FramedPage(FeedScreen) { page(modifier) }
+    }
 
     private fun ComposeUiTest.panelAndToolbar(width: Dp, window: DesktopWindow) {
         // A wide window names the destinations and the clubs, the unread count beside its club.
@@ -249,5 +280,117 @@ class DesktopShellTest {
         onNodeWithContentDescription("Hide sidebar").performClick()
         onNodeWithTag(PANEL_TAG).assertDoesNotExist()
         assertTrue(window.sidebarHidden)
+    }
+
+    @Test
+    fun aFullScreenPageLeavesTheToolbarToThePageUnderIt() =
+        shell(
+            1280.dp,
+            DesktopWindow(),
+            page = {
+                FramedPage(FeedScreen) { Text(if (LocalDesktopChrome.current == null) "feed bare" else "feed in the toolbar") }
+                FramedPage(ManualActivityScreen) { Text(if (LocalDesktopChrome.current == null) "form bare" else "form in the toolbar") }
+            },
+        ) {
+            onNodeWithText("feed in the toolbar").assertExists()
+            onNodeWithText("form bare").assertExists()
+        }
+
+    /** Drawn over the page, the panel and toolbar still come before it: for Tab, and for what macOS reads and finds at a point. */
+    @Test
+    fun thePanelAndToolbarComeBeforeThePage() =
+        shell(
+            1280.dp,
+            DesktopWindow(),
+            page = framed { AppButton(onClick = {}, Modifier.testTag("page button")) { Text("In the page") } },
+        ) {
+            val page = onNodeWithTag("page button").getUnclippedBoundsInRoot()
+            listOf(PANEL_TAG, TOOLBAR_TAG).forEach { tag ->
+                val part = onNodeWithTag(tag).onParent()
+                part.assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, -1f))
+                // The index only orders the children of a group: Compose on macOS reads any other node's as they are drawn.
+                part.onParent().assert(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true))
+                // Clear of the page, or macOS would find it in the page's place.
+                val over = part.getUnclippedBoundsInRoot()
+                assertTrue(over.right <= page.left || over.bottom <= page.top, "$tag covers the page: $over over $page")
+            }
+            onRoot().performKeyInput { pressKey(Key.Tab) }
+            onNodeWithTag("page button").assertIsNotFocused()
+            onNode(isFocused() and hasAnyAncestor(hasTestTag(PANEL_TAG))).assertExists()
+        }
+
+    /**
+     * A page keeps its place, its frame and the panel and toolbar round it while a full-screen form opens over it and closes again
+     * (ui/app-shell).
+     */
+    @Test
+    fun aFormOpensOverThePageAsItWas() = runComposeUiTest {
+        val backStack = SaveableBackStack(FeedScreen)
+        lateinit var navigator: Navigator
+        val circuit =
+            Circuit.Builder()
+                .setOnUnavailableContent { screen, modifier ->
+                    val frame = if (LocalDesktopChrome.current != null) "framed" else "plain"
+                    Box(modifier.fillMaxSize().testTag("${screen::class.simpleName} $frame"))
+                }
+                .build()
+        // As on macOS, where a form leaves the title bar its row.
+        val desktop = DesktopWindow(fullWindowContent = true)
+        setContent {
+            AppPreview(platform = UiPlatform.Desktop, width = null) {
+                CompositionLocalProvider(LocalDesktopWindow provides desktop) {
+                    CircuitCompositionLocals(circuit) {
+                        Box(Modifier.requiredSize(1280.dp, 800.dp).testTag("window")) {
+                            navigator = rememberCircuitNavigator(backStack) {}
+                            AppShell(backStack, navigator, viewerDid = "did:plc:alice") { modifier ->
+                                NavigableCircuitContent(navigator, backStack, modifier, decoration = remember { appNavDecoration(circuit) })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun bounds(tag: String) = onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val window = bounds("window")
+        val page = bounds("FeedScreen framed")
+        val panel = bounds(PANEL_TAG)
+        assertTrue(page.left >= panel.right, "the page starts beside the panel")
+        assertEquals(bounds(TOOLBAR_TAG).bottom.value, page.top.value, 0.5f, "and under the toolbar")
+        assertTrue(desktop.toolbarShown)
+
+        mainClock.autoAdvance = false
+        runOnUiThread { navigator.goTo(ManualActivityScreen) }
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertEquals(page.place(), bounds("FeedScreen framed").place(), "the page behind keeps its frame")
+        val form = bounds("ManualActivityScreen plain")
+        assertEquals(window.width, form.width, "the form takes the window")
+        assertEquals((window.top + MAC_TITLE_BAR_HEIGHT).value, form.top.value, 0.5f, "under the title bar's row")
+        assertEquals(panel, bounds(PANEL_TAG), "the panel leaves with its page, not before it")
+        onNodeWithTag(TOOLBAR_TAG).assertExists()
+
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithTag(PANEL_TAG).assertDoesNotExist()
+        onNodeWithTag(TOOLBAR_TAG).assertDoesNotExist()
+        onNodeWithTag("FeedScreen framed").assertDoesNotExist()
+        assertFalse(desktop.toolbarShown)
+
+        mainClock.autoAdvance = false
+        runOnUiThread { navigator.pop() }
+        repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+        assertEquals(form.place(), bounds("ManualActivityScreen plain").place(), "the form keeps the window")
+        assertEquals(page.place(), bounds("FeedScreen framed").place(), "the page comes back in place")
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithTag(PANEL_TAG).assertExists()
+        assertTrue(desktop.toolbarShown)
+    }
+
+    /** Where a page is, but for how far a page change has slid it sideways. */
+    private fun DpRect.place(): Triple<Dp, Dp, Dp> = Triple(top, width, height)
+
+    private companion object {
+        /** Into the page change, before either page has gone. */
+        const val FEW_FRAMES = 3
     }
 }

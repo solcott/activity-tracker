@@ -158,7 +158,10 @@ internal class SettingsListDetailDecoration(private val delegate: NavDecoration)
     ) {
         val movable = remember { MovableRecords(content) }.also { it.content = content }
         BoxWithConstraints(modifier) {
-            val layout = SettingsLayout.of(args.toList(), wide = WindowWidth.of(maxWidth, maxHeight) == WindowWidth.Expanded)
+            // The room a page has, inside the shell's frame for it.
+            val frame = LocalPageFrame.current
+            val room = WindowWidth.of(maxWidth - (frame?.besideWidth ?: 0.dp), maxHeight - (frame?.aboveHeight ?: 0.dp))
+            val layout = SettingsLayout.of(args.toList(), wide = room == WindowWidth.Expanded)
             if (layout == null) {
                 delegate.DecoratedContent(args, navigator, Modifier.fillMaxSize()) { FramedPage(it.screen) { movable.of(it)(it) } }
             } else {

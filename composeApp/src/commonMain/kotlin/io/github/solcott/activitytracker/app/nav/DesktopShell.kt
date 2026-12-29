@@ -358,7 +358,7 @@ private fun ToolbarRow(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA))
+        HorizontalDivider(thickness = TOOLBAR_HAIRLINE, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA))
     }
 }
 
@@ -429,6 +429,15 @@ private fun ToolbarSearchField(window: DesktopWindow, onSearch: (String) -> Unit
 
 /** From this width the panel shows named; under it, as icons (Material's expanded window class). */
 internal val PANEL_EXPANDED_MIN = 840.dp
+
+/** The width the panel takes from the window in [form], its margins included. */
+internal fun panelRoom(form: PanelForm): Dp =
+    when (form) {
+        PanelForm.Hidden -> 0.dp
+        PanelForm.Icons -> PANEL_ICONS_WIDTH + PANEL_INSET * 2
+        PanelForm.Expanded -> PANEL_WIDTH + PANEL_INSET * 2
+    }
+
 private val PANEL_WIDTH = 220.dp
 private val PANEL_ICONS_WIDTH = 64.dp
 private val PANEL_INSET = 10.dp
@@ -438,6 +447,12 @@ private val PANEL_ROW_SHAPE = RoundedCornerShape(8.dp)
 private val PANEL_ICON_ROW = 44.dp
 private val PANEL_ICON = 19.dp
 private val TOOLBAR_HEIGHT = 52.dp
+
+/** The hairline under the toolbar. */
+private val TOOLBAR_HAIRLINE = 1.dp
+
+/** The height the toolbar takes from the window, its hairline included. */
+internal val TOOLBAR_ROOM = TOOLBAR_HEIGHT + TOOLBAR_HAIRLINE
 private val TOOLBAR_PADDING = 10.dp
 private val TITLE_MAX = 360.dp
 private val SEARCH_WIDTH = 290.dp

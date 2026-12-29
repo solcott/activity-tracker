@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.login.LocalLoginShellActions
 import io.github.solcott.activitytracker.app.login.LoginShellActions
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.WebDocumentTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -63,6 +64,7 @@ fun WebSignedOutShell(
     WithWindowWidth(modifier.fillMaxSize()) { width ->
         Column(Modifier.fillMaxSize()) {
             // Over the page, so its shadow falls on the content passing under it.
+            WebDocumentTitle(chrome)
             WebHeader(mode, chrome, compact = width == WindowWidth.Compact, Modifier.zIndex(1f))
             CompositionLocalProvider(LocalWebChrome provides chrome, LocalLoginShellActions provides actions) {
                 Column(
