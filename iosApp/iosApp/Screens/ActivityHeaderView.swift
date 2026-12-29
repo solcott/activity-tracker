@@ -264,10 +264,10 @@ private struct HeaderPlaceLines: View {
             .foregroundStyle(.muted)
         }
         if let site = texts.diveSite(activity: activity) {
-            let label = Label {
+            // The pin beside the name at the lines' own edge, where a label would keep an icon column's room.
+            let label = HStack(spacing: 4) {
+                Image(.place).imageScale(.small).accessibilityHidden(true)
                 Text(site)
-            } icon: {
-                Image(.location)
             }
             .font(.subheadline)
             if texts.opensDiveSite(activity: activity) {

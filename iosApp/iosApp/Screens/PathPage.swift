@@ -26,7 +26,6 @@ struct PathPage: View {
     /// The query as typed, held here so the field follows each keystroke; it edits the state's field and follows it back.
     @State private var query: TextFieldModel
     @Environment(\.stats) private var stats
-    @Environment(\.clock) private var clock
 
     init(state: PathState) {
         self.state = state
@@ -198,7 +197,7 @@ struct PathPage: View {
                 // photo and description (segments/path-media) in the header. Its numbers are on the sign.
                 if state.showsConditions {
                     PathConditionsSection(
-                        card: state.conditions, flow: state.flow(now: clock.now, units: stats.units),
+                        card: state.conditions, flow: state.flow(now:units:),
                         open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
                         openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }, lead: true, top: PlacePage.top(first: conditionsFirst)
@@ -441,8 +440,8 @@ private struct PathSearch: ViewModifier {
 struct PathConditionsSection: View {
     /// The card's reports, status and photos; none on a section with nothing but its flow.
     let card: PathConditionsCard?
-    /// A section's flow (segments/path-page), after any official status and before the reports.
-    var flow: RiverFlowBlock?
+    /// A section's flow at a time in the units shown (segments/path-page), after any official status and before the reports.
+    var flow: (KotlinInstant, UnitSystem) -> RiverFlowBlock? = { _, _ in nil }
     let open: (String) -> Void
     let openPhoto: (Int) -> Void
     var openWorkday: (String) -> Void = { _ in }
@@ -451,6 +450,9 @@ struct PathConditionsSection: View {
     var lead = false
     /// The space above its heading.
     var top: CGFloat = PageRhythm.sectionGap
+
+    @Environment(\.clock) private var clock
+    @Environment(\.stats) private var stats
 
     var body: some View {
         OpenGroup(top: top) {
@@ -461,7 +463,7 @@ struct PathConditionsSection: View {
             if let band = card?.official {
                 OfficialBandView(band: band).leadUnless(!lead).openInsets(vertical: 6).openQuiet()
             }
-            if let flow {
+            if let flow = flow(clock.now, stats.units) {
                 RiverFlowView(block: flow).leadUnless(!lead).openInsets(vertical: 4).openQuiet()
             }
             ForEach(card?.shownSegments ?? [], id: \.uri) { row in

@@ -1016,29 +1016,17 @@ private struct ActivityTogether: View {
             }
             if let own = page.ownGroup {
                 if own.left { Text(texts.groupLeft).font(.footnote).foregroundStyle(.secondary) }
-                Button {
-                    send(texts.groupEvent(own: own))
-                } label: {
-                    Text(texts.groupButton(own: own))
-                }
-                .disabled(own.busy)
+                AppTextButton(texts.groupButton(own: own)) { send(texts.groupEvent(own: own)) }
+                    .disabled(own.busy)
                 if let error = own.error { ErrorMessage(error, layout: .row) }
             }
             if page.isOwnCopy {
-                Button {
-                    send(ActivityDetailEvent.LeaveCopyGroup.shared)
-                } label: {
-                    Text(texts.leaveCopyGroup)
-                }
-                .disabled(page.leavingCopyGroup)
+                AppTextButton(texts.leaveCopyGroup) { send(ActivityDetailEvent.LeaveCopyGroup.shared) }
+                    .disabled(page.leavingCopyGroup)
                 if let error = page.copyGroupError { ErrorMessage(error, layout: .row) }
             }
             if page.canAddPeople {
-                Button {
-                    send(ActivityDetailEvent.AddPeople.shared)
-                } label: {
-                    Text(texts.addPeople)
-                }
+                AppTextButton(texts.addPeople) { send(ActivityDetailEvent.AddPeople.shared) }
             }
         } heading: {
             SectionHeader(Text(texts.togetherWith))

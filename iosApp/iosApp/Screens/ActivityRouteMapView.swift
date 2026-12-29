@@ -6,6 +6,7 @@ import SwiftUI
 struct ActivityRouteMapView: View {
     let state: RouteMapState
     @Environment(\.stats) private var stats
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ContentStateView(state.content, as: RouteMapContent.self, errorKind: .LoadActivity, retry: retry) { content in
@@ -25,6 +26,8 @@ struct ActivityRouteMapView: View {
                 }
             }
         }
+        // Set outright: left to the system, the bar kept the activity page's white, unreadable over a light map.
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
         .pageTitle(Text(RouteMapTexts.shared.title(content: state.content.data as? RouteMapContent)))
     }
 
