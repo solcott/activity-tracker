@@ -6,6 +6,7 @@ struct EventDateBlock: View {
     let date: EventDateText
     var muted = false
     var size: CGFloat = 56
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,7 +15,10 @@ struct EventDateBlock: View {
             Text(date.month).font(.caption2).textCase(.uppercase)
         }
         .foregroundStyle(muted ? Color.secondary : Color.primary)
-        .frame(width: size, height: size)
+        // The tile grows with text too large for it.
+        .padding(typeSize.isAccessibilitySize ? 8 : 0)
+        .frame(minWidth: size, minHeight: size)
+        .fixedSize()
         .background(RoundedRectangle(cornerRadius: 12).fill(muted ? Color(.tertiarySystemFill) : Color.secondaryContainer))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(date.phrase))

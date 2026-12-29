@@ -66,7 +66,7 @@ import UIKit
 
 /// What a tab's page opens with (ui/phone-sky): its `title` as a heading, `head`, then the ranges down to the page, from edge to edge of
 /// the screen though the list insets what it holds. The violet over it, under the bar and behind a pull, is the page's
-/// (`tabSky(_:shows:)`). A grouped list shows it with `TabSkySection`, an open page with `TabSkyRow`.
+/// (`tabSky(_:shows:)`). A list shows it with `TabSkyRow`.
 struct TabSkyScene<Head: View, Ranges: View>: View {
     let sky: TabSky
     /// Nil where the page names itself under the sky, as You does.
@@ -111,22 +111,8 @@ struct TabSkyScene<Head: View, Ranges: View>: View {
 }
 
 extension TabSkyScene where Ranges == RidgeRanges {
-    init(sky: TabSky, title: Text?, height: CGFloat = 88, @ViewBuilder head: @escaping () -> Head = { EmptyView() }) {
-        self.init(sky: sky, title: title, height: height, head: head, ranges: { RidgeRanges() })
-    }
-}
-
-/// The scene at the top of an inset grouped list: a section's header, since the list cuts a row to its card's rounded corners.
-struct TabSkySection<Scene: View>: View {
-    @ViewBuilder let scene: () -> Scene
-
-    var body: some View {
-        Section {
-        } header: {
-            // A header is otherwise read as one heading, without the week in it.
-            scene().accessibilityElement(children: .contain).listRowInsets(EdgeInsets())
-        }
-        .listSectionSpacing(CardSpacing.gap)
+    init(sky: TabSky, title: Text?, height: CGFloat = 88, inset: CGFloat = 0, @ViewBuilder head: @escaping () -> Head = { EmptyView() }) {
+        self.init(sky: sky, title: title, height: height, inset: inset, head: head, ranges: { RidgeRanges() })
     }
 }
 

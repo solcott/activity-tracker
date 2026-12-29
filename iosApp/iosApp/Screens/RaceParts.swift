@@ -1,7 +1,7 @@
 import SwiftUI
 
 // A race's parts of its event page (clubs/race-events, design 1A), as the shared `RaceParts.kt` draws them: the band under the title, the
-// Course card and the Results card. Every word and condition is Kotlin's (`RaceTexts`, `ClubEventState`'s race getters).
+// Course and the Results. Every word and condition is Kotlin's (`RaceTexts`, `ClubEventState`'s race getters).
 
 /// The band under a race's title: its state in the strong line ("Live · 3 h 12 min left") and what follows muted under it, on a tonal
 /// strip that takes the secondary container (led by the live dot) while the race is live and stays neutral otherwise; a cancelled race's
@@ -37,7 +37,7 @@ struct RaceBandView: View {
     }
 }
 
-/// The Course card: each segment in race order, numbered, with its length, opening its segment.
+/// A race's Course: each segment in race order, numbered, with its length, opening its segment.
 struct RaceCourseSection: View {
     let state: ClubEventState
     @Environment(\.stats) private var stats
@@ -45,7 +45,7 @@ struct RaceCourseSection: View {
     var body: some View {
         let course = state.course
         if !course.isEmpty {
-            Section {
+            OpenGroup {
                 ForEach(Array(course.enumerated()), id: \.offset) { index, segment in
                     AppItemRow(
                         Text(verbatim: segment.name),
@@ -55,7 +55,7 @@ struct RaceCourseSection: View {
                         RacePosition(index: index)
                     }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(RaceTexts.shared.course)
             }
         }
@@ -75,22 +75,22 @@ struct RacePosition: View {
     }
 }
 
-/// The Results card, for a race that wasn't cancelled: while it is upcoming, that results open when it starts; then the first three as
+/// A race's Results, for one that wasn't cancelled: while it is upcoming, that results open when it starts; then the first three as
 /// the board's rows, the viewer's own place under them when it's lower, and All results opening the board.
 struct RaceResultsSection: View {
     let state: ClubEventState
 
     var body: some View {
         if state.showsResults {
-            Section {
+            OpenGroup {
                 if let note = state.resultsNote {
-                    Text(note).font(.subheadline).foregroundStyle(.secondary)
+                    Text(note).font(.subheadline).foregroundStyle(.secondary).openInsets(vertical: 0)
                 } else {
                     if let empty = state.resultsEmpty {
-                        Text(empty).font(.subheadline).foregroundStyle(.secondary)
+                        Text(empty).font(.subheadline).foregroundStyle(.secondary).openInsets(top: 0, bottom: 11).openQuiet()
                     }
                     if let day = state.sharedResultsDay {
-                        Text(day).font(.subheadline).foregroundStyle(.secondary)
+                        Text(day).font(.subheadline).foregroundStyle(.secondary).openInsets(top: 0, bottom: 11).openQuiet()
                     }
                     ForEach(state.topResults, id: \.athlete.did.value) { entry in
                         RankRow(
@@ -106,7 +106,7 @@ struct RaceResultsSection: View {
                     }
                     AppTextButton(RaceTexts.shared.allResults) { send(ClubEventEvent.OpenRaceBoard.shared) }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(RaceTexts.shared.results)
             }
         }

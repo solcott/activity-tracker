@@ -113,6 +113,11 @@ extension View {
     }
 }
 
+extension View {
+    /// This bar's content on the edges of the open page's list it stands over.
+    func openBarEdges() -> some View { modifier(BoardBarEdges(open: true, margin: PageRhythm.gutter)) }
+}
+
 /// A board's bar, its chips or the viewer's own place, on the edges of the list it stands over: an `open` page's text, else `margin` in.
 private struct BoardBarEdges: ViewModifier {
     let open: Bool
@@ -302,7 +307,7 @@ extension View {
     }
 }
 
-/// The viewer's own place as a section of its own under a board's rows, headed "Your place", while it isn't among them (a club's
+/// The viewer's own place as a group of its own under a board's rows, headed "Your place", while it isn't among them (a club's
 /// board, a club goal's riders); `pinnedPlace` is a full board's.
 struct YourPlaceSection<Row: View>: View {
     private let row: Row
@@ -312,9 +317,9 @@ struct YourPlaceSection<Row: View>: View {
     }
 
     var body: some View {
-        Section {
+        OpenGroup(top: PageRhythm.groupGap) {
             row
-        } header: {
+        } heading: {
             SectionHeader(.leaderboardYourPlace)
         }
     }

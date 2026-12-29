@@ -6,7 +6,7 @@ import SwiftUI
 /// lays it out: the route's map, or the meeting point's, over the club's cover (a race's course, in order with its start and finish, in
 /// their place); the title block (the club, the name, a race's state band, the date line with the viewer's own time, the meeting place
 /// opening directions, the kind, a race's Race mark and the badges); the pace groups with the member's own marked; the description; a
-/// race's Course and Results cards (`RaceParts.swift`, clubs/race-events); the route under a meeting-point header; Who's coming by group
+/// race's Course and Results (`RaceParts.swift`, clubs/race-events); the route under a meeting-point header; Who's coming by group
 /// for members, or Who went after the event; and Add to calendar, which hands the shared `.ics` to the share sheet. Members answer from
 /// the bar in a bottom `safeAreaInset`, which asks for a group first on an event with groups, and on a race choose there whether they're
 /// shown on its results; a cancelled event shows its line there instead. The bar's menu holds Edit, Cancel event and Delete for
@@ -63,50 +63,49 @@ struct ClubEventPageView: View {
         let event = page.event
         return List {
             RefreshStatusView(state: state.content, errorKind: .LoadClubEvent, retry: retry).listStatusRow()
-            Section { header(page) }.listRowInsets(EdgeInsets())
-            Section { titleBlock(page) }
+            header(page).modifier(PagePicture())
+            OpenGroup(top: 12) { titleBlock(page).openInsets(vertical: 0).openQuiet() }
             if state.needsClubSignIn {
                 ClubSignInRows(signingIn: state.acting) { send(ClubEventEvent.SignInAsClub.shared) }
             }
             ListErrorRow(state.error)
-            // A race's Course card first after the title block, so the course shows in the first view (clubs/race-events).
+            // A race's Course first after the title block, so the course shows in the first view (clubs/race-events).
             RaceCourseSection(state: state)
             if !state.paceGroups.isEmpty {
-                Section {
+                OpenGroup {
                     ForEach(state.paceGroups, id: \.id) { group in paceGroupRow(group) }
-                } header: {
+                } heading: {
                     SectionHeader(.clubEventPaceGroups)
                 }
             }
             if let about = state.about {
-                Section { Text(verbatim: about).selectable() }
+                OpenGroup { Text(verbatim: about).openInsets(vertical: 0).selectable() }
             }
-            // Unless the race was cancelled, its Results card (clubs/race-events).
+            // Unless the race was cancelled, its Results (clubs/race-events).
             RaceResultsSection(state: state)
             if let route = state.routeMap, state.meetingCircle != nil {
-                Section {
-                    RouteMapView(map: route, height: 200).listRowInsets(EdgeInsets())
-                } header: {
+                OpenGroup {
+                    RouteMapView(map: route, height: 200).modifier(PagePicture())
+                } heading: {
                     SectionHeader(Text(ClubEventTexts.shared.routeTitle(event: event)))
                 }
             }
             attendees
             whoWent
-            Section {
+            OpenGroup {
                 Button {
                     share()
                 } label: {
-                    Label {
-                        Text(state.addToCalendar)
-                    } icon: {
+                    HStack(spacing: 12) {
                         Image(.calendar)
+                        Text(state.addToCalendar)
                     }
+                    .foregroundStyle(.tint)
                 }
                 .disabled(sharing)
             }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .openPage()
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClubEvent)) { retry() }
     }
 
@@ -150,10 +149,9 @@ struct ClubEventPageView: View {
                 Button {
                     if let url = state.directionsUrl.flatMap(URL.init(string:)) { openURL(url) }
                 } label: {
-                    Label {
-                        Text(verbatim: place)
-                    } icon: {
+                    HStack(spacing: 6) {
                         Image(.place)
+                        Text(verbatim: place)
                     }
                 }
                 .buttonStyle(.plain)
@@ -164,10 +162,9 @@ struct ClubEventPageView: View {
                 if event.meetingPoint?.name != nil {
                     Text(verbatim: line).font(.subheadline).foregroundStyle(.secondary)
                 } else {
-                    Label {
+                    HStack(spacing: 6) {
+                        Image(.place).accessibilityHidden(true)
                         Text(verbatim: line)
-                    } icon: {
-                        Image(.place)
                     }
                     .foregroundStyle(.secondary)
                 }
@@ -183,10 +180,9 @@ struct ClubEventPageView: View {
             }
             StatusBadges(marks: state.badges)
         }
-        .padding(.vertical, 4)
     }
 
-    /// A pace group, as the shared card's row: its name with its pace under it, its Going count trailing, the member's own on Dusk Slate
+    /// A pace group, as the shared page's row: its name with its pace under it, its Going count trailing, the member's own on Dusk Slate
     /// Container.
     private func paceGroupRow(_ group: PaceGroupView) -> some View {
         let own = state.isOwnGroup(group: group)
@@ -211,16 +207,16 @@ struct ClubEventPageView: View {
     private var attendees: some View {
         let sections = state.attendeeSections
         if !sections.isEmpty && !state.past {
-            // "Who's coming" heads the first group's section, each group's name a quieter line under it, so the groups read as parts of it.
+            // "Who's coming" heads the first group, each group's name a quieter line under it, so the groups read as parts of it.
             ForEach(sections.indices, id: \.self) { index in
                 let section = sections[index]
-                Section {
+                OpenGroup(top: index == 0 ? PageRhythm.sectionGap : PageRhythm.groupGap) {
                     ForEach(section.people.elements(as: ClubEventAttendee.self), id: \.actor.did.value) { person in
                         PersonRow(
                             person.actor, badge: state.attendeeBadge(attendee: person),
                             opens: { send(ClubEventEvent.OpenMember(did: person.actor.did.value)) })
                     }
-                } header: {
+                } heading: {
                     VStack(alignment: .leading, spacing: 4) {
                         if index == 0 { SectionHeader(.clubEventWhosComing) }
                         if let title = section.title {
@@ -235,12 +231,12 @@ struct ClubEventPageView: View {
         }
     }
 
-    /// After the event, for members: the activities linked to it that they may see, as native cards a page at a time.
+    /// After the event, for members: the activities linked to it that they may see, as in the feed, a page at a time.
     @ViewBuilder
     private var whoWent: some View {
         if state.showsWhoWent {
-            Section {
-            } header: {
+            OpenGroup {
+            } heading: {
                 SectionHeader(.clubEventWhoWent, help: .clubEventWhoWentNote)
             }
             PagedRows(
@@ -263,14 +259,16 @@ struct ClubEventPageView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .openBarEdges()
+                .padding(.vertical, 16)
                 .background(.bar)
         } else if state.showsBar || state.showsRaceSwitch {
             VStack(alignment: .leading, spacing: 8) {
                 if state.showsBar { answerControls }
                 if state.showsRaceSwitch { raceSwitch }
             }
-            .padding(16)
+            .openBarEdges()
+            .padding(.vertical, 16)
             .background(.bar)
         }
     }
@@ -397,6 +395,22 @@ struct ClubEventPageView: View {
         .environment(\.clock, Samples.clock)
     }
 #endif
+
+/// A picture across the page: to its edges on a phone, else on the text's column with rounded corners.
+private struct PagePicture: ViewModifier {
+    func body(content: Content) -> some View {
+        Corners(content: content).openRow(picture: true)
+    }
+
+    private struct Corners: View {
+        let content: Content
+        @Environment(\.openEdges) private var edges
+
+        var body: some View {
+            if edges?.bleeds == false { content.appCardShape() } else { content }
+        }
+    }
+}
 
 /// Going, Maybe and Not going as the system's segmented control at its large size (DESIGN.md "RSVP bar"), none chosen until the member
 /// answers.

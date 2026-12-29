@@ -58,8 +58,8 @@ struct ClubGoalPage: View {
         List {
             RefreshStatusView(state: state.content, errorKind: .LoadGoal) { send(ClubGoalEvent.Retry.shared) }.listStatusRow()
             ListErrorRow(state.error)
-            GoalHead(kicker: state.kicker(page: page), name: Text(verbatim: state.name(page: page)), headline: headline).listStatusRow()
-            Section {
+            GoalHead(kicker: state.kicker(page: page), name: Text(verbatim: state.name(page: page)), headline: headline).openRow(top: 12)
+            OpenGroup(top: 12) {
                 GoalFigureCard(figure: state.progress(page: page), line: state.line(page: page)) {
                     if let chart = state.chart(page: page) {
                         LineChartView(chart: chart, height: 160).chartPanel()
@@ -70,22 +70,22 @@ struct ClubGoalPage: View {
                 figures(page)
                 riders(page)
             }
-            Section {
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(state.counts)
-                    Text(state.whoSees(page: page))
-                    if let joinClub = state.joinClub(page: page) { Text(joinClub) }
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(state.counts)
+                Text(state.whoSees(page: page))
+                if let joinClub = state.joinClub(page: page) { Text(joinClub) }
             }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .openRow(top: PageRhythm.groupGap, bottom: 16)
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .listHeadlineTitle($titleGone, headline)
     }
 
     /// You gave (or Join, or not listed with List me), how many counted (named by the goal's sport) and Joined.
     private func figures(_ page: ClubGoalContent) -> some View {
-        Section {
+        OpenGroup {
             EqualColumns(spacing: 12, centered: true) {
                 firstFigure(page)
                 StatBlock(
@@ -121,12 +121,12 @@ struct ClubGoalPage: View {
     @ViewBuilder private func riders(_ page: ClubGoalContent) -> some View {
         let shown = state.riders(page: page).elements(as: ClubLeaderEntry.self)
         if !shown.isEmpty {
-            Section {
+            OpenGroup {
                 ForEach(shown, id: \.actor.did.value) { riderRow(page, $0) }
                 if state.offersAllRiders(page: page) {
                     AppTextButton(state.allLabel(page: page)) { send(ClubGoalEvent.AllRiders.shared) }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(state.topTitle(page: page)))
             }
             if let own = state.ownRow(page: page) {

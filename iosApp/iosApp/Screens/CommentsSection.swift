@@ -16,7 +16,6 @@ struct CommentsSection<Top: View>: View {
     let state: CommentsState
     let reporting: Reporting?
     let heading: (any AppText)?
-    let open: Bool
     @ViewBuilder let top: () -> Top
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
@@ -28,13 +27,12 @@ struct CommentsSection<Top: View>: View {
     @AccessibilityFocusState private var spoken: String?
 
     init(
-        state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil, open: Bool = true,
+        state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil,
         @ViewBuilder top: @escaping () -> Top
     ) {
         self.state = state
         self.reporting = reporting
         self.heading = heading
-        self.open = open
         self.top = top
     }
 
@@ -87,7 +85,8 @@ struct CommentsSection<Top: View>: View {
             top()
             // The screen's bar already says they're comments; the header over the threads counts them, or is the page's own.
             let threads = CommentThreads.of(rows)
-            PageGroup(top: 12) {
+            // Under a thread's own actions, whose touch height is space already, a group's space sets them apart.
+            OpenGroup(top: heading == nil ? 12 : PageRhythm.groupGap) {
             } heading: {
                 SectionHeader(heading ?? CommentsTexts.shared.count(state: state))
             }
@@ -99,7 +98,7 @@ struct CommentsSection<Top: View>: View {
                             .openInsets(vertical: 12)
                             // The hairlines between a thread's rows start where its replies do.
                             .alignmentGuide(.listRowSeparatorLeading) { _ in CommentThreads.replyIndent }
-                            .listRowBackground(row.key == landing ? LandingBackground(light: light, open: open) : nil)
+                            .listRowBackground(row.key == landing ? LandingBackground(light: light) : nil)
                             .onAppear { onScreen.insert(row.key) }
                             .onDisappear { onScreen.remove(row.key) }
                     }
@@ -109,8 +108,7 @@ struct CommentsSection<Top: View>: View {
                 .onAppear { onScreen.insert(CommentsTexts.shared.LOADING_KEY) }
                 .onDisappear { onScreen.remove(CommentsTexts.shared.LOADING_KEY) }
         }
-        .pageList(open: open)
-        .modifier(CardGaps(on: !open))
+        .openPage()
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { send(CommentEvent.LoadMore.shared) }
         }
@@ -169,17 +167,16 @@ struct CommentsSection<Top: View>: View {
 /// Behind the row a page was opened at: the row's own background, lit as a chosen row is (DESIGN.md "Interactive highlight").
 private struct LandingBackground: View {
     let light: Double
-    let open: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // A list row's background doesn't take the animation of the change that redraws it, so it has its own.
-        Color(open ? .systemBackground : .secondarySystemGroupedBackground)
+        Color(.systemBackground)
             .overlay(Color.secondaryContainer.opacity(light).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: light))
     }
 }
 
-/// The comment list's rows grouped as the shared list's thread cards: a top-level row (a comment, its placeholder or a just-sent comment)
+/// The comment list's rows grouped as the shared list's threads: a top-level row (a comment, its placeholder or a just-sent comment)
 /// starts a thread, and the replies, just-sent replies and More replies under it join it.
 struct CommentThreads {
     let key: String

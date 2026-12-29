@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A club thread's page (clubs/club-discussions "The thread page", redesign-club-page D6), drawn from the states `ClubThreadPresenter`
-/// publishes, as the shared page lays it out: a post card (the author's person line with their role's badge, the Pin icon and Announcement badge, the title,
+/// publishes, as the shared page lays it out: the post (the author's person line with their role's badge, the Pin icon and Announcement badge, the title,
 /// the text, the photos, what it shares or "Unavailable", and its action row, `CardActionRow`), then its replies
 /// with the shared comments block (`CommentsSection`) and, for members, the field at the foot reading "Reply to Carol's thread"; a non-member's comments are read-only (`CommentsState.readOnly`), with no field, Reply or like. The bar's menu
 /// offers Pin, Mark as announcement and Unpin to owners and admins and Delete to the author, which asks first. Once a side pane fits
@@ -19,12 +19,11 @@ struct ClubThreadPageView: View {
             } else {
                 ContentStateView(state.content, as: ClubThreadPage.self, errorKind: .LoadClubThread, retry: retry) { page in
                     if SidePane.fits(size) {
-                        SidePaneStack {
+                        SidePaneStack(divided: false) {
                             threadsPane
                         } main: {
-                            ClubThreadBody(page: page, state: state).frame(maxWidth: 720)
+                            ClubThreadBody(page: page, state: state)
                         }
-                        .background(Color(.systemGroupedBackground))
                     } else {
                         ClubThreadBody(page: page, state: state)
                     }
@@ -36,7 +35,7 @@ struct ClubThreadPageView: View {
         } action: {
             size = $0
         }
-        // The bar says where the thread lives; its own title heads the post card.
+        // The bar says where the thread lives; its own title heads the post.
         .pageTitle(Text(.clubTabDiscussions)) {
             if let page = state.page, !state.notFound {
                 ClubThreadMenu(page: page) { state.eventSink($0) }
@@ -53,7 +52,7 @@ struct ClubThreadPageView: View {
     private var threadsPane: some View {
         let threads = state.threadItems
         return List {
-            Section {
+            OpenGroup(top: 12) {
                 ForEach(threads, id: \.uri.value) { thread in
                     ClubThreadRow(
                         thread: thread, isNew: false, selected: state.isOpen(thread: thread),
@@ -63,12 +62,11 @@ struct ClubThreadPageView: View {
                         state.eventSink(ClubThreadEvent.OpenThread(uri: thread.uri.value))
                     }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(.clubThreadsHeading)
             }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .openPage(edges: OpenEdges())
     }
 
     private func retry() {
@@ -86,8 +84,7 @@ private struct ClubThreadBody: View {
 
     var body: some View {
         let list = CommentsSection(
-            state: page.comments, reporting: state.reporting, heading: ClubPageTexts.shared.repliesHeading(comments: page.comments),
-            open: false
+            state: page.comments, reporting: state.reporting, heading: ClubPageTexts.shared.repliesHeading(comments: page.comments)
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadClubThread) { send(ClubThreadEvent.Retry.shared) }
                 .listStatusRow()
@@ -118,22 +115,18 @@ private struct ClubThreadBody: View {
     /// The thread: what failed, the author's notice of the club's action, then the thread whole, or in its place the dashed placeholder
     /// (taken down) or the collapse whose Show opens it (hidden; clubs/club-moderation).
     @ViewBuilder private var thread: some View {
-        // The author's notice is a card of its own over the thread.
+        // The author's notice is a tile of its own over the thread.
         if let notice = page.notice {
-            Section {
-                ModerationNoticeView(notice: notice) { send(ClubThreadEvent.Appeal.shared) }.padding(.vertical, 4)
-            }
+            ModerationNoticeView(notice: notice) { send(ClubThreadEvent.Appeal.shared) }.openRow(top: 12)
         }
         if page.shown == .TakenDown {
             if let error = page.error {
-                Section { ErrorMessage(error, layout: .row) }
+                ErrorMessage(error, layout: .row).listStatusRow()
             }
-            // Nothing of what it said, in a dashed outline of the card's shape.
-            Section {
-                TakenDownPlaceholder(text: page.takenDownLine, inRow: true)
-            }
+            // Nothing of what it said, in a dashed outline.
+            TakenDownPlaceholder(text: page.takenDownLine).openRow(top: 12)
         } else {
-            Section {
+            OpenGroup(top: page.notice == nil ? 12 : PageRhythm.groupGap) {
                 VStack(alignment: .leading, spacing: 12) {
                     if let error = page.error {
                         ErrorMessage(error)
@@ -144,12 +137,13 @@ private struct ClubThreadBody: View {
                         whole
                     }
                 }
-                .padding(.vertical, 4)
+                .openInsets(vertical: 0)
+                .openQuiet()
             }
         }
     }
 
-    /// The post card's content: the pin's sign-in, the author's person line (opening their profile) with the Pin icon and badge, the
+    /// The post's content: the pin's sign-in, the author's person line (opening their profile) with the Pin icon and badge, the
     /// title, the text, the photos, what it shares, then the like and reply counts.
     @ViewBuilder private var whole: some View {
         let texts = ClubDiscussionTexts.shared

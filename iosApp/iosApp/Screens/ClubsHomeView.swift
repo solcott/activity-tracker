@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The Clubs tab (clubs/club-page, redesign-clubs-home design D1, D8), drawn from the states `ClubsHomePresenter` publishes: the large
-/// title with Search in the bar, a segmented picker between Your clubs and Discover leading each view's grouped list.
+/// title with Search in the bar, a segmented picker between Your clubs and Discover leading each view's list, on the open page (`openPage`).
 /// - **Your clubs:** the invite row as a section of its own while any invite waits (opening the Inbox), Coming up (the next
-///   events across the athlete's clubs, each card naming its club), "Your clubs (n)" over the athlete's clubs with those asked to
+///   events across the athlete's clubs, each naming its club), "Your clubs (n)" over the athlete's clubs with those asked to
 ///   join last, marked Pending.
 /// - **Discover:** club search, the host's sub-screen (`ClubDiscoverView`, which the search page draws too).
 ///
@@ -26,7 +26,7 @@ struct ClubsHomeView: View {
             }
         }
         .followsTabSky(sky)
-        .tabSky(sky, shows: inSky)
+        .tabSky(sky, shows: inSky, ground: Color(.systemBackground))
         .pageTitle(Text(.clubsTitle), titleShown: !inSky || sky.titleGone, onSky: inSky) {
             AppIconButton(.search, label: .clubsSearchAction) { send(ClubsHomeEvent.Search.shared) }
             // Creating a club is rare, so it waits in the bar, in reach however many clubs the list holds (DESIGN.md "Create actions").
@@ -55,13 +55,13 @@ struct ClubsHomeView: View {
             EmptyView()
         }
         .segmentedChoice()
-        .listStatusRow()
+        .openRow(top: PageRhythm.gutter, bottom: 4)
     }
 
     /// What leads each view under the picker: signing in again, or what clubs are for a new athlete.
     @ViewBuilder private var intro: some View {
         if inSky {
-            TabSkySection { TabSkyScene(sky: sky, title: Text(.clubsTitle), height: 88) }
+            TabSkyRow { TabSkyScene(sky: sky, title: Text(.clubsTitle), height: 88, inset: $0) }
         }
         picker
         if let notice = state.signInNotice {
@@ -71,17 +71,18 @@ struct ClubsHomeView: View {
         }
     }
 
-    /// Coming up (add-club-events, design D4): the next events across the athlete's clubs, each card naming its club; nothing with none.
+    /// Coming up (add-club-events, design D4): the next events across the athlete's clubs, each naming its club; nothing with none.
     @ViewBuilder private var comingUp: some View {
         let events = state.comingUp.elements(as: UpcomingClubEvent.self)
-        // The heading rides on the first card's section, so it sits a heading's gap above the card, not a section's.
-        ForEach(Array(events.enumerated()), id: \.element.event.uri.value) { (index: Int, upcoming: UpcomingClubEvent) in
-            Section {
-                ClubEventCardView(event: upcoming.event, club: upcoming.club) {
-                    send(state.openEvent(upcoming: upcoming))
+        if !events.isEmpty {
+            OpenGroup(top: PageRhythm.top(first: state.inviteTitle == nil, titled: true)) {
+                ForEach(events, id: \.event.uri.value) { upcoming in
+                    ClubEventCardView(event: upcoming.event, club: upcoming.club) {
+                        send(state.openEvent(upcoming: upcoming))
+                    }
                 }
-            } header: {
-                if index == 0 { SectionHeader(ClubEventTexts.shared.comingUp) }
+            } heading: {
+                SectionHeader(ClubEventTexts.shared.comingUp)
             }
         }
     }
@@ -95,13 +96,13 @@ struct ClubsHomeView: View {
                 // The clubs are read from the state's typed getters, never from the content's erased value.
                 RefreshStatusView(state: state.content, errorKind: .LoadClubs, retry: retry).listStatusRow()
                 if let title = state.inviteTitle {
-                    Section { InviteRow(state: state, title: title) { send(ClubsHomeEvent.OpenInvites.shared) } }
+                    OpenGroup(top: 12) { InviteRow(state: state, title: title) { send(ClubsHomeEvent.OpenInvites.shared) } }
                 }
                 comingUp
                 yourClubs
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         // Reloads the clubs, invites and requests: an invite or an approval arrives from someone else.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClubs), refresh: retry)
     }
@@ -109,14 +110,15 @@ struct ClubsHomeView: View {
     /// "Your clubs (n)": the athlete's clubs with their role, then those asked to join, marked Pending.
     @ViewBuilder private var yourClubs: some View {
         if let heading = state.yoursHeading {
-            Section {
+            let first = state.inviteTitle == nil && state.comingUp.elements(as: UpcomingClubEvent.self).isEmpty
+            OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
                 ForEach(state.clubs.elements(as: ClubViewBasic.self), id: \.did.value) { club in
                     ClubRow(club: club, kind: .Member) { open(club) }
                 }
                 ForEach(state.requested.elements(as: ClubViewBasic.self), id: \.did.value) { club in
                     ClubRow(club: club, kind: .Requested) { open(club) }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(heading)
             }
         }

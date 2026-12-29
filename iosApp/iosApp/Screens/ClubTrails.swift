@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 
 // The club page's Our trails (clubs/trail-stewards), as the shared view lays it out: the trails and segments a steward club looks after in
-// a Closed section then an Open one, each row opening the trail's page and, for a member who may post, its status pill (Closed filled in
+// a Closed group then an Open one, each row opening the trail's page and, for a member who may post, its status pill (Closed filled in
 // ink, Open outlined) opening the status sheet on it, with Post to several trailing the first heading; then, for a race organizer's club,
 // each granted race's course under the race's name and window, with Post for the course (segments/trail-updates). What it says is Kotlin's
 // (`ClubStewardTexts`, `ClubTrailGroups`, `ClubRaceTrails`, `ClubTrailRow`).
@@ -27,16 +27,16 @@ extension ClubPage {
                 }
                 // A race organizer's granted races, each course under the race's name (segments/trail-updates).
                 ForEach(groups.shownRaces, id: \.event) { race in
-                    raceGroup(race)
+                    raceGroup(race, first: closed.isEmpty && open.isEmpty && race.event == groups.shownRaces.first?.event)
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     /// A group's heading, with Post to several trailing the first for posters, over its rows.
     private func trailGroup(_ heading: any AppText, _ rows: [ClubTrailRow], first: Bool) -> some View {
-        Section {
+        OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
             ForEach(rows, id: \.uri) { row in
                 ClubTrailRowView(row: row, canPost: state.canPostTrails) {
                     send(ClubEvent.OpenTrail(row: row))
@@ -44,7 +44,7 @@ extension ClubPage {
                     send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
                 }
             }
-        } header: {
+        } heading: {
             SectionHeader(
                 Text(heading),
                 trailing: {
@@ -59,8 +59,8 @@ extension ClubPage {
 extension ClubPage {
     /// A race's course: its name over its window as the heading, with Post for the course trailing it for posters, over its segments'
     /// rows in race order.
-    fileprivate func raceGroup(_ race: ClubRaceTrails) -> some View {
-        Section {
+    fileprivate func raceGroup(_ race: ClubRaceTrails, first: Bool) -> some View {
+        OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
             ForEach(race.shownRows, id: \.uri) { row in
                 ClubTrailRowView(row: row, canPost: state.canPostTrails) {
                     send(ClubEvent.OpenTrail(row: row))
@@ -68,7 +68,7 @@ extension ClubPage {
                     send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
                 }
             }
-        } header: {
+        } heading: {
             // The window spans the header's width under the name and Post for the course, so it doesn't wrap beside the button.
             VStack(alignment: .leading, spacing: 2) {
                 SectionHeader(

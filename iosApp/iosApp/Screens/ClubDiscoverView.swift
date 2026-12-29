@@ -9,8 +9,6 @@ import SwiftUI
 /// (`focusOnOpen`), or whenever `focus` turns true, after which `focused` tells the page it has.
 struct ClubDiscoverView<Top: View>: View {
     let state: ClubDiscoverState
-    /// Whether it is an open page (`openPage`), as the search page is; the Clubs tab's is still a grouped list.
-    var open = false
     var focus = false
     var focused: () -> Void = {}
     private let top: Top
@@ -18,10 +16,9 @@ struct ClubDiscoverView<Top: View>: View {
     @State private var searching = false
 
     init(
-        state: ClubDiscoverState, open: Bool = false, focus: Bool = false, focused: @escaping () -> Void = {}, @ViewBuilder top: () -> Top
+        state: ClubDiscoverState, focus: Bool = false, focused: @escaping () -> Void = {}, @ViewBuilder top: () -> Top
     ) {
         self.state = state
-        self.open = open
         self.focus = focus
         self.focused = focused
         self.top = top()
@@ -35,7 +32,7 @@ struct ClubDiscoverView<Top: View>: View {
             sections: { clubs in
                 [PagedSection(id: "results", title: texts.heading(state: state).map { Text($0) }, items: clubs)]
             },
-            open: open, retry: { send(ClubDiscoverEvent.Retry.shared) }, loadMore: { send(ClubDiscoverEvent.LoadMore.shared) }
+            open: true, retry: { send(ClubDiscoverEvent.Retry.shared) }, loadMore: { send(ClubDiscoverEvent.LoadMore.shared) }
         ) {
             top
             filters.listStatusRow()
@@ -134,8 +131,8 @@ struct ClubDiscoverHost<Content: View>: View {
 }
 
 extension ClubDiscoverView where Top == EmptyView {
-    init(state: ClubDiscoverState, open: Bool = false, focus: Bool = false, focused: @escaping () -> Void = {}) {
-        self.init(state: state, open: open, focus: focus, focused: focused) { EmptyView() }
+    init(state: ClubDiscoverState, focus: Bool = false, focused: @escaping () -> Void = {}) {
+        self.init(state: state, focus: focus, focused: focused) { EmptyView() }
     }
 }
 

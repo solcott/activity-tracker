@@ -13,12 +13,3 @@ extension View {
         listSectionSpacing(CardSpacing.gap)
     }
 }
-
-/// `cardSpacing()` where `on`, for a list drawn both as a grouped one and as an open page.
-struct CardGaps: ViewModifier {
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        if on { content.cardSpacing() } else { content }
-    }
-}

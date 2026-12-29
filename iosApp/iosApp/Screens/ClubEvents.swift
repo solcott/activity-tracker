@@ -1,7 +1,7 @@
 import SwiftUI
 
 // The club page's Events (clubs/club-events, design "Ride notice board"), as the shared view lays it out: New event for organisers, then
-// Upcoming as event cards a page at a time, a weekly series once at its next date with its "7 more dates" opening the series' dates in a
+// Upcoming as event rows a page at a time, a weekly series once at its next date with its "7 more dates" opening the series' dates in a
 // sheet, then Past once Upcoming has ended. A club without events says so, with Turn on events for its owners and admins (signing in as
 // the club first when their session here predates events). What it says is Kotlin's (`ClubEventTexts`, `ClubState.eventsNote`).
 extension ClubPage {
@@ -12,12 +12,12 @@ extension ClubPage {
                 topRows(compact: compact)
                 eventsOff(note)
             }
-            .listStyle(.insetGrouped)
+            .openPage()
         } else {
             PagedList(
                 // The identity row and the picker stay over a first load or failure, so the other views are always one tap away.
                 state.events, of: ClubEventView.self, errorKind: .LoadClubEvents, id: { "up-" + $0.uri.value }, keepsTop: true,
-                sections: { events in PagedSection.each(events) { "up-" + $0.uri.value } },
+                sections: { [PagedSection(id: "upcoming", title: Text(ClubEventTexts.shared.upcoming), items: $0)] }, open: true,
                 retry: { send(ClubEvent.RetryEvents.shared) }, loadMore: { send(ClubEvent.LoadMoreEvents.shared) }
             ) {
                 topRows(compact: compact)
@@ -31,13 +31,13 @@ extension ClubPage {
             } after: {
                 ClubPastEvents(state: state, send: send)
             } empty: {
-                EmptyMessage(ClubEventTexts.shared.empty)
+                EmptyView()
             }
-            .cardSpacing()
         }
     }
 
-    /// New event for organisers, signing in as the club first when their session predates events; then Upcoming's heading.
+    /// New event for organisers, signing in as the club first when their session predates events; then, with nothing upcoming, Upcoming
+    /// saying so over Past.
     @ViewBuilder
     private var eventsTop: some View {
         if state.eventsNeedClubSignIn {
@@ -45,9 +45,12 @@ extension ClubPage {
         } else if state.offersNewEvent {
             AppButton(ClubEventTexts.shared.newEvent) { send(ClubEvent.NewEvent.shared) }.listStatusRow()
         }
-        Section {
-        } header: {
-            SectionHeader(ClubEventTexts.shared.upcoming)
+        if PagedShown.Companion.shared.of(state: state.events, errorKind: .LoadClubEvents).showsEmpty {
+            OpenGroup(top: PageRhythm.top(first: true, titled: true)) {
+                EmptyMessage(ClubEventTexts.shared.empty)
+            } heading: {
+                SectionHeader(ClubEventTexts.shared.upcoming)
+            }
         }
     }
 
@@ -67,7 +70,7 @@ extension ClubPage {
     }
 }
 
-/// Past, once every upcoming event has loaded: each date its own muted card under the Past heading, a page at a time (`PagedRows`), with
+/// Past, once every upcoming event has loaded: each date a muted row under the Past heading, a page at a time (`PagedRows`), with
 /// "No past events" once it answers with none.
 private struct ClubPastEvents: View {
     let state: ClubState
@@ -77,7 +80,7 @@ private struct ClubPastEvents: View {
         if state.showsPastEvents {
             PagedRows(
                 state.pastEvents, items: state.pastEventItems, errorKind: .LoadClubEvents, id: { $0.uri.value },
-                retry: { send(ClubEvent.RetryEvents.shared) }, loadMore: { send(ClubEvent.LoadMoreEvents.shared) }
+                retry: { send(ClubEvent.RetryEvents.shared) }, loadMore: { send(ClubEvent.LoadMoreEvents.shared) }, rows: true
             ) {
                 SectionHeader(ClubEventTexts.shared.past)
             } row: { event in

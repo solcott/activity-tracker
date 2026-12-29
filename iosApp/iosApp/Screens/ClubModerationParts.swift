@@ -4,34 +4,20 @@ import SwiftUI
 // dashed placeholder, a hidden one's collapse, the author's notice with Appeal and the appeal sheet; and the rules to agree to before
 // joining. Every word is Kotlin's (`ClubModerationTexts`).
 
-/// In a taken-down thread's place: "Taken down by Lone Peak Riders" inside a dashed outline. `inRow` draws it as a list row of its
-/// own, the outline taking the row's card shape in place of its background.
+/// In a taken-down thread's place: "Taken down by Lone Peak Riders" inside a dashed outline.
 struct TakenDownPlaceholder: View {
     let text: any AppText
-    var inRow = false
 
     var body: some View {
-        if inRow {
-            label
-                .padding(.vertical, 4)
-                .listRowBackground(outline(radius: 26))
-        } else {
-            label
-                .padding(16)
-                .overlay { outline(radius: 12) }
-        }
-    }
-
-    private var label: some View {
         Text(text)
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func outline(radius: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            .padding(16)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color(.separator), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            }
     }
 }
 

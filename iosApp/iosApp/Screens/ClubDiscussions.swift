@@ -2,7 +2,7 @@ import PhotosUI
 import SwiftUI
 
 // The club page's Discussions (clubs/club-discussions), as the shared view lays it out (redesign-club-page D5): New thread for members,
-// then "Threads (6)" over one card of thread rows split by hairlines, a page at a time, pinned first with the Pin icon and announcements
+// then "Threads (6)" over thread rows split by hairlines, a page at a time, pinned first with the Pin icon and announcements
 // with their neutral badge; for a club without discussions, what a
 // member is told and an owner's or admin's Turn on discussions. New thread opens `ClubThreadSheet`. What it says is Kotlin's
 // (`ClubDiscussionTexts`, `ClubState.discussionsNote`).
@@ -14,7 +14,7 @@ extension ClubPage {
                 topRows(compact: compact)
                 discussionsOff(note)
             }
-            .listStyle(.insetGrouped)
+            .openPage()
         } else {
             PagedList(
                 // The identity row and the picker stay over a first load or failure, so the other views are always one tap away.
@@ -24,7 +24,7 @@ extension ClubPage {
                         PagedSection(
                             id: "threads", title: Text(ClubPageTexts.shared.threadsHeading(count: Int32(threads.count))), items: threads)
                     ]
-                },
+                }, open: true,
                 retry: { send(ClubEvent.RetryThreads.shared) }, loadMore: { send(ClubEvent.LoadMoreThreads.shared) }
             ) {
                 topRows(compact: compact)
@@ -41,7 +41,6 @@ extension ClubPage {
             } empty: {
                 EmptyMessage(ClubDiscussionTexts.shared.empty)
             }
-            .cardSpacing()
         }
     }
 
@@ -62,7 +61,7 @@ extension ClubPage {
     }
 }
 
-/// A thread's row in its card of rows (redesign-club-page D5), as the shared `ClubThreadRow`: the title over two lines at most, in
+/// A thread's row in its list (redesign-club-page D5), as the shared `ClubThreadRow`: the title over two lines at most, in
 /// semibold after a 6-point ink dot when it has moved since the viewer's last visit, the Pin icon before a pinned one, the Announcement
 /// badge, then the author and the start of its text muted; the reply count and when it last moved trail as a small stat. The row reads as
 /// one element (Kotlin's `ClubPageTexts.threadSpoken`). `selected` marks the open thread in the thread page's side pane. A thread the club
@@ -80,7 +79,7 @@ struct ClubThreadRow: View {
     var body: some View {
         switch shown {
         case .TakenDown:
-            TakenDownPlaceholder(text: ClubModerationTexts.shared.takenDownBy(clubName: clubName), inRow: true)
+            TakenDownPlaceholder(text: ClubModerationTexts.shared.takenDownBy(clubName: clubName))
         case .Hidden:
             HiddenCollapse(show: open)
         default:

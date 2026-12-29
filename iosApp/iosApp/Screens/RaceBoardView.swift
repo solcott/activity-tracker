@@ -13,7 +13,7 @@ struct RaceBoardView: View {
     var body: some View {
         let filters = state.filters
         PagedList(
-            state.entries, of: RaceEntry.self, errorKind: .LoadRaceBoard, id: { $0.athlete.did.value },
+            state.entries, of: RaceEntry.self, errorKind: .LoadRaceBoard, id: { $0.athlete.did.value }, open: true,
             retry: { send(RaceBoardEvent.Retry.shared) }, loadMore: { send(RaceBoardEvent.LoadMore.shared) }
         ) {
             notice
@@ -23,12 +23,12 @@ struct RaceBoardView: View {
                 detail: state.rowDay(entry: entry), value: AppStrings.string(state.time(entry: entry)), own: state.isOwn(entry: entry),
                 opens: { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) })
         } after: {
-            Text(RaceTexts.shared.footnote).font(.footnote).foregroundStyle(.secondary).listStatusRow()
+            Text(RaceTexts.shared.footnote).font(.footnote).foregroundStyle(.secondary).openRow(top: 16, bottom: 16)
         } empty: {
             EmptyMessage(RaceTexts.shared.boardEmpty)
         }
-        .boardChips { RaceBoardMenus(fields: filters, units: stats.units) }
-        .pinnedPlace(state.ownPlace != nil) {
+        .boardChips(open: true) { RaceBoardMenus(fields: filters, units: stats.units) }
+        .pinnedPlace(state.ownPlace != nil, open: true) {
             if let own = state.ownPlace, let finish = own.finish {
                 OwnFinishRow(rank: own.rank ?? 0, finish: finish, day: state.ownDay, gap: state.gap) {
                     send(RaceBoardEvent.OpenActivity(uri: finish.activity))
@@ -46,16 +46,16 @@ struct RaceBoardView: View {
             Text(day).font(.subheadline).foregroundStyle(.secondary).listStatusRow()
         }
         if let line = state.noticeLine {
-            // A card of its own, lined up with the board's rows: the section is the card, so the notice draws unframed.
-            Section {
+            OpenGroup(top: 8) {
                 if let signIn = state.signInNotice {
-                    SignInAgainNoticeRow(notice: signIn, alignment: .leading) { send(RaceBoardEvent.SignInAgain.shared) }
+                    SignInAgainNoticeRow(notice: signIn, alignment: .leading) { send(RaceBoardEvent.SignInAgain.shared) }.openQuiet()
                 }
-                NoticeCard(title: RaceTexts.shared.notShown, line: line, framed: false) {
+                NoticeCard(title: RaceTexts.shared.notShown, line: line) {
                     AppButton(RaceTexts.shared.showMeAction) { send(RaceBoardEvent.ShowMe.shared) }
                         .disabled(!state.canShowMe)
                 }
-                if let error = state.error { ErrorMessage(error, layout: .row) }
+                .openQuiet()
+                if let error = state.error { ErrorMessage(error, layout: .row).openQuiet() }
             }
         }
     }

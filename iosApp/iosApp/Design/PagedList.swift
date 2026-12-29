@@ -110,7 +110,9 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                         OpenItem(divided: !first) { rows(group) }
                     } else if !group.items.isEmpty {
                         // The first sits close under the bar or the page's own rows, as the feed's first day does.
-                        OpenGroup(top: PageRhythm.top(first: first, titled: group.title != nil), titled: group.title != nil) {
+                        OpenGroup(
+                            top: group.top ?? PageRhythm.top(first: first, titled: group.title != nil), titled: group.title != nil
+                        ) {
                             rows(group)
                         } heading: {
                             if let title = group.title { SectionHeader(title) }
@@ -179,14 +181,17 @@ struct PagedSection<Item> {
     let id: String
     var header: String?
     var title: Text?
+    /// The space over it on an open page; nil for the usual, the first section close under what leads the list.
+    var top: CGFloat?
     /// It holds one of a list's alike items (a card, a post) rather than rows of a group.
     var isItem = false
     let items: [Item]
 
-    init(id: String, header: String? = nil, title: Text? = nil, items: [Item]) {
+    init(id: String, header: String? = nil, title: Text? = nil, top: CGFloat? = nil, items: [Item]) {
         self.id = id
         self.header = header
         self.title = title
+        self.top = top
         self.items = items
     }
 
