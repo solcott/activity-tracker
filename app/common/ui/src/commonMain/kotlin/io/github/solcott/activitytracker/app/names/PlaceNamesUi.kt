@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -128,7 +129,7 @@ private fun Proposal(
 @Composable
 private fun History(history: ImmutableList<SegmentNameAdoption>) {
     var open by rememberSaveable { mutableStateOf(false) }
-    AppTextButton(onClick = { open = !open }) { Text(PlaceNameTexts.history.string()) }
+    AppTextButton(onClick = { open = !open }, Modifier.flushStart()) { Text(PlaceNameTexts.history.string()) }
     if (open) history.forEach { HistoryEntry(it) }
 }
 

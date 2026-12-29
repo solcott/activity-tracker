@@ -264,17 +264,18 @@ private val FIRST_TOP = 8.dp
 
 /** The path's segments, under their sections when it has any, a collapsed section's rows left out. */
 private fun LazyListScope.segmentRows(state: PathState, hover: MapBrowseHover, units: UnitSystem) {
-    for (entry in state.shown.items) {
+    state.shown.items.forEachIndexed { index, entry ->
+        val first = index == 0
         when (entry) {
-            is PathListItem.Group -> item(key = entry.key) { GroupRow(state, entry.group, hover, units) }
+            is PathListItem.Group -> item(key = entry.key) { GroupRow(state, entry.group, first, hover, units) }
             is PathListItem.Section -> {
                 val expanded = state.isExpanded(entry)
-                item(key = entry.key) { SectionRow(state, entry, expanded, hover, units) }
+                item(key = entry.key) { SectionRow(state, entry, first, expanded, hover, units) }
                 // The land manager's photo and description of the section, over its rows (segments/path-page).
                 if (expanded && entry.hasMedia) item(key = "${entry.key}:media") { SectionMedia(state, entry, SECTION_INDENT) }
                 if (expanded) {
                     items(entry.rows, key = { it.shown.uri.value }) { group ->
-                        GroupRow(state, group, hover, units, indent = SECTION_INDENT)
+                        GroupRow(state, group, first = false, hover, units, indent = SECTION_INDENT)
                     }
                 }
             }
@@ -293,9 +294,17 @@ private fun LazyListScope.creditItem(credits: List<SegmentCredit>) {
 }
 
 @Composable
-private fun GroupRow(state: PathState, group: SegmentGroupRow, hover: MapBrowseHover, units: UnitSystem, indent: Dp = 0.dp) {
+private fun GroupRow(
+    state: PathState,
+    group: SegmentGroupRow,
+    first: Boolean,
+    hover: MapBrowseHover,
+    units: UnitSystem,
+    indent: Dp = 0.dp,
+) {
     val leader = state.leaderOf(group)
     Column {
+        if (!first) AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
         SelectableRow(
             key = group.shown.uri.value,
             name = PathTexts.name(group),
@@ -310,7 +319,6 @@ private fun GroupRow(state: PathState, group: SegmentGroupRow, hover: MapBrowseH
             trailing = leader?.let { { LeaderColumn(it) } },
             closed = state.conditions?.closedLine(group.shown.uri.value),
         )
-        AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
     }
 }
 
@@ -346,11 +354,13 @@ private val LEADER_WIDTH = 112.dp
 private fun SectionRow(
     state: PathState,
     section: PathListItem.Section,
+    first: Boolean,
     expanded: Boolean,
     hover: MapBrowseHover,
     units: UnitSystem,
 ) {
     Column {
+        if (!first) AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
         Row(
             Modifier.fillMaxWidth()
                 .highlight(hovered = hover.uri == section.key, placement = HighlightPlacement.Gutter)
@@ -372,7 +382,6 @@ private fun SectionRow(
                 )
             }
         }
-        AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
     }
 }
 

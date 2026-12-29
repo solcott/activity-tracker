@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -49,7 +51,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -63,6 +64,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -187,7 +189,9 @@ private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
     item(key = "report") { Report(state, detail) }
     if (detail.notes.isNotEmpty()) {
         item(key = "notes") {
-            AppGroupRow(first = false, inset = 0.dp) {
+            // Under the earlier answers it is the next row to open; alone, it stands apart from the report.
+            AppGroup(top = if (detail.history.isEmpty()) STRIP_GAP else 0.dp, inset = 0.dp) {
+                if (detail.history.isNotEmpty()) AppStripDivider()
                 StripRow(
                     ClubModerationTexts.notes(detail.notes.size).string(),
                     preview = ClubModerationTexts.quoted(detail.notes.first().text).string(),
@@ -208,15 +212,15 @@ private fun Report(state: ClubReviewState, detail: ReviewDetail) {
     AppGroup(top = 16.dp, inset = 0.dp) {
         Subject(detail.subject)
         detail.appeal?.let { appeal ->
-            AppStripDivider()
+            Spacer(Modifier.height(STRIP_GAP))
             Appeal(appeal)
         }
         if (detail.reasons.isNotEmpty() || detail.citedRule != null) {
-            AppStripDivider()
+            Spacer(Modifier.height(STRIP_GAP))
             Reasons(detail)
         }
         ClubModerationTexts.historySummary(detail.history, zone)?.string()?.let { summary ->
-            AppStripDivider()
+            Spacer(Modifier.height(STRIP_GAP))
             AppSummaryStrip(
                 title = summary,
                 summary = null,
@@ -236,6 +240,9 @@ private fun Report(state: ClubReviewState, detail: ReviewDetail) {
         }
     }
 }
+
+/** Between the report's parts, with the 12dp each keeps over itself: a group's gap. */
+private val STRIP_GAP = PageRhythm.GroupGap - 12.dp
 
 /** That the author appealed the club's last answer, and when, then the whole of their note. */
 @Composable
@@ -311,7 +318,7 @@ private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null)
 /** The reported thing as it shows in the club: a post under its author's small avatar and name, a member as a person row. */
 @Composable
 private fun Subject(subject: ReviewSubject) {
-    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (subject) {
             is ReviewSubject.Thread -> {
                 subject.author?.let { AuthorHeader(it, avatarSize = BYLINE_AVATAR) }

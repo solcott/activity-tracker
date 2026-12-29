@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -245,8 +246,8 @@ fun BoardChips(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: Modif
 }
 
 /**
- * A board's rows (ui/content-loading): [entries]' refresh status, each entry's [row] with a divider under it, then the next page's spinner
- * or failure, or [emptyText] when the board lists no one. The viewer's own place, when it isn't among them, goes in an [OwnPlaceBar].
+ * A board's rows (ui/content-loading): [entries]' refresh status, each entry's [row] split by hairlines, then the next page's spinner or
+ * failure, or [emptyText] when the board lists no one. The viewer's own place, when it isn't among them, goes in an [OwnPlaceBar].
  */
 @Suppress("LongParameterList") // A paged board's state, its error and retry and the pieces a board fills in.
 fun <E : Any> LazyListScope.rankBoardRows(
@@ -398,6 +399,6 @@ fun NotListedRow(text: String, onListMe: (() -> Unit)?, modifier: Modifier = Mod
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        onListMe?.let { AppTextButton(onClick = it) { Text(stringResource(Res.string.club_stats_list_me)) } }
+        onListMe?.let { AppTextButton(onClick = it, Modifier.flushEnd()) { Text(stringResource(Res.string.club_stats_list_me)) } }
     }
 }

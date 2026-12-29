@@ -50,6 +50,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.SearchableMenuField
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -348,7 +350,7 @@ private fun ColumnScope.MeetingFields(state: ClubEventEditState) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (!changingZone) {
-            AppTextButton({ changingZone = true }) { Text(stringResource(Res.string.club_event_zone_change)) }
+            AppTextButton({ changingZone = true }, Modifier.flushEnd()) { Text(stringResource(Res.string.club_event_zone_change)) }
         }
     }
     if (changingZone) {
@@ -431,7 +433,9 @@ private fun ColumnScope.PaceGroupFields(state: ClubEventEditState) {
         )
     }
     if (state.canAddPaceGroup) {
-        AppTextButton({ send(ClubEventEditEvent.AddPaceGroup) }) { Text(stringResource(Res.string.club_event_field_pace_group_add)) }
+        AppTextButton({ send(ClubEventEditEvent.AddPaceGroup) }, Modifier.flushStart()) {
+            Text(stringResource(Res.string.club_event_field_pace_group_add))
+        }
     }
 }
 

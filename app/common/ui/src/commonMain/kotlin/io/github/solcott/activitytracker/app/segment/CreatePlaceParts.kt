@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -34,7 +35,7 @@ import kotlinx.collections.immutable.ImmutableList
 fun PlaceDuplicates(heading: String, labels: ImmutableList<String>, onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(heading, style = MaterialTheme.typography.bodyMedium)
-        labels.forEachIndexed { index, label -> AppTextButton(onClick = { onOpen(index) }) { Text(label) } }
+        labels.forEachIndexed { index, label -> AppTextButton(onClick = { onOpen(index) }, Modifier.flushStart()) { Text(label) } }
     }
 }
 

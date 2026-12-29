@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.goals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,7 +24,6 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -35,6 +33,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -161,7 +160,7 @@ private fun TopRiders(state: ClubGoalState, page: ClubGoalContent) {
             if (state.offersAllRiders(page)) {
                 AppStripDivider()
                 // Its label starts where the rows' text does.
-                AppTextButton(onClick = { state.eventSink(ClubGoalEvent.AllRiders) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
+                AppTextButton(onClick = { state.eventSink(ClubGoalEvent.AllRiders) }, Modifier.flushStart()) {
                     Text(state.allLabel(page).string())
                 }
             }

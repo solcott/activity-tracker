@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
@@ -21,12 +22,15 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MonthGridUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
+import io.github.solcott.activitytracker.app.ui.adaptive.AppItemBand
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -80,12 +84,25 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        AppTextButton(onClick = { state.eventSink(ImportBatchEvent.RangeCleared) }) { Text(MonthGrid.showAll.string()) }
+                        AppTextButton(onClick = { state.eventSink(ImportBatchEvent.RangeCleared) }, Modifier.flushEnd()) {
+                            Text(MonthGrid.showAll.string())
+                        }
                     }
                 }
             }
-            months.forEach { month ->
-                item(key = month.key) { AppListSectionTitle(month.heading.string()) }
+            // A month is headed as the feed's days are: a band splits it from the one before.
+            months.forEachIndexed { index, month ->
+                item(key = month.key) {
+                    Column {
+                        if (index > 0) AppItemBand()
+                        AppGroupHeader(
+                            month.heading.string(),
+                            top = if (index > 0) 16.dp else PageRhythm.GroupGap,
+                            inset = 0.dp,
+                            gap = 0.dp,
+                        )
+                    }
+                }
                 itemsIndexed(month.activities, key = { _, item -> item.uri.value }) { i, activity ->
                     ActivityListCard(
                         activity,

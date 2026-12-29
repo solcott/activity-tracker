@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.string
 
 /** Who created a segment or dive site: "By @handle" ([PlaceTexts.createdBy]). */
@@ -39,7 +40,7 @@ fun PlaceStatus(
         label?.let { Text(it.string(), style = MaterialTheme.typography.labelLarge) }
         Text(help.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (offersOriginal) {
-            AppTextButton(onClick = onOpenOriginal) { Text(PlaceTexts.openOriginal.string()) }
+            AppTextButton(onClick = onOpenOriginal, Modifier.flushStart()) { Text(PlaceTexts.openOriginal.string()) }
         }
     }
 }

@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -72,7 +73,11 @@ fun ActivityFormTicksStrip(field: TicksField, isOpen: Boolean, enabled: Boolean,
             when {
                 add != null -> AddRoute(add, enabled, send)
                 field.canAdd ->
-                    AppTextButton(onClick = { send(TicksEvent.OpenAdd) }, Modifier.testTag(ActivityFormTicksTags.ADD), enabled = enabled) {
+                    AppTextButton(
+                        onClick = { send(TicksEvent.OpenAdd) },
+                        Modifier.flushStart().testTag(ActivityFormTicksTags.ADD),
+                        enabled = enabled,
+                    ) {
                         PlatformIcon(AppIcon.Add, null)
                         Text(TicksTexts.add.string(), Modifier.padding(start = 8.dp))
                     }
@@ -108,7 +113,7 @@ private fun AddRoute(add: AddRouteList, enabled: Boolean, send: (TicksEvent) -> 
         if (add.offersMissing) {
             AppTextButton(
                 onClick = { send(TicksEvent.AddMissing) },
-                Modifier.testTag(ActivityFormTicksTags.ADD_MISSING),
+                Modifier.flushStart().testTag(ActivityFormTicksTags.ADD_MISSING),
                 enabled = enabled,
             ) {
                 Text(TicksTexts.missing.string())

@@ -57,6 +57,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
@@ -303,7 +304,9 @@ private fun ColumnScope.HomeFields(state: CreateClubState) {
         HomeMode.Pin -> PinPicker(state)
     }
     if (state.home != null) {
-        AppTextButton(onClick = { state.eventSink(CreateClubEvent.ClearHome) }) { Text(stringResource(Res.string.create_club_home_clear)) }
+        AppTextButton(onClick = { state.eventSink(CreateClubEvent.ClearHome) }, Modifier.flushStart()) {
+            Text(stringResource(Res.string.create_club_home_clear))
+        }
     }
 }
 

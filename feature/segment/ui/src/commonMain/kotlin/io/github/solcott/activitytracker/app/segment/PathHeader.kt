@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -32,7 +33,8 @@ internal fun PathHeader(state: PathState) {
     val units = LocalUnitSystem.current
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
         // Who looks after it (segments/trail-updates), under the sign.
-        listOfNotNull(state.landManager, state.raceOrganizer, state.steward).forEach { line ->
+        val lines = listOfNotNull(state.landManager, state.raceOrganizer, state.steward)
+        lines.forEach { line ->
             StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
         }
         // What its segments are like now (segments/trail-reports), at the head of the list.
@@ -41,7 +43,7 @@ internal fun PathHeader(state: PathState) {
             PathConditions(
                 state.conditions,
                 state.eventSink,
-                Modifier.mapSheetLead(),
+                Modifier.mapSheetLead().padding(top = if (lines.isEmpty()) 0.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK),
                 flow = state.flow(LocalClock.current.now(), units),
             )
         }
@@ -60,6 +62,9 @@ internal fun PathHeader(state: PathState) {
     }
 }
 
+/** What the last line of who looks after it keeps under its text: its touch height's rest and the space between lines. */
+private val STEWARD_LINE_SLACK = 20.dp
+
 /** Trail details, [first] when nothing comes between it and the sign, over the filters and the sections' one toggle. */
 @Composable
 internal fun DetailsAndFilters(state: PathState, first: Boolean) {
@@ -69,7 +74,10 @@ internal fun DetailsAndFilters(state: PathState, first: Boolean) {
         }
         PathFilterBar(state, Modifier.padding(vertical = 8.dp))
         if (state.offersAllSections) {
-            AppTextButton(onClick = { state.eventSink(state.allSectionsEvent) }, Modifier.testTag(TestTags.PATH_ALL_SECTIONS)) {
+            AppTextButton(
+                onClick = { state.eventSink(state.allSectionsEvent) },
+                Modifier.flushStart().testTag(TestTags.PATH_ALL_SECTIONS),
+            ) {
                 Text(PathTexts.allSections(state.allSectionsExpanded).string())
             }
         }

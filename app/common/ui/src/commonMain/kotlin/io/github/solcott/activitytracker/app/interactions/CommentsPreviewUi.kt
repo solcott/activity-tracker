@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -25,10 +24,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -45,7 +44,7 @@ fun CommentsPreviewBlock(preview: CommentsPreview, modifier: Modifier = Modifier
         preview.loadingText?.let { Loading(it.string()) }
         preview.rows.forEach { row -> PreviewRow(row, openAll) }
         preview.viewAll?.let { viewAll ->
-            AppTextButton(onClick = openAll, Modifier.align(Alignment.End).offset(x = AppHighlight.Horizontal)) { Text(viewAll.string()) }
+            AppTextButton(onClick = openAll, Modifier.align(Alignment.End).flushEnd()) { Text(viewAll.string()) }
         }
         AddCommentRow(
             preview.addComment.string(),

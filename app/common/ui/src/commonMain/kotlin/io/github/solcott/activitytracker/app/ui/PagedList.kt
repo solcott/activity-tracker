@@ -7,8 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.PagedShown
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -141,8 +141,9 @@ fun LazyListScope.pagedFooter(
 }
 
 /**
- * A paged list's rows (ui/content-loading): its [pagedRefreshStatus], each item's [row] keyed by [key] with a divider under it, then its
- * [pagedFooter] with [empty], or no footer when [empty] is null (a list the screen explains itself, such as one it can't load yet).
+ * A paged list's rows (ui/content-loading): its [pagedRefreshStatus], each item's [row] keyed by [key] with a hairline over all but the
+ * first, then its [pagedFooter] with [empty], or no footer when [empty] is null (a list the screen explains itself, such as one it can't
+ * load yet).
  */
 @Suppress("LongParameterList") // A paged list's state, its error and retry, and the three pieces a screen fills in.
 fun <T : Any> LazyListScope.pagedRows(
@@ -154,9 +155,8 @@ fun <T : Any> LazyListScope.pagedRows(
     row: @Composable (T) -> Unit,
 ) {
     pagedRefreshStatus(state, errorKind, onRetry)
-    items(state.items, key = key) { item ->
-        row(item)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    itemsIndexed(state.items, key = { _, item -> key(item) }) { index, item ->
+        AppGroupRow(first = index == 0, inset = 0.dp) { row(item) }
     }
     if (empty != null) pagedFooter(state, errorKind, onRetry, empty)
 }

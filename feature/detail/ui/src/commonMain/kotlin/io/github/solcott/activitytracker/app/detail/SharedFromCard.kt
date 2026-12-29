@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,8 +9,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
@@ -32,7 +31,6 @@ internal fun SharedFrom(state: ActivityDetailPage, onBringIn: () -> Unit, modifi
         }
         val link = state.sharedLink
         val label = state.openShared
-        if (link != null && label != null)
-            AppTextButton(onClick = { uris.openUri(link) }, Modifier.offset(x = -AppHighlight.Horizontal)) { Text(label.string()) }
+        if (link != null && label != null) AppTextButton(onClick = { uris.openUri(link) }, Modifier.flushStart()) { Text(label.string()) }
     }
 }

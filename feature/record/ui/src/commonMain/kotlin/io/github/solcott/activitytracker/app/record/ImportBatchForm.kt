@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -164,7 +165,9 @@ private fun BatchFilters(state: ImportActivityState, batch: ImportBatch, enabled
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                AppTextButton(onClick = { state.eventSink(ImportActivityEvent.RangeCleared) }) { Text(MonthGrid.showAll.string()) }
+                AppTextButton(onClick = { state.eventSink(ImportActivityEvent.RangeCleared) }, Modifier.flushEnd()) {
+                    Text(MonthGrid.showAll.string())
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -172,6 +175,7 @@ private fun BatchFilters(state: ImportActivityState, batch: ImportBatch, enabled
             ImportActivityTexts.selectAll(batch)?.let { label ->
                 AppTextButton(
                     onClick = { state.eventSink(ImportActivityEvent.AllShownSelected(!batch.allShownSelected)) },
+                    Modifier.flushEnd(),
                     enabled = enabled,
                 ) {
                     Text(label.string())

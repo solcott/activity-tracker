@@ -191,14 +191,14 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
         // Who looks after it (segments/trail-updates), under the sign: the land manager, the race organizer, then the steward.
-        listOfNotNull(state.landManager, state.raceOrganizer, state.steward).forEach { line ->
+        state.lookedAfterBy.forEach { line ->
             item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) }
         }
         state.group
             ?.takeIf { it.offered }
             ?.let { group -> item { Box(Modifier.padding(vertical = 8.dp)) { GroupChoices(group, state.eventSink) } } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
-        if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead().padding(top = 4.dp)) }
+        if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead().padding(top = state.boardsTop)) }
         // Shared with someone who isn't signed in: the page's one call to sign in, where their place would be.
         state.signedOut?.let { viewer ->
             item(key = "signedOut") {
@@ -330,6 +330,17 @@ private fun Footer(state: SegmentState, segment: SegmentView) {
 }
 
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's list pane is. */
+
+/** The lines under the sign: the land manager, the race organizer, then the steward (segments/trail-updates). */
+private val SegmentState.lookedAfterBy
+    get() = listOfNotNull(landManager, raceOrganizer, steward)
+
+/** Over the boards: a section's gap under who looks after it, little right under the sign or the group choices. */
+private val SegmentState.boardsTop: Dp
+    get() = if (lookedAfterBy.isEmpty() || group?.offered == true) 4.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK
+
+/** What the line of who looks after it keeps under its text, the rest of its touch height. */
+private val STEWARD_LINE_SLACK = 12.dp
 
 /** The narrowest a board card gets before the row wraps it under the other. */
 private val BOARD_CARD_MIN_WIDTH = 148.dp

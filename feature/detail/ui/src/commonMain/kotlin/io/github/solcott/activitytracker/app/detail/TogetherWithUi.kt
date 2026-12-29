@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,9 +11,9 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
@@ -27,7 +26,7 @@ internal fun TogetherWith(state: ActivityDetailPage, modifier: Modifier = Modifi
     val own = state.ownGroup
     if (!state.showsGroup) return
     // A text button's own inset, taken back so its words start where the page's text does.
-    val flush = Modifier.offset(x = -AppHighlight.Horizontal)
+    val flush = Modifier.flushStart()
     AppGroup(
         modifier,
         title = ActivityPageTexts.togetherWith.string().takeIf { state.partners.isNotEmpty() },

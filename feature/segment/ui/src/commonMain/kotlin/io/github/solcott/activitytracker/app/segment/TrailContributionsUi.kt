@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -88,7 +89,7 @@ private fun TrailDetailSheet(sheet: TrailSheet, fields: TrailFields) {
             }
             fields.error?.let { ErrorText(it) }
             if (sheet.canSuggest) {
-                AppTextButton(onClick = { send(TrailEvent.Suggest(sheet.key)) }) {
+                AppTextButton(onClick = { send(TrailEvent.Suggest(sheet.key)) }, Modifier.flushStart()) {
                     PlatformIcon(AppIcon.ManualEntry, null, size = 18.dp)
                     Text(text("trail_suggest_different").string(), Modifier.padding(start = 8.dp))
                 }

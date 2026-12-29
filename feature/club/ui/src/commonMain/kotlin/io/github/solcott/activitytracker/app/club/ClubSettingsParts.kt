@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -217,7 +218,7 @@ internal fun ColumnScope.RuleRows(state: ClubSettingsState) {
             Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.NewRule) }, enabled = enabled) {
+    AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.NewRule) }, Modifier.flushStart(), enabled = enabled) {
         Text(stringResource(Res.string.club_settings_add_rule))
     }
 }

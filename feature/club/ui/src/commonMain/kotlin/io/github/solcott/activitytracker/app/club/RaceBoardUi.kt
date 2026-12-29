@@ -32,7 +32,7 @@ import io.github.solcott.activitytracker.lexicon.app.RaceEntry
 @CircuitInject(RaceBoardScreen::class, SessionScope::class)
 @Composable
 fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
-    val pad = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+    val pad = Modifier.padding(vertical = 6.dp)
     RankBoardScreen(
         title = state.title.string(),
         entries = state.entries,

@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.toImmutableList
@@ -45,7 +46,7 @@ fun EntryFigures(fields: EntryFields, enabled: Boolean, modifier: Modifier = Mod
         EndsLine(fields)
         AppTextButton(
             onClick = { send(EntryEvent.MoreChanged(!fields.moreOpen)) },
-            Modifier.testTag(EntryTags.MORE),
+            Modifier.flushStart().testTag(EntryTags.MORE),
             enabled = enabled,
         ) {
             Text((if (fields.moreOpen) EntryTexts.less else EntryTexts.more).string())

@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -193,7 +194,7 @@ private fun WeekGoalRow(state: GoalsState, goal: GoalView) {
                     }
                 }
                 if (state.offersUndoSkip(goal)) {
-                    AppTextButton(onClick = { send(GoalsEvent.Skip(goal.uri.value, undo = true)) }) {
+                    AppTextButton(onClick = { send(GoalsEvent.Skip(goal.uri.value, undo = true)) }, Modifier.flushEnd()) {
                         Text(stringResource(Res.string.goal_undo))
                     }
                 }

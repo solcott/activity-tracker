@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
@@ -338,7 +339,9 @@ internal fun DateRow(label: String, date: LocalDate?, enabled: Boolean, onPick: 
                 color = if (date == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
         }
-        AppTextButton(onClick = { picking = true }, enabled = enabled) { Text(stringResource(Res.string.goal_choose_date)) }
+        AppTextButton(onClick = { picking = true }, Modifier.flushEnd(), enabled = enabled) {
+            Text(stringResource(Res.string.goal_choose_date))
+        }
     }
     if (picking) {
         AppDatePickerDialog(

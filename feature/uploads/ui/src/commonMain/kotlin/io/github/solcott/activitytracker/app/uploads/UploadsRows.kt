@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,8 +16,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -32,13 +33,14 @@ import io.github.solcott.activitytracker.data.activity.UploadState
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ItemRow(item: UploadItem, state: UploadsState) {
+internal fun ItemRow(item: UploadItem, first: Boolean, state: UploadsState) {
     val name = itemName(item)
     val rkey = item.uri?.rkey
     val busy = rkey != null && state.isBusy(rkey)
     val uri = item.uri
     val opens = state.opens(item)
     Column {
+        if (!first) AppStripDivider()
         Row(
             Modifier.fillMaxWidth()
                 .highlight(placement = HighlightPlacement.Bleed)
@@ -62,15 +64,15 @@ internal fun ItemRow(item: UploadItem, state: UploadsState) {
             if (state.offersSignInAgain(item)) SignInAgainButton(name) { state.eventSink(UploadsEvent.SignInAgain) }
             if (rkey != null && state.offersCancel(item)) CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(rkey)) }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
-internal fun RefusedChangeRow(change: RejectedChange, state: UploadsState) {
+internal fun RefusedChangeRow(change: RejectedChange, first: Boolean, state: UploadsState) {
     val name = changeName(change)
     val busy = state.isBusy(change.holdKey)
     Column {
+        if (!first) AppStripDivider()
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name.string(), style = MaterialTheme.typography.bodyLarge)
@@ -84,14 +86,13 @@ internal fun RefusedChangeRow(change: RejectedChange, state: UploadsState) {
                 CancelButton(name, busy) { state.eventSink(UploadsEvent.Cancel(change.holdKey)) }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
 private fun SendAgainButton(name: AppText, busy: Boolean, onClick: () -> Unit) {
     val description = UploadsTexts.sendAgain(name).string()
-    AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }, enabled = !busy) {
+    AppTextButton(onClick = onClick, Modifier.flushEnd().semantics { contentDescription = description }, enabled = !busy) {
         Text(stringResource(Res.string.uploads_send_again))
     }
 }
@@ -99,7 +100,7 @@ private fun SendAgainButton(name: AppText, busy: Boolean, onClick: () -> Unit) {
 @Composable
 private fun SignInAgainButton(name: AppText, onClick: () -> Unit) {
     val description = UploadsTexts.signInAgain(name).string()
-    AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }) {
+    AppTextButton(onClick = onClick, Modifier.flushEnd().semantics { contentDescription = description }) {
         Text(stringResource(Res.string.action_sign_in_again))
     }
 }
@@ -107,7 +108,7 @@ private fun SignInAgainButton(name: AppText, onClick: () -> Unit) {
 @Composable
 private fun CancelButton(name: AppText, busy: Boolean, onClick: () -> Unit) {
     val description = UploadsTexts.cancel(name).string()
-    AppTextButton(onClick = onClick, Modifier.semantics { contentDescription = description }, enabled = !busy) {
+    AppTextButton(onClick = onClick, Modifier.flushEnd().semantics { contentDescription = description }, enabled = !busy) {
         Text(stringResource(Res.string.uploads_cancel))
     }
 }

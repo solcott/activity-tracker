@@ -347,7 +347,7 @@ Native but sturdy. Each platform's own control, tinted with the brand. Every Com
 - **Destructive** (`AppDestructiveButton`): see Destructive, below.
 - **Icon** (`AppIconButton`): an icon at the minimum touch size, always with a content description, which VoiceOver and TalkBack read.
 - **A row's own action** (Unblock, Remove, Add, Invite, Revoke, Stop ignoring, Forget) is an outlined pill at the row's trailing edge. A text button is a row's action only in a dense status row (an upload's Cancel and Send again).
-- **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppSectionHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
+- **A section's action** (Invite people, Post to several) is a text button in the section heading's trailing slot (`AppGroupHeader(trailing:)`, iOS `SectionHeader(trailing:)`).
 - **Disabled:** dimmed, and does nothing when tapped.
 
 #### Destructive
@@ -395,7 +395,7 @@ A row on the page (a toggle or header row, a strip, a gear row, a comment thread
 
 ### Section headings
 - **Placement:** a heading that names a group (a card of rows like About or Details, a list's section, a run of cards like Segments) sits above what it names. A strip's title is its own line, and a notice's stays inside it.
-- **Style** (`AppSectionHeader` in Compose, `SectionHeader` or the system `Section` header on iOS): `titleLarge`, 20/26 semibold (iOS title3 semibold), in the plain text colour, never the brand's violet, on the 16px gutter with the text below it. Screen readers announce it as a heading. A subheading inside a group stays `titleSmall`. An optional one-line help sits under the title; a note about the whole group goes under it (`AppSectionFooter`, a `Section` footer on iOS). Help about one row (what Add a sport does) is that row's own muted line inside the card, never a footer.
+- **Style** (`AppGroup` and `AppGroupHeader` in Compose, `AppListSectionTitle` over a list's rows, `SectionHeader` or the system `Section` header on iOS): `titleLarge`, 20/26 semibold (iOS title3 semibold), in the plain text colour, never the brand's violet, on the 16px gutter with the text below it. Screen readers announce it as a heading. A subheading inside a group, a form's fields or a sheet stays `titleSmall` (`AppSectionHeader`). An optional one-line help sits under the title; a note about the whole group goes under it (`AppSectionFooter`, a `Section` footer on iOS). Help about one row (what Add a sport does) is that row's own muted line inside the card, never a footer.
 - **Rhythm:** more space above a heading than between it and what it names: 10px below it and 40px above (Card pages, under Layout). The group owns its gap, so a wrapper never adds its own.
 - **Every group is named the same way:** a card of rows or strips that names a group has a heading above it, also when its neighbours do. Intro text for a page is a footer-style note under a heading, never a heading's stand-in. On iOS every group header is `SectionHeader` (mixed case; in Settings and forms the system's grouped-list header colour and size, which iOS readers expect), never a bare `Text` in a `Section` header, which the system sets in small caps.
 - **No heading inside a group:** a label inside a group (a zone kind, a threshold's name, Photos) is a strip title or a row label, not a `titleSmall` look-alike of a group heading.

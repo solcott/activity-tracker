@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.string
 
 /**
@@ -29,7 +30,9 @@ internal fun LinkedSensorRow(
     enabled: Boolean = true,
 ) {
     LinkedSensorRow(sensor) {
-        AppTextButton(onClick = onAction, Modifier.semantics { contentDescription = actionDescription }, enabled = enabled) { Text(action) }
+        AppTextButton(onClick = onAction, Modifier.flushEnd().semantics { contentDescription = actionDescription }, enabled = enabled) {
+            Text(action)
+        }
     }
 }
 

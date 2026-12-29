@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -42,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.stripToggle
@@ -113,7 +113,7 @@ fun PageCardUi(
         ) {
             Column(Modifier.padding(bottom = CARD_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
                 CardBody(card, charts, missingZones, onSetThresholds, sources, shownHeadline = 2, maxRows = maxRows)
-                showAll?.let { AppTextButton(onClick = onShowAll, Modifier.offset(x = -AppHighlight.Horizontal)) { Text(it.string()) } }
+                showAll?.let { AppTextButton(onClick = onShowAll, Modifier.flushStart()) { Text(it.string()) } }
             }
         }
     }

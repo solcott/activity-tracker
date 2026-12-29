@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import kotlinx.collections.immutable.ImmutableList
@@ -82,7 +83,7 @@ fun ActivityFormSetsStrip(field: SetsField, isOpen: Boolean, enabled: Boolean, o
             } else {
                 AppTextButton(
                     onClick = { send(SetsEvent.AddExercise) },
-                    Modifier.testTag(ActivityFormSetsTags.ADD_EXERCISE),
+                    Modifier.flushStart().testTag(ActivityFormSetsTags.ADD_EXERCISE),
                     enabled = enabled,
                 ) {
                     PlatformIcon(AppIcon.Add, null)
@@ -130,7 +131,7 @@ fun SetSheetContent(sheet: SetSheet, wide: Boolean, send: (SetsEvent) -> Unit, m
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppTextButton(
                     onClick = { send(SetsEvent.AddSet) },
-                    Modifier.testTag(ActivityFormSetsTags.ADD_SET),
+                    Modifier.flushStart().testTag(ActivityFormSetsTags.ADD_SET),
                     enabled = sheet.canAdd,
                 ) {
                     PlatformIcon(AppIcon.Add, null)
@@ -139,7 +140,7 @@ fun SetSheetContent(sheet: SetSheet, wide: Boolean, send: (SetsEvent) -> Unit, m
                 (if (sheet.canAdd) sheet.copies else SetsTexts.full)?.let { QuietLine(it) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AppTextButton(onClick = { send(SetsEvent.ChangeExercise) }, Modifier.testTag(ActivityFormSetsTags.CHANGE)) {
+                AppTextButton(onClick = { send(SetsEvent.ChangeExercise) }, Modifier.flushStart().testTag(ActivityFormSetsTags.CHANGE)) {
                     Text(SetsTexts.changeExercise.string())
                 }
             }

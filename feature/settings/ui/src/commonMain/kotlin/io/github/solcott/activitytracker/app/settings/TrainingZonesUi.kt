@@ -39,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.sportLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -190,7 +191,7 @@ private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit
         ZoneKindBlock(summary, ZoneKind.HeartRate, summary.heartRateModel, summary.heartRateZones)
         if (summary.offers(ZoneKind.Power)) ZoneKindBlock(summary, ZoneKind.Power, summary.powerModel, summary.powerZones)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            AppTextButton(onClick = onEdit) { Text(stringResource(Res.string.action_edit)) }
+            AppTextButton(onClick = onEdit, Modifier.flushEnd()) { Text(stringResource(Res.string.action_edit)) }
         }
     }
 }

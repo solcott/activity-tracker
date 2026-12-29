@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -81,7 +82,7 @@ private fun SectionsButton(labels: ImmutableList<AppText>, current: Int, onChoos
             names.mapIndexed { i, name -> AppMenuItem(name, checked = i == current) { onChoose(i) } }.toImmutableList()
         }
     Box {
-        AppTextButton(onClick = { open = true }, Modifier.testTag(SectionBarTags.BUTTON)) {
+        AppTextButton(onClick = { open = true }, Modifier.flushEnd().testTag(SectionBarTags.BUTTON)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(LogbookTexts.sections.string())
                 PlatformIcon(AppIcon.ChevronDown, null, size = 18.dp)

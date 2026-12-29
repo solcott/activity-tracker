@@ -396,7 +396,12 @@ private fun LeaderboardExclusion(excluded: Boolean, enabled: Boolean, eventSink:
 @Composable
 private fun Preview(preview: EditPreview) {
     val units = LocalUnitSystem.current
-    AppGroup(Modifier.testTag(EditActivityTags.PREVIEW), title = preview.heading.string(), top = 0.dp, inset = 0.dp) {
+    AppGroup(
+        Modifier.testTag(EditActivityTags.PREVIEW),
+        title = preview.heading.string(),
+        top = PageRhythm.SectionGap - EditFormCardGap,
+        inset = 0.dp,
+    ) {
         AppTile {
             Column {
                 val polyline = preview.activity.record.polyline

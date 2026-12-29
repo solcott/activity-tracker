@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +30,12 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -102,20 +104,22 @@ private fun LazyListScope.queueItems(state: UploadsState, view: UploadQueueView)
     banners(state, view)
     view.current?.let { current ->
         header("current", Res.string.uploads_uploading_now)
-        item(key = "current:${current.id}") { ItemRow(current, state) }
+        item(key = "current:${current.id}") { ItemRow(current, first = true, state) }
     }
     if (view.own.isNotEmpty()) {
         header("own", Res.string.uploads_yours)
-        items(view.own, key = { "own:${it.id}" }) { ItemRow(it, state) }
+        itemsIndexed(view.own, key = { _, row -> "own:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
     }
     view.imports.forEach { group -> importGroup(group, state) }
     if (view.finished.isNotEmpty()) {
         header("finished", Res.string.uploads_finished)
-        items(view.finished, key = { "finished:${it.id}" }) { ItemRow(it, state) }
+        itemsIndexed(view.finished, key = { _, row -> "finished:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
     }
     if (view.refusedOther.isNotEmpty()) {
         header("refusedOther", Res.string.uploads_refused_other)
-        items(view.refusedOther, key = { "refused:${it.holdKey}" }) { change -> RefusedChangeRow(change, state) }
+        itemsIndexed(view.refusedOther, key = { _, row -> "refused:${row.holdKey}" }) { index, change ->
+            RefusedChangeRow(change, first = index == 0, state)
+        }
     }
     if (view.isEmpty) {
         item(key = "empty") { EmptyListText(stringResource(Res.string.uploads_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -170,7 +174,9 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
                 UploadImportTexts.skipped(group)?.let { Detail(it.string()) }
             }
         }
-        items(UploadImportTexts.needsYou(group), key = { "import:${group.id}:needs:${it.id}" }) { ItemRow(it, state) }
+        itemsIndexed(UploadImportTexts.needsYou(group), key = { _, row -> "import:${group.id}:needs:${row.id}" }) { index, item ->
+            ItemRow(item, first = index == 0, state)
+        }
     }
     if (UploadImportTexts.showsByMonth(group)) {
         item(key = "import:${group.id}:months") {
@@ -190,19 +196,23 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
             )
         }
     }
-    items(live, key = { "import:${group.id}:${it.id}" }) { ItemRow(it, state) }
+    itemsIndexed(live, key = { _, row -> "import:${group.id}:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
     if (state.showsShowAll(group)) {
         item(key = "import:${group.id}:showAll") {
-            AppTextButton(onClick = { state.eventSink(UploadsEvent.ShowAll(group.id)) }) { Text(UploadImportTexts.showAll(group).string()) }
+            AppTextButton(onClick = { state.eventSink(UploadsEvent.ShowAll(group.id)) }, Modifier.flushStart()) {
+                Text(UploadImportTexts.showAll(group).string())
+            }
         }
     }
-    items(group.finished, key = { "import:${group.id}:finished:${it.id}" }) { ItemRow(it, state) }
+    itemsIndexed(group.finished, key = { _, row -> "import:${group.id}:finished:${row.id}" }) { index, item ->
+        ItemRow(item, first = index == 0 && live.isEmpty(), state)
+    }
     if (state.offersCancelRest(group)) {
         item(key = "import:${group.id}:cancelRest") {
             val description = UploadImportTexts.cancelRest(group).string()
             AppTextButton(
                 onClick = { state.eventSink(UploadsEvent.CancelRest(group.id)) },
-                Modifier.semantics { contentDescription = description },
+                Modifier.flushStart().semantics { contentDescription = description },
                 enabled = !state.isBusy(group.id),
             ) {
                 Text(stringResource(Res.string.uploads_cancel_rest), color = MaterialTheme.colorScheme.error)
@@ -213,8 +223,8 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
 
 @Composable
 private fun ImportHeader(group: UploadImport) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        AppSectionHeader(UploadImportTexts.source(group.source).string(), inset = 0.dp)
+    Column(Modifier.fillMaxWidth().padding(top = PageRhythm.SectionGap, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AppGroupHeader(UploadImportTexts.source(group.source).string(), top = 0.dp, inset = 0.dp, gap = 0.dp)
         Detail(saved(group))
         UploadImportTexts.saveStatus(group)?.let { save ->
             Text(

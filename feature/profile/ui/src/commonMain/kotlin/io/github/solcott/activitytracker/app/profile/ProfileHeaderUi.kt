@@ -105,6 +105,9 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         state.bio?.let { Bio(it, state.eventSink) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
+        // Follow sits by the counts it changes; the athlete's own list of entries comes after what the page shows.
+        val own = state.actions == ProfileActions.Own
+        if (!own) ProfileActionsRow(state)
         if (state.goals.showsAny) {
             ProfileGoalsCard(
                 state.goals,
@@ -113,7 +116,7 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
             )
         }
         if (state.showsClimbing) ProfileClimbingCard(state, onOpen = { state.eventSink(ProfileEvent.OpenClimbing) })
-        ProfileActionsRow(state)
+        if (own) ProfileActionsRow(state)
         About(state)
         SignedOutProfileCard(state)
     }

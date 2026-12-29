@@ -17,15 +17,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The heading of a group: a card of rows (About, Details), a list's section (Settings), or a run of cards (Segments). It always sits
- * outside, above what it names, as iOS's grouped lists put a section's header. A title that names a card itself (a metric card, a strip
- * that opens, a prompt with its own buttons) stays inside that card instead, as its first line.
+ * A subheading inside a group, a form's group of fields or a sheet (Kind, Suggested): a group on a page is named by [AppGroupHeader].
  *
- * Drawn one way everywhere: [title] in `titleSmall` and the plain text colour (the brand's violet stays on actions, selection and focus),
- * with [help], one line or two saying what the group is, under it. [trailing] holds a count or a small action at the end of the title's
- * line. [inset] lines the text up with what follows: 16dp, the text of a card's content and of a list's rows; 0dp over controls in a padded
- * column. It owns its [gap] under itself, so what follows it adds no gap of its own: [AppListHeaderGap] above rows, the default, and
- * [AppSectionHeaderGap] above a card. A note about the whole group goes under it with [AppSectionFooter].
+ * [title] is in `titleSmall` and the plain text colour (the brand's violet stays on actions, selection and focus), with [help], one line or
+ * two saying what it is, under it. [trailing] holds a count or a small action at the end of the title's line. [inset] lines the text up
+ * with what follows; 0dp suits a padded column. It owns its [gap] under itself, so what follows it adds no gap of its own. A note about the
+ * whole group goes under it with [AppSectionFooter].
  */
 @Composable
 fun AppSectionHeader(
@@ -64,10 +61,7 @@ fun AppSectionFooter(text: String, modifier: Modifier = Modifier, inset: Dp = Ap
     )
 }
 
-/** The gap an [AppSectionHeader] leaves above a card it names (DESIGN.md "Card pages"). */
-val AppSectionHeaderGap: Dp = 8.dp
-
-/** The gap an [AppSectionHeader] leaves above a list's rows, whose highlight inset already adds the rest of [AppSectionHeaderGap]. */
+/** The gap a heading leaves above a list's rows, whose own height keeps the rest of it. */
 val AppListHeaderGap: Dp = 4.dp
 
 /** Where a section's heading and footer start: the text of a card's content and of a list's rows. */

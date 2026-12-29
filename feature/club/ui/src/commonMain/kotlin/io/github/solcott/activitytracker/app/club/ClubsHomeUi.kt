@@ -152,7 +152,12 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
 /** Coming up (add-club-events, design D4): the next events across the athlete's clubs, each row naming its club; nothing with none. */
 private fun LazyListScope.comingUp(state: ClubsHomeState) {
     if (state.comingUp.isEmpty()) return
-    item(key = "coming-up") { AppGroupHeader(ClubEventTexts.comingUp.string(), top = PageRhythm.GroupGap) }
+    item(key = "coming-up") {
+        AppGroupHeader(
+            ClubEventTexts.comingUp.string(),
+            top = if (state.inviteTitle == null) PageRhythm.GroupGap else PageRhythm.SectionGap,
+        )
+    }
     itemsIndexed(state.comingUp, key = { _, upcoming -> "coming-" + upcoming.event.uri.value }) { index, upcoming ->
         AppGroupRow(first = index == 0) {
             ClubEventCard(
@@ -171,8 +176,8 @@ private fun LazyListScope.yours(state: ClubsHomeState) {
         val clubs = state.clubs
         val requested = state.requested
         val open = { club: ClubViewBasic -> state.eventSink(ClubsHomeEvent.Open(club.did.value)) }
-        // The first thing on the page unless something is coming up.
-        val top = if (state.comingUp.isEmpty()) PageRhythm.GroupGap else PageRhythm.SectionGap
+        // The first thing on the page unless an invite or something coming up leads it.
+        val top = if (state.comingUp.isEmpty() && state.inviteTitle == null) PageRhythm.GroupGap else PageRhythm.SectionGap
         ClubRowsCard(heading.string(), clubs.size + requested.size, top = top) { index ->
             if (index < clubs.size) {
                 ClubRow(clubs[index], ClubRowKind.Member, onClick = { open(clubs[index]) })
@@ -232,6 +237,8 @@ private fun InviteRow(state: ClubsHomeState) {
     val open = { state.eventSink(ClubsHomeEvent.OpenInvites) }
     val label = state.inviteLabel?.string().orEmpty()
     AppTintedRow(
+        // With the row's own 8dp, a group's gap under the tabs.
+        Modifier.padding(top = PageRhythm.GroupGap - 8.dp),
         onClick = open,
         contentModifier =
             Modifier.clearAndSetSemantics {

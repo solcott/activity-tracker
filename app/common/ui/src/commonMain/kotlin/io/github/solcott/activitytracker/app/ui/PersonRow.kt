@@ -168,12 +168,14 @@ fun LazyListScope.pagedPeople(
     errorKind: UiError.Kind,
     onRetry: () -> Unit,
     empty: (@Composable () -> Unit)?,
+    // Over the first group: a section's gap when something (a form) comes before it.
+    firstTop: Dp = PeopleFirstTop,
     row: @Composable (ProfileViewBasic) -> Unit,
 ) {
     pagedRefreshStatus(state, errorKind, onRetry)
     groups.forEachIndexed { index, group ->
         item(key = "people-${group.section.name}", contentType = "people") {
-            val top = if (index == 0) PeopleFirstTop else PageRhythm.SectionGap
+            val top = if (index == 0) firstTop else PageRhythm.SectionGap
             PeopleCard(group.title.string(), group.accounts, top = top, row = row)
         }
     }

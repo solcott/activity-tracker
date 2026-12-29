@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBarSwatch
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
@@ -164,7 +165,6 @@ private fun History(state: GoalDetailState, detail: GoalHistory) {
             AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) }
         }
         if (figures.isNotEmpty()) {
-            if (drawn) AppStripDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
             }
@@ -296,7 +296,7 @@ private fun PauseChoices(state: GoalDetailState, detail: GoalHistory) {
                     Text(stringResource(Res.string.goal_clear_date))
                 }
             }
-            AppTextButton(onClick = { picking = true }) { Text(stringResource(Res.string.goal_choose_date)) }
+            AppTextButton(onClick = { picking = true }, Modifier.flushEnd()) { Text(stringResource(Res.string.goal_choose_date)) }
         }
     }
     if (picking) {

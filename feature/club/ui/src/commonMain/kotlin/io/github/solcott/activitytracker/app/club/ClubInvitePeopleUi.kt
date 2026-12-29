@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.pagedPeople
 import io.github.solcott.activitytracker.app.ui.string
@@ -61,6 +62,7 @@ fun ClubInvitePeopleUi(state: ClubInvitePeopleState, modifier: Modifier = Modifi
             UiError.Kind.SearchAthletes,
             onRetry = { state.eventSink(ClubInvitePeopleEvent.Retry) },
             empty = { EmptyListText(state.emptyText.string()) },
+            firstTop = PageRhythm.SectionGap,
         ) { athlete ->
             PersonRow(athlete, onClick = null) { InviteAction(state, athlete) }
         }

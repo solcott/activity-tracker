@@ -135,7 +135,7 @@ internal fun PaneTopBar(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             titleIcon?.invoke()
                             Column {
-                                TopBarTitle(title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), titleMenu)
+                                TopBarTitle(title, MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), titleMenu)
                                 subtitle?.let {
                                     Text(
                                         it,

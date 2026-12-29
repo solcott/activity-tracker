@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -133,6 +134,6 @@ private fun Explanation(line: AppText, more: AppText) {
         AnimatedVisibility(visible = open, enter = StripMotion.enter, exit = StripMotion.exit) {
             Text(more.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AppTextButton(onClick = { open = !open }) { Text(AcceptInviteTexts.more(open).string()) }
+        AppTextButton(onClick = { open = !open }, Modifier.flushStart()) { Text(AcceptInviteTexts.more(open).string()) }
     }
 }

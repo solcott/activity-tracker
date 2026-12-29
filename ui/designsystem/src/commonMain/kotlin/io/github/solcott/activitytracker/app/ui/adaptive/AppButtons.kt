@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,6 +99,12 @@ fun AppTextButton(
         content = content,
     )
 }
+
+/** A text button that starts a line of the page: its label, not its padding, lines up with the page's text. */
+fun Modifier.flushStart(): Modifier = offset(x = -AppHighlight.Horizontal)
+
+/** A text button that ends a line of the page: its label, not its padding, ends where the page's text does. */
+fun Modifier.flushEnd(): Modifier = offset(x = AppHighlight.Horizontal)
 
 /** An icon-only action. */
 @Composable

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -54,7 +53,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
@@ -68,6 +66,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -199,7 +198,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
             ?.let { all ->
                 item(key = "coming-all") {
                     Box(pad) {
-                        AppTextButton({ state.eventSink(ClubEventEvent.ShowAll) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
+                        AppTextButton({ state.eventSink(ClubEventEvent.ShowAll) }, Modifier.flushStart()) {
                             Text(all.string())
                         }
                     }
@@ -343,7 +342,7 @@ private fun AddToCalendar(state: ClubEventState, modifier: Modifier = Modifier) 
     val clock = LocalClock.current
     Box(modifier) {
         // Its icon starts where the page's text does.
-        AppTextButton({ state.calendarFile(clock.now())?.let(handOff) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
+        AppTextButton({ state.calendarFile(clock.now())?.let(handOff) }, Modifier.flushStart()) {
             PlatformIcon(AppIcon.Calendar, null, size = 18.dp)
             Text(state.addToCalendar.string(), Modifier.padding(start = 8.dp))
         }

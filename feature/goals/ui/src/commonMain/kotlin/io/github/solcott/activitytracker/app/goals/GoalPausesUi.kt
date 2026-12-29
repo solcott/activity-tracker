@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -134,7 +135,9 @@ private fun Until(state: GoalPausesState) {
         if (state.until != null) {
             AppTextButton(onClick = { send(GoalPausesEvent.UntilChanged(null)) }) { Text(stringResource(Res.string.goal_clear_date)) }
         }
-        AppTextButton(onClick = { picking = true }, enabled = !state.saving) { Text(stringResource(Res.string.goal_choose_date)) }
+        AppTextButton(onClick = { picking = true }, Modifier.flushEnd(), enabled = !state.saving) {
+            Text(stringResource(Res.string.goal_choose_date))
+        }
     }
     if (picking) FutureDatePickerDialog(state.until, onPick = { send(GoalPausesEvent.UntilChanged(it)) }, onDismiss = { picking = false })
 }

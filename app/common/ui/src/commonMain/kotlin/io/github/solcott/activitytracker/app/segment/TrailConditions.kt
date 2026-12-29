@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -159,7 +160,9 @@ fun ConditionsCard(
                 // See all sits close under the strip it opens.
                 Column {
                     PhotoStrip(card.photos, card.morePhotos, onOpen = { send(ReportEvent.OpenPhoto(it)) })
-                    card.seeAll?.let { seeAll -> AppTextButton(onClick = { send(ReportEvent.OpenPhoto(0)) }) { Text(seeAll.string()) } }
+                    card.seeAll?.let { seeAll ->
+                        AppTextButton(onClick = { send(ReportEvent.OpenPhoto(0)) }, Modifier.flushStart()) { Text(seeAll.string()) }
+                    }
                 }
             }
             card.ask?.let { Text(it.string(), style = MaterialTheme.typography.bodyLarge) }

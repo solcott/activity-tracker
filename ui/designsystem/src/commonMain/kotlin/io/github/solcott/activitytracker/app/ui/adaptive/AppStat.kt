@@ -57,7 +57,7 @@ fun AppStat(
             label,
             style = MaterialTheme.typography.bodySmall,
             color = muted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -86,7 +86,7 @@ fun AppStat(
             label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

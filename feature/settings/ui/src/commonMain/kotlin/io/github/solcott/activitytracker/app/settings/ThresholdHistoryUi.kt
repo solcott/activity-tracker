@@ -51,6 +51,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -189,7 +190,10 @@ private fun ThresholdBlock(section: ThresholdHistorySection, state: ThresholdHis
             }
         }
         if (section.canShowAll) {
-            AppTextButton(onClick = { state.eventSink(ThresholdHistoryEvent.ToggleShowAll(section.threshold, section.sport)) }) {
+            AppTextButton(
+                onClick = { state.eventSink(ThresholdHistoryEvent.ToggleShowAll(section.threshold, section.sport)) },
+                Modifier.flushStart(),
+            ) {
                 Text(ThresholdHistoryTexts.showAll(section).string())
             }
         }

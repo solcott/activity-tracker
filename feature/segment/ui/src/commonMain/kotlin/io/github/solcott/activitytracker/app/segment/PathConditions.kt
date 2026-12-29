@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -94,7 +95,9 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
                         onOpen = { send(PathEvent.OpenPhoto(it)) },
                         count = PathConditionsTexts.STRIP,
                     )
-                    card.seeAll?.let { AppTextButton(onClick = { send(PathEvent.OpenPhoto(0)) }) { Text(it.string()) } }
+                    card.seeAll?.let {
+                        AppTextButton(onClick = { send(PathEvent.OpenPhoto(0)) }, Modifier.flushStart()) { Text(it.string()) }
+                    }
                 }
             }
         }

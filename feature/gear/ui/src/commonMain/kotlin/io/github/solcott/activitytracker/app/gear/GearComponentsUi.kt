@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
@@ -171,7 +172,7 @@ internal fun YoursOnlyGroup(state: GearState) {
                     AppStripDivider()
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        AppTextButton(onClick = { state.eventSink(GearEvent.UnlinkProfile(name)) }) { Text(unlink) }
+                        AppTextButton(onClick = { state.eventSink(GearEvent.UnlinkProfile(name)) }, Modifier.flushEnd()) { Text(unlink) }
                     }
                 }
             }

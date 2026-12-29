@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.composeApp.resources.goal_end_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_measure_label
 import io.github.solcott.activitytracker.composeApp.resources.goal_start_label
 import io.github.solcott.activitytracker.data.di.SessionScope
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -100,16 +101,12 @@ private fun ColumnScope.ClubGoalForm(state: NewClubGoalState) {
             }
         }
         Section(stringResource(Res.string.goal_measure_label)) {
-            // Four measures don't fit a phone's segmented control, so they wrap as chips, as the sports do.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.measures.forEach { measure ->
-                    AppFilterChip(
-                        selected = measure == state.measure,
-                        onClick = { send(NewClubGoalEvent.MeasureChosen(measure)) },
-                        label = { Text(state.measureName(measure).string()) },
-                        enabled = enabled,
-                    )
-                }
+            ChoiceRow(
+                state.measures.map { state.measureName(it).string() }.toImmutableList(),
+                state.measures.indexOf(state.measure),
+                enabled,
+            ) {
+                send(NewClubGoalEvent.MeasureChosen(state.measures[it]))
             }
         }
         AppTextField(

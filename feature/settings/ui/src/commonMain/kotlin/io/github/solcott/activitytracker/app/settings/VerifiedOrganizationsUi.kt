@@ -28,12 +28,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
@@ -143,7 +143,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
     val retry = { state.eventSink(VerifiedOrganizationsEvent.Retry) }
     pagedRefreshStatus(state.vouches, UiError.Kind.LoadVouches, retry)
     if (state.vouches.items.isNotEmpty()) {
-        item(key = "list-title") { AppSectionHeader(VouchTexts.listTitle.string()) }
+        item(key = "list-title") { AppGroupHeader(VouchTexts.listTitle.string(), inset = 0.dp) }
     }
     val vouches = state.vouches.items
     itemsIndexed(vouches, key = { _, vouch -> "vouch:${vouch.subject.value}" }) { index, vouch ->

@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -130,7 +131,7 @@ private fun ZoneStrips(state: PrivacyZonesState, open: String?, toggle: (String)
             if (open == key) {
                 AppTextButton(
                     onClick = { state.eventSink(PrivacyZonesEvent.Remove(index)) },
-                    Modifier.padding(bottom = 8.dp),
+                    Modifier.flushStart().padding(bottom = 8.dp),
                     enabled = state.enabled,
                 ) {
                     Text(stringResource(Res.string.privacy_zones_remove), color = MaterialTheme.colorScheme.error)

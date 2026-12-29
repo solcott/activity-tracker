@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.OfficialPhotoView
@@ -177,7 +178,10 @@ private fun OfficialTextBlock(
         }
         if (expanded || overflows) {
             val label = PathMediaTexts.toggleLabel(expanded).string()
-            AppTextButton(onClick = onToggle, Modifier.semantics { contentDescription = label }.testTag(DESCRIPTION_TOGGLE_TAG)) {
+            AppTextButton(
+                onClick = onToggle,
+                Modifier.flushStart().semantics { contentDescription = label }.testTag(DESCRIPTION_TOGGLE_TAG),
+            ) {
                 Text(PathMediaTexts.toggle(expanded).string())
             }
         }

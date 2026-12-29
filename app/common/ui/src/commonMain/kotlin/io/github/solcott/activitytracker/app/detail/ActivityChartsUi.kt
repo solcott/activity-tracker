@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.chart.ZoneBar
 import io.github.solcott.activitytracker.app.ui.chart.ZoneBars
@@ -97,7 +98,7 @@ private fun MissingZones(onSetThresholds: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AppTextButton(onClick = onSetThresholds) { Text(ZoneRows.setThresholds.string()) }
+        AppTextButton(onClick = onSetThresholds, Modifier.flushEnd()) { Text(ZoneRows.setThresholds.string()) }
     }
 }
 

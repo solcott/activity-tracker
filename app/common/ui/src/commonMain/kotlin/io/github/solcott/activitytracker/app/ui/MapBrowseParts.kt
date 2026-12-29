@@ -34,6 +34,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.record.rememberLocationPermissionRequest
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 
 // What Explore (places/explore) and the Trail page share of a map beside its list: the map, the row under a pointer, the heading and what
 // the list shows.
@@ -122,8 +123,8 @@ fun MapBrowseHeading(
                 Text(
                     heading.string(),
                     Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = PageRhythm.heading,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     softWrap = false,
                 )
