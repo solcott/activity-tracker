@@ -1,5 +1,10 @@
 package io.github.solcott.activitytracker.app.nav
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,7 +55,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
@@ -66,13 +70,10 @@ import io.github.solcott.activitytracker.app.shell.ShellAddChoices
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.app.ui.InboxMark
 import io.github.solcott.activitytracker.app.ui.YouAvatar
-import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellFabInset
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddFabSlot
@@ -84,7 +85,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.revealHeadingOnScrollUp
 import io.github.solcott.activitytracker.app.ui.adaptive.shellColors
-import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
 import io.github.solcott.activitytracker.app.ui.shellAddItems
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
@@ -178,6 +178,7 @@ fun AppShell(
         )
     }
     val shellAdd = rememberShellAdd()
+    val pageFrame = remember(chrome, shellAdd) { PageFrame(chrome, shellAdd) }
     val addLabel = ShellAddChoices.label().string()
     val addItems = shellAddItems(canRecord) { navigator.goTo(addScreen(it)) }
     val hideAdd = with(LocalDensity.current) { remember { AddScrollHider(ADD_HIDE_AFTER.toPx()) } }
@@ -258,28 +259,16 @@ fun AppShell(
                     }
                 }
             NavigationStyle.Website ->
-                Column(Modifier.fillMaxSize()) {
-                    // Over the page, so its shadow falls on the content passing under it.
-                    WebHeader(
-                        WebHeaderMode.SignedIn(current, select, navigator, shellAdd, inbox),
-                        chrome,
-                        compact = compact,
-                        Modifier.zIndex(1f),
-                    )
-                    // The header offers Add, so the pages don't (ui/app-shell); a wide page's column stands under its heading
-                    // (ui/web-shell).
-                    CompositionLocalProvider(
-                        LocalWebChrome provides chrome,
-                        LocalShellAdd provides shellAdd,
-                        LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
+                Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalPageFrame provides pageFrame) { screens(Modifier.fillMaxSize()) }
+                    // Over the page, so its shadow falls on the content passing under it. It goes and comes back with the page it frames,
+                    // out by the time a full-screen flow's page has faded in.
+                    AnimatedVisibility(
+                        visible = showNavigation,
+                        enter = fadeIn(tween(PAGE_FADE_MS, easing = LinearEasing)),
+                        exit = fadeOut(tween(PAGE_FADE_MS, delayMillis = PAGE_FADE_DELAY_MS, easing = LinearEasing)),
                     ) {
-                        screens(
-                            Modifier.weight(1f)
-                                .revealHeadingOnScrollUp(chrome)
-                                .consumeWindowInsets(
-                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                                ),
-                        )
+                        WebHeader(WebHeaderMode.SignedIn(current, select, navigator, shellAdd, inbox), chrome, compact = compact)
                     }
                 }
             NavigationStyle.Panel ->
@@ -314,11 +303,15 @@ internal enum class NavigationStyle {
     Website;
 
     companion object {
-        /** The style on [platform] at [width], or null where a full-screen flow hides the navigation ([showsNavigation] false). */
+        /**
+         * The style on [platform] at [width], or null where a full-screen flow hides the navigation ([showsNavigation] false). The web
+         * keeps its style there, and its header leaves by itself.
+         */
         fun of(platform: UiPlatform, width: Dp, showsNavigation: Boolean): NavigationStyle? =
             when {
-                !showsNavigation -> null
+                // Its pages choose their own frame ([PageFrame]), so a full-screen flow opens over the page it came from.
                 platform == UiPlatform.Web -> Website
+                !showsNavigation -> null
                 platform == UiPlatform.Desktop -> Panel
                 width < WindowWidth.MEDIUM_MIN -> Bar
                 else -> Rail
@@ -516,6 +509,12 @@ internal fun webPrivacyUrl(): String? = "${NetworkConfigs.APPVIEW_URL}/privacy".
 
 /** The repository, for the web footer's About in debug builds only. */
 internal fun webSourceUrl(): String? = SOURCE_URL.takeIf { BuildInfo.isDebug }
+
+/**
+ * How long Circuit's page changes take to fade the new page in, and wait first when it opens over another: the web header keeps to both.
+ */
+private const val PAGE_FADE_MS = 83
+private const val PAGE_FADE_DELAY_MS = 50
 
 /** Whether the page on top shows the shell's navigation: not in a full-screen flow. */
 private fun showsNavigation(backStack: SaveableBackStack): Boolean =

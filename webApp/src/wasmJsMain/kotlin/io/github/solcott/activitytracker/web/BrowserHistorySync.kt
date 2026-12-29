@@ -5,6 +5,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.slack.circuit.backstack.SaveableBackStack
 import com.slack.circuit.runtime.Navigator
 import io.github.solcott.activitytracker.app.links.AppLinkRoutes
@@ -36,6 +39,7 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
     override fun Sync(backStack: SaveableBackStack, navigator: Navigator, viewerDid: String) {
         val mirror = remember(backStack) { HistoryMirror() }
         val started = remember(backStack) { BooleanArray(1) }
+        val pageBack = pageBack()
 
         LaunchedEffect(backStack) {
             links.pending.first { it == null }
@@ -46,7 +50,7 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
                 }
         }
 
-        DisposableEffect(backStack) {
+        DisposableEffect(backStack, pageBack) {
             val onPopState: (Event) -> Unit = { event ->
                 val place = (event as? PopStateEvent)?.state?.toString()?.toIntOrNull()
                 val floor = floor()
@@ -54,7 +58,7 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
                     !started[0] || place == null -> Unit
                     // An earlier session's entry, another account's maybe: Back stops at this session's first.
                     floor != null && place < floor -> window.history.go(floor - place)
-                    else -> landed(mirror, place, backStack, navigator, viewerDid)
+                    else -> landed(mirror, place, backStack, navigator, viewerDid, pageBack)
                 }
             }
             window.addEventListener("popstate", onPopState)
@@ -102,12 +106,45 @@ class BrowserHistorySync(private val links: LinkRequests) : BackStackSync {
         }
     }
 
-    /** Back or Forward landed on the entry at [place]: show its record, or open the URL as a link when the stack no longer holds it. */
-    private fun landed(mirror: HistoryMirror, place: Int, backStack: SaveableBackStack, navigator: Navigator, viewerDid: String) {
+    /** What Escape does on the shown page, for the browser's Back: the page's own back, or a pop when it has none. */
+    @Composable
+    private fun pageBack(): DirectNavigationEventInput? {
+        val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return null
+        val input = remember(dispatcher) { DirectNavigationEventInput() }
+        DisposableEffect(dispatcher, input) {
+            dispatcher.addInput(input)
+            onDispose { dispatcher.removeInput(input) }
+        }
+        return input
+    }
+
+    /**
+     * Back or Forward landed on the entry at [place]: show its record, or open the URL as a link when the stack no longer holds it. Back to
+     * the page under the shown one runs the shown page's own back ([pageBack]), since the web draws no other: a form with unsaved changes
+     * asks first, and a page of several steps goes back one. While the page stays, the browser goes forward to its entry again.
+     */
+    private fun landed(
+        mirror: HistoryMirror,
+        place: Int,
+        backStack: SaveableBackStack,
+        navigator: Navigator,
+        viewerDid: String,
+        pageBack: DirectNavigationEventInput?,
+    ) {
+        val steps = mirror.index - place
         val entry = mirror.landed(place)
         if (entry == null) {
             links.request(window.location.pathname + window.location.search)
             return
+        }
+        val shown = backStack.topRecord?.key
+        if (pageBack != null && steps == 1 && backStack.toList().getOrNull(1)?.key == entry.key) {
+            pageBack.backStarted(NavigationEvent())
+            pageBack.backCompleted()
+            if (backStack.topRecord?.key == shown) {
+                window.history.go(1)
+                return
+            }
         }
         entry.tab?.let { selectTab(backStack, navigator, viewerDid, it, toRoot = false) }
         if (backStack.any { it.key == entry.key }) {

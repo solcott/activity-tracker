@@ -55,6 +55,8 @@ class DesktopShellTest {
         assertEquals(NavigationStyle.Rail, NavigationStyle.of(UiPlatform.Android, 1280.dp, showsNavigation = true))
         assertEquals(NavigationStyle.Website, NavigationStyle.of(UiPlatform.Web, 400.dp, showsNavigation = true))
         assertNull(NavigationStyle.of(UiPlatform.Desktop, 1280.dp, showsNavigation = false))
+        // The web's pages choose their own frame, so a full-screen form can open over the page it came from.
+        assertEquals(NavigationStyle.Website, NavigationStyle.of(UiPlatform.Web, 1280.dp, showsNavigation = false))
     }
 
     @Test

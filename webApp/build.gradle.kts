@@ -45,6 +45,8 @@ kotlin {
             // Route maps (ActivityMap and the others in :app-common-ui), drawn by MapLibre's WebAssembly engine through Compose's WebGL
             // target.
             implementation(libs.maplibre.compose)
+            // The browser's Back runs the page's own (ui/web-history).
+            implementation(libs.navigationevent.compose)
         }
     }
 }

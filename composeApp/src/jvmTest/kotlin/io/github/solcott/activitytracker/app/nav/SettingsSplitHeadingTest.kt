@@ -53,6 +53,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
+import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
+import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -120,7 +122,7 @@ class SettingsSplitHeadingTest {
         setContent {
             AppTheme {
                 CircuitCompositionLocals(Circuit.Builder().build()) {
-                    CompositionLocalProvider(LocalWebChrome provides chrome) {
+                    CompositionLocalProvider(LocalWebChrome provides chrome, LocalUiPlatform provides UiPlatform.Web) {
                         Box(Modifier.requiredSize(width, height)) {
                             SettingsListDetailDecoration(TopOnly).DecoratedContent(args, Navigator.NoOp, Modifier) {
                                 val title = titles.getValue(it.screen)
@@ -150,16 +152,16 @@ class SettingsSplitHeadingTest {
             onAllNodesWithText("Privacy zones").assertCountEquals(1)
             onAllNodesWithText("Privacy zones action").assertCountEquals(1)
             onAllNodesWithTag(TestTags.PANE_HEADER).assertCountEquals(1)
-            // Settings' own back is in the sky; the page, the pane's first, has none.
-            onAllNodesWithTag(TestTags.BACK, useUnmergedTree = true).assertCountEquals(1)
+            // Back is the browser's on the web.
+            onAllNodesWithTag(TestTags.BACK, useUnmergedTree = true).assertCountEquals(0)
         }
 
     // ui/settings-layout "A sport's zones".
     @Test
-    fun aDeeperPageHasBackInItsHeader() =
+    fun aDeeperPageHeadsItsPaneWithNoBackEither() =
         web(stack(SportZonesScreen("run"), TrainingZonesScreen, SettingsScreen, FeedScreen)) {
             onAllNodesWithText("Run zones").assertCountEquals(1)
-            onAllNodesWithTag(TestTags.BACK, useUnmergedTree = true).assertCountEquals(2)
+            onAllNodesWithTag(TestTags.BACK, useUnmergedTree = true).assertCountEquals(0)
         }
 
     // ui/web-shell "Scrolling the page".

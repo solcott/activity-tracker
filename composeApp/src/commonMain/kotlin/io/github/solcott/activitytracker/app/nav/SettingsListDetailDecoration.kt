@@ -160,24 +160,26 @@ internal class SettingsListDetailDecoration(private val delegate: NavDecoration)
         BoxWithConstraints(modifier) {
             val layout = SettingsLayout.of(args.toList(), wide = WindowWidth.of(maxWidth, maxHeight) == WindowWidth.Expanded)
             if (layout == null) {
-                delegate.DecoratedContent(args, navigator, Modifier.fillMaxSize()) { movable.of(it)(it) }
+                delegate.DecoratedContent(args, navigator, Modifier.fillMaxSize()) { FramedPage(it.screen) { movable.of(it)(it) } }
             } else {
                 // The stack below Settings, then Settings itself: what the delegate animates and handles back for.
                 val trimmed = checkNotNull(navStackListOf(args.toList().drop(layout.pages.size)))
                 val top = layout.pages.firstOrNull()
                 delegate.DecoratedContent(trimmed, navigator, Modifier.fillMaxSize()) { arg ->
                     if (arg.key != layout.settings.key) {
-                        movable.of(arg)(arg)
+                        FramedPage(arg.screen) { movable.of(arg)(arg) }
                     } else {
-                        ListAndDetail(
-                            SettingsPane(twoPane = true, shownPage = layout.shownPage),
-                            // The pane's first page has no back button: the list beside it is where to go instead.
-                            detailIsPaneRoot = top == null || top == layout.pages.last(),
-                            list = { movable.of(layout.settings)(layout.settings) },
-                            detail = {
-                                if (top == null) CircuitContent(ActivityDefaultsScreen, navigator = navigator) else movable.of(top)(top)
-                            },
-                        )
+                        FramedPage(arg.screen) {
+                            ListAndDetail(
+                                SettingsPane(twoPane = true, shownPage = layout.shownPage),
+                                // The pane's first page has no back button: the list beside it is where to go instead.
+                                detailIsPaneRoot = top == null || top == layout.pages.last(),
+                                list = { movable.of(layout.settings)(layout.settings) },
+                                detail = {
+                                    if (top == null) CircuitContent(ActivityDefaultsScreen, navigator = navigator) else movable.of(top)(top)
+                                },
+                            )
+                        }
                     }
                 }
             }

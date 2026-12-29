@@ -63,6 +63,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChromeActions
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChromeTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.FocusRing
+import io.github.solcott.activitytracker.app.ui.adaptive.HeaderColors
+import io.github.solcott.activitytracker.app.ui.adaptive.PageHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellAddSplitButton
@@ -286,6 +288,28 @@ private fun PanelRow(
 @Suppress("LongParameterList") // The shell's state and commands the toolbar shows, each passed in.
 @Composable
 internal fun DesktopToolbar(
+    chrome: DesktopChrome,
+    window: DesktopWindow,
+    commands: DesktopCommands,
+    shellAdd: ShellAdd,
+    addLabel: String,
+    addItems: ImmutableList<AppMenuItem>,
+    onSearch: (String) -> Unit,
+    startInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    // Over a page's violet header the toolbar is drawn in it, and turns back to the page's once the header has gone.
+    val onHeader = chrome.page?.header == PageHeader.UnderBar
+    HeaderColors(onHeader) {
+        val ground = if (onHeader) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier
+        ToolbarRow(chrome, window, commands, shellAdd, addLabel, addItems, onSearch, startInset, modifier.then(ground))
+    }
+}
+
+/** The toolbar's buttons, title, actions and search over its hairline. */
+@Suppress("LongParameterList") // The toolbar's own, handed on.
+@Composable
+private fun ToolbarRow(
     chrome: DesktopChrome,
     window: DesktopWindow,
     commands: DesktopCommands,

@@ -142,7 +142,10 @@ internal fun WebHeader(mode: WebHeaderMode, chrome: WebChrome, compact: Boolean,
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.onSky) {
             Row(
-                Modifier.widthIn(max = WebChromeMaxWidth).fillMaxWidth().height(BAR_HEIGHT).padding(horizontal = webChromeMargin(compact)),
+                Modifier.widthIn(max = WebChromeMaxWidth)
+                    .fillMaxWidth()
+                    .height(WEB_BAR_HEIGHT)
+                    .padding(horizontal = webChromeMargin(compact)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (mode) {
@@ -383,4 +386,4 @@ private val FOCUS_RING = 2.dp
 private val FOCUS_GAP = 3.dp
 
 /** The bar's height, under the browser's top inset. */
-private val BAR_HEIGHT = 60.dp
+internal val WEB_BAR_HEIGHT = 60.dp
