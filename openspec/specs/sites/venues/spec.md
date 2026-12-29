@@ -152,7 +152,7 @@ The venue page SHALL show, under the sign: Your sessions here (the viewer's visi
 - **THEN** Sports here leads the sheet
 
 ### Requirement: Sports here narrows the page
-Sports here SHALL list one row per sport with visits counted under the Regulars rule, each with its facility and count, most first. A sport choice of All and each of those sports (a segmented control for two to four, a menu for more, none for one) SHALL narrow Regulars and Activities to that sport.
+Sports here SHALL list one row per sport with visits counted under the Regulars rule, each with its facility and count, most first. A sport choice of All and each of those sports (for two to four, filter chips on Android, desktop and web and the segmented control on iOS; a menu for more; none for one) SHALL narrow Regulars and Activities to that sport.
 
 #### Scenario: Rec centre, hockey chosen
 - **WHEN** a viewer chooses Ice hockey on County Ice & Aquatic Center

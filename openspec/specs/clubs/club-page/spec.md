@@ -7,7 +7,7 @@ Defines what athletes see of clubs in the clients: the Clubs tab, the club page 
 ## Requirements
 
 ### Requirement: A Clubs tab
-The app SHALL have a Clubs top-level destination between Explore and You on every platform, switching two views, Your clubs and Discover, with a segmented control. Your clubs SHALL show, in order:
+The app SHALL have a Clubs top-level destination between Explore and You on every platform, switching two views, Your clubs and Discover, as `ui/card-pages` says a page's views switch. Your clubs SHALL show, in order:
 1. the invite row, while invites are pending (`clubs/club-invites`)
 2. Coming up, when there is any (`clubs/club-events`)
 3. the athlete's clubs with their role, then those asked to join, marked Pending
@@ -166,7 +166,7 @@ The Clubs tab SHALL open on Your clubs when the athlete has any club, request or
 - **THEN** the Clubs tab still shows Discover
 
 ### Requirement: Manage club has a People and a Club view
-Manage club SHALL switch two views with a segmented control, opening on People: People holds join requests, pending invites and members with their roles; Club holds the profile, access, rules, features and ownership. A viewer who may manage only people SHALL get People with no control.
+Manage club SHALL switch two views (`ui/card-pages`), opening on People: People holds join requests, pending invites and members with their roles; Club holds the profile, access, rules, features and ownership. A viewer who may manage only people SHALL get People with no control.
 
 #### Scenario: Owner opens Manage club
 - **WHEN** an owner opens Manage club with two join requests

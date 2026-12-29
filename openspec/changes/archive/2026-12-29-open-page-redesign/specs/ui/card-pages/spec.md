@@ -62,7 +62,7 @@ On Android, desktop and web, a choice that only narrows the list under it SHALL 
 - **THEN** Following is a filled chip, and the board lists only people they follow
 
 ### Requirement: Views and values on iOS
-On iOS, a page's views and a choice among a few short values SHALL be the system's segmented control, no wider than 420pt. Views that don't fit SHALL keep their natural widths in a control that scrolls sideways, with the chosen one in view. At accessibility text sizes the control SHALL become the system's menu, naming the choice.
+On iOS, a page's views and a choice among a few short values SHALL be the system's segmented control, no wider than 420pt. Views that don't fit SHALL keep their natural widths in a control that scrolls sideways, with the chosen one in view. A choice of values whose names don't all fit, and either control at accessibility text sizes, SHALL be the system's menu, naming the choice.
 
 #### Scenario: iPad
 - **WHEN** alice opens Clubs on an iPad in landscape
