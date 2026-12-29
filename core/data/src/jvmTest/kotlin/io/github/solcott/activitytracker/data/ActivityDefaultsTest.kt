@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
@@ -91,6 +92,19 @@ class ActivityDefaultsTest {
         val read = pds.session().defaults.load()
         assertEquals(Visibility.SELF, read.tiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.FOLLOWERS, read.tiers[DetailCategory.POWER], "the laptop's category is kept")
+    }
+
+    /** Every category would be sent, over whatever is stored: nothing is, until the defaults have been read. */
+    @Test
+    fun aSaveBeforeTheDefaultsCanBeReadQueuesNothing() = runTest {
+        storedDefaults(""""visibility":"followers"""")
+        val s = pds.session()
+        pds.offline = true
+        assertNull(s.defaults.loadIfReadable())
+        assertTrue(runCatching { s.defaults.save(VisibilityChoice.PUBLIC) }.isFailure)
+        assertTrue(s.db.outbox().pending(pds.did.value).isEmpty())
+        pds.offline = false
+        assertEquals(Visibility.FOLLOWERS, s.defaults.loadIfReadable()?.activity)
     }
 
     @Test

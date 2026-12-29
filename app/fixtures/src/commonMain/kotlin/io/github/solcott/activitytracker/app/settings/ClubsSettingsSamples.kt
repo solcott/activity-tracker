@@ -63,6 +63,7 @@ object ClubsSettingsSamples {
                     ),
                 "saveWaiting" to
                     ClubsSettingsState(ContentStates.loaded(clubs), showByDefault = true, listedInStats = true, saveWaiting = true),
+                "unreadable" to ClubsSettingsState(ContentStates.loaded(clubs), readError = UiError(UiError.Kind.LoadSettings)),
                 "signInAgain" to ClubsSettingsState(ContentStates.loaded(clubs), canUse = false),
             )
 }

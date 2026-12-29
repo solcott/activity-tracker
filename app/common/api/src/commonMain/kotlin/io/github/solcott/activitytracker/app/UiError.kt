@@ -240,6 +240,8 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         LoadCombineCandidates,
         ReadActivityFile,
         UnsupportedActivityFile,
+        /** Settings kept in the athlete's account couldn't be read (ui/settings-layout). */
+        LoadSettings,
         SaveSettings,
         /** Leaving or rejoining the group on an activity (feed/group-activities). */
         ChangeGroup,

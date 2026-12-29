@@ -14,6 +14,9 @@ struct SegmentsAndGroupsView: View {
         let brackets = state.offersBracketBoards ? SettingExplanation(explanation: texts.bracketsExplanation, note: nil) : nil
         Form {
             SaveWaitingSection(waiting: state.saveWaiting)
+            if let error = state.readError {
+                Section { ErrorMessage(error, layout: .row, retry: { state.eventSink(SegmentsAndGroupsEvent.Retry.shared) }) }
+            }
             ExplainedSection(settings: [matching, leaderboards, brackets].compactMap { $0 }, header: Text(.settingsSegmentsHeading)) {
                 SettingSwitchRow(
                     title: Text(.settingsSegmentsMatching), isOn: state.segmentMatching == true, enabled: state.canChangeMatching,

@@ -45,6 +45,8 @@ data class SegmentsAndGroupsState(
     val savingGroups: Boolean = false,
     /** A change to segments or leaderboards is queued and not sent yet (data/outbox): it shows already, and the page says it's waiting. */
     val saveWaiting: Boolean = false,
+    /** Why some of these settings couldn't be read, which are then left out rather than shown off; Retry reads them again. */
+    val readError: UiError? = null,
     val eventSink: (SegmentsAndGroupsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether segment matching can be turned on or off now: a session that can use it, the setting read, and no save of it running. */
@@ -96,6 +98,9 @@ private val GROUP_OPTIONS: ImmutableList<GroupOption> =
 
 sealed interface SegmentsAndGroupsEvent {
     data object Back : SegmentsAndGroupsEvent
+
+    /** Reads the settings again after a failed read. */
+    data object Retry : SegmentsAndGroupsEvent
 
     /** Turns segment matching [on] or off: a copy of each route without the privacy zones is shared with the AppView while it's on. */
     data class SegmentMatchingChanged(val on: Boolean) : SegmentSettingEvent

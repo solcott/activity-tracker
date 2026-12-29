@@ -28,16 +28,19 @@ fun SegmentsAndGroupsPresenter(
     val flights = rememberSingleFlight()
     val segments = rememberSegmentMatchingSetting(segmentPrefs, leaderboardBrackets, flights) { error = it }
     val groups = rememberGroupActivitiesSetting(groupPrefs, flights) { error = it }
+    val read = rememberSettingsRead(segments::read, groups::read)
     val saveWaiting by
         remember(segmentPrefs, leaderboardBrackets) { combine(segmentPrefs.waiting, leaderboardBrackets.waiting) { a, b -> a || b } }
             .collectAsState(false)
     return segmentsAndGroupsState(segments, groups, error, saveWaiting) { event ->
-        when (event) {
-            SegmentsAndGroupsEvent.Back -> navigator.pop()
-            is SegmentsAndGroupsEvent.SegmentSettingEvent -> segments.onEvent(event)
-            is SegmentsAndGroupsEvent.GroupActivitiesChanged -> groups.set(event.choice)
+            when (event) {
+                SegmentsAndGroupsEvent.Back -> navigator.pop()
+                SegmentsAndGroupsEvent.Retry -> read.retry()
+                is SegmentsAndGroupsEvent.SegmentSettingEvent -> segments.onEvent(event)
+                is SegmentsAndGroupsEvent.GroupActivitiesChanged -> groups.set(event.choice)
+            }
         }
-    }
+        .copy(readError = read.error)
 }
 
 /** The page's state from its holders, as Settings' search reads its switches and choice too. */

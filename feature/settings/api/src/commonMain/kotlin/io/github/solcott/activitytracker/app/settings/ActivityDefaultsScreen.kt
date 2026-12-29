@@ -41,6 +41,8 @@ data class ActivityDefaultsState(
      * Whether the forms on this device remind the athlete of photos with no description (feed/photo-descriptions); on unless turned off.
      */
     val remindToDescribe: Boolean = true,
+    /** Why some of these settings couldn't be read, which are then left out rather than shown off; Retry reads them again. */
+    val readError: UiError? = null,
     val eventSink: (ActivityDefaultsEvent) -> Unit,
 ) : CircuitUiState {
     /** Whether the defaults can be changed now: loaded, a session that can choose, and no save running. */
@@ -68,6 +70,9 @@ data class ActivityDefaultsState(
 
 sealed interface ActivityDefaultsEvent {
     data object Back : ActivityDefaultsEvent
+
+    /** Reads the settings again after a failed read. */
+    data object Retry : ActivityDefaultsEvent
 
     /** Shares the athlete's Public activities with other apps ([on]), or withdraws every record this app shared. */
     data class SharingChanged(val on: Boolean) : ActivityDefaultsEvent

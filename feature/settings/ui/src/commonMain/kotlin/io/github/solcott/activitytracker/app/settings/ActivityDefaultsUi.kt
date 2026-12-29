@@ -15,6 +15,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
 import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
@@ -58,6 +59,7 @@ fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifi
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.saveWaiting) SaveWaitingNote()
+            state.readError?.let { ErrorRetryRow(it, { state.eventSink(ActivityDefaultsEvent.Retry) }) }
             state.defaults?.let { Defaults(state, it) }
             Photos(state)
             Sharing(state)

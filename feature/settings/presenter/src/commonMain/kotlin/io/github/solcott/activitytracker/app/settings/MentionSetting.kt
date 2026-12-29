@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import io.github.solcott.activitytracker.app.SingleFlight
@@ -25,6 +24,7 @@ import kotlinx.collections.immutable.toImmutableList
 class MentionSetting
 internal constructor(
     private val profiles: ProfileRepository,
+    private val organizations: OrganizationRepository,
     private val setting: OwnProfileSetting<MentionChoice>,
 ) {
     /** The setting as Settings and its search draw it; null while unknown (not read yet, or unreadable). */
@@ -45,6 +45,9 @@ internal constructor(
         }
 
     /** Saves [policy], unless it's the one that holds, by choice or by default. */
+    /** Reads the choice again; false when it can't be read now. */
+    internal suspend fun read(): Boolean = setting.read { mentionChoice(profiles, organizations) }
+
     fun set(policy: String) {
         val before = setting.current ?: return
         if (policy in MentionPolicy.all) setting.save(before.copy(policy = policy)) { profiles.saveMentionPolicy(policy) }
@@ -59,8 +62,7 @@ internal fun rememberMentionSetting(
     onError: (UiError?) -> Unit,
 ): MentionSetting {
     val setting = remember(flights) { OwnProfileSetting<MentionChoice>("mentionPolicy", flights, onError) }
-    LaunchedEffect(setting) { setting.read { mentionChoice(profiles, organizations) } }
-    return remember(profiles, setting) { MentionSetting(profiles, setting) }
+    return remember(profiles, organizations, setting) { MentionSetting(profiles, organizations, setting) }
 }
 
 /** The choice that holds: the record's, an unknown one read as Mutuals; without one Mutuals, or Public for an organization. */

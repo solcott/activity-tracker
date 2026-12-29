@@ -23,6 +23,9 @@ struct ClubsSettingsView: View {
             RefreshStatusView(state: state.clubs, errorKind: .LoadClubs) { send(ClubsSettingsEvent.Retry.shared) }
                 .listStatusRow()
             SaveWaitingSection(waiting: state.saveWaiting)
+            if let error = state.readError {
+                Section { ErrorMessage(error, layout: .row, retry: { state.eventSink(ClubsSettingsEvent.RetryChoices.shared) }) }
+            }
             let byDefault = SettingExplanation(explanation: texts.defaultExplanation, note: texts.status(state: state))
             let stats = SettingExplanation(explanation: texts.statsExplanation, note: nil)
             ExplainedSection(settings: [byDefault, stats]) {

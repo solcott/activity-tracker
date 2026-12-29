@@ -15,14 +15,14 @@ struct SettingsPagesSnapshotTests {
 
     @Test(arguments: [
         "loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain",
-        "followDeletesOff", "bringInAll",
+        "followDeletesOff", "bringInAll", "unreadable",
     ])
     func activityDefaults(sample: String) throws {
         let state = try #require(Samples.activityDefaults[sample])
         assertAppSnapshot(of: NavigationStack { ActivityDefaultsView(state: state) }, size: wholeForm, named: sample)
     }
 
-    @Test(arguments: ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting"])
+    @Test(arguments: ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting", "unreadable"])
     func segmentsAndGroups(sample: String) throws {
         let state = try #require(Samples.segmentsAndGroups[sample])
         assertAppSnapshot(of: NavigationStack { SegmentsAndGroupsView(state: state) }, named: sample)
@@ -34,7 +34,7 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
     }
 
-    @Test(arguments: ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain"])
+    @Test(arguments: ["noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain", "unreadable"])
     func clubsSettingsVariants(sample: String) throws {
         let state = try #require(Samples.clubsSettingsVariants[sample])
         assertAppSnapshot(of: NavigationStack { ClubsSettingsView(state: state) }, named: sample)
@@ -71,13 +71,14 @@ struct SettingsPagesSnapshotTests {
         #expect(
             Set(Samples.activityDefaults.keys) == [
                 "loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain",
-                "followDeletesOff", "bringInAll",
+                "followDeletesOff", "bringInAll", "unreadable",
             ])
-        #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting"])
+        #expect(Set(Samples.segmentsAndGroups.keys) == ["loaded", "loading", "signInAgain", "saveFailed", "saveWaiting", "unreadable"])
         #expect(Set(Samples.clubsSettings.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(
             Set(Samples.clubsSettingsVariants.keys) == [
                 "noClubs", "keptOffByDefault", "statsOffEverywhere", "saveFailed", "saveWaiting", "signInAgain",
+                "unreadable",
             ])
         #expect(Set(Samples.aiUse.keys) == ["loaded", "loading", "failed", "refreshing", "refreshFailed"])
         #expect(Set(Samples.aiUseVariants.keys) == ["noPreference", "allowed", "mixed", "accountWide", "saving", "saveFailed"])

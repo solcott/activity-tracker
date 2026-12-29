@@ -306,4 +306,31 @@ class ActivityDefaultsPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    /** ui/content-loading: defaults that can't be read say so with Retry, and never show as Public, which a change would then save. */
+    @Test
+    fun unreadableDefaultsSayWhyAndRetryShowsThem() = runTest {
+        fixture.activityDefaults = """{"visibility":"followers"}"""
+        fixture.offline = true
+        val repos = fixture.repos()
+        presenterTestOf({
+            ActivityDefaultsPresenter(
+                FakeNavigator(ActivityDefaultsScreen),
+                repos.defaults,
+                repos.sharePrefs,
+                repos.activities,
+                repos.photoReminder,
+            )
+        }) {
+            val failed = awaitUntil { it.readError != null }
+            assertEquals(UiError.Kind.LoadSettings, failed.readError?.kind)
+            assertNull(failed.defaults, "not shown as Public")
+            assertNull(failed.shareWithOtherApps)
+            fixture.offline = false
+            failed.eventSink(ActivityDefaultsEvent.Retry)
+            val read = awaitUntil { it.defaults != null && it.shareWithOtherApps != null && it.readError == null }
+            assertEquals(Visibility.FOLLOWERS, read.defaults?.activity)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

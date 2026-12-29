@@ -15,6 +15,9 @@ struct ActivityDefaultsView: View {
     var body: some View {
         Form {
             SaveWaitingSection(waiting: state.saveWaiting)
+            if let error = state.readError {
+                Section { ErrorMessage(error, layout: .row, retry: { state.eventSink(ActivityDefaultsEvent.Retry.shared) }) }
+            }
             if let defaults = state.defaults {
                 content(defaults)
             } else if let error = state.error {

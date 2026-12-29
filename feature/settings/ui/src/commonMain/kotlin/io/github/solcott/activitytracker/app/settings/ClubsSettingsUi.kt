@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.CLUB_AVATAR
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
@@ -46,6 +47,9 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
     ) { clubs ->
         item(key = "refresh") { RefreshStatus(state.clubs, UiError.Kind.LoadClubs, onRetry = retry) }
         if (state.saveWaiting) item(key = "saveWaiting") { SaveWaitingNote(Modifier.padding(bottom = 12.dp)) }
+        state.readError?.let { error ->
+            item(key = "readError") { ErrorRetryRow(error, { state.eventSink(ClubsSettingsEvent.RetryChoices) }) }
+        }
         errorItem(state.error)
         item(key = "default") {
             // One More for both switches (ui/card-pages).

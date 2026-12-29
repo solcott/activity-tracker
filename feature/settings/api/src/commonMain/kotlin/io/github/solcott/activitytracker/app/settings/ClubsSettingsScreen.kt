@@ -55,6 +55,8 @@ data class ClubsSettingsState(
     val saveWaiting: Boolean = false,
     /** Each club's Calendar feed (clubs/club-events). */
     val calendarFeeds: CalendarFeedFields = CalendarFeedFields(),
+    /** Why the choices couldn't be read, which are then left out rather than shown off; RetryChoices reads them again. */
+    val readError: UiError? = null,
     val eventSink: (ClubsSettingsEvent) -> Unit = {},
 ) : CircuitUiState {
     /**
@@ -114,6 +116,9 @@ sealed interface ClubsSettingsEvent {
 
     /** Loads the clubs again after a failed load. */
     data object Retry : ClubsSettingsEvent
+
+    /** Reads the choices again after a failed read. */
+    data object RetryChoices : ClubsSettingsEvent
 }
 
 /** What Settings → Clubs says (clubs/club-feed). */

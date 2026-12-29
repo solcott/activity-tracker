@@ -13,7 +13,7 @@ struct SettingsSnapshotTests {
 
     nonisolated private static let samples = [
         "loaded", "loading", "moderator", "needsSignIn", "noDisplayName", "searching", "searchingSwitches", "searchingMentions",
-        "noMatches",
+        "noMatches", "unreadable",
     ]
 
     @Test(arguments: samples)

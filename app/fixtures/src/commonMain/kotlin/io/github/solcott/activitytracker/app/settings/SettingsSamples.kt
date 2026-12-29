@@ -155,6 +155,7 @@ object SettingsSamples {
                         clubsShownByDefault = null,
                         mentions = null,
                     ),
+                "unreadable" to default.copy(signedOutShown = null, mentions = null, readError = UiError(UiError.Kind.LoadSettings)),
                 "moderator" to default.copy(canModerate = true),
                 "needsSignIn" to default.copy(needsSignIn = true),
             )
@@ -206,6 +207,13 @@ object ActivityDefaultsSamples {
                     ),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
                 "saveWaiting" to default.copy(saveWaiting = true),
+                "unreadable" to
+                    default.copy(
+                        defaults = null,
+                        shareWithOtherApps = null,
+                        followDeletes = null,
+                        readError = UiError(UiError.Kind.LoadSettings),
+                    ),
                 // Shared with other apps as for-my.space records (feed/formy-mirror), and a grant from before the setting.
                 "sharing" to default.copy(shareWithOtherApps = true),
                 "sharingSignInAgain" to default.copy(canUseSharing = false),
@@ -235,6 +243,14 @@ object SegmentsAndGroupsSamples {
                 SampleKind.LOADED to default,
                 SampleKind.LOADING to
                     default.copy(segmentMatching = null, showOnLeaderboards = null, bracketBoards = null, groupActivities = null),
+                "unreadable" to
+                    default.copy(
+                        segmentMatching = null,
+                        showOnLeaderboards = null,
+                        bracketBoards = null,
+                        groupActivities = null,
+                        readError = UiError(UiError.Kind.LoadSettings),
+                    ),
                 "signInAgain" to default.copy(segmentMatching = null, canUseSegments = false, groupActivities = null, canUseGroups = false),
                 "saveFailed" to default.copy(error = UiError(UiError.Kind.SaveSettings)),
                 "saveWaiting" to default.copy(saveWaiting = true),

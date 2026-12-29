@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -36,6 +35,12 @@ internal constructor(
     val saving: Boolean
         get() = flights.isRunning(KEY)
 
+    /** Reads the choice again; false when this session can use it and it isn't known after it. */
+    internal suspend fun read(): Boolean {
+        runSuspendCatching { prefs.refresh() }
+        return !canUse || prefs.current.value != null
+    }
+
     fun set(choice: GroupChoice) {
         if (choice == this.choice || choice == GroupChoice.NEVER_ASKED || !canUse) return
         onError(null)
@@ -54,7 +59,5 @@ internal fun rememberGroupActivitiesSetting(
     onError: (UiError?) -> Unit,
 ): GroupActivitiesSetting {
     val current = remember(prefs) { prefs.current }.collectAsState()
-    val setting = remember(prefs, current) { GroupActivitiesSetting(prefs, current, flights, onError) }
-    LaunchedEffect(prefs) { runSuspendCatching { prefs.refresh() } }
-    return setting
+    return remember(prefs, current) { GroupActivitiesSetting(prefs, current, flights, onError) }
 }

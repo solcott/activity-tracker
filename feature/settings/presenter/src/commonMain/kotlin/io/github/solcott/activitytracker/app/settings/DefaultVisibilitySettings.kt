@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +37,12 @@ internal constructor(private val defaults: ActivityDefaults, flights: SingleFlig
 
     val saving: Boolean
         get() = setting.saving
+
+    /** Reads the defaults again; false when they aren't known after it. A session that can't choose any starts activities as Public. */
+    internal suspend fun read(): Boolean {
+        stored = if (defaults.canChoose) defaults.refresh() else VisibilityChoice.PUBLIC
+        return stored != null
+    }
 
     fun onEvent(event: VisibilityEvent) {
         val shown = shown ?: return
@@ -76,8 +81,4 @@ internal fun rememberDefaultVisibilitySettings(
     defaults: ActivityDefaults,
     flights: SingleFlight,
     onError: (UiError?) -> Unit,
-): DefaultVisibilitySettings {
-    val settings = remember { DefaultVisibilitySettings(defaults, flights, onError) }
-    LaunchedEffect(settings) { settings.stored = defaults.refresh() }
-    return settings
-}
+): DefaultVisibilitySettings = remember { DefaultVisibilitySettings(defaults, flights, onError) }

@@ -58,6 +58,10 @@ struct SettingsView: View {
                 .settingsPrivacyZones,
                 summary: SettingsTexts.shared.privacyZones(count: state.privacyZoneCount, hidesRouteEnds: state.hidesRouteEnds),
                 opens: SettingsRows.privacyZones)
+            // In place of the two choices below, which are left out until they're read.
+            if let error = state.readError {
+                ErrorMessage(error, layout: .row, retry: { state.eventSink(SettingsEvent.Retry.shared) })
+            }
             // Whether a link opens Public activities and posts without an account (profile/signed-out-visibility), once it's read.
             if let shown = state.signedOutShown {
                 SettingSwitchRow(

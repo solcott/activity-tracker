@@ -76,6 +76,8 @@ data class SettingsState(
      * nothing matches.
      */
     val results: ImmutableList<SettingsResultGroup>? = null,
+    /** Why the privacy choices kept in the athlete's profile couldn't be read, which leaves them out; Retry reads them again. */
+    val readError: UiError? = null,
     val eventSink: (SettingsEvent) -> Unit,
 ) : CircuitUiState {
     /** The account card's title: the display name, else the handle. */
@@ -85,6 +87,9 @@ data class SettingsState(
 
 sealed interface SettingsEvent {
     data object Back : SettingsEvent
+
+    /** Reads the settings again after a failed read. */
+    data object Retry : SettingsEvent
 
     data class UnitsChanged(val units: UnitSystem) : SettingsEvent
 

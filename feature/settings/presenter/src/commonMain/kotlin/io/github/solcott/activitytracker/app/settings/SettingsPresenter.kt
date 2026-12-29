@@ -74,6 +74,7 @@ fun SettingsPresenter(
     val signedOut = rememberSignedOutSetting(profiles, flights) { error = it }
     val blueskySearch = rememberBlueskySearchToggle(sources.blueskySearch, flights)
     val mentions = rememberMentionSetting(profiles, sources.organizations, flights) { error = it }
+    val read = rememberSettingsRead(signedOut::read, mentions::read)
     val holders = if (query.isBlank()) null else rememberSearchHolders(sources, flights, signedOut, mentions) { error = it }
 
     val state =
@@ -96,6 +97,7 @@ fun SettingsPresenter(
             bskyHidesSignedOut = profile?.signedOutLabel == true,
             savingSignedOut = signedOut.saving,
             mentions = mentions.choice,
+            readError = read.error,
             blueskySearch = blueskySearch.on,
             displayName = profile?.displayName,
             avatar = profile?.avatar,
@@ -108,6 +110,8 @@ fun SettingsPresenter(
                 navigator.popUntil { it is SettingsScreen }
                 navigator.pop()
             }
+
+            SettingsEvent.Retry -> read.retry()
 
             is SettingsEvent.UnitsChanged -> units.set(event.units)
 

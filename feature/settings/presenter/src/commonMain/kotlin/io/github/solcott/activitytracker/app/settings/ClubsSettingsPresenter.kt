@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +40,11 @@ fun ClubsSettingsPresenter(
     val reload = rememberReload()
     val flights = rememberSingleFlight()
     // Read again on opening, as another device may have changed them; a save shows its value until it fails.
-    LaunchedEffect(Unit) { prefs.refresh() }
+    val read =
+        rememberSettingsRead({
+            prefs.refresh()
+            !prefs.canUse || prefs.current.value != null
+        })
     val stored by prefs.current.collectAsState()
     val saveWaiting by prefs.waiting.collectAsState(false)
     val setting = rememberOptimisticSetting<ClubFeedChoices>(flights, SAVE)
@@ -93,12 +96,14 @@ fun ClubsSettingsPresenter(
         canUse = prefs.canUse,
         saving = setting.saving,
         error = error,
+        readError = read.error,
         saveWaiting = saveWaiting,
         calendarFeeds = rememberCalendarFeeds(events),
     ) { event ->
         when (event) {
             ClubsSettingsEvent.Back -> navigator.pop()
             ClubsSettingsEvent.Retry -> reload.retry()
+            ClubsSettingsEvent.RetryChoices -> read.retry()
             is ClubsSettingsEvent.ShowByDefaultChanged ->
                 choices?.let { current ->
                     save(current.copy(hideByDefault = !event.show)) { prefs.setShowByDefault(event.show) }

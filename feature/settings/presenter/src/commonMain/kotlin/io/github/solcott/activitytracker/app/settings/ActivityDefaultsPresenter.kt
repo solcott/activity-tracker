@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,10 +39,15 @@ fun ActivityDefaultsPresenter(
     val remindToDescribe by remember(photoReminder) { photoReminder.enabled }.collectAsState(true)
     // Read again on opening: another device may have changed it.
     val followDeletes by remember(sharePrefs) { sharePrefs.followDeletes }.collectAsState()
-    LaunchedEffect(sharePrefs) {
-        runSuspendCatching { sharePrefs.refresh() }
-        runSuspendCatching { sharePrefs.refreshFollowDeletes() }
-    }
+    val read =
+        rememberSettingsRead(
+            settings::read,
+            {
+                runSuspendCatching { sharePrefs.refresh() }
+                runSuspendCatching { sharePrefs.refreshFollowDeletes() }
+                !sharePrefs.canUse || (sharePrefs.current.value != null && sharePrefs.followDeletes.value != null)
+            },
+        )
     // One page of the athlete's shared workouts decides whether Bring in all is offered; a failed read just leaves it out.
     val offersBringInAll = rememberRetainedExtra(activities) { runSuspendCatching { activities.hasSharedToBringIn() }.getOrNull() } ?: false
     return ActivityDefaultsState(
@@ -58,9 +62,11 @@ fun ActivityDefaultsPresenter(
         followDeletes = followDeletes,
         savingFollowDeletes = flights.isRunning(FOLLOW_KEY),
         remindToDescribe = remindToDescribe,
+        readError = read.error,
     ) { event ->
         when (event) {
             ActivityDefaultsEvent.Back -> navigator.pop()
+            ActivityDefaultsEvent.Retry -> read.retry()
             is ActivityDefaultsEvent.FollowDeletesChanged ->
                 if (event.on != followDeletes) {
                     error = null

@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.profile.BlockListKind
 import io.github.solcott.activitytracker.app.profile.BlockListScreen
 import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.sensors.SensorsTexts
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -132,6 +133,11 @@ private fun SettingsList(state: SettingsState) {
             { open(PrivacyZonesScreen) },
             selected = pane.marks(PrivacyZonesScreen),
         )
+        // In place of the two choices below, which are left out until they're read.
+        state.readError?.let {
+            AppStripDivider()
+            ErrorRetryRow(it, { state.eventSink(SettingsEvent.Retry) })
+        }
         // Whether a link opens Public activities and posts without an account (profile/signed-out-visibility); once it's read.
         state.signedOutShown?.let { shown ->
             AppStripDivider()

@@ -72,6 +72,8 @@ class SettingsIndexConformanceTest {
             val flights = rememberSingleFlight()
             val signedOut = rememberSignedOutSetting(repos.profiles, flights) {}
             val mentions = rememberMentionSetting(repos.profiles, repos.organizations, flights) {}
+            // Settings itself reads these two for its list.
+            rememberSettingsRead(signedOut::read, mentions::read)
             val holders = rememberSearchHolders(sources, flights, signedOut, mentions) {}
             Live(holders, SettingsIndex.entries.associate { it.key to holders.matchesOf(it, summaries) })
         }) {

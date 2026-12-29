@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import io.github.solcott.activitytracker.app.SingleFlight
@@ -26,13 +25,14 @@ internal constructor(
     val saving: Boolean
         get() = setting.saving
 
+    /** Reads the setting again; false when it can't be read now. No profile record yet reads as shown, the default. */
+    internal suspend fun read(): Boolean = setting.read { profiles.ownProfileRecord()?.hideWhenSignedOut != true }
+
     fun set(shown: Boolean) = setting.save(shown) { profiles.saveSignedOutShown(shown) }
 }
 
 @Composable
 internal fun rememberSignedOutSetting(profiles: ProfileRepository, flights: SingleFlight, onError: (UiError?) -> Unit): SignedOutSetting {
     val setting = remember(flights) { OwnProfileSetting<Boolean>("signedOutShown", flights, onError) }
-    // No profile record yet reads as shown, the default.
-    LaunchedEffect(setting) { setting.read { profiles.ownProfileRecord()?.hideWhenSignedOut != true } }
     return remember(profiles, setting) { SignedOutSetting(profiles, setting) }
 }

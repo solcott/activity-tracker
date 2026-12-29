@@ -295,4 +295,30 @@ class SegmentsAndGroupsPresenterTest {
         }
         assertNull(fixture.groupPrefs)
     }
+
+    /** ui/content-loading: settings that can't be read say so with Retry, rather than only showing off and disabled. */
+    @Test
+    fun unreadableSettingsSayWhyAndRetryShowsThem() = runTest {
+        fixture.offline = true
+        val repos = fixture.repos()
+        presenterTestOf({
+            SegmentsAndGroupsPresenter(
+                FakeNavigator(SegmentsAndGroupsScreen),
+                repos.segmentPrefs,
+                repos.leaderboardBrackets,
+                repos.groupPrefs,
+            )
+        }) {
+            val failed = awaitUntil { it.readError != null }
+            assertEquals(UiError.Kind.LoadSettings, failed.readError?.kind)
+            assertNull(failed.segmentMatching)
+            assertNull(failed.groupActivities)
+            fixture.offline = false
+            failed.eventSink(SegmentsAndGroupsEvent.Retry)
+            val read = awaitUntil { it.segmentMatching != null && it.groupActivities != null && it.readError == null }
+            assertTrue(read.canChangeMatching)
+            assertTrue(read.canChangeGroups)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

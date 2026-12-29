@@ -26,9 +26,8 @@ internal class OwnProfileSetting<T : Any>(
     val saving: Boolean
         get() = flights.isRunning(key)
 
-    suspend fun read(read: suspend () -> T) {
-        current = runSuspendCatching { read() }.getOrNull()
-    }
+    /** Reads the setting, or keeps what is known; false when it can't be read now. */
+    suspend fun read(read: suspend () -> T): Boolean = runSuspendCatching { read() }.onSuccess { current = it }.isSuccess
 
     /** Saves [chosen] by [write], unless it's what holds already. */
     fun save(chosen: T, write: suspend () -> Unit) {

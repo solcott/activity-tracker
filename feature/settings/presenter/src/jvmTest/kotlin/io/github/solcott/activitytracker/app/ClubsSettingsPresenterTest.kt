@@ -193,4 +193,21 @@ class ClubsSettingsPresenterTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    /** ui/content-loading: choices that can't be read say so with a Retry of their own, which reads them again. */
+    @Test
+    fun unreadableChoicesSayWhyAndRetryShowsThem() = runTest {
+        fixture.offline = true
+        val repos = repos()
+        presenterTestOf({ ClubsSettingsPresenter(FakeNavigator(ClubsSettingsScreen), repos.clubs, repos.clubPrefs, repos.clubEvents) }) {
+            val failed = awaitUntil { it.readError != null }
+            assertEquals(UiError.Kind.LoadSettings, failed.readError?.kind)
+            assertNull(failed.showByDefault)
+            fixture.offline = false
+            failed.eventSink(ClubsSettingsEvent.RetryChoices)
+            val read = awaitUntil { it.showByDefault != null && it.readError == null }
+            assertTrue(read.canChangeDefault)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

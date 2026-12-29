@@ -357,4 +357,20 @@ class SettingsPresenterTest {
         }
         assertEquals(true, repos.blueskySearch.isEnabled(), "nothing to save: the device's choice is already changed")
     }
+
+    /** ui/content-loading: the two choices kept in the profile say when they can't be read, and Retry shows them. */
+    @Test
+    fun unreadableProfileChoicesSayWhyAndRetryShowsThem() = runTest {
+        fixture.offline = true
+        fixture.settings {
+            val failed = awaitUntil { it.readError != null }
+            assertEquals(UiError.Kind.LoadSettings, failed.readError?.kind)
+            assertNull(failed.signedOutShown)
+            assertNull(failed.mentions)
+            fixture.offline = false
+            failed.eventSink(SettingsEvent.Retry)
+            awaitUntil { it.signedOutShown != null && it.mentions != null && it.readError == null }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

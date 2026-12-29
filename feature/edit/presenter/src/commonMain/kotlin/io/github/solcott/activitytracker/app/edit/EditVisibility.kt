@@ -258,7 +258,8 @@ internal fun rememberEditVisibility(
         )
     }
     LaunchedEffect(state) {
-        state.defaults = runSuspendCatching { defaults.load() }.getOrNull()
+        // Unread, "Use my defaults" isn't offered: Public in their place could widen the activity's details.
+        state.defaults = runSuspendCatching { defaults.loadIfReadable() }.getOrNull()
         state.clubsOffered = defaults.clubFeed().offered
     }
     return state

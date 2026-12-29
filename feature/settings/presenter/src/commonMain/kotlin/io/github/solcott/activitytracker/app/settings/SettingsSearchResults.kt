@@ -295,17 +295,22 @@ internal fun rememberSearchHolders(
     signedOut: SignedOutSetting,
     mentions: MentionSetting,
     onError: (UiError?) -> Unit,
-): SearchHolders =
-    SearchHolders(
-        rememberUnitsSetting(sources.units, flights, onError),
-        rememberDefaultVisibilitySettings(sources.defaults, flights, onError),
-        rememberPrivacyZoneSettings(sources.privacy, flights, onError),
-        rememberSegmentMatchingSetting(sources.segmentPrefs, sources.leaderboardBrackets, flights, onError),
-        rememberGroupActivitiesSetting(sources.groupPrefs, flights, onError),
-        signedOut,
-        mentions,
-        rememberBlueskySearchToggle(sources.blueskySearch, flights),
-    )
+): SearchHolders {
+    val holders =
+        SearchHolders(
+            rememberUnitsSetting(sources.units, flights, onError),
+            rememberDefaultVisibilitySettings(sources.defaults, flights, onError),
+            rememberPrivacyZoneSettings(sources.privacy, flights, onError),
+            rememberSegmentMatchingSetting(sources.segmentPrefs, sources.leaderboardBrackets, flights, onError),
+            rememberGroupActivitiesSetting(sources.groupPrefs, flights, onError),
+            signedOut,
+            mentions,
+            rememberBlueskySearchToggle(sources.blueskySearch, flights),
+        )
+    // A setting that can't be read isn't found, and its page says why.
+    rememberSettingsRead(holders.defaults::read, holders.segments::read, holders.groups::read)
+    return holders
+}
 
 /**
  * The settings [query] finds, grouped by page in the list's order: each index entry whose shown [words] (two per entry, title then

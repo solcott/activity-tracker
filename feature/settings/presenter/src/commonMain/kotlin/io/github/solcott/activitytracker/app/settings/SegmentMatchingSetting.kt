@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -59,6 +58,13 @@ internal constructor(
     val savingBracketBoards: Boolean
         get() = flights.isRunning(BRACKETS_KEY)
 
+    /** Reads the settings again; false when one this session can use isn't known after it. */
+    internal suspend fun read(): Boolean {
+        runSuspendCatching { prefs.refresh() }
+        if (brackets.canUse) runSuspendCatching { brackets.reload() }
+        return (!canUse || prefs.current.value != null) && (!brackets.canUse || brackets.current.value != null)
+    }
+
     /** Writes the athlete's brackets, or deletes them; offered only while matching is on. */
     private fun setBracketBoards(on: Boolean) {
         if (on == bracketBoards || matching != true) return
@@ -105,11 +111,7 @@ internal fun rememberSegmentMatchingSetting(
     val matching = remember(current) { computedStateOf { current.value?.isOn } }
     val hidden = remember(prefs) { prefs.hiddenFromLeaderboards }.collectAsState()
     val bracketsOn = remember(brackets) { brackets.current }.collectAsState()
-    val setting =
-        remember(prefs, brackets, matching, hidden, bracketsOn) {
-            SegmentMatchingSetting(prefs, brackets, matching, hidden, bracketsOn, flights, onError)
-        }
-    LaunchedEffect(prefs) { runSuspendCatching { prefs.refresh() } }
-    LaunchedEffect(brackets) { if (brackets.canUse) runSuspendCatching { brackets.reload() } }
-    return setting
+    return remember(prefs, brackets, matching, hidden, bracketsOn) {
+        SegmentMatchingSetting(prefs, brackets, matching, hidden, bracketsOn, flights, onError)
+    }
 }

@@ -114,23 +114,31 @@ class ActivityDefaults(
     /** How a new activity's Show in club feeds starts (clubs/club-feed); not offered, and shown, when it can't be read. */
     suspend fun clubFeed(): ClubFeedStart = runSuspendCatching { clubPrefs.startForNewActivity() }.getOrDefault(ClubFeedStart())
 
-    /** The defaults read again, as Settings shows them on opening: another device may have changed them. */
-    suspend fun refresh(): VisibilityChoice = setting.refresh() ?: VisibilityChoice.PUBLIC
+    /**
+     * The defaults read again, as Settings shows them on opening (another device may have changed them), or as last known; null when they
+     * have never been read and can't be now.
+     */
+    suspend fun refresh(): VisibilityChoice? = setting.refresh()
 
     /** The last defaults read or saved this session; null until [load] has run once. */
     val current: StateFlow<VisibilityChoice?>
         field = MutableStateFlow<VisibilityChoice?>(null)
 
-    /** The defaults, read once per session (again after a failed read). */
+    /** The defaults, read once per session (again after a failed read), or null when they can't be read now. */
+    suspend fun loadIfReadable(): VisibilityChoice? = setting.load()
+
+    /** [loadIfReadable], or Public, as a new activity starts from (feed/activity-visibility). */
     suspend fun load(): VisibilityChoice = setting.load() ?: VisibilityChoice.PUBLIC
 
     /**
      * Saves [choice] (each category capped at the activity) and returns what was saved: queued, and shown from now on. Only what changed
-     * from the defaults as last shown is sent, laid over the record as stored then. Refuses a session that can't write the record.
+     * from the defaults as last shown is sent, laid over the record as stored then. Refuses a session that can't write the record, and
+     * fails while the defaults have never been read: every category would then be sent, over what another device chose.
      */
     suspend fun save(choice: VisibilityChoice): VisibilityChoice = setting.save {
+        val before = known()
         val capped = choice.capped()
-        queue(shownNow?.let(::recordOf), recordOf(capped), RejectedChange.SettingsPage.ActivityDefaults)
+        queue(recordOf(before), recordOf(capped), RejectedChange.SettingsPage.ActivityDefaults)
         show(capped)
         capped
     }
