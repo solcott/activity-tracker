@@ -66,6 +66,20 @@ struct ActivityFormsTextTests {
         #expect(recording.entry == nil)
     }
 
+    /// feed/figure-corrections: a recording offers only some figures, and says what was recorded.
+    @Test func aRecordingSaysWhatWasRecordedAndWhatStays() throws {
+        let texts = EntryTexts.shared
+        let corrected = try #require(Samples.entries["corrected"])
+        #expect(!corrected.offersTimes)
+        #expect(corrected.offers(figure: .Distance) && !corrected.offers(figure: .AvgHeartRate))
+        #expect(read(texts.recordedDistance(fields: corrected)) == "Recorded 8.20 km")
+        #expect(read(texts.spokenLabel(figure: .Distance, fields: corrected)) == "Distance in kilometers, recorded as 8.20 km")
+        #expect(read(texts.restoreSpoken) == "Restore the recorded distance")
+        #expect(read(texts.keptLine(fields: corrected)) == "Your device recorded the time and heart rate, so those stay as they are.")
+        let manual = try #require(Samples.entries["run"])
+        #expect(manual.offersTimes && texts.keptLine(fields: manual) == nil && texts.recordedDistance(fields: manual) == nil)
+    }
+
     @Test func theTypePickerOffersTheRidesSubSportsAndMatchesASearch() throws {
         let field = try #require(Samples.manualActivityVariants["full"]).type
         let choices = SportTypeGroups.shared.subSportChoices(selected: field.selected, outdoorOnly: false)

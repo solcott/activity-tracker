@@ -241,6 +241,7 @@
             return [
                 "empty": samples.empty, "run": samples.run, "more": samples.more, "imperial": samples.imperial, "wrong": samples.allWrong,
                 "long": samples.long, "unreadable": samples.unreadable,
+                "corrected": samples.corrected, "gaps": samples.gaps, "correctedWrong": samples.correctedWrong,
             ]
         }
         static var setsStrips: [String: SetsField] {

@@ -142,6 +142,7 @@ private struct HeaderWords: View {
     let beside: Bool
     let picture: AnyView?
 
+    @Environment(\.stats) private var stats
     /// From this width the words take more room and a larger title.
     @State private var roomy = false
     /// The sport's icon, as `SportIcon` scales it.
@@ -160,6 +161,10 @@ private struct HeaderWords: View {
             let figures = logbook.figures.elements(as: Figure.self)
             if !figures.isEmpty {
                 HeaderFigures(figures: figures, wide: beside).padding(.top, 14)
+            }
+            // Which of them the athlete edited or added by hand (feed/figure-corrections).
+            if let typed = logbook.typedFigures(units: stats.units) {
+                Text(typed).font(.subheadline).foregroundStyle(.muted).padding(.top, 8)
             }
             if logbook.hasStory {
                 HeaderStory(story: logbook.story.elements(as: LogbookStory.self), jump: jump).padding(.top, 6)

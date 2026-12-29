@@ -18,7 +18,7 @@ struct ActivityFormsSnapshotTests {
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
         "strength", "strengthSheet", "strengthUnreadable",
-        "figuresChanged", "figuresWrong", "figuresUnreadable",
+        "figuresChanged", "figuresWrong", "figuresUnreadable", "corrected", "correctedUnreadable",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = [
@@ -133,6 +133,16 @@ struct ActivityFormsSnapshotTests {
         assertAppSnapshot(
             of: NavigationStack { EditActivityView(state: state, openStrip: strip) }.environment(\.clock, Samples.clock),
             size: Self.editSize, named: strip)
+    }
+
+    /// A recording's Figures strip opened (feed/figure-corrections): a corrected distance, gaps alone and a wrong distance.
+    @Test(arguments: ["corrected", "gaps", "correctedWrong"])
+    func recordingFigures(sample: String) throws {
+        let fields = try #require(Samples.entries[sample])
+        let form = Form { EntryFiguresStrip(fields: fields, isOpen: .constant(true)) }.environment(\.clock, Samples.clock)
+        assertAppSnapshot(of: form, size: CGSize(width: 393, height: 800), named: sample)
+        assertAppSnapshot(
+            of: form.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_800), named: "\(sample)-largeText")
     }
 
     @Test(arguments: siteSamples + siteVariants)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A manual entry's date and figures as rows of a grouped form (record/manual-entry; DESIGN.md "Activity form"): Add activity's figures card,
-/// and Edit activity's When and Figures strips. The labels, limits, summaries and what is wrong are Kotlin's (`EntryTexts`), shared with the
+/// and Edit activity's When and Figures strips, the second also a recording's (feed/figure-corrections). The labels, limits, summaries and what is wrong are Kotlin's (`EntryTexts`), shared with the
 /// Compose form; the date and start are the system's pickers, the duration its wheels, and each figure's value sits at the trailing edge.
 
 /// Add activity's figures card: the units, when, how long and how far, with the rest under More figures.
@@ -46,7 +46,7 @@ struct EntryWhenStrip: View {
     }
 }
 
-/// Edit activity's Figures strip: every figure of a manual entry.
+/// Edit activity's Figures strip: every figure of a manual entry, or those a recording's athlete may type and why not the rest.
 struct EntryFiguresStrip: View {
     let fields: EntryFields
     @Binding var isOpen: Bool
@@ -58,8 +58,11 @@ struct EntryFiguresStrip: View {
             isOpen: $isOpen, enabled: enabled
         ) {
             EntryUnitsRow(fields: fields)
-            EntryDurationRow(fields: fields)
-            EntryFigureRows(fields: fields, figures: EntryFigureRows.main + EntryFigureRows.more)
+            if fields.offersTimes {
+                EntryDurationRow(fields: fields)
+            }
+            EntryFigureRows(
+                fields: fields, figures: (EntryFigureRows.main + EntryFigureRows.more).filter { fields.offers(figure: $0) })
         }
     }
 }
@@ -86,6 +89,7 @@ private struct EntryStrip<Rows: View>: View {
                     EntryEndsLine(fields: fields)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    EntryKeptLines(fields: fields)
                 }
                 .disabled(!enabled)
             } label: {
@@ -105,6 +109,57 @@ private struct EntryEndsLine: View {
         if let line = EntryTexts.shared.endsLine(fields: fields) {
             clock.text(line)
         }
+    }
+}
+
+/// Under a recording's fields, why the others aren't there and who sees that these were typed; nothing for a manual entry.
+private struct EntryKeptLines: View {
+    let fields: EntryFields
+
+    var body: some View {
+        if let kept = EntryTexts.shared.keptLine(fields: fields), let marked = EntryTexts.shared.markedLine(fields: fields) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(kept)
+                Text(marked)
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Under a corrected distance, what the device recorded and the button that puts it back; nothing while it's as recorded.
+private struct EntryRecordedRow: View {
+    let fields: EntryFields
+
+    var body: some View {
+        if let recorded = EntryTexts.shared.recordedDistance(fields: fields) {
+            // Beside each other, or the button under in the largest text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    Text(recorded).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    restore
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(recorded).foregroundStyle(.secondary)
+                    restore
+                }
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private var restore: some View {
+        Button {
+            fields.eventSink(EntryEvent.RestoreDistance.shared)
+        } label: {
+            // A finger's height to tap, without making the row taller.
+            Text(EntryTexts.shared.restore).padding(.vertical, 13).contentShape(Rectangle())
+        }
+        .padding(.vertical, -13)
+        // Its own button, not the whole row's.
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(EntryTexts.shared.restoreSpoken))
     }
 }
 
@@ -226,30 +281,36 @@ private struct EntryFigureRows: View {
     static let more: [EntryFigure] = [.AvgHeartRate, .MaxHeartRate, .AvgPower, .Calories]
 
     var body: some View {
-        ForEach(figures, id: \.self) { EntryFigureRow(figure: $0, field: fields.field(figure: $0), units: fields.units) }
+        ForEach(figures, id: \.self) { figure in
+            EntryFigureRow(figure: figure, field: fields.field(figure: figure), fields: fields)
+            if figure == .Distance {
+                EntryRecordedRow(fields: fields)
+            }
+        }
     }
 }
 
 private struct EntryFigureRow: View {
     let figure: EntryFigure
     let field: EntryFigureField
-    let units: UnitSystem
+    let fields: EntryFields
 
     @State private var model: TextFieldModel
 
-    init(figure: EntryFigure, field: EntryFigureField, units: UnitSystem) {
+    init(figure: EntryFigure, field: EntryFigureField, fields: EntryFields) {
         self.figure = figure
         self.field = field
-        self.units = units
+        self.fields = fields
         _model = State(initialValue: TextFieldModel(field.text))
     }
 
     var body: some View {
         AppTextField(
-            label: EntryTexts.shared.label(figure: figure, units: units), model: model, state: field.text, layout: .row,
+            label: EntryTexts.shared.label(figure: figure, units: fields.units), model: model, state: field.text, layout: .row,
             options: TextFieldOptions(
-                keyboard: keyboard, spokenLabel: Text(EntryTexts.shared.spokenLabel(figure: figure, units: units)), wrapsLabel: true),
-            hint: Text(EntryTexts.shared.optional), supportingText: field.problem.map { AppStrings.string($0) },
+                keyboard: keyboard, spokenLabel: Text(EntryTexts.shared.spokenLabel(figure: figure, fields: fields)), wrapsLabel: true),
+            hint: EntryTexts.shared.hint(figure: figure, fields: fields).map { Text($0) },
+            supportingText: field.problem.map { AppStrings.string($0) },
             isError: field.problem != nil)
     }
 
