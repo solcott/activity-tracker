@@ -18,17 +18,15 @@ struct BlueskyGlimpseSection: View {
                 SectionHeader(
                     Text(.blueskySuggestionsTitle),
                     trailing: {
-                        Button {
-                            glimpse.eventSink(BlueskyGlimpseEvent.SeeAll.shared)
-                        } label: {
-                            Text(.blueskySuggestionsSeeAll)
-                        }
-                        .font(.subheadline)
+                        AppTextButton(.blueskySuggestionsSeeAll) { glimpse.eventSink(BlueskyGlimpseEvent.SeeAll.shared) }
+                            .font(.subheadline)
                     })
             } footer: {
                 HStack {
                     Spacer()
                     AppTextButton(.blueskySuggestionsDismiss) { glimpse.eventSink(BlueskyGlimpseEvent.Dismiss.shared) }
+                        // An open page's footer is grey text; this is still a button.
+                        .foregroundStyle(.tint)
                 }
             }
         }

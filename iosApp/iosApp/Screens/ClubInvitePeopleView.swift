@@ -24,7 +24,7 @@ struct ClubInvitePeopleView: View {
                 List {
                     ClubSignInRows(signingIn: state.signingIn) { send(ClubInvitePeopleEvent.SignInAsClub.shared) }
                 }
-                .listStyle(.insetGrouped)
+                .openPage()
             }
         }
         .follows(query, state: state.query)
@@ -34,12 +34,12 @@ struct ClubInvitePeopleView: View {
     private var list: some View {
         PagedList(
             state.results, of: ProfileViewBasic.self, errorKind: .SearchAthletes, id: { $0.did.value }, keepsTop: true,
-            sections: { _ in PagedSection.people(state.sections) }, retry: { send(ClubInvitePeopleEvent.Retry.shared) },
+            sections: { _ in PagedSection.people(state.sections) }, open: true, retry: { send(ClubInvitePeopleEvent.Retry.shared) },
             loadMore: { send(ClubInvitePeopleEvent.LoadMore.shared) }
         ) {
-            Section {
-                AppTextField(label: .clubInviteMessage, model: message, state: state.message, layout: .multiline)
-            }
+            AppTextField(label: .clubInviteMessage, model: message, state: state.message, layout: .multiline)
+                .fieldBox()
+                .openRow(top: 12, bottom: 8)
             if let error = state.error {
                 ErrorMessage(error).listStatusRow()
             }

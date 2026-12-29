@@ -60,9 +60,9 @@ struct ProfileGoalsCard: View {
     let onGoal: (String) -> Void
 
     var body: some View {
-        Section {
+        OpenGroup {
             if let line = goals.weekLine {
-                Text(line).font(.subheadline.weight(.semibold))
+                Text(line).font(.subheadline.weight(.semibold)).listRowSeparator(.hidden, edges: .bottom)
             }
             ForEach(goals.rows, id: \.uri.value) { goal in
                 Button {
@@ -87,7 +87,7 @@ struct ProfileGoalsCard: View {
                 .accessibilityLabel(Text(goals.spoken(goal: goal)))
                 .accessibilityAddTraits(.isButton)
             }
-        } header: {
+        } heading: {
             SectionHeader(Text(.goalsTitle), trailing: { AppTextButton(.goalAll, action: onAll).textCase(nil) })
         }
     }

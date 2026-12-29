@@ -5,13 +5,17 @@ import SwiftUI
 struct ClubSignInRows: View {
     let signingIn: Bool
     let signIn: () -> Void
+    @Environment(\.openEdges) private var edges
 
     var body: some View {
         let texts = ClubTexts.shared
         Section {
-            NoticeCard(title: texts.signInNeeded, line: texts.signInNeededLine, framed: false) {
+            // A form's row is the notice's surface already; an open page has none.
+            NoticeCard(title: texts.signInNeeded, line: texts.signInNeededLine, framed: edges != nil) {
                 AppButton(texts.signIn(signingIn: signingIn), wide: true, action: signIn).disabled(signingIn)
             }
+            .openInsets(vertical: 12)
         }
+        .listSectionSeparator(edges != nil ? .hidden : .automatic)
     }
 }

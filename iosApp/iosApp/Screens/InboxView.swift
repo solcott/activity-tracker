@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Inbox (graph/people-inbox; DESIGN.md "Inbox" and "Decisions lead"), drawn from the states `InboxPresenter` publishes, in the
-/// system's grouped list (or, before any section answers or once all failed, only that progress or failure): the sign-in-again notice
+/// The Inbox (graph/people-inbox; DESIGN.md "Inbox" and "Decisions lead"), drawn from the states `InboxPresenter` publishes, on the
+/// open page (or, before any section answers or once all failed, only that progress or failure): the sign-in-again notice
 /// once when the session can't decline (or, for clubs alone, can't accept a club invite), the counts of what waits and what's new, then Follow requests,
 /// Activity invites and Club invites (clubs/club-invites), each its own section loading and failing on its own, every request and invite a
 /// decision card (the person's or club's row, what they ask, Decline bordered and Approve, View or Accept the card's one prominent button),
@@ -12,11 +12,17 @@ import SwiftUI
 /// `InboxTexts`), shared with the Compose page. It is pushed over the athlete's own profile.
 struct InboxView: View {
     let state: InboxState
-    @State private var declinedOpen = false
+    @State private var declinedOpen: Bool
     /// The sections showing every card, by `InboxKind.id`.
     @State private var unfolded: Set<String> = []
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+
+    /// `declinedOpen` starts the Declined fold open, for a snapshot.
+    init(state: InboxState, declinedOpen: Bool = false) {
+        self.state = state
+        _declinedOpen = State(initialValue: declinedOpen)
+    }
 
     var body: some View {
         page.pageTitle(Text(InboxTexts.shared.title))
@@ -42,12 +48,10 @@ struct InboxView: View {
             if let notice = state.notice {
                 SignInAgainNoticeRow(notice: notice) { send(InboxEvent.SignInAgain.shared) }.listStatusRow()
             }
-            Section {
-                // The numeral leads at title size (DESIGN.md, Decisions lead), read aloud as one phrase.
-                WaitingBannerRow(
-                    figures: state.lead.figures.elements(as: InboxFigure.self).map { .init(number: $0.number, label: $0.label) },
-                    spoken: state.lead.spoken)
-            }
+            // The numeral leads at title size (DESIGN.md, Decisions lead), read aloud as one phrase.
+            WaitingBannerRow(
+                figures: state.lead.figures.elements(as: InboxFigure.self).map { .init(number: $0.number, label: $0.label) },
+                spoken: state.lead.spoken)
             if state.showsRequests {
                 requests
             }
@@ -70,7 +74,7 @@ struct InboxView: View {
                 comments
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .pullToRefresh(refreshing: state.isRefreshing) { send(InboxEvent.Retry.shared) }
     }
 
@@ -159,28 +163,30 @@ struct InboxView: View {
         let open = unfolded.contains(id)
         let clubs = state.yourClubs.approvedShown(open: open).elements(as: ClubViewBasic.self)
         let updates = state.yourClubs.updatesShown(open: open).elements(as: ClubEventUpdate.self)
-        let header = SectionHeader(Text(InboxClubTexts.shared.title))
+        OpenGroup {
+        } heading: {
+            SectionHeader(Text(InboxClubTexts.shared.title))
+        }
         ForEach(clubs, id: \.did.value) { club in
-            Section {
-                approvedClubCard(club)
-            } header: {
-                if club.did.value == clubs.first?.did.value { header }
-            }
+            OpenItem(divided: club.did.value != clubs.first?.did.value, banded: false) { approvedClubCard(club) }
         }
         if !updates.isEmpty {
-            Section {
+            OpenItem(divided: !clubs.isEmpty, banded: false) {
                 ForEach(updates, id: \.uri.value) { update in
-                    InboxClubUpdateRow(update: update) { send(InboxEvent.OpenEvent(update: update)) }
+                    InboxClubUpdateRow(update: update) { send(InboxEvent.OpenEvent(update: update)) }.openInsets()
                 }
-            } header: {
-                if clubs.isEmpty { header }
             }
         }
         if InboxFold.shared.offersAll(count: state.yourClubs.count, open: open) {
-            AppTextButton(InboxTexts.shared.showAll(count: state.yourClubs.count)) { unfolded.insert(id) }
-                .frame(maxWidth: .infinity)
-                .listStatusRow()
+            showAll(state.yourClubs.count, id: id)
         }
+    }
+
+    /// "Show all 8", under a folded section's first few.
+    private func showAll(_ count: Int32, id: String) -> some View {
+        AppTextButton(InboxTexts.shared.showAll(count: count)) { unfolded.insert(id) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .listStatusRow()
     }
 
     private func approvedClubCard(_ club: ClubViewBasic) -> some View {
@@ -193,7 +199,7 @@ struct InboxView: View {
         }
     }
 
-    /// One kind's cards, each a section of its own under the kind's heading, or its first load's progress or failure with Try again in
+    /// One kind's cards under the kind's heading, split by hairlines, or its first load's progress or failure with Try again in
     /// their place, so one kind failing leaves the other listed (ui/content-loading).
     @ViewBuilder private func section<Card: View, Empty: View, Footer: View>(
         _ kind: InboxKind, @ViewBuilder card: @escaping (Int) -> Card, @ViewBuilder empty: () -> Empty,
@@ -208,23 +214,23 @@ struct InboxView: View {
         let refresh = refreshStatus(shown, retry: retry)
         switch shown.sealedType() {
         case .progress:
-            Section {
+            OpenGroup {
                 AppProgress(small: true).frame(maxWidth: .infinity)
-            } header: {
+            } heading: {
                 header
             }
         case .failure(let failure):
-            Section {
+            OpenGroup {
                 ErrorMessage(failure.value.error, layout: .row, retry: retry)
-            } header: {
+            } heading: {
                 header
             }
         case .content:
             if count == 0 {
-                Section {
-                    refresh
+                PageGroup {
+                    refresh.openQuiet()
                     empty
-                } header: {
+                } heading: {
                     header
                 } footer: {
                     footer
@@ -232,20 +238,17 @@ struct InboxView: View {
             } else {
                 let open = unfolded.contains(kind.id)
                 let cards = Int(InboxFold.shared.shown(count: Int32(count), open: open))
-                ForEach(0..<cards, id: \.self) { index in
-                    Section {
-                        if index == 0 { refresh }
-                        card(index)
-                    } header: {
-                        if index == 0 { header }
-                    } footer: {
-                        if index == cards - 1 { footer }
-                    }
+                PageGroup {
+                    refresh.openQuiet()
+                } heading: {
+                    header
                 }
+                ForEach(0..<cards, id: \.self) { index in
+                    OpenItem(divided: index > 0, banded: false) { card(index) }
+                }
+                footer.font(.footnote).foregroundStyle(.secondary).openRow()
                 if InboxFold.shared.offersAll(count: Int32(count), open: open) {
-                    AppTextButton(InboxTexts.shared.showAll(count: Int32(count))) { unfolded.insert(kind.id) }
-                        .frame(maxWidth: .infinity)
-                        .listStatusRow()
+                    showAll(Int32(count), id: kind.id)
                 }
             }
         }
@@ -322,10 +325,10 @@ struct InboxView: View {
         let accounts = state.declinedRequests.elements(as: ProfileViewBasic.self)
         let invites = state.declinedInvites.elements(as: InviteView.self)
         let clubInvites = state.declinedClubInvites.elements(as: ClubInvite.self)
-        return Section {
+        return OpenGroup {
             DisclosureGroup(isExpanded: $declinedOpen) {
                 if !accounts.isEmpty {
-                    Text(InboxTexts.shared.declinedRequestsNote).font(.footnote).foregroundStyle(.secondary)
+                    Text(InboxTexts.shared.declinedRequestsNote).font(.footnote).foregroundStyle(.secondary).openQuiet()
                     ForEach(accounts, id: \.did.value) { account in
                         PersonRow(account, opens: { send(InboxEvent.OpenProfile(did: account.did)) }) {
                             AppSecondaryButton(InboxTexts.shared.approve, small: true) { send(InboxEvent.Approve(did: account.did)) }
@@ -334,7 +337,7 @@ struct InboxView: View {
                     }
                 }
                 if !invites.isEmpty {
-                    Text(InboxTexts.shared.declinedInvitesNote).font(.footnote).foregroundStyle(.secondary)
+                    Text(InboxTexts.shared.declinedInvitesNote).font(.footnote).foregroundStyle(.secondary).openQuiet()
                     ForEach(invites, id: \.uri.value) { invite in
                         PersonRow(
                             invite.inviter, activity: InboxTexts.shared.inviteTitle(invite: invite),
@@ -345,7 +348,7 @@ struct InboxView: View {
                     }
                 }
                 if !clubInvites.isEmpty {
-                    Text(InboxTexts.shared.declinedClubInvitesNote).font(.footnote).foregroundStyle(.secondary)
+                    Text(InboxTexts.shared.declinedClubInvitesNote).font(.footnote).foregroundStyle(.secondary).openQuiet()
                     ForEach(clubInvites, id: \.uri) { invite in
                         ClubRow(club: invite.club, kind: .Invite, open: { send(InboxEvent.OpenClub(did: invite.club.did)) }) {
                             if state.offersClubAccept {

@@ -11,7 +11,7 @@ struct ClubSearchView: View {
         ClubDiscoverHost(
             screen: state.discover, sample: discoverSample, open: { state.eventSink(ClubSearchEvent.Open(club: $0)) }
         ) { discover in
-            ClubDiscoverView(state: discover)
+            ClubDiscoverView(state: discover, open: true)
         }
         .pageTitle(Text(.clubsFind))
     }

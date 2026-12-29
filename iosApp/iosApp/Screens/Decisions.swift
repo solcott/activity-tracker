@@ -15,6 +15,7 @@ struct WaitingBannerRow: View {
     let spoken: any AppText
     var action: (any AppText)?
     var onAction: () -> Void = {}
+    @Environment(\.openEdges) private var edges
 
     init(figures: [Figure], spoken: any AppText) {
         self.figures = figures
@@ -32,6 +33,19 @@ struct WaitingBannerRow: View {
     }
 
     var body: some View {
+        let tint = Color.accentColor.opacity(0.12)
+        if edges != nil {
+            // A tile of its own, where a grouped list tints the row.
+            banner.frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(tint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .openRow(top: 12)
+        } else {
+            banner.listRowBackground(tint)
+        }
+    }
+
+    private var banner: some View {
         HStack(spacing: 8) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 24) { counts }
@@ -44,7 +58,6 @@ struct WaitingBannerRow: View {
                 AppSecondaryButton(action, small: true, action: onAction)
             }
         }
-        .listRowBackground(Color.accentColor.opacity(0.12))
     }
 
     private var counts: some View {
@@ -83,7 +96,7 @@ struct DecisionAnswers: View {
 }
 
 /// A decision card's body, a run of rows in its own section (the shared `DecisionCard`): `lead` (the person or club asking), what they
-/// ask, then the answers at the trailing end. The Inbox's cards and Manage club's join requests are all this.
+/// ask, then the answers at the trailing end; on an open page one item, close together with no hairlines between them. The Inbox's cards and Manage club's join requests are all this.
 struct DecisionCard<Lead: View, Asks: View>: View {
     let enabled: Bool
     let decline: (any AppText)?
@@ -108,9 +121,11 @@ struct DecisionCard<Lead: View, Asks: View>: View {
 
     var body: some View {
         // Its hairline from the picture's edge, where the system would start it at the initial inside it.
-        lead.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-        asks
+        lead.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }.openInsets(top: 12, bottom: 4).openQuiet()
+        asks.openInsets(vertical: 4).openQuiet()
         DecisionAnswers(enabled: enabled, decline: decline, primary: primary, onDecline: onDecline, onPrimary: onPrimary)
+            .openInsets(top: 4, bottom: 12)
+            .openQuiet()
     }
 }
 

@@ -19,7 +19,8 @@ import SwiftUI
 /// The items show in one section, or in the `sections` a screen makes of them (a batch's months, each with its heading), in the order
 /// given; the next page is still asked for once the last item loaded is on screen, whichever section holds it.
 ///
-/// `open` draws it as an open page (`openPage`), its sections items split by hairlines (a post's quotes).
+/// `open` draws it as an open page (`openPage`): each of `PagedSection.each`'s items (a post's quotes) split from the next by the grey band,
+/// any other section a group of rows with hairlines between them, under its heading.
 ///
 /// A screen that lists something else in the items' place for a while (a crag's search results) sets `showsStatus` false then: the
 /// list is drawn without the paged state's progress, failures and `empty`, which speak of the items it isn't showing.
@@ -104,7 +105,17 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
             }
             if open {
                 ForEach(groups, id: \.id) { group in
-                    OpenItem(divided: group.id != groups.first?.id) { rows(group) }
+                    let first = group.id == groups.first?.id
+                    if group.isItem {
+                        OpenItem(divided: !first) { rows(group) }
+                    } else if !group.items.isEmpty {
+                        // The first sits close under the bar or the page's own rows, as the feed's first day does.
+                        OpenGroup(top: PageRhythm.top(first: first, titled: group.title != nil), titled: group.title != nil) {
+                            rows(group)
+                        } heading: {
+                            if let title = group.title { SectionHeader(title) }
+                        }
+                    }
                 }
             } else {
                 ForEach(groups, id: \.id) { group in
@@ -168,6 +179,8 @@ struct PagedSection<Item> {
     let id: String
     var header: String?
     var title: Text?
+    /// It holds one of a list's alike items (a card, a post) rather than rows of a group.
+    var isItem = false
     let items: [Item]
 
     init(id: String, header: String? = nil, title: Text? = nil, items: [Item]) {
@@ -179,7 +192,11 @@ struct PagedSection<Item> {
 
     /// Each item in a section of its own, as every list of cards is.
     static func each(_ items: [Item], id: (Item) -> String) -> [PagedSection] {
-        items.map { PagedSection(id: id($0), items: [$0]) }
+        items.map {
+            var section = PagedSection(id: id($0), items: [$0])
+            section.isItem = true
+            return section
+        }
     }
 }
 
@@ -203,7 +220,8 @@ extension View {
 /// A list's items loaded page by page, as rows of a list the screen draws (a profile's posts, a club's past events, who went to an
 /// event), what `PagedList` is to a page of its own as `ContentStateRows` is to `ContentStateView`: a refresh's progress or failure,
 /// each item in a section of its own (the first, or the empty message's, under `header`), `empty` when Kotlin's `PagedShown` says the
-/// list answered with nothing, and the next page's progress or failure, each failure with Retry.
+/// list answered with nothing, and the next page's progress or failure, each failure with Retry. On an open page the cards are split by the
+/// grey band and `rows` are groups.
 ///
 /// It asks for the next page (`loadMore`) whenever the last item loaded is on screen and the state can load more, and asks again when a
 /// page arrives that leaves it there, as `PagedList` does. `items` are the state's items as the screen reads them from a typed getter.
@@ -224,6 +242,7 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
     /// Whether it shows a refresh's own progress or failure; false for a page that says them itself, with its other lists'.
     private let showsRefresh: Bool
 
+    @Environment(\.openEdges) private var edges
     /// The ids of the items on screen, which tell when the last one is.
     @State private var onScreen: Set<String> = []
 
@@ -255,20 +274,20 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
             PagedStatusRow(status: above, layout: .row, retry: retry)
         }
         ForEach(groups, id: \.first!.id) { group in
-            Section {
-                ForEach(group, id: \.id) { numbered in
-                    row(numbered.item)
-                        .onAppear { onScreen.insert(numbered.id) }
-                        .onDisappear { onScreen.remove(numbered.id) }
-                        // Asked for again whenever more can load while the last item shows, so a page that leaves it on screen asks for
-                        // the next.
-                        .onChange(of: wantsMore && numbered.index == items.count - 1, initial: true) { _, wants in
-                            if wants { loadMore() }
-                        }
+            let first = group[0].index == 0
+            let text = heading?(group[0].index)
+            if edges != nil, !rows {
+                OpenItem(divided: !first) { rows(of: group, wantsMore: wantsMore) }
+            } else {
+                let headed = first && Header.self != EmptyView.self
+                PageGroup(
+                    top: headed ? PageRhythm.sectionGap : PageRhythm.top(first: first, titled: text != nil), titled: headed || text != nil
+                ) {
+                    rows(of: group, wantsMore: wantsMore)
+                } heading: {
+                    if first { header }
+                    if let text { SectionHeader(text) }
                 }
-            } header: {
-                if group[0].index == 0 { header }
-                if let text = heading?(group[0].index) { SectionHeader(text) }
             }
         }
         if items.isEmpty {
@@ -278,17 +297,29 @@ struct PagedRows<Item, Header: View, Row: View, Empty: View>: View {
                     empty.listStatusRow()
                 }
             } else {
-                Section {
+                PageGroup {
                     if shown.showsEmpty {
                         empty.listStatusRow()
                     }
-                } header: {
+                } heading: {
                     header
                 }
             }
         }
         if let below = shown.below {
             PagedStatusRow(status: below, layout: .row, retry: retry)
+        }
+    }
+
+    private func rows(of group: [Numbered], wantsMore: Bool) -> some View {
+        ForEach(group, id: \.id) { numbered in
+            row(numbered.item)
+                .onAppear { onScreen.insert(numbered.id) }
+                .onDisappear { onScreen.remove(numbered.id) }
+                // Asked for again whenever more can load while the last item shows, so a page that leaves it on screen asks for the next.
+                .onChange(of: wantsMore && numbered.index == items.count - 1, initial: true) { _, wants in
+                    if wants { loadMore() }
+                }
         }
     }
 

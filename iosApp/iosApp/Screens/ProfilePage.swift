@@ -4,7 +4,7 @@ import SwiftUI
 /// are (avatar, name over handle, Follows you and Approves followers), the labels' notices, bio and sports, the counts with their figures
 /// leading (followers and following open their lists), one row of actions (the athlete's own entries, Follow, Unblock or the Bluesky
 /// note), the About card of the details the viewer may see (on the athlete's own profile, each non-public one marked with who may), and
-/// their activities as native cards, loaded on their own below. Once a side pane fits (`SidePane`) the header sits in a 400-point pane
+/// their activities as native cards, loaded on their own below, all on the open page (`openPage`). Once a side pane fits (`SidePane`) the header sits in a 400-point pane
 /// beside the list, as the shared page lays it out. Settings sits in the bar on the athlete's own profile, and a menu with Mute and Block
 /// on anyone else's. Every word and condition is Kotlin's (`ProfileTexts`, `ProfileState`), shared with the Compose page.
 ///
@@ -31,7 +31,7 @@ struct ProfilePage: View {
                 }
             }
         }
-        .tabSky(sky, shows: inSky)
+        .tabSky(sky, shows: inSky, ground: Color(.systemBackground))
         // In the sky the page names itself under the photo, so the bar's title waits until that has scrolled away.
         .pageTitle(
             Text(ProfileTexts.shared.title(profile: state.profile)), titleShown: !inSky || sky.titleGone, onSky: inSky
@@ -64,25 +64,19 @@ struct ProfilePage: View {
                 VStack(spacing: 0) {
                     // One sky over both columns, with the photo beside the name under it.
                     if inSky { plainSky }
-                    SidePaneStack {
-                        List { header(profile) }
-                            .listStyle(.insetGrouped)
-                            .cardSpacing()
+                    SidePaneStack(divided: false) {
+                        List { header(profile) }.openPage(edges: OpenEdges())
                     } main: {
-                        List { lists }
-                            .listStyle(.insetGrouped)
-                            .cardSpacing()
-                            .frame(maxWidth: 720)
+                        List { lists(top: 12) }.openPage()
                     }
                 }
             } else {
                 List {
                     if inSky { skyRow(profile) }
                     header(profile)
-                    lists
+                    lists()
                 }
-                .listStyle(.insetGrouped)
-                .cardSpacing()
+                .openPage()
                 .listHeadlineTitle($sky.titleGone, headline)
             }
         }
@@ -94,13 +88,15 @@ struct ProfilePage: View {
 
     /// The default ranges with the photo standing on their foot, ringed in the page's own colour.
     private func skyRow(_ profile: ProfileView) -> some View {
-        TabSkySection {
+        TabSkyRow { inset in
             plainSky.overlay(alignment: .bottomLeading) {
                 ProfileAvatar(state: state, profile: profile)
                     // In the page's ink, not the sky's.
                     .foregroundStyle(Color.primary)
                     .padding(4)
-                    .background(Color(.systemGroupedBackground), in: Circle())
+                    .background(Color(.systemBackground), in: Circle())
+                    // The photo starts where the text does, its ring outside it.
+                    .padding(.leading, inset - 4)
                     .offset(y: 44)
             }
             // The photo's lower half, which stands under the sky.
@@ -116,13 +112,14 @@ struct ProfilePage: View {
         ListErrorRow(state.error)
         if let organization = state.organization {
             // An organization's page has a header of its own (clubs/organization-accounts).
-            Section {
+            OpenGroup(top: headerTop) {
                 OrganizationHeader(state: state, profile: profile, organization: organization, photoInSky: inSky && !wide)
                     .onGeometryChange(for: CGFloat.self) {
                         $0.frame(in: .global).minY + 40
                     } action: {
                         headline.placed(maxY: $0)
                     }
+                    .openQuiet()
                 ProfileCounts(state: state, send: send)
             }
             OrganizationSections(state: state, organization: organization)
@@ -134,13 +131,14 @@ struct ProfilePage: View {
 
     /// An athlete's header: who they are, the counts, their goals, the actions and the About card.
     @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
-        Section {
+        OpenGroup(top: headerTop) {
             ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.frame(in: .global).minY + 40
                 } action: {
                     headline.placed(maxY: $0)
                 }
+                .openQuiet()
             ProfileCounts(state: state, send: send)
         }
         if state.goals.showsAny {
@@ -156,8 +154,8 @@ struct ProfilePage: View {
     }
 
     /// The page's tabs (an athlete's Activities and Posts, an organization's Updates and Posts, a race organizer's Races) and the chosen list.
-    @ViewBuilder private var lists: some View {
-        ProfileTabPicker(state: state, send: send)
+    @ViewBuilder private func lists(top: CGFloat = PageRhythm.groupGap) -> some View {
+        ProfileTabPicker(state: state, top: top, send: send)
         switch state.shownTab {
         case .Posts: ProfilePosts(state: state, send: send)
         case .Updates: OrganizationUpdatesSection(state: state)
@@ -171,12 +169,15 @@ struct ProfilePage: View {
         }
     }
 
+    /// Over who it is: next to nothing under the photo on the sky's edge.
+    private var headerTop: CGFloat { inSky && !wide ? 0 : 12 }
+
     // MARK: Actions
 
     @ViewBuilder private var actions: some View {
         switch state.actions {
         case .Own:
-            Section {
+            OpenGroup {
                 ForEach(Array(ProfileTexts.shared.ownEntries(state: state).enumerated()), id: \.offset) { _, entry in
                     AppListRow(Text(entry.label)) { send(entry.event) }
                 }
@@ -268,24 +269,23 @@ struct ProfilePage: View {
     @ViewBuilder private var activities: some View {
         if state.activitiesHidden {
             // Reached by link only: the athlete is left out of lists, so their activities wait behind a warning.
-            Section {
-                HiddenNotice { state.revealed.eventSink(state.hiddenKey) }
-            }
+            HiddenNotice { state.revealed.eventSink(state.hiddenKey) }.insetTile().openRow()
         } else if state.showsActivities {
             RefreshStatusView(state: state.activities, errorKind: .LoadActivities, retry: retry).listStatusRow()
             // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
             if state.offersBringInAll {
-                Section {
-                    HStack(spacing: 12) {
-                        Text(ProfileTexts.shared.bringInAll(count: state.sharedToBringIn))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        AppTextButton(ProfileTexts.shared.bringInAllAction) { send(ProfileEvent.BringInAll.shared) }
-                            .fixedSize()
-                    }
+                HStack(spacing: 12) {
+                    Text(ProfileTexts.shared.bringInAll(count: state.sharedToBringIn))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    AppTextButton(ProfileTexts.shared.bringInAllAction) { send(ProfileEvent.BringInAll.shared) }
+                        .fixedSize()
                 }
+                .insetTile()
+                .openRow(bottom: 16)
             }
-            ForEach(state.activityList.elements(as: ActivityView.self), id: \.uri.value) { activity in
-                Section { card(activity) }
+            let shown = state.activityList.elements(as: ActivityView.self)
+            ForEach(shown, id: \.uri.value) { activity in
+                OpenItem(divided: activity.uri.value != shown.first?.uri.value) { card(activity) }
             }
             if state.activitiesEmpty {
                 EmptyMessage(ProfileTexts.shared.activitiesEmpty).listStatusRow()
@@ -490,8 +490,8 @@ struct ProfileCounts: View {
     }
 }
 
-/// The About card: a row per detail the viewer may see, its label leading and value trailing, and on the athlete's own profile who may
-/// see each non-public one under its value, with a note under the card.
+/// The About group: a row per detail the viewer may see, its label leading and value trailing, and on the athlete's own profile who may
+/// see each non-public one under its value, with a note under them.
 struct ProfileAbout: View {
     let state: ProfileState
     @Environment(\.clock) private var clock
@@ -501,14 +501,14 @@ struct ProfileAbout: View {
         let country = state.profile?.details?.location?.country.flatMap { CountryNames.name(of: $0) }
         let rows = state.aboutRows(now: clock.now, units: stats.units, countryName: country)
         if !rows.isEmpty {
-            Section {
+            PageGroup {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, fact in
                     row(fact)
                 }
                 if state.offersAddDetails {
                     AddRow(ProfileTexts.shared.addDetails) { state.eventSink(ProfileEvent.EditProfile.shared) }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(ProfileTexts.shared.about))
             } footer: {
                 if rows.contains(where: { $0.audience != nil }) {

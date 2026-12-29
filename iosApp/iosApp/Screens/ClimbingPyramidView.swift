@@ -12,35 +12,35 @@ struct ClimbingPyramidView: View {
         ContentStateView(state.content, errorKind: .LoadPyramid, retry: retry) {
             List {
                 RefreshStatusView(state: state.content, errorKind: .LoadPyramid, retry: retry).listStatusRow()
-                Section {
-                    choices
-                }
+                choices.openRow(top: 8)
                 if let chart = state.chart {
-                    Section {
-                        FigureRow(state.figures, spacing: 0, font: .headline).padding(.vertical, 4)
+                    OpenGroup {
+                        FigureRow(state.figures, spacing: 0, font: .headline)
                     }
-                    Section {
+                    PageGroup {
                         PyramidChartView(chart: chart, selected: state.grade) { send(ClimbingPyramidEvent.SelectGrade(grade: $0)) }
                             .chartPanel()
-                            .padding(.vertical, 8)
+                    } heading: {
+                        EmptyView()
                     } footer: {
                         Text(state.caption)
                     }
                     if let grade = state.shownGrade {
-                        Section {
+                        OpenGroup {
                             ForEach(Array(grade.routes.enumerated()), id: \.offset) { _, sent in
                                 RouteRow(route: sent.route, best: sent.result) {
                                     send(ClimbingPyramidEvent.OpenRoute(uri: sent.route.uri.value))
                                 }
                             }
-                        } header: {
+                        } heading: {
                             SectionHeader(Text(state.gradeHeading(grade: grade)))
                         }
                     }
                 } else {
-                    EmptyMessage(state.empty).listStatusRow()
+                    EmptyMessage(state.empty).padding(.vertical, 24).listStatusRow()
                 }
             }
+            .openPage()
         }
         .pageTitle(Text(state.title), subtitle: state.name.map { Text(LabelText.shared.name(name: $0)) })
     }
@@ -72,7 +72,6 @@ struct ClimbingPyramidView: View {
                 }
             }
         }
-        .padding(.vertical, 4)
     }
 
     private func retry() {
@@ -92,7 +91,7 @@ struct ProfileClimbingCard: View {
     let open: () -> Void
 
     var body: some View {
-        Section {
+        OpenGroup {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .center, spacing: 16) {
@@ -107,12 +106,11 @@ struct ProfileClimbingCard: View {
                         DisclosureMark()
                     }
                 }
-                .padding(.vertical, 4)
                 .foregroundStyle(Color(.label))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-        } header: {
+        } heading: {
             SectionHeader(Text(state.climbingTitle))
         }
     }

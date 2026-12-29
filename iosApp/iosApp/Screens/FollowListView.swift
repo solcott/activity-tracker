@@ -14,7 +14,7 @@ struct FollowListView: View {
     var body: some View {
         PagedList(
             state.accounts, of: ProfileViewBasic.self, errorKind: state.loadErrorKind, id: { $0.did.value },
-            sections: { _ in sections }, retry: { send(FollowListEvent.Retry.shared) },
+            sections: { _ in sections }, open: true, retry: { send(FollowListEvent.Retry.shared) },
             loadMore: { send(FollowListEvent.LoadMore.shared) }
         ) {
             // Why the last removal or follow failed, over the accounts, which stay.

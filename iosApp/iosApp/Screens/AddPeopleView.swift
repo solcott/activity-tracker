@@ -46,13 +46,13 @@ struct AddPeopleView: View {
                 SignInAgainNoticeRow(notice: notice) { send(AddPeopleEvent.SignInAgain.shared) }.listStatusRow()
             }
             if !invitees.isEmpty {
-                Section {
+                OpenGroup {
                     ForEach(invitees, id: \.invitee.did.value) { invitee in inviteeRow(invitee) }
-                } header: {
+                } heading: {
                     SectionHeader(Text(.addPeopleOnActivity))
                 }
             }
-            Section {
+            PageGroup {
                 if followers.isEmpty {
                     Text(.addPeopleNoFollowers).foregroundStyle(.secondary)
                 } else if state.noMatch {
@@ -63,7 +63,7 @@ struct AddPeopleView: View {
                     }
                 }
                 ForEach(shown, id: \.did.value) { follower in followerRow(follower) }
-            } header: {
+            } heading: {
                 SectionHeader(Text(.addPeopleFollowers))
             } footer: {
                 if state.full {
@@ -71,7 +71,7 @@ struct AddPeopleView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     /// Someone added: Pending or Joined, before Cancel or Remove. The row opens nothing, as the shared one.

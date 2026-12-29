@@ -10,7 +10,7 @@ struct BlockListView: View {
 
     var body: some View {
         PagedList(
-            state.accounts, of: BlockListAccount.self, errorKind: state.loadErrorKind, id: { $0.profile.did.value },
+            state.accounts, of: BlockListAccount.self, errorKind: state.loadErrorKind, id: { $0.profile.did.value }, open: true,
             retry: { send(BlockListEvent.Retry.shared) }, loadMore: { send(BlockListEvent.LoadMore.shared) }
         ) {
             // Why the last unblock or unmute failed, over the accounts, which stay.

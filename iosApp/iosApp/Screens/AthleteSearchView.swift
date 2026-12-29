@@ -21,7 +21,7 @@ struct AthleteSearchView: View {
     var body: some View {
         PagedList(
             state.results, of: ProfileViewBasic.self, errorKind: .SearchAthletes, id: { $0.did.value }, keepsTop: true,
-            sections: { _ in sections }, retry: { send(AthleteSearchEvent.Retry.shared) },
+            sections: { _ in sections }, open: true, retry: { send(AthleteSearchEvent.Retry.shared) },
             loadMore: { send(AthleteSearchEvent.LoadMore.shared) }
         ) {
             ListErrorRow(state.actionError)
@@ -65,7 +65,7 @@ struct AthleteSearchView: View {
     /// The accounts opened from Search lately (graph/recent-searches), before typing: person rows without an activity line under Recent
     /// with Clear, each with its remove.
     private var recent: some View {
-        Section {
+        OpenGroup(top: 16) {
             ForEach(state.recent.elements(as: ProfileViewBasic.self), id: \.did.value) { account in
                 PersonRow(account, opens: { send(AthleteSearchEvent.Open(did: account.did)) }) {
                     AppIconButton(.close, label: AthleteSearchTexts.shared.removeRecent(account: account)) {
@@ -73,16 +73,12 @@ struct AthleteSearchView: View {
                     }
                 }
             }
-        } header: {
+        } heading: {
             SectionHeader(
                 AthleteSearchTexts.shared.recent,
                 trailing: {
-                    Button {
-                        send(AthleteSearchEvent.ClearRecent.shared)
-                    } label: {
-                        Text(AthleteSearchTexts.shared.clearRecent)
-                    }
-                    .font(.subheadline)
+                    AppTextButton(AthleteSearchTexts.shared.clearRecent) { send(AthleteSearchEvent.ClearRecent.shared) }
+                        .font(.subheadline)
                 })
         }
     }

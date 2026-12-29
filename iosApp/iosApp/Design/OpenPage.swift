@@ -14,6 +14,11 @@ nonisolated enum PageRhythm {
 
     /// Between a group with no heading and what comes before it.
     static let groupGap: CGFloat = 24
+
+    /// Above a list's group: its `first` sits close under what leads the page, its heading as the feed's first day does.
+    static func top(first: Bool, titled: Bool) -> CGFloat {
+        if first { titled ? 16 : 0 } else { titled ? sectionGap : groupGap }
+    }
 }
 
 /// Where an open page's text starts and ends across its list, which its rows read: the gutter on a phone, more where a wide window's column

@@ -57,20 +57,15 @@ struct OrganizationSections: View {
 
     var body: some View {
         if let waiting = state.organizationWaiting {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(waiting)
-                    Text(OrganizationTexts.shared.clubWaitingHelp).font(.footnote).foregroundStyle(.secondary)
-                }
-                Button {
+            NoticeCard(title: waiting, line: OrganizationTexts.shared.clubWaitingHelp) {
+                AppSecondaryButton(OrganizationTexts.shared.openSettings) {
                     state.eventSink(ProfileEvent.OpenOrganizationSettings.shared)
-                } label: {
-                    Text(OrganizationTexts.shared.openSettings)
                 }
             }
+            .openRow(top: PageRhythm.groupGap)
         }
         if let club = organization.club, let line = organization.clubLine {
-            Section {
+            OpenGroup {
                 AppItemRow(Text(line), opens: { state.eventSink(ProfileEvent.OpenClub(did: club)) }) {
                     Avatar(url: organization.clubAvatar, name: organization.clubName ?? "", size: 36)
                 }
@@ -79,7 +74,7 @@ struct OrganizationSections: View {
     }
 }
 
-/// An organization's latest trail updates, as Our trails draws its rows, each opening its trail; or that it has none yet.
+/// An organization's latest trail updates, as Our trails draws its rows, each opening its trail, split by hairlines; or that it has none yet.
 struct OrganizationUpdatesSection: View {
     let state: ProfileState
 
@@ -87,10 +82,11 @@ struct OrganizationUpdatesSection: View {
         if state.showsActivities {
             let rows = state.organizationUpdates.elements(as: ClubTrailRow.self)
             if !rows.isEmpty {
-                Section {
+                OpenGroup(top: 0) {
                     ForEach(rows, id: \.uri) { row in
                         ClubTrailRowView(
-                            row: row, canPost: false, open: { state.eventSink(ProfileEvent.OpenTrail(row: row)) }, changeStatus: {})
+                            row: row, canPost: false, open: { state.eventSink(ProfileEvent.OpenTrail(row: row)) }, changeStatus: {}
+                        )
                     }
                 }
             }
