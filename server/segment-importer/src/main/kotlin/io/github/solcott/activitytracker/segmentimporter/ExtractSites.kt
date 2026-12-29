@@ -219,13 +219,9 @@ internal data class SitesFile(val region: String, val sites: List<SiteEntry>)
 
 /** Reads a sites file's [lines]; throws [IllegalArgumentException] for an empty file or one of another format version. */
 internal fun readSites(lines: Sequence<String>): SitesFile {
-    val iterator = lines.filter { it.isNotBlank() }.iterator()
-    require(iterator.hasNext()) { "an empty sites file" }
-    val header = json.decodeFromString(SitesHeader.serializer(), iterator.next())
+    val (header, sites) = readHeaded(lines, "sites", json, SitesHeader.serializer(), SiteEntry.serializer())
     require(header.sitesVersion in OLDEST_SITES_VERSION..SITES_VERSION) {
         "a sites file of format version ${header.sitesVersion}; this importer reads versions $OLDEST_SITES_VERSION to $SITES_VERSION"
     }
-    val sites = mutableListOf<SiteEntry>()
-    for (line in iterator) sites += json.decodeFromString(SiteEntry.serializer(), line)
-    return SitesFile(header.region, sites)
+    return SitesFile(header.region, sites.toList())
 }

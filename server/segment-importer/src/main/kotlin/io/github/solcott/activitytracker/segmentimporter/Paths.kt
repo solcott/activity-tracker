@@ -109,13 +109,11 @@ internal fun writePaths(out: Writer, region: String, paths: List<PathEntry>) {
 internal data class PathsFile(val region: String, val paths: List<PathEntry>)
 
 internal fun readPaths(lines: Sequence<String>): PathsFile {
-    val iterator = lines.filter { it.isNotBlank() }.iterator()
-    require(iterator.hasNext()) { "an empty paths file" }
-    val header = json.decodeFromString(PathsHeader.serializer(), iterator.next())
+    val (header, paths) = readHeaded(lines, "paths", json, PathsHeader.serializer(), PathEntry.serializer())
     require(header.pathsVersion == PATHS_VERSION) {
         "a paths file of format version ${header.pathsVersion}; this importer reads version $PATHS_VERSION"
     }
-    return PathsFile(header.region, iterator.asSequence().map { json.decodeFromString(PathEntry.serializer(), it) }.toList())
+    return PathsFile(header.region, paths.toList())
 }
 
 /** Stable path ids: from the kind, the name and the source features at the two ends, whichever way the line runs. */
@@ -528,50 +526,11 @@ internal object RoadPaths {
         val roads = data.ways.filter { way -> isRoad(way.tags) && way.nodes.size >= 2 && way.nodes.all { data.coords[it] != null } }
         return roads
             .groupBy { requireNotNull(it.name) }
-            .flatMap { (name, named) -> chains(named).map { chain -> entry(name, chain, data) } }
+            .flatMap { (name, named) -> joinedChains(named).map { chain -> entry(name, chain, data) } }
             .filterNotNull()
     }
 
-    /** A road way placed in a chain: [reversed] when the chain runs against its node order. */
-    private data class Placed(val way: OsmWay, val reversed: Boolean) {
-        val first: Long
-            get() = if (reversed) way.nodes.last() else way.nodes.first()
-
-        val last: Long
-            get() = if (reversed) way.nodes.first() else way.nodes.last()
-
-        val nodes: List<Long>
-            get() = if (reversed) way.nodes.reversed() else way.nodes.toList()
-    }
-
-    /** [ways] of one name joined where exactly two meet at an end node, so a junction of three never picks a branch. */
-    private fun chains(ways: List<OsmWay>): List<List<Placed>> {
-        val atEnd = ways.flatMap { w -> listOf(w.nodes.first() to w, w.nodes.last() to w) }.groupBy({ it.first }, { it.second })
-        val used = mutableSetOf<Long>()
-        fun next(node: Long, current: OsmWay): OsmWay? =
-            atEnd[node].orEmpty().distinct().takeIf { it.size == 2 }?.firstOrNull { it != current && it.id !in used }
-        return ways
-            .sortedBy { it.id }
-            .mapNotNull { start ->
-                if (!used.add(start.id)) return@mapNotNull null
-                val chain = ArrayDeque(listOf(Placed(start, reversed = false)))
-                while (true) {
-                    val end = chain.last()
-                    val way = next(end.last, end.way) ?: break
-                    used += way.id
-                    chain.addLast(Placed(way, reversed = way.nodes.last() == end.last))
-                }
-                while (true) {
-                    val first = chain.first()
-                    val way = next(first.first, first.way) ?: break
-                    used += way.id
-                    chain.addFirst(Placed(way, reversed = way.nodes.first() == first.first))
-                }
-                chain.toList()
-            }
-    }
-
-    private fun entry(name: String, chain: List<Placed>, data: OsmData): PathEntry? {
+    private fun entry(name: String, chain: List<ChainedWay>, data: OsmData): PathEntry? {
         val nodes = chain.flatMapIndexed { i, placed -> if (i == 0) placed.nodes else placed.nodes.drop(1) }
         val points = nodes.mapNotNull { data.coords[it] }
         val lines = PathPieces.of(points)

@@ -14,11 +14,8 @@ import io.github.solcott.activitytracker.location.e7ToDegrees
 import io.github.solcott.activitytracker.location.toE7
 import java.io.File
 import java.io.Writer
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.time.toJavaInstant
 import kotlinx.serialization.Serializable
 import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.index.strtree.STRtree
@@ -167,14 +164,11 @@ internal fun writeAmenities(out: Writer, file: AmenitiesFile) {
 
 /** Reads an amenities file's [lines]; throws [IllegalArgumentException] for an empty file or one of another format version. */
 internal fun readAmenities(lines: Sequence<String>): AmenitiesFile {
-    val iterator = lines.filter { it.isNotBlank() }.iterator()
-    require(iterator.hasNext()) { "an empty amenities file" }
-    val header = AtJson.decodeFromString(AmenitiesHeader.serializer(), iterator.next())
+    val (header, amenities) = readHeaded(lines, "amenities", AtJson, AmenitiesHeader.serializer(), StagedAmenity.serializer())
     require(header.amenitiesVersion == AMENITIES_VERSION) {
         "an amenities file of format version ${header.amenitiesVersion}; this importer reads version $AMENITIES_VERSION"
     }
-    val amenities = iterator.asSequence().map { AtJson.decodeFromString(StagedAmenity.serializer(), it) }.toList()
-    return AmenitiesFile(header.region, amenities, header.extractTimestamp)
+    return AmenitiesFile(header.region, amenities.toList(), header.extractTimestamp)
 }
 
 /**
@@ -258,9 +252,6 @@ internal const val AMENITY_SOURCE = "OpenStreetMap"
 /** The dataset a region's amenities are staged as: `osm-<region>`. */
 internal fun amenityDatasetOf(region: String): String = "osm-$region"
 
-/** The run's revision: when it started, in UTC. */
-private val AMENITY_REVISION = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
-
 /** What a finished `stage-amenities` run did. */
 internal data class AmenityStageResult(
     val dataset: String,
@@ -280,21 +271,24 @@ internal suspend fun stageAmenities(clients: Clients, file: AmenitiesFile, clock
     require(dataset.length <= PutAmenities.MAX_DATASET_LENGTH) {
         "region ${file.region} makes a dataset id over ${PutAmenities.MAX_DATASET_LENGTH}"
     }
-    val revision = AMENITY_REVISION.format(clock.now().toJavaInstant())
-    val rejected = mutableListOf<SegmentCandidateRejection>()
-    val finished = clients.asImporter {
-        for (batch in file.amenities.chunked(PutAmenities.MAX_AMENITIES)) {
-            rejected +=
-                clients.appView
+    val run =
+        clients.stageRun(
+            file.amenities,
+            PutAmenities.MAX_AMENITIES,
+            clock,
+            put = { batch, revision ->
+                appView
                     .procedure(
                         PutAmenities.method,
                         PutAmenities.Input(dataset, revision = revision, source = AMENITY_SOURCE, license = LICENSE_OSM, amenities = batch),
                     )
                     .rejected
-        }
-        clients.appView.procedure(FinishAmenities.method, FinishAmenities.Input(dataset, revision = revision))
-    }
-    return AmenityStageResult(dataset, revision, file.amenities.size - rejected.size, rejected, finished.removed)
+            },
+            finish = { revision ->
+                appView.procedure(FinishAmenities.method, FinishAmenities.Input(dataset, revision = revision))
+            },
+        )
+    return AmenityStageResult(dataset, run.revision, file.amenities.size - run.rejected.size, run.rejected, run.finished.removed)
 }
 
 /** Reads and stages [path], printing what happened. */

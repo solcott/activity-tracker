@@ -7,11 +7,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
 import io.github.solcott.activitytracker.traildatasets.ALLOWED_DATASET_LICENSES
 import io.github.solcott.activitytracker.traildatasets.GeoJsonPolygons
 import java.io.File
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Clock
-import kotlin.time.toJavaInstant
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -188,9 +185,6 @@ internal fun nameOf(raw: String, rule: BoundaryMapping.NameRule): String {
 internal fun keyOf(text: String): String =
     text.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').take(Boundary.MAX_KEY_LENGTH).trimEnd('-')
 
-/** The run's revision: when it started, in UTC. */
-private val REVISION = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
-
 /** What a finished `stage-boundaries` run did for one dataset. */
 internal data class BoundaryStageResult(
     val dataset: String,
@@ -207,12 +201,13 @@ internal suspend fun stageBoundaries(
     read: BoundaryRead,
     clock: Clock = Clock.System,
 ): BoundaryStageResult {
-    val revision = REVISION.format(clock.now().toJavaInstant())
-    val rejected = mutableListOf<SegmentCandidateRejection>()
-    val finished = clients.asImporter {
-        for (batch in read.boundaries.chunked(BOUNDARY_BATCH)) {
-            rejected +=
-                clients.appView
+    val run =
+        clients.stageRun(
+            read.boundaries,
+            BOUNDARY_BATCH,
+            clock,
+            put = { batch, revision ->
+                appView
                     .procedure(
                         PutBoundaries.method,
                         PutBoundaries.Input(
@@ -225,10 +220,12 @@ internal suspend fun stageBoundaries(
                         ),
                     )
                     .rejected
-        }
-        clients.appView.procedure(FinishBoundaries.method, FinishBoundaries.Input(mapping.id, revision = revision))
-    }
-    return BoundaryStageResult(mapping.id, revision, read.boundaries.size - rejected.size, rejected, finished.removed)
+            },
+            finish = { revision ->
+                appView.procedure(FinishBoundaries.method, FinishBoundaries.Input(mapping.id, revision = revision))
+            },
+        )
+    return BoundaryStageResult(mapping.id, run.revision, read.boundaries.size - run.rejected.size, run.rejected, run.finished.removed)
 }
 
 /** Each dataset's boundaries are uploaded this many at a time: a county's simplified outline is tens of kilobytes. */

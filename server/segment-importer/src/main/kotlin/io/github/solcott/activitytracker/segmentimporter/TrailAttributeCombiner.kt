@@ -65,7 +65,7 @@ internal object TrailAttributeCombiner {
                     mtbScaleImba = line.hardest { it.mtbScaleImba },
                     mtbScaleUphill = line.hardest { it.mtbScaleUphill },
                     pisteDifficulty = line.hardest(TrailPisteDifficulty.all) { it.pisteDifficulty },
-                    pisteGrooming = line.longest { it.pisteGrooming },
+                    pisteGrooming = line.mostAlong { it.pisteGrooming },
                     // The least developed class is the hardest.
                     trailClass = line.hardest { it.trailClass?.unaryMinus() }?.unaryMinus(),
                     difficulty = line.hardest(TrailDifficulty.all) { it.difficulty },
@@ -81,8 +81,8 @@ internal object TrailAttributeCombiner {
                     seasonal = true.takeIf { seasonal == true && seasons == null && open == null },
                     openFrom = open?.from,
                     openUntil = open?.until,
-                    operator = line.longest { it.operator },
-                    website = line.longest { it.website },
+                    operator = line.mostAlong { it.operator },
+                    website = line.mostAlong { it.website },
                 )
                 .withWhitewater(line)
         return attributes.takeUnless { it.isEmpty }?.let { it.copy(sources = line.sources(it)) }
@@ -202,28 +202,15 @@ internal object TrailAttributeCombiner {
                 ?.key
         }
 
-        /** The number along the most of the line, the lowest on a tie, when the ways giving one cover enough of it. */
-        fun mostAlong(value: (WayFacts) -> Int?): Int? {
+        /** The value along the most of the line, the lowest on a tie, when the ways giving one cover enough of it. */
+        fun <T : Comparable<T>> mostAlong(value: (WayFacts) -> T?): T? {
             val given = given(value)
             if (!covers(given.sumOf { it.second })) return null
             return given
                 .groupBy({ it.first }, { it.second })
                 .mapValues { it.value.sum() }
                 .entries
-                .sortedWith(compareByDescending<Map.Entry<Int, Double>> { it.value }.thenBy { it.key })
-                .first()
-                .key
-        }
-
-        /** The value along the most of the line, the first by its own order on a tie. */
-        fun longest(value: (WayFacts) -> String?): String? {
-            val given = given(value)
-            if (!covers(given.sumOf { it.second })) return null
-            return given
-                .groupBy({ it.first }, { it.second })
-                .mapValues { it.value.sum() }
-                .entries
-                .sortedWith(compareByDescending<Map.Entry<String, Double>> { it.value }.thenBy { it.key })
+                .sortedWith(compareByDescending<Map.Entry<T, Double>> { it.value }.thenBy { it.key })
                 .first()
                 .key
         }

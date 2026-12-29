@@ -299,32 +299,9 @@ internal object TrailBuilder {
         }
     }
 
-    /** [named]'s ways, all of one group and name, joined at ends where exactly two of them meet. */
-    private fun chainsOf(named: List<OsmWay>): List<List<Placed>> {
-        val atEnd = named.flatMap { w -> listOf(w.nodes.first() to w, w.nodes.last() to w) }.groupBy({ it.first }, { it.second })
-        val used = mutableSetOf<Long>()
-        return named
-            .sortedBy { it.id }
-            .mapNotNull { start ->
-                if (!used.add(start.id)) return@mapNotNull null
-                val chain = ArrayDeque(listOf(Placed(start, reversed = false)))
-                fun next(node: Long, current: OsmWay): OsmWay? =
-                    atEnd[node].orEmpty().distinct().takeIf { it.size == 2 }?.firstOrNull { it != current && it.id !in used }
-                while (true) {
-                    val end = chain.last()
-                    val way = next(end.nodes.last(), end.way) ?: break
-                    used += way.id
-                    chain.addLast(Placed(way, reversed = way.nodes.last() == end.nodes.last()))
-                }
-                while (true) {
-                    val first = chain.first()
-                    val way = next(first.nodes.first(), first.way) ?: break
-                    used += way.id
-                    chain.addFirst(Placed(way, reversed = way.nodes.first() == first.nodes.first()))
-                }
-                chain.toList()
-            }
-    }
+    /** [named]'s ways, all of one group and name, joined ([joinedChains]). */
+    private fun chainsOf(named: List<OsmWay>): List<List<Placed>> =
+        joinedChains(named).map { chain -> chain.map { Placed(it.way, it.reversed) } }
 
     /**
      * [chains] of one group and name joined over [tread]: a chain end at a [dangling] node, where no other way of the name ends, joins the

@@ -9,10 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentClimbs
 import io.github.solcott.activitytracker.lexicon.app.SegmentQualityReport
 import io.github.solcott.activitytracker.lexicon.app.of
 import java.io.File
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import kotlin.time.Clock
-import kotlin.time.toJavaInstant
 import kotlinx.serialization.json.Json
 
 /** As `extract` writes the file: a null extract timestamp is left out. */
@@ -20,9 +17,6 @@ private val json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
 }
-
-/** The run's revision: when it started, in UTC, as `yyyyMMddTHHmmssZ`. */
-private val REVISION = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
 
 /**
  * A candidates file read whole: its region and candidates, in file order, and the run's quality report from beside it, when there is one
@@ -44,15 +38,12 @@ internal data class StageResult(
  * region than its header's, before anything is uploaded.
  */
 internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
-    val iterator = lines.filter { it.isNotBlank() }.iterator()
-    require(iterator.hasNext()) { "an empty candidates file" }
-    val header = json.decodeFromString(CandidatesHeader.serializer(), iterator.next())
+    val (header, entries) = readHeaded(lines, "candidates", json, CandidatesHeader.serializer(), CandidateEntry.serializer())
     require(header.importerVersion == IMPORTER_VERSION) {
         "a candidates file of format version ${header.importerVersion}; this importer reads version $IMPORTER_VERSION"
     }
     val candidates = mutableListOf<SegmentCandidate>()
-    for (line in iterator) {
-        val entry = json.decodeFromString(CandidateEntry.serializer(), line)
+    for (entry in entries) {
         require(entry.region == header.region) { "candidate ${entry.id} is in ${entry.region}, not the file's ${header.region}" }
         candidates +=
             SegmentCandidate(
@@ -81,24 +72,33 @@ internal fun readCandidates(lines: Sequence<String>): CandidatesFile {
  * throws before the finish, so a partial run never removes anything; staging the whole file again replaces it.
  */
 internal suspend fun stage(clients: Clients, file: CandidatesFile, clock: Clock = Clock.System): StageResult {
-    val revision = REVISION.format(clock.now().toJavaInstant())
-    val rejected = mutableListOf<SegmentCandidateRejection>()
-    val finished = clients.asImporter {
-        for (batch in file.candidates.chunked(SegmentCandidates.MAX_BATCH)) {
-            rejected +=
-                clients.appView
+    val run =
+        clients.stageRun(
+            file.candidates,
+            SegmentCandidates.MAX_BATCH,
+            clock,
+            put = { batch, revision ->
+                appView
                     .procedure(
                         PutSegmentCandidates.method,
                         PutSegmentCandidates.Input(file.region, revision = revision, candidates = batch),
                     )
                     .rejected
-        }
-        clients.appView.procedure(
-            FinishSegmentCandidates.method,
-            FinishSegmentCandidates.Input(file.region, revision = revision, quality = file.quality),
+            },
+            finish = { revision ->
+                appView.procedure(
+                    FinishSegmentCandidates.method,
+                    FinishSegmentCandidates.Input(file.region, revision = revision, quality = file.quality),
+                )
+            },
         )
-    }
-    return StageResult(file.region, revision, file.candidates.size - rejected.size, rejected, finished.qualityStored)
+    return StageResult(
+        file.region,
+        run.revision,
+        file.candidates.size - run.rejected.size,
+        run.rejected,
+        run.finished.qualityStored,
+    )
 }
 
 /** Reads and stages [path], printing what happened. */
