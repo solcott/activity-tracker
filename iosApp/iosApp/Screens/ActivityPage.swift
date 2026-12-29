@@ -204,8 +204,8 @@ private struct PageLayout: Equatable {
 
     /// The paned page's widest cards: the shared page's `CardsMaxWidth`, less its padding.
     private static let cardsWidth: CGFloat = 1_008
-    /// The cards' side's width from which its strips go two to a row: the shared page's `TwoUpCardsMinWidth`.
-    private static let twoColumns: CGFloat = 640
+    /// The cards' side's width from which its strips go two to a row.
+    private static let twoColumns = CGFloat(LayoutSizes.shared.TWO_UP_CARDS_MIN_WIDTH)
 
     init(size: CGSize, panesCards: Bool) {
         width = size.width

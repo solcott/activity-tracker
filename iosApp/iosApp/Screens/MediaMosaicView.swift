@@ -107,11 +107,10 @@ nonisolated enum FramedMosaic {
 /// The mosaic's measures, the shared mosaic's.
 enum MediaMosaicLayout {
     static let height: CGFloat = 300
-    /// An activity card's mosaic (feed/feed-cards), as the shared `CARD_MOSAIC_HEIGHT`, and from a card `wideCard` wide, as the shared
-    /// `WIDE_MOSAIC_HEIGHT`, so a wide card's picture isn't a thin band.
-    static let cardHeight: CGFloat = 200
-    static let wideCardHeight: CGFloat = 280
-    nonisolated static let wideCard: CGFloat = 480
+    /// An activity card's mosaic (feed/feed-cards), and from a card `wideCard` wide, so a wide card's picture isn't a thin band.
+    static let cardHeight = CGFloat(LayoutSizes.shared.CARD_MOSAIC_HEIGHT)
+    static let wideCardHeight = CGFloat(LayoutSizes.shared.WIDE_MOSAIC_HEIGHT)
+    nonisolated static let wideCard = CGFloat(LayoutSizes.shared.WIDE_CARD_WIDTH)
     /// Between the tiles of an activity card's mosaic, and their corners where it keeps to its text's column.
     static let cardGap: CGFloat = 4
     static let cardCorner: CGFloat = 12

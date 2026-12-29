@@ -37,11 +37,9 @@ import io.github.solcott.activitytracker.composeApp.resources.onboarding_notice_
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_people_bar_line
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_people_bar_title
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_people_intro
-import io.github.solcott.activitytracker.composeApp.resources.onboarding_people_title
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_profile_bar_line
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_profile_bar_title
 import io.github.solcott.activitytracker.composeApp.resources.onboarding_skip
-import io.github.solcott.activitytracker.composeApp.resources.onboarding_welcome
 import io.github.solcott.activitytracker.composeApp.resources.settings_defaults_activity
 import io.github.solcott.activitytracker.data.di.SessionScope
 import kotlinx.collections.immutable.toImmutableList
@@ -59,7 +57,7 @@ fun OnboardingUi(state: OnboardingState, modifier: Modifier = Modifier) {
     val people = state.step == OnboardingStep.People
     StepBack(enabled = people) { state.eventSink(OnboardingEvent.Back) }
     ListScreen(
-        title = stringResource(if (people) Res.string.onboarding_people_title else Res.string.onboarding_welcome),
+        title = state.title.string(),
         onBack = if (people) ({ state.eventSink(OnboardingEvent.Back) }) else null,
         modifier = modifier,
         subtitle = state.stepText?.string(),

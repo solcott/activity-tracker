@@ -74,17 +74,13 @@ struct ZonesView: View {
             label: label, model: model, state: field, layout: .row, options: ThresholdFields.options(threshold),
             supportingText: state.problem(threshold: threshold, text: model.text).map { AppStrings.string($0) },
             isError: !state.isValid(threshold: threshold, text: model.text))
-        Toggle(
-            isOn: Binding(
-                get: { state.autoUpdates(threshold: threshold) },
-                set: { send(ZonesEvent.AutoUpdateChanged(threshold: threshold.token, enabled: $0)) })
-        ) {
-            Text(.zonesAutoUpdate)
-        }
-        .tint(.accentColor)
         // Named by its threshold, so VoiceOver tells the four switches apart.
-        .accessibilityLabel(Text(ZoneTexts.shared.autoUpdateName(threshold: threshold)))
-        .disabled(!state.loaded)
+        SettingSwitchRow(
+            title: Text(.zonesAutoUpdate), isOn: state.autoUpdates(threshold: threshold), enabled: state.loaded, note: nil,
+            spokenTitle: Text(ZoneTexts.shared.autoUpdateName(threshold: threshold))
+        ) {
+            send(ZonesEvent.AutoUpdateChanged(threshold: threshold.token, enabled: $0))
+        }
     }
 
     private func send(_ event: any ZonesEvent) {

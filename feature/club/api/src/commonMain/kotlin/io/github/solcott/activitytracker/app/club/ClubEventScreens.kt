@@ -371,6 +371,10 @@ data class ClubEventState(
     fun confirmTitle(confirm: ClubEventConfirm): AppText =
         AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel_title" else "club_event_delete_title")
 
+    /** The dialog's destructive action, named for what [confirm] does. */
+    fun confirmLabel(confirm: ClubEventConfirm): AppText =
+        AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel" else "club_event_delete")
+
     fun confirmBody(confirm: ClubEventConfirm): AppText =
         AppText.named(if (confirm == ClubEventConfirm.Cancel) "club_event_cancel_body" else "club_event_delete_body")
 
@@ -824,6 +828,10 @@ data class ClubEventEditState(
     fun canMoveUp(index: Int): Boolean = index in 1..course.lastIndex
 
     fun canMoveDown(index: Int): Boolean = index in 0 until course.lastIndex
+
+    /** A course search is under way or has results, so the Course strip opens where it is. */
+    val hasCourseSearch: Boolean
+        get() = courseSearch.text.isNotBlank() || courseResults.isNotEmpty()
 
     /** Under the search: why it failed, or "No segments of this sport match" once it finds nothing; null otherwise. */
     val courseSearchNote: AppText?

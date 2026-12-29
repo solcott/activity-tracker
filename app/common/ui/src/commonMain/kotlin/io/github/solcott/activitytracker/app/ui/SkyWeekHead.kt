@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.solcott.activitytracker.app.layout.LayoutSizes
 import io.github.solcott.activitytracker.app.ui.adaptive.webChromeColors
 import io.github.solcott.activitytracker.app.week.YourWeekTexts
 import io.github.solcott.activitytracker.data.activity.WeekSummary
@@ -88,4 +89,4 @@ const val SKY_WEEK_HEAD_TAG = "skyWeekHead"
 
 private const val FIGURES = 3
 
-private val MAX_WIDTH = 560.dp
+private val MAX_WIDTH = LayoutSizes.SKY_WEEK_MAX_WIDTH.dp

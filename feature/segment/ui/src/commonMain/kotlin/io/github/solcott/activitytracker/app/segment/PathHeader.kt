@@ -33,8 +33,7 @@ internal fun PathHeader(state: PathState) {
     val units = LocalUnitSystem.current
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
         // Who looks after it (segments/trail-updates), under the sign.
-        val lines = listOfNotNull(state.landManager, state.raceOrganizer, state.steward)
-        lines.forEach { line ->
+        state.stewardLines.forEach { line ->
             StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
         }
         // What its segments are like now (segments/trail-reports), at the head of the list.
@@ -43,7 +42,8 @@ internal fun PathHeader(state: PathState) {
             PathConditions(
                 state.conditions,
                 state.eventSink,
-                Modifier.mapSheetLead().padding(top = if (lines.isEmpty()) 0.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK),
+                Modifier.mapSheetLead()
+                    .padding(top = if (state.stewardLines.isEmpty()) 0.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK),
                 flow = state.flow(LocalClock.current.now(), units),
             )
         }
@@ -113,4 +113,4 @@ private fun DetailsFold(state: PathState, top: Dp) {
 
 /** Whether the list's header row holds nothing: no steward, conditions, official media or sign-in card. */
 internal val PathState.headerIsEmpty: Boolean
-    get() = !showsConditions && listOfNotNull(landManager, raceOrganizer, steward, photo, signedOut).isEmpty() && paragraphs.isEmpty()
+    get() = !showsConditions && stewardLines.isEmpty() && listOfNotNull(photo, signedOut).isEmpty() && paragraphs.isEmpty()

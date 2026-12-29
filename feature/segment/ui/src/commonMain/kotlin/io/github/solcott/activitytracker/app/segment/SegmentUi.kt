@@ -191,7 +191,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
         // Who looks after it (segments/trail-updates), under the sign: the land manager, the race organizer, then the steward.
-        state.lookedAfterBy.forEach { line ->
+        state.stewardLines.forEach { line ->
             item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) }
         }
         state.group
@@ -331,13 +331,9 @@ private fun Footer(state: SegmentState, segment: SegmentView) {
 
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's list pane is. */
 
-/** The lines under the sign: the land manager, the race organizer, then the steward (segments/trail-updates). */
-private val SegmentState.lookedAfterBy
-    get() = listOfNotNull(landManager, raceOrganizer, steward)
-
 /** Over the boards: a section's gap under who looks after it, little right under the sign or the group choices. */
 private val SegmentState.boardsTop: Dp
-    get() = if (lookedAfterBy.isEmpty() || group?.offered == true) 4.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK
+    get() = if (stewardLines.isEmpty() || group?.offered == true) 4.dp else PageRhythm.SectionGap - STEWARD_LINE_SLACK
 
 /** What the line of who looks after it keeps under its text, the rest of its touch height. */
 private val STEWARD_LINE_SLACK = 12.dp

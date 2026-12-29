@@ -373,7 +373,9 @@ struct ClubSettingsView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        ClubRuleMenu(rule: rule, index: index, count: rules.count, send: send)
+                        ClubRuleMenu(
+                            rule: rule, index: index, canMoveUp: state.canMoveUp(index: Int32(index)),
+                            canMoveDown: state.canMoveDown(index: Int32(index)), send: send)
                     }
                     .disabled(busy)
                 }
@@ -506,19 +508,20 @@ struct ClubSettingsView: View {
 struct ClubRuleMenu: View {
     let rule: ClubRuleView
     let index: Int
-    let count: Int
+    let canMoveUp: Bool
+    let canMoveDown: Bool
     let send: (any ClubSettingsEvent) -> Void
 
     var body: some View {
         Menu {
-            if index > 0 {
+            if canMoveUp {
                 Button {
                     send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: true))
                 } label: {
                     Text(.clubSettingsMoveUp)
                 }
             }
-            if index < count - 1 {
+            if canMoveDown {
                 Button {
                     send(ClubSettingsEvent.MoveRule(uri: rule.uri, up: false))
                 } label: {

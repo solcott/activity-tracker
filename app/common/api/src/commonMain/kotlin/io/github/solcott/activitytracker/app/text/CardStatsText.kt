@@ -55,7 +55,7 @@ object CardStatsText {
                     ?.let {
                         LabeledText(AppText.named("stat_calories"), AppText.named("unit_kcal", AppText.whole(it)))
                     },
-                record.setCount?.takeIf { it > 0 }?.let { LabeledText(AppText.named("stat_sets"), AppText.whole(it)) },
+                record.setCount?.takeIf { it > 0 }?.let { LabeledText(AppText.named("detail_section_sets"), AppText.whole(it)) },
             )
 
     /** The most figures a card shows in its row. */

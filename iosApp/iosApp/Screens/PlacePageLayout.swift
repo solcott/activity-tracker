@@ -156,7 +156,7 @@ struct PlaceRouteMap: View {
 /// What the place pages share: the column's width beside the map on a wide window, as the shared pages' `PlacePaneWidth`, and the space over
 /// their groups.
 enum PlacePage {
-    static let paneWidth: CGFloat = 380
+    static let paneWidth = CGFloat(LayoutSizes.shared.PLACE_PANE_WIDTH)
 
     /// Above the heading of the group right under the sign; a group with none sits as far under the sign as the sign is in from the sides.
     static let firstTop: CGFloat = 12

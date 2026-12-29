@@ -198,7 +198,7 @@ internal class SearchHolders(
             selected = units.units.name,
             enabled = !units.saving,
             segmented = true,
-            note = AppText.named("settings_saving").takeIf { units.saving },
+            note = AppText.named("action_saving").takeIf { units.saving },
         )
 
     private fun activityChoice(entry: SettingsIndexEntry, fields: VisibilityFields): SettingsMatch =
@@ -272,7 +272,7 @@ internal class SearchHolders(
     private fun zonesNote(): AppText? =
         when {
             zones.needsSignIn -> AppText.named("privacy_zones_sign_in_again")
-            zones.saving -> AppText.named("settings_saving")
+            zones.saving -> AppText.named("action_saving")
             else -> null
         }
 

@@ -205,12 +205,9 @@ private struct LiveSegmentsMap: View {
                     .annotationTitles(.hidden)
                 }
                 // A section's downstream chevrons from zoom 12 (segments/segment-direction): on browse only along the selected one.
-                let chevrons = lines.filter { $0.showsChevrons(selectionHalo: selectionHalo) }
-                    .flatMap { DownstreamChevrons.along($0.coordinates, region: region, width: size.width) }
-                ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
-                    Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
-                        .annotationTitles(.hidden)
-                }
+                DownstreamChevronMarks(
+                    lines: lines.filter { $0.showsChevrons(selectionHalo: selectionHalo) }.map(\.coordinates),
+                    region: region, width: size.width)
                 ForEach(drawnPlaces, id: \.mark.uri) { placed in
                     Annotation("", coordinate: placed.mark.point.coordinate, anchor: .center) {
                         PlaceMapMark(mark: placed.mark.mark, chosen: placed.mark.uri == chosenPlace)

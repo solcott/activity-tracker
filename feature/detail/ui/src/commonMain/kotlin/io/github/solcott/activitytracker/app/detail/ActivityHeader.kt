@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.layout.LayoutSizes
 import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
@@ -351,7 +352,7 @@ private val FRAME_HEIGHTS = 270.dp..360.dp
 
 /** From this width the words take more room and a larger title; wider than [WORDS_MAX] they would be too long to read. */
 private val ROOMY = 440.dp
-private val WORDS_MAX = 640.dp
+private val WORDS_MAX = LayoutSizes.HEADER_WORDS_MAX_WIDTH.dp
 
 /** From this font scale the figures drop to two columns, so a label wraps rather than a value. */
 private const val LARGE_FONT_SCALE = 1.5f

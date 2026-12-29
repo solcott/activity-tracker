@@ -13,12 +13,12 @@ extension ShapeStyle where Self == Color {
     static var secondaryContainer: Color { Color(.secondaryContainer) }
 }
 
-/// The marks on a route (start, end, a break in recording), copied from the shared UI's `RouteMarkers` so every platform draws the same
-/// marks: Material's green 600, red 600 and amber, a semantic palette that carries data, as the zone and grade colours do.
+/// The marks on a route (start, end, a break in recording), Kotlin's `RouteMarkerColors` so every platform draws the same marks:
+/// Material's green 600, red 600 and amber, a semantic palette that carries data, as the zone and grade colours do.
 enum RouteColors {
-    static let start = Color(red: 0x43 / 255, green: 0xA0 / 255, blue: 0x47 / 255)
-    static let end = Color(red: 0xE5 / 255, green: 0x39 / 255, blue: 0x35 / 255)
-    static let gap = Color(red: 1, green: 0xA0 / 255, blue: 0)
+    static let start = Color(argb: RouteMarkerColors.shared.START)
+    static let end = Color(argb: RouteMarkerColors.shared.END)
+    static let gap = Color(argb: RouteMarkerColors.shared.BREAK)
 }
 
 extension Color {

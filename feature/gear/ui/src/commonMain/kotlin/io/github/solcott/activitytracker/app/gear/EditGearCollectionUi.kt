@@ -156,7 +156,7 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
                 ReorderableItem {
                     Column {
                         if (index > 0) AppStripDivider()
-                        MemberRow(row, index, last = state.members.lastIndex, enabled, send) {
+                        MemberRow(row, index, state.canMoveUp(index), state.canMoveDown(index), enabled, send) {
                             PlatformIcon(
                                 AppIcon.DragHandle,
                                 null,
@@ -201,7 +201,8 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
 private fun MemberRow(
     row: GearRow,
     index: Int,
-    last: Int,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
     enabled: Boolean,
     send: (EditGearCollectionEvent) -> Unit,
     handle: @Composable () -> Unit,
@@ -210,20 +211,20 @@ private fun MemberRow(
     val moveDown = stringResource(Res.string.gear_collection_move_down, row.name)
     val actions =
         listOfNotNull(
-            CustomAccessibilityAction(moveUp) { true.also { send(EditGearCollectionEvent.Move(index, index - 1)) } }.takeIf { index > 0 },
+            CustomAccessibilityAction(moveUp) { true.also { send(EditGearCollectionEvent.Move(index, index - 1)) } }.takeIf { canMoveUp },
             CustomAccessibilityAction(moveDown) { true.also { send(EditGearCollectionEvent.Move(index, index + 1)) } }
-                .takeIf { index < last },
+                .takeIf { canMoveDown },
         )
     val menu =
         listOfNotNull(
                 AppMenuItem(stringResource(Res.string.gear_collection_menu_move_up)) {
                         send(EditGearCollectionEvent.Move(index, index - 1))
                     }
-                    .takeIf { index > 0 },
+                    .takeIf { canMoveUp },
                 AppMenuItem(stringResource(Res.string.gear_collection_menu_move_down)) {
                         send(EditGearCollectionEvent.Move(index, index + 1))
                     }
-                    .takeIf { index < last },
+                    .takeIf { canMoveDown },
                 AppMenuItem(stringResource(Res.string.gear_collection_menu_remove), destructive = true) {
                     send(EditGearCollectionEvent.Remove(row.rkey))
                 },

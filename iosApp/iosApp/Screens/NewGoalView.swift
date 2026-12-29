@@ -47,7 +47,7 @@ struct NewGoalView: View {
             Section {
                 // The kinds' names don't fit an iPhone's segmented picker, so the choice is a menu row.
                 AppPickerRow(
-                    String(localized: .goalKindLabel),
+                    .goalKindLabel,
                     selection: Binding(get: { state.kind }, set: { send(NewGoalEvent.KindChosen(kind: $0)) }),
                     options: state.kinds.elements(as: String.self),
                     optionLabel: { AppStrings.string(state.kindName(kind: $0)) }
@@ -152,7 +152,7 @@ struct NewGoalView: View {
                 if !segments.isEmpty {
                     let names = Dictionary(segments.map { ($0.uri, $0.name) }) { first, _ in first }
                     AppPickerRow(
-                        String(localized: .goalMarkSegmentLabel),
+                        .goalMarkSegmentLabel,
                         selection: Binding(
                             get: { state.segment?.uri ?? "" },
                             set: { uri in
@@ -166,7 +166,7 @@ struct NewGoalView: View {
             }
             if state.showsDistance {
                 AppPickerRow(
-                    String(localized: .goalMarkDistanceLabel),
+                    .goalMarkDistanceLabel,
                     selection: Binding(get: { state.distance }, set: { send(NewGoalEvent.DistanceChosen(meters: $0)) }),
                     options: state.distances.elements(as: Int32.self),
                     optionLabel: { AppStrings.string(state.distanceName(meters: $0)) })

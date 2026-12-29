@@ -136,7 +136,7 @@ object ClubPageTexts {
     val showMineHere: AppText = AppText.named("club_show_mine_here")
 
     /** The Member menu's switch for this club's member list, offered where the club shows its members. */
-    val showMeToNonMembers: AppText = AppText.named("club_show_me_to_non_members")
+    val showMeToNonMembers: AppText = AppText.named("settings_clubs_listing")
 
     /** The question asked once on joining a club that shows its members, and its answers. */
     val listingAskTitle: AppText = AppText.named("club_listing_ask_title")

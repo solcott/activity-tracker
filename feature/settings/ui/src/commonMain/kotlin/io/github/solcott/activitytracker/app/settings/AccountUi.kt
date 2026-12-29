@@ -15,27 +15,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ArchiveHandOffResult
 import io.github.solcott.activitytracker.app.ui.Explanation
+import io.github.solcott.activitytracker.app.ui.ScrollScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
 import io.github.solcott.activitytracker.app.ui.rememberArchiveHandOff
 import io.github.solcott.activitytracker.app.ui.string
@@ -70,51 +66,39 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(AccountScreen::class, SessionScope::class)
 @Composable
 fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.account_title),
-                onBack = { state.eventSink(AccountEvent.Back) },
-                scrollBehavior = scrollBehavior,
+    ScrollScreen(stringResource(Res.string.account_title), { state.eventSink(AccountEvent.Back) }, modifier) {
+        Identity(state)
+        SettingsGroup(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
+        SettingsGroup(stringResource(Res.string.account_section_managed)) {
+            Explanation(AccountTexts.managedExplanation(state.pdsHost), Modifier.padding(vertical = 12.dp))
+        }
+        SettingsGroup(stringResource(Res.string.account_section_export)) { ExportSection(state) }
+        SettingsGroup(null) {
+            AppListRow(
+                stringResource(Res.string.profile_sign_out),
+                onClick = { state.eventSink(AccountEvent.SignOut()) },
+                enabled = !state.ending,
+                placement = HighlightPlacement.Row,
             )
-        },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Identity(state)
-            SettingsGroup(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
-            SettingsGroup(stringResource(Res.string.account_section_managed)) {
-                Explanation(AccountTexts.managedExplanation(state.pdsHost), Modifier.padding(vertical = 12.dp))
-            }
-            SettingsGroup(stringResource(Res.string.account_section_export)) { ExportSection(state) }
-            SettingsGroup(null) {
-                AppListRow(
-                    stringResource(Res.string.profile_sign_out),
-                    onClick = { state.eventSink(AccountEvent.SignOut()) },
-                    enabled = !state.ending,
-                    placement = HighlightPlacement.Row,
-                )
-                AppStripDivider()
-                // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
-                AppListRow(
-                    stringResource(Res.string.account_sign_out_forget),
-                    onClick = { state.eventSink(AccountEvent.SignOut(forget = true)) },
-                    enabled = !state.ending,
-                    placement = HighlightPlacement.Row,
-                )
-            }
-            // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
-            SettingsGroup(stringResource(Res.string.account_section_leave)) {
-                AppListRow(
-                    stringResource(Res.string.leave_title),
-                    summary = stringResource(Res.string.account_leave_summary, state.handle),
-                    onClick = { state.eventSink(AccountEvent.Leave) },
-                    enabled = !state.ending,
-                    placement = HighlightPlacement.Row,
-                    trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                )
-            }
+            AppStripDivider()
+            // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
+            AppListRow(
+                stringResource(Res.string.account_sign_out_forget),
+                onClick = { state.eventSink(AccountEvent.SignOut(forget = true)) },
+                enabled = !state.ending,
+                placement = HighlightPlacement.Row,
+            )
+        }
+        // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
+        SettingsGroup(stringResource(Res.string.account_section_leave)) {
+            AppListRow(
+                stringResource(Res.string.leave_title),
+                summary = stringResource(Res.string.account_leave_summary, state.handle),
+                onClick = { state.eventSink(AccountEvent.Leave) },
+                enabled = !state.ending,
+                placement = HighlightPlacement.Row,
+                trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            )
         }
     }
     state.confirming?.let { EndDialog(it, state.eventSink) }

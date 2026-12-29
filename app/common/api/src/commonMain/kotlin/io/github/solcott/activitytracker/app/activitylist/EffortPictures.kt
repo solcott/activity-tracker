@@ -131,7 +131,7 @@ object EffortPictures {
 
     /** "25 yd" for a yard pool, else "25 m", as the activity page's own figure says it ([PoolLengths]). */
     private fun poolLength(centimeters: Int): AppText =
-        PoolLengths.wholeYards(centimeters)?.let { AppText.named("picture_pool_yd", AppText.whole(it)) }
+        PoolLengths.wholeYards(centimeters)?.let { AppText.named("unit_pool_yd", AppText.whole(it)) }
             ?: AppText.named("unit_elevation_m", AppText.whole(PoolLengths.wholeMeters(centimeters)))
 
     private fun runs(record: ActivityRecord, units: UnitSystem): EffortPicture? {
@@ -181,7 +181,7 @@ object EffortPictures {
         val held = parts.withIndex().filter { it.value > 0 }
         val points = held.map { (i, value) -> LinePoint((i + HALF) * step, value.toDouble(), gapBefore = i > 0 && parts[i - 1] <= 0) }
         val floor = if (kind == CardPreview.POWER) listOf(0.0) else emptyList()
-        val caption = AppText.named("picture_max", text(maxOf(max ?: 0, held.maxOf { it.value })))
+        val caption = AppText.named("chart_max_only", text(maxOf(max ?: 0, held.maxOf { it.value })))
         return line(
             kind,
             caption,

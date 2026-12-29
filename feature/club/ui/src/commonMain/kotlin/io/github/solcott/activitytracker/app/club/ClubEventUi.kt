@@ -132,8 +132,7 @@ fun ClubEventUi(state: ClubEventState, modifier: Modifier = Modifier) {
         AppConfirmDialog(
             title = state.confirmTitle(confirm).string(),
             message = state.confirmBody(confirm).string(),
-            confirmLabel =
-                stringResource(if (confirm == ClubEventConfirm.Cancel) Res.string.club_event_cancel else Res.string.club_event_delete),
+            confirmLabel = state.confirmLabel(confirm).string(),
             destructive = true,
             onConfirm = { state.eventSink(ClubEventEvent.Confirmed(true)) },
             onDismiss = { state.eventSink(ClubEventEvent.Confirmed(false)) },

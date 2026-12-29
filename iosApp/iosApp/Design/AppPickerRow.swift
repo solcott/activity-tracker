@@ -50,9 +50,24 @@ struct AppPickerRow<Value: Hashable, Label: View>: View {
     }
 }
 
+extension AppPickerRow {
+    /// As above, named by a string of the app's.
+    init(
+        name: LocalizedStringResource, selection: Binding<Value>, options: [Value], optionLabel: @escaping (Value) -> String,
+        @ViewBuilder label: () -> Label
+    ) {
+        self.init(
+            name: String(localized: name), selection: selection, options: options, optionLabel: optionLabel, label: label)
+    }
+}
+
 extension AppPickerRow where Label == Text {
     /// A row labelled with its name.
     init(_ name: String, selection: Binding<Value>, options: [Value], optionLabel: @escaping (Value) -> String) {
         self.init(name: name, selection: selection, options: options, optionLabel: optionLabel) { Text(verbatim: name) }
+    }
+
+    init(_ name: LocalizedStringResource, selection: Binding<Value>, options: [Value], optionLabel: @escaping (Value) -> String) {
+        self.init(String(localized: name), selection: selection, options: options, optionLabel: optionLabel)
     }
 }

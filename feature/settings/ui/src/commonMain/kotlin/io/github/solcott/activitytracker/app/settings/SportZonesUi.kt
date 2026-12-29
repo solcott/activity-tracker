@@ -22,7 +22,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.sport_zones_threshold_power
+import io.github.solcott.activitytracker.composeApp.resources.zones_ftp
 import io.github.solcott.activitytracker.composeApp.resources.zones_max_heart_rate
 import io.github.solcott.activitytracker.composeApp.resources.zones_threshold_heart_rate
 import io.github.solcott.activitytracker.composeApp.resources.zones_thresholds_heading
@@ -133,7 +133,7 @@ private fun SportThresholds(state: SportZonesState, modifier: Modifier = Modifie
                 state,
                 state.functionalThresholdPower,
                 ZoneThreshold.Power,
-                stringResource(Res.string.sport_zones_threshold_power),
+                stringResource(Res.string.zones_ftp),
             )
         }
     }

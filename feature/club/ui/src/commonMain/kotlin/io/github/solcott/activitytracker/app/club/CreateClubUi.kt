@@ -73,9 +73,6 @@ import io.github.solcott.activitytracker.composeApp.resources.create_club_avatar
 import io.github.solcott.activitytracker.composeApp.resources.create_club_cover
 import io.github.solcott.activitytracker.composeApp.resources.create_club_find
 import io.github.solcott.activitytracker.composeApp.resources.create_club_handle
-import io.github.solcott.activitytracker.composeApp.resources.create_club_handle_help
-import io.github.solcott.activitytracker.composeApp.resources.create_club_handle_invalid
-import io.github.solcott.activitytracker.composeApp.resources.create_club_handle_taken
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_clear
 import io.github.solcott.activitytracker.composeApp.resources.create_club_home_pin
@@ -287,14 +284,7 @@ private fun ColumnScope.NameFields(state: CreateClubState, handleWrong: Boolean)
         Modifier.fillMaxWidth(),
         label = stringResource(Res.string.create_club_handle),
         isError = handleWrong,
-        supportingText =
-            state.fullHandle.let { full ->
-                when {
-                    state.handleTaken && full != null -> stringResource(Res.string.create_club_handle_taken, full)
-                    handleWrong -> stringResource(Res.string.create_club_handle_invalid)
-                    else -> full?.let { stringResource(Res.string.create_club_handle_help, it) }
-                }
-            },
+        supportingText = state.handleLine?.string(),
         lineLimits = TextFieldLineLimits.SingleLine,
     )
 }

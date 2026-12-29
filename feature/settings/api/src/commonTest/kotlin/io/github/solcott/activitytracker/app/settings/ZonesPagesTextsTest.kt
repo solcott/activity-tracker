@@ -111,8 +111,8 @@ class ZonesPagesTextsTest {
         assertEquals(AppText.named("zones_summary_value_bpm", written("170")), lines[0].value)
         assertEquals(AppText.named("zones_summary_value_watts", written("250")), lines[3].value)
         assertTrue(lines.none { it.muted })
-        assertEquals(AppText.named("zones_overview_default"), TrainingZonesTexts.heading(summary(sport = null)))
-        assertEquals(AppText.named("zones_overview_default_help"), TrainingZonesTexts.help(summary(sport = null)))
+        assertEquals(AppText.named("zones_default_title"), TrainingZonesTexts.heading(summary(sport = null)))
+        assertEquals(AppText.named("zones_default_help"), TrainingZonesTexts.help(summary(sport = null)))
     }
 
     @Test

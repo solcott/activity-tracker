@@ -65,8 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RaceGroup(state: ClubEventEditState, modifier: Modifier = Modifier) {
     val send = state.eventSink
     // A course search under way (a sample, or the form shown again) opens the Course strip where it is.
-    val searching = state.courseSearch.text.isNotBlank() || state.courseResults.isNotEmpty()
-    var open by rememberSaveable { mutableStateOf<String?>(if (searching) COURSE else null) }
+    var open by rememberSaveable { mutableStateOf<String?>(if (state.hasCourseSearch) COURSE else null) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     AppGroup(modifier, top = PageRhythm.GroupGap - EditFormCardGap, inset = 0.dp) {
         AppSwitchRow(

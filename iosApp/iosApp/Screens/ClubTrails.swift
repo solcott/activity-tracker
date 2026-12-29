@@ -37,13 +37,7 @@ extension ClubPage {
     /// A group's heading, with Post to several trailing the first for posters, over its rows.
     private func trailGroup(_ heading: any AppText, _ rows: [ClubTrailRow], first: Bool) -> some View {
         OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
-            ForEach(rows, id: \.uri) { row in
-                ClubTrailRowView(row: row, canPost: state.canPostTrails) {
-                    send(ClubEvent.OpenTrail(row: row))
-                } changeStatus: {
-                    send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
-                }
-            }
+            trailRows(rows)
         } heading: {
             SectionHeader(
                 Text(heading),
@@ -57,17 +51,21 @@ extension ClubPage {
 }
 
 extension ClubPage {
+    fileprivate func trailRows(_ rows: [ClubTrailRow]) -> some View {
+        ForEach(rows, id: \.uri) { row in
+            ClubTrailRowView(row: row, canPost: state.canPostTrails) {
+                send(ClubEvent.OpenTrail(row: row))
+            } changeStatus: {
+                send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
+            }
+        }
+    }
+
     /// A race's course: its name over its window as the heading, with Post for the course trailing it for posters, over its segments'
     /// rows in race order.
     fileprivate func raceGroup(_ race: ClubRaceTrails, first: Bool) -> some View {
         OpenGroup(top: PageRhythm.top(first: first, titled: true)) {
-            ForEach(race.shownRows, id: \.uri) { row in
-                ClubTrailRowView(row: row, canPost: state.canPostTrails) {
-                    send(ClubEvent.OpenTrail(row: row))
-                } changeStatus: {
-                    send(ClubEvent.ChangeTrailStatus(uri: row.uri, race: row.race))
-                }
-            }
+            trailRows(race.shownRows)
         } heading: {
             // The window spans the header's width under the name and Post for the course, so it doesn't wrap beside the button.
             VStack(alignment: .leading, spacing: 2) {
@@ -304,7 +302,7 @@ struct TrailStatusSheetView: View {
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen.
     private func tagSection(_ title: LocalizedStringResource, tags: [TagToggle]) -> some View {
-        ConditionTagSection(title: title, tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
+        ConditionTagSection(title: Text(title), tags: tags) { send(TrailStatusEvent.Toggle(value: $0)) }
     }
 
     /// The photos picked so far, each with Remove; then, while the update can hold more, the library's picker.

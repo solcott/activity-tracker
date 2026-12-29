@@ -216,6 +216,17 @@ data class CreateClubState(
     val pinMap: SegmentsMap
         get() = SegmentsMap.of(emptyList(), selected = null)
 
+    /** Under the handle: that it's taken, that the host won't take it, or what it will read as; null with nothing to say. */
+    val handleLine: AppText?
+        get() {
+            val full = fullHandle
+            return when {
+                handleTaken && full != null -> AppText.named("create_club_handle_taken", AppText.written(full))
+                handleWrong -> AppText.named("create_club_handle_invalid")
+                else -> full?.let { AppText.named("create_club_handle_help", AppText.written(it)) }
+            }
+        }
+
     /** `lonepeak.clubs.example.com`, as the club's handle will read; null without a host. */
     val fullHandle: String?
         get() = domain?.let { "${handle.text}$it" }

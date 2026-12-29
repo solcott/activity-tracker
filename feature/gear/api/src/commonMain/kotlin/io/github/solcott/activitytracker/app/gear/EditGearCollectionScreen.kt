@@ -58,6 +58,11 @@ data class EditGearCollectionState(
     val enabled: Boolean
         get() = !saving
 
+    /** Whether the [index]th member can move earlier or later. */
+    fun canMoveUp(index: Int): Boolean = index in 1..members.lastIndex
+
+    fun canMoveDown(index: Int): Boolean = index in 0 until members.lastIndex
+
     /** Whether Save is offered: once what the form edits has loaded, as the shared form shows its Save only with the form. */
     val showsSave: Boolean
         get() = content.hasLoaded

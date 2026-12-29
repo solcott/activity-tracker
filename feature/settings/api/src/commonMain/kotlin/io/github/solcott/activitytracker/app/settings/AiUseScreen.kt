@@ -153,7 +153,7 @@ object AiUseTexts {
     /** What stands under the choices while it applies: saving, or that the uses are mixed; else null. */
     fun status(state: AiUseState): AppText? =
         when {
-            state.saving -> AppText.named("settings_saving")
+            state.saving -> AppText.named("action_saving")
             state.loaded && state.chosenKey == null -> mixedNote
             else -> null
         }

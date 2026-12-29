@@ -11,23 +11,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.ScrollScreen
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.moderation_open
@@ -45,34 +41,22 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ModerationScreen::class, SessionScope::class)
 @Composable
 fun ModerationUi(state: ModerationState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.moderation_title),
-                onBack = { state.eventSink(ModerationEvent.Back) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AppTextField(
-                state = state.uri,
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.moderation_uri),
-                placeholder = stringResource(Res.string.moderation_uri_placeholder),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                onKeyboardAction = { state.eventSink(ModerationEvent.Open) },
-            )
-            AppExplanation(ModerationSubjectTexts.help.string(), more = ModerationSubjectTexts.helpMore.string())
-            AppButton(onClick = { state.eventSink(ModerationEvent.Open) }, enabled = ModerationSubjectTexts.canOpen(state)) {
-                Text(stringResource(Res.string.moderation_open))
-            }
-            if (state.loading) AppProgressIndicator()
-            state.error?.let { ErrorText(it) }
-            state.subject?.let { Subject(it) }
+    ScrollScreen(stringResource(Res.string.moderation_title), { state.eventSink(ModerationEvent.Back) }, modifier) {
+        AppTextField(
+            state = state.uri,
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(Res.string.moderation_uri),
+            placeholder = stringResource(Res.string.moderation_uri_placeholder),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            onKeyboardAction = { state.eventSink(ModerationEvent.Open) },
+        )
+        AppExplanation(ModerationSubjectTexts.help.string(), more = ModerationSubjectTexts.helpMore.string())
+        AppButton(onClick = { state.eventSink(ModerationEvent.Open) }, enabled = ModerationSubjectTexts.canOpen(state)) {
+            Text(stringResource(Res.string.moderation_open))
         }
+        if (state.loading) AppProgressIndicator()
+        state.error?.let { ErrorText(it) }
+        state.subject?.let { Subject(it) }
     }
 }
 

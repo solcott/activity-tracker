@@ -98,6 +98,10 @@ data class OnboardingState(
     val onPeople: Boolean
         get() = step == OnboardingStep.People
 
+    /** The page's title: Welcome, then People you know. */
+    val title: AppText
+        get() = AppText.named(if (onPeople) "onboarding_people_title" else "onboarding_welcome")
+
     /** The name the photo's placeholder takes its initial from. */
     val shownName: String
         get() = displayName.text.toString()

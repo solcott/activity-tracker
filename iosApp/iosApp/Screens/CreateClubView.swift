@@ -97,12 +97,7 @@ struct CreateClubView: View {
 
     private var identity: some View {
         let wrong = state.handleWrong
-        let help: String? =
-            if state.handleTaken, let handle = state.fullHandle {
-                String(localized: .createClubHandleTaken(handle))
-            } else if wrong { String(localized: .createClubHandleInvalid) } else {
-                state.fullHandle.map { String(localized: .createClubHandleHelp($0)) }
-            }
+        let help = state.handleLine.map { AppStrings.string($0) }
         return Section {
             // A reserved name only warns (identity/reserved-names): Create and Save stay enabled.
             AppTextField(
@@ -134,7 +129,7 @@ struct CreateClubView: View {
         let texts = CreateClubTexts.shared
         return Section {
             AppPickerRow(
-                String(localized: .createClubKind),
+                .createClubKind,
                 selection: Binding(get: { state.kind }, set: { send(CreateClubEvent.KindChanged(kind: $0)) }),
                 options: texts.kinds.elements(as: String.self)
             ) { AppStrings.string(texts.kind(kind: $0)) }
@@ -144,8 +139,7 @@ struct CreateClubView: View {
     }
 
     private var home: some View {
-        let places = state.placeSearch.places.elements(as: PlaceView.self)
-        return Section {
+        Section {
             if !state.placeSearch.unavailable {
                 Picker(selection: Binding(get: { state.homeMode }, set: { send(CreateClubEvent.HomeModeChanged(mode: $0)) })) {
                     Text(.createClubHomeSearch).tag(HomeMode.Search)
@@ -156,13 +150,8 @@ struct CreateClubView: View {
                 .segmentedChoice()
             }
             if state.homeMode == .Search {
-                AppTextField(
-                    label: .createClubHomeSearchHint, model: placeQuery, state: state.placeSearch.query, layout: .row,
-                    options: TextFieldOptions(autocorrection: false, submitLabel: .search))
-                ForEach(Array(places.enumerated()), id: \.offset) { index, place in
-                    AppCheckRow(
-                        checked: place == state.home, action: { state.placeSearch.eventSink(PlaceSearchEvent.Choose(index: Int32(index))) }
-                    ) {
+                PlaceSearchRows(search: state.placeSearch, label: .createClubHomeSearchHint, model: placeQuery) { place, choose in
+                    AppCheckRow(checked: place == state.home, action: choose) {
                         Text(verbatim: place.name)
                     }
                 }
@@ -249,12 +238,12 @@ struct CreateClubView: View {
         let texts = CreateClubTexts.shared
         return Section {
             AppPickerRow(
-                String(localized: .createClubFind),
+                .createClubFind,
                 selection: Binding(get: { state.visibility }, set: { send(CreateClubEvent.VisibilityChanged(visibility: $0)) }),
                 options: texts.visibilities.elements(as: String.self)
             ) { AppStrings.string(texts.visibility(visibility: $0)) }
             AppPickerRow(
-                String(localized: .createClubJoin),
+                .createClubJoin,
                 selection: Binding(get: { state.joinPolicy }, set: { send(CreateClubEvent.JoinPolicyChanged(joinPolicy: $0)) }),
                 options: texts.joinPolicies.elements(as: String.self)
             ) { AppStrings.string(texts.joinPolicy(joinPolicy: $0)) }

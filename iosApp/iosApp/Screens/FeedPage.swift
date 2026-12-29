@@ -372,8 +372,8 @@ struct GroupsPrompt: View {
 
     @ViewBuilder private var answers: some View {
         AppTextButton(.feedSegmentsNotNow) { send(FeedEvent.AnswerGroups(choice: GroupChoice.OFF)) }
-        AppSecondaryButton(.feedGroupsConnected) { send(FeedEvent.AnswerGroups(choice: GroupChoice.CONNECTED)) }
-        AppButton(.feedGroupsAnyone) { send(FeedEvent.AnswerGroups(choice: GroupChoice.ANYONE)) }
+        AppSecondaryButton(.settingsGroupsConnected) { send(FeedEvent.AnswerGroups(choice: GroupChoice.CONNECTED)) }
+        AppButton(.settingsGroupsAnyone) { send(FeedEvent.AnswerGroups(choice: GroupChoice.ANYONE)) }
     }
 }
 

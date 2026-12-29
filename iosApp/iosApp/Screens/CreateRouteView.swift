@@ -116,7 +116,7 @@ private struct CreateRouteForm: View {
     @ViewBuilder private func grade(enabled: Bool) -> some View {
         let systems = state.systems.elements(as: String.self)
         AppPickerRow(
-            name: String(localized: .routeCreateGradeSystem),
+            name: .routeCreateGradeSystem,
             selection: Binding(get: { state.gradeSystem }, set: { send(CreateRouteEvent.SystemChosen(system: $0)) }),
             options: systems, optionLabel: { AppStrings.string(RouteTexts.shared.system(system: $0)) }
         ) {
@@ -124,7 +124,7 @@ private struct CreateRouteForm: View {
         }
         .disabled(!enabled)
         AppPickerRow(
-            name: String(localized: .routeCreateGrade),
+            name: .routeCreateGrade,
             selection: Binding(
                 get: { state.grade ?? Self.noGrade },
                 set: { send(CreateRouteEvent.GradeChosen(grade: $0 == Self.noGrade ? nil : $0)) }),

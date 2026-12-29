@@ -241,8 +241,8 @@ private fun RuleMenu(state: ClubSettingsState, rule: ClubRuleView, index: Int) {
     val down = stringResource(Res.string.club_settings_move_down)
     val delete = stringResource(Res.string.club_settings_delete_rule)
     val items = buildList {
-        if (index > 0) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = true)) })
-        if (index < state.rules.lastIndex) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = false)) })
+        if (state.canMoveUp(index)) add(AppMenuItem(up) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = true)) })
+        if (state.canMoveDown(index)) add(AppMenuItem(down) { state.eventSink(ClubSettingsEvent.MoveRule(rule.uri, up = false)) })
         add(AppMenuItem(delete, destructive = true) { state.eventSink(ClubSettingsEvent.DeleteRule(rule.uri)) })
     }
         .toImmutableList()

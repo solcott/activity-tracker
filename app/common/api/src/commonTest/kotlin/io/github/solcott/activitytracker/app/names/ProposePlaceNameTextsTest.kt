@@ -20,7 +20,7 @@ class ProposePlaceNameTextsTest {
         assertEquals(AppText.named("segment_name_sheet_propose_title"), ProposePlaceNameTexts.title(propose))
         assertEquals(AppText.named("segment_name_sheet_edit_title"), ProposePlaceNameTexts.title(edit))
         assertEquals(AppText.named("segment_name_sheet_send"), ProposePlaceNameTexts.confirm(propose))
-        assertEquals(AppText.named("segment_name_sheet_save"), ProposePlaceNameTexts.confirm(edit))
+        assertEquals(AppText.named("action_save"), ProposePlaceNameTexts.confirm(edit))
         assertEquals(AppText.named("segment_name_disclosure"), ProposePlaceNameTexts.lead(propose))
         assertEquals(AppText.named("segment_name_edit_warning"), ProposePlaceNameTexts.lead(edit))
     }

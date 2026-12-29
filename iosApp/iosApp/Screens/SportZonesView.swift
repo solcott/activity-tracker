@@ -60,7 +60,7 @@ struct SportZonesView: View {
                 field(.ThresholdHeartRate, label: .zonesThresholdHeartRate, model: thresholdHeartRate, state: state.thresholdHeartRate)
                 field(.MaxHeartRate, label: .zonesMaxHeartRate, model: maxHeartRate, state: state.maxHeartRate)
                 if state.offers(kind: .Power) {
-                    field(.Power, label: .sportZonesThresholdPower, model: power, state: state.functionalThresholdPower)
+                    field(.Power, label: .zonesFtp, model: power, state: state.functionalThresholdPower)
                 }
             } header: {
                 SectionHeader(.zonesThresholdsHeading, help: SportZonesTexts.shared.help(sport: state.sport))

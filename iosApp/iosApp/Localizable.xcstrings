@@ -89,28 +89,6 @@
         }
       }
     },
-    "accept_invite_less" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Less"
-          }
-        }
-      }
-    },
-    "accept_invite_more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More"
-          }
-        }
-      }
-    },
     "accept_invite_overlap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -404,17 +382,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deletes everything Activity Tracker keeps in your account. Your %1$@ account itself stays."
-          }
-        }
-      }
-    },
-    "account_managed_by_server" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your password, two-factor sign-in, app passwords and handle, and deactivating or deleting your account, are managed by %1$@, the server hosting your account, not by Activity Tracker. You sign in on that server's own page, so Activity Tracker never sees your password."
           }
         }
       }
@@ -947,39 +914,6 @@
         }
       }
     },
-    "activity_invites_entry" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ activity invite"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ activity invites"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "activity_invites_from" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -987,50 +921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ added you"
-          }
-        }
-      }
-    },
-    "activity_invites_none" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No invites"
-          }
-        }
-      }
-    },
-    "activity_invites_none_declined" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No declined invites"
-          }
-        }
-      }
-    },
-    "activity_invites_tab_declined" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Declined"
-          }
-        }
-      }
-    },
-    "activity_invites_tab_pending" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invites"
           }
         }
       }
@@ -1108,17 +998,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Routes"
-          }
-        }
-      }
-    },
-    "activity_routes_note" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · “%2$@”"
           }
         }
       }
@@ -4445,17 +4324,6 @@
         }
       }
     },
-    "club_event_answer_not_going" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not going"
-          }
-        }
-      }
-    },
     "club_event_cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5189,17 +5057,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your time"
-          }
-        }
-      }
-    },
-    "club_event_pace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ pace"
           }
         }
       }
@@ -6986,17 +6843,6 @@
         }
       }
     },
-    "club_members_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Members"
-          }
-        }
-      }
-    },
     "club_notice_hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7151,61 +6997,6 @@
         }
       }
     },
-    "club_reason_misleading_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "False information, or pretending to be someone else"
-          }
-        }
-      }
-    },
-    "club_reason_nsfw" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sexual content"
-          }
-        }
-      }
-    },
-    "club_reason_nsfw_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nudity or sexual content"
-          }
-        }
-      }
-    },
-    "club_reason_other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other"
-          }
-        }
-      }
-    },
-    "club_reason_other_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Something else: say what in the note"
-          }
-        }
-      }
-    },
     "club_reason_rude" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7213,39 +7004,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Harassment or rude"
-          }
-        }
-      }
-    },
-    "club_reason_rude_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bullying, insults or targeting someone"
-          }
-        }
-      }
-    },
-    "club_reason_spam" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spam"
-          }
-        }
-      }
-    },
-    "club_reason_spam_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ads, scams, or the same thing posted over and over"
           }
         }
       }
@@ -8966,17 +8724,6 @@
         }
       }
     },
-    "club_show_me_to_non_members" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show me to non-members"
-          }
-        }
-      }
-    },
     "club_show_mine_here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9963,61 +9710,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "View"
-          }
-        }
-      }
-    },
-    "clubs_invites" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ invite"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ invites"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "clubs_invites_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invites"
-          }
-        }
-      }
-    },
-    "clubs_near" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Near you"
           }
         }
       }
@@ -11650,17 +11342,6 @@
         }
       }
     },
-    "crag_strip_no_crag" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No crag"
-          }
-        }
-      }
-    },
     "crag_strip_no_results" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11789,17 +11470,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Climbs here"
-          }
-        }
-      }
-    },
-    "crag_your_visits" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your visits"
           }
         }
       }
@@ -13971,17 +13641,6 @@
         }
       }
     },
-    "detail_best_power" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Best %1$@"
-          }
-        }
-      }
-    },
     "detail_birth_date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14345,17 +14004,6 @@
         }
       }
     },
-    "detail_device_unknown" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unknown"
-          }
-        }
-      }
-    },
     "detail_dive_site_created" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14451,17 +14099,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide this start"
-          }
-        }
-      }
-    },
-    "detail_highest" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Highest"
           }
         }
       }
@@ -14605,17 +14242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More charts"
-          }
-        }
-      }
-    },
-    "detail_most_used_gear" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Most used"
           }
         }
       }
@@ -15001,17 +14627,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send"
-          }
-        }
-      }
-    },
-    "detail_sensor_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sensors"
           }
         }
       }
@@ -15599,39 +15214,6 @@
         }
       }
     },
-    "dive_bottom_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bottom time %1$@"
-          }
-        }
-      }
-    },
-    "dive_closed_circuit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Closed circuit"
-          }
-        }
-      }
-    },
-    "dive_cns" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CNS %1$@%% → %2$@%%"
-          }
-        }
-      }
-    },
     "dive_gas_air" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15694,61 +15276,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dive #%1$@"
-          }
-        }
-      }
-    },
-    "dive_open_circuit" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open circuit"
-          }
-        }
-      }
-    },
-    "dive_otu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ OTU"
-          }
-        }
-      }
-    },
-    "dive_profile" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depth profile"
-          }
-        }
-      }
-    },
-    "dive_rmv" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "RMV %1$@"
-          }
-        }
-      }
-    },
-    "dive_sac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SAC %1$@"
           }
         }
       }
@@ -16365,39 +15892,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You: #%1$@ on the board"
-          }
-        }
-      }
-    },
-    "dive_surface_interval" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surface interval %1$@"
-          }
-        }
-      }
-    },
-    "dive_tank" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tank %1$@ → %2$@"
-          }
-        }
-      }
-    },
-    "dive_tank_numbered" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tank %1$@: %2$@ → %3$@"
           }
         }
       }
@@ -20901,17 +20395,6 @@
         }
       }
     },
-    "export_data_about" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download everything Activity Tracker holds of yours as a zip, including private activities, exact tracks, your settings, gear, likes and comments. Each activity also comes as a file you can open elsewhere."
-          }
-        }
-      }
-    },
     "export_data_activities" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21638,17 +21121,6 @@
         }
       }
     },
-    "feed_groups_anyone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anyone"
-          }
-        }
-      }
-    },
     "feed_groups_body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -21656,17 +21128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When you ride, run or paddle with others who also chose this, your activities can be linked, so each shows who you were with. To tell who you were with, a copy of your routes, with your privacy zones and hidden starts and ends removed, is shared with the app's server. No one else sees it. A partner is shown only to people who may see their activity, its start time and its map. You can leave the group on any activity, and change this in Settings."
-          }
-        }
-      }
-    },
-    "feed_groups_connected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "People I follow"
           }
         }
       }
@@ -22162,39 +21623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No follow requests."
-          }
-        }
-      }
-    },
-    "follow_requests_none_declined" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No declined requests."
-          }
-        }
-      }
-    },
-    "follow_requests_tab_declined" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Declined"
-          }
-        }
-      }
-    },
-    "follow_requests_tab_requests" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requests"
           }
         }
       }
@@ -22701,17 +22129,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unmount"
-          }
-        }
-      }
-    },
-    "gear_components" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Components"
           }
         }
       }
@@ -24289,17 +23706,6 @@
         }
       }
     },
-    "gear_linked_profiles" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linked activity profiles"
-          }
-        }
-      }
-    },
     "gear_linked_sensors" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24531,17 +23937,6 @@
         }
       }
     },
-    "gear_page_by_sport" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By activity type"
-          }
-        }
-      }
-    },
     "gear_page_by_year" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -24626,17 +24021,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No activities with this gear yet."
-          }
-        }
-      }
-    },
-    "gear_page_totals" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Totals"
           }
         }
       }
@@ -27589,17 +26973,6 @@
         }
       }
     },
-    "goal_not_found" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This goal is gone, or you can't see it."
-          }
-        }
-      }
-    },
     "goal_on_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27728,17 +27101,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause or skip"
-          }
-        }
-      }
-    },
-    "goal_pause_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause"
           }
         }
       }
@@ -30192,17 +29554,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recorded twice in this import"
-          }
-        }
-      }
-    },
-    "import_recorded_with" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recorded with %1$@"
           }
         }
       }
@@ -37951,17 +37302,6 @@
         }
       }
     },
-    "path_description_less" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Less"
-          }
-        }
-      }
-    },
     "path_description_less_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37969,17 +37309,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show less of the description"
-          }
-        }
-      }
-    },
-    "path_description_more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More"
           }
         }
       }
@@ -38831,17 +38160,6 @@
         }
       }
     },
-    "picture_max" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Max %1$@"
-          }
-        }
-      }
-    },
     "picture_more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38871,17 +38189,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "picture_pool_yd" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ yd"
           }
         }
       }
@@ -39579,39 +38886,6 @@
         }
       }
     },
-    "power_intensity_factor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IF %1$@"
-          }
-        }
-      }
-    },
-    "power_tss" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TSS %1$@"
-          }
-        }
-      }
-    },
-    "power_work" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Work %1$@ kJ"
-          }
-        }
-      }
-    },
     "privacy_zones_add_here" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39663,17 +38937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zones"
-          }
-        }
-      }
-    },
-    "privacy_zones_help" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Others never see the parts of your routes inside these zones, whoever you share an activity with. You still see your whole route."
           }
         }
       }
@@ -39784,17 +39047,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copies other apps already hold aren't changed."
-          }
-        }
-      }
-    },
-    "privacy_zones_others_note" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Changes apply to all your activities here. Copies other apps already hold aren't changed."
           }
         }
       }
@@ -40202,17 +39454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Follow"
-          }
-        }
-      }
-    },
-    "profile_follow_requests" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Follow requests (%1$@)"
           }
         }
       }
@@ -40774,17 +40015,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete"
-          }
-        }
-      }
-    },
-    "quote_delete_message" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It's removed for everyone who can see it. This can't be undone."
           }
         }
       }
@@ -42824,17 +42054,6 @@
         }
       }
     },
-    "river_gauge_open" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the gauge on USGS"
-          }
-        }
-      }
-    },
     "river_gauge_unread" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43095,39 +42314,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Runnable"
-          }
-        }
-      }
-    },
-    "route_ascent_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ ascent"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ ascents"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }
@@ -43876,50 +43062,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Section %1$@ of %2$@"
-          }
-        }
-      }
-    },
-    "section_power" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Power"
-          }
-        }
-      }
-    },
-    "section_sensors" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sensors"
-          }
-        }
-      }
-    },
-    "section_shifting" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shifting"
-          }
-        }
-      }
-    },
-    "section_trail" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trail"
           }
         }
       }
@@ -45031,17 +44173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Propose a name"
-          }
-        }
-      }
-    },
-    "segment_name_sheet_save" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
           }
         }
       }
@@ -47279,17 +46410,6 @@
         }
       }
     },
-    "settings_saving" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saving…"
-          }
-        }
-      }
-    },
     "settings_search_account_keywords" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -47330,17 +46450,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "sign in, log in, handle, account, suggestions, typeahead, Bluesky, search"
-          }
-        }
-      }
-    },
-    "settings_search_clear" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear search"
           }
         }
       }
@@ -47649,17 +46758,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show me on age, weight and gender leaderboards"
-          }
-        }
-      }
-    },
-    "settings_segments_brackets_help" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shares only your age group, weight class and gender with the app's server, never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on."
           }
         }
       }
@@ -48122,61 +47220,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ front, %2$@ rear"
-          }
-        }
-      }
-    },
-    "shifting_gear_numbers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rear gears, 1 being the largest cog."
-          }
-        }
-      }
-    },
-    "shifting_shifts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ shift"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%2$@ shifts"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "shifting_time_in_gear" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time in each rear gear, largest cog first"
           }
         }
       }
@@ -49886,17 +48929,6 @@
         }
       }
     },
-    "sport_zones_threshold_power" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold power (W)"
-          }
-        }
-      }
-    },
     "sport_zones_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50601,17 +49633,6 @@
         }
       }
     },
-    "stat_aerobic_effect" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aerobic TE"
-          }
-        }
-      }
-    },
     "stat_air_used" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50630,17 +49651,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Altitude"
-          }
-        }
-      }
-    },
-    "stat_anaerobic_effect" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anaerobic TE"
           }
         }
       }
@@ -50674,17 +49684,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avg power"
-          }
-        }
-      }
-    },
-    "stat_avg_stroke_distance" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Avg stroke"
           }
         }
       }
@@ -50821,17 +49820,6 @@
         }
       }
     },
-    "stat_ftp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FTP"
-          }
-        }
-      }
-    },
     "stat_gas" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50883,28 +49871,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Avg heart rate"
-          }
-        }
-      }
-    },
-    "stat_hrv" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV (RMSSD)"
-          }
-        }
-      }
-    },
-    "stat_intensity_factor" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IF"
           }
         }
       }
@@ -50964,17 +49930,6 @@
         }
       }
     },
-    "stat_normalized_power" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalized"
-          }
-        }
-      }
-    },
     "stat_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50993,17 +49948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pedal strokes"
-          }
-        }
-      }
-    },
-    "stat_pool_length" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pool"
           }
         }
       }
@@ -51147,17 +50091,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Setpoints"
-          }
-        }
-      }
-    },
-    "stat_sets" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sets"
           }
         }
       }
@@ -51393,17 +50326,6 @@
         }
       }
     },
-    "stat_temperature" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temperature"
-          }
-        }
-      }
-    },
     "stat_time" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -51411,17 +50333,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time"
-          }
-        }
-      }
-    },
-    "stat_tss" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TSS"
           }
         }
       }
@@ -55870,17 +54781,6 @@
         }
       }
     },
-    "trail_hang_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Longest hang time %1$@"
-          }
-        }
-      }
-    },
     "trail_horse_designated" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -56009,17 +54909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lit at night"
-          }
-        }
-      }
-    },
-    "trail_longest_jump" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Longest jump %1$@"
           }
         }
       }
@@ -56702,17 +55591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Posted publicly with your name. Conditions show for 14 days; photos stay on the trail until you delete them."
-          }
-        }
-      }
-    },
-    "trail_report_remove_picked" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove photo"
           }
         }
       }
@@ -58044,17 +56922,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distance needs a recorded distance or GPS, which this activity doesn't have."
-          }
-        }
-      }
-    },
-    "trim_done" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
           }
         }
       }
@@ -63482,28 +62349,6 @@
         }
       }
     },
-    "zones_overview_default" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default zones"
-          }
-        }
-      }
-    },
-    "zones_overview_default_help" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Used for every sport that doesn't have its own zones."
-          }
-        }
-      }
-    },
     "zones_overview_from_default" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -63918,28 +62763,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Training zones"
-          }
-        }
-      }
-    },
-    "zones_unit_bpm" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "bpm"
-          }
-        }
-      }
-    },
-    "zones_unit_watts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W"
           }
         }
       }

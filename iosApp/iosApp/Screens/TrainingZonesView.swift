@@ -36,7 +36,7 @@ struct TrainingZonesView: View {
             Section {
                 DisclosureGroup(isExpanded: .strip(Self.visibilityKey, of: $open)) {
                     AppPickerRow(
-                        String(localized: .visibilityLabel),
+                        .visibilityLabel,
                         selection: Binding(get: { state.visibility }, set: { send(TrainingZonesEvent.VisibilityChanged(visibility: $0)) }),
                         options: state.visibilityOptions.elements(as: String.self),
                         optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }

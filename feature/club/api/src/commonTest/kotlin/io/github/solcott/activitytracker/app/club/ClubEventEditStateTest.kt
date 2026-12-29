@@ -7,6 +7,8 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
 
 /** The event form's pace choices, in mm/s as a pace group stores them, and its race window's summary. */
@@ -54,5 +56,12 @@ class ClubEventEditStateTest {
         // Over two days it names both: "Sat, May 16 · 7:00 AM – Sun, May 17 · 2:00 PM".
         val over = form.copy(windowEndDate = LocalDate(2026, 5, 17))
         assertEquals(AppText.range(over.windowStartText, over.windowEndText), over.windowSummary)
+    }
+
+    @Test
+    fun aCourseSearchIsUnderWayOnceSomethingIsTyped() {
+        assertFalse(form(SegmentSportGroup.RUN).hasCourseSearch)
+        assertFalse(form(SegmentSportGroup.RUN).copy(courseSearch = textFieldStateOf("  ")).hasCourseSearch)
+        assertTrue(form(SegmentSportGroup.RUN).copy(courseSearch = textFieldStateOf("Ridge")).hasCourseSearch)
     }
 }

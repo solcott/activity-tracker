@@ -13,6 +13,8 @@ struct SettingSwitchRow: View {
     let enabled: Bool
     let explanation: ExplanationText?
     let note: Text?
+    /// What VoiceOver calls the switch where `title` alone doesn't tell it from its neighbours.
+    var spokenTitle: Text?
     let change: (Bool) -> Void
 
     /// A setting with its explanation, and `note` in its place while one applies.
@@ -33,7 +35,8 @@ struct SettingSwitchRow: View {
     }
 
     /// A switch with one plain help line under it (`note`, when there is one), such as Manage club's Show members.
-    init(title: Text, isOn: Bool, enabled: Bool = true, note: Text?, change: @escaping (Bool) -> Void) {
+    init(title: Text, isOn: Bool, enabled: Bool = true, note: Text?, spokenTitle: Text? = nil, change: @escaping (Bool) -> Void) {
+        self.spokenTitle = spokenTitle
         self.title = title
         self.isOn = isOn
         self.enabled = enabled
@@ -49,6 +52,7 @@ struct SettingSwitchRow: View {
             }
             // The brand's violet on toggles, as the shared UI's switches are (DESIGN.md's own world).
             .tint(.accentColor)
+            .accessibilityLabel(spokenTitle ?? title)
             .disabled(!enabled)
             if let note {
                 note.font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

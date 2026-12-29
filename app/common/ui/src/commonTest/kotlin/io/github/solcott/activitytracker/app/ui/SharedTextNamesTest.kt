@@ -943,7 +943,7 @@ class SharedTextNamesTest {
             CardPreviews.options(record, climbs).map { it.label } +
                 pictures.flatMap { listOf(it.title, it.spoken) + it.captions + it.chart?.readouts.orEmpty() } +
                 pictures.mapNotNull { it.sets }.flatMap { sets -> listOfNotNull(sets.more) + sets.rows.map { it.summary } } +
-                listOf("stat_sets", "stat_calories", "stat_avg_power", "stat_heart_rate").map { AppText.named(it) } +
+                listOf("detail_section_sets", "stat_calories", "stat_avg_power", "stat_heart_rate").map { AppText.named(it) } +
                 CardPreviews.label(CardPreview.NONE) +
                 UnitSystem.entries.flatMap { units ->
                     listOf(Sport.RUN, Sport.SWIM, Sport.RIDE).flatMap { sport ->

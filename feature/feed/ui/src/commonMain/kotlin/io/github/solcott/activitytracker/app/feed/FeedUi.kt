@@ -75,14 +75,14 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.feed_groups_anyone
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_body
-import io.github.solcott.activitytracker.composeApp.resources.feed_groups_connected
 import io.github.solcott.activitytracker.composeApp.resources.feed_groups_title
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_body
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_not_now
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_title
 import io.github.solcott.activitytracker.composeApp.resources.feed_segments_turn_on
+import io.github.solcott.activitytracker.composeApp.resources.settings_groups_anyone
+import io.github.solcott.activitytracker.composeApp.resources.settings_groups_connected
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -278,10 +278,10 @@ private fun GroupsPrompt(state: FeedState, modifier: Modifier = Modifier) {
                     Text(stringResource(Res.string.feed_segments_not_now))
                 }
                 AppSecondaryButton(onClick = { state.eventSink(FeedEvent.AnswerGroups(GroupChoice.CONNECTED)) }) {
-                    Text(stringResource(Res.string.feed_groups_connected))
+                    Text(stringResource(Res.string.settings_groups_connected))
                 }
                 AppButton(onClick = { state.eventSink(FeedEvent.AnswerGroups(GroupChoice.ANYONE)) }) {
-                    Text(stringResource(Res.string.feed_groups_anyone))
+                    Text(stringResource(Res.string.settings_groups_anyone))
                 }
             }
         }

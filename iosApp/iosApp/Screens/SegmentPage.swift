@@ -49,7 +49,7 @@ struct SegmentPage: View {
     func list(_ segment: SegmentView) -> some View {
         let texts = SegmentPageTexts.shared
         let lift = state.isLift
-        let stewards = [state.landManager, state.raceOrganizer, state.steward].compactMap { $0 }
+        let stewards = state.stewardLines.elements(as: StewardLine.self)
         let grouped = state.group?.offered == true
         // Which part is the first under the sign, close to it.
         let boardsFirst = stewards.isEmpty && !grouped

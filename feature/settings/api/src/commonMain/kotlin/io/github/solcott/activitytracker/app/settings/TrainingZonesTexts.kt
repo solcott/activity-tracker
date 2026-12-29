@@ -16,12 +16,11 @@ import io.github.solcott.activitytracker.data.training.ZoneKind
 object TrainingZonesTexts {
     /** "Default zones", or "Run zones". */
     fun heading(summary: ZoneSummary): AppText =
-        summary.sport?.let { AppText.named("zones_overview_heading", LabelText.sport(it)) } ?: AppText.named("zones_overview_default")
+        summary.sport?.let { AppText.named("zones_overview_heading", LabelText.sport(it)) } ?: AppText.named("zones_default_title")
 
     /** What the set applies to. */
     fun help(summary: ZoneSummary): AppText =
-        summary.sport?.let { AppText.named("zones_overview_sport_help", LabelText.sport(it)) }
-            ?: AppText.named("zones_overview_default_help")
+        summary.sport?.let { AppText.named("zones_overview_sport_help", LabelText.sport(it)) } ?: AppText.named("zones_default_help")
 
     /**
      * The thresholds [summary]'s zones use, in the order they show: threshold pace where it offers pace zones, the heart rates (resting

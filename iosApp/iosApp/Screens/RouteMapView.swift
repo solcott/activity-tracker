@@ -226,11 +226,7 @@ private struct LiveRouteMap: View {
             }
             AmenityMapMarks(marks: drawnMarks)
             if downstream {
-                let chevrons = lines.flatMap { DownstreamChevrons.along($0, region: region, width: size.width) }
-                ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
-                    Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
-                        .annotationTitles(.hidden)
-                }
+                DownstreamChevronMarks(lines: lines, region: region, width: size.width)
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))

@@ -61,7 +61,7 @@ class SettingsTextsTest {
 
     @Test
     fun aSaveInProgressReplacesTheNote() =
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.unitsNote(UnitSystem.Imperial, saving = true))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.unitsNote(UnitSystem.Imperial, saving = true))
 
     @Test
     fun theAccountRowSaysOnlyThatItNeedsSigningIn() {

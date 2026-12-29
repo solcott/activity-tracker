@@ -160,6 +160,10 @@ data class SegmentState(
     val landManager: StewardLine?
         get() = segment?.landManager?.let(TrailStewardTexts::landManagerLine)
 
+    /** The lines under the sign, in order: the land manager, the race organizer, then the steward (segments/trail-updates). */
+    val stewardLines: ImmutableList<StewardLine>
+        get() = listOfNotNull(landManager, raceOrganizer, steward).toImmutableList()
+
     /**
      * Whether a refresh shows its progress row: not while another segment of the segment group chosen on the page loads over the last one
      * (segments/segment-groups), so the page keeps its place.

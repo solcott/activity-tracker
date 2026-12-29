@@ -50,16 +50,16 @@ class ClubModerationTextsTest {
     fun eachKnownReasonHasItsNameAndAnyOtherReadsAsOther() {
         val names =
             mapOf(
-                ModReasonType.SPAM to "club_reason_spam",
+                ModReasonType.SPAM to "report_reason_spam",
                 ModReasonType.VIOLATION to "club_reason_violation",
                 ModReasonType.MISLEADING to "club_reason_misleading",
-                ModReasonType.NSFW to "club_reason_nsfw",
+                ModReasonType.NSFW to "report_reason_sexual",
                 ModReasonType.RUDE to "club_reason_rude",
-                ModReasonType.OTHER to "club_reason_other",
+                ModReasonType.OTHER to "report_reason_other",
             )
         names.forEach { (type, name) -> assertEquals(AppText.named(name), ClubModerationTexts.reason(type), type) }
-        assertEquals(AppText.named("club_reason_other"), ClubModerationTexts.reason("org.example.defs#reasonWhatever"))
-        assertEquals(AppText.named("club_reason_other"), ClubModerationTexts.reason(""))
+        assertEquals(AppText.named("report_reason_other"), ClubModerationTexts.reason("org.example.defs#reasonWhatever"))
+        assertEquals(AppText.named("report_reason_other"), ClubModerationTexts.reason(""))
     }
 
     @Test
@@ -67,7 +67,7 @@ class ClubModerationTextsTest {
         assertNull(ClubModerationTexts.reasonsSpoken(emptyList()))
         val one = AppText.named("club_review_reason_spoken", AppText.named("club_reason_rude"), AppText.count("club_report_count", 2))
         assertEquals(one, ClubModerationTexts.reasonsSpoken(listOf(ReviewReason(ModReasonType.RUDE, 2))))
-        val two = AppText.named("club_review_reason_spoken", AppText.named("club_reason_spam"), AppText.count("club_report_count", 1))
+        val two = AppText.named("club_review_reason_spoken", AppText.named("report_reason_spam"), AppText.count("club_report_count", 1))
         assertEquals(
             AppText.named("club_review_reasons_joined", one, two),
             ClubModerationTexts.reasonsSpoken(listOf(ReviewReason(ModReasonType.RUDE, 2), ReviewReason(ModReasonType.SPAM, 1))),

@@ -155,7 +155,7 @@ object ClubsSettingsTexts {
     fun status(state: ClubsSettingsState): AppText? =
         when {
             !state.canUse -> AppText.named("settings_clubs_sign_in_again")
-            state.saving -> AppText.named("settings_saving")
+            state.saving -> AppText.named("action_saving")
             else -> null
         }
 

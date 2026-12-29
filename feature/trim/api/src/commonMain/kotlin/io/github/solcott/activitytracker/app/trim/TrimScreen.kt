@@ -130,7 +130,7 @@ data class TrimState(
 
     /** The bar's button: Done for an unsaved activity, which the trim only changes in place, else Trim. */
     val saveLabel: AppText
-        get() = AppText.named(if (draft) "trim_done" else "trim_save")
+        get() = AppText.named(if (draft) "action_done" else "trim_save")
 }
 
 sealed interface TrimEvent {

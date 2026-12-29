@@ -256,7 +256,7 @@ struct ClubThreadSheet: View {
                         size: Self.tile, cornerStyle: .continuous, inset: 2,
                         label: Text(
                             PhotoLabels.shared.of(alt: chosen[index].alt, index: Int32(index), count: Int32(chosen.count), subject: nil)),
-                        removeLabel: removePhotoLabel(chosen.count > 1 ? index + 1 : nil)
+                        removeLabel: Text(PhotoLabels.shared.remove(index: Int32(index), count: Int32(chosen.count)))
                     ) {
                         send(ClubThreadDraftEvent.RemovePhoto(index: Int32(index)))
                     } picture: {

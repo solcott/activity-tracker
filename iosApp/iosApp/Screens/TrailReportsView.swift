@@ -89,7 +89,7 @@ private struct TrailReportRowView: View {
 
     var body: some View {
         DisclosureGroup(
-            isExpanded: Binding(get: { open }, set: { now in if now != open { send(TrailReportsEvent.ToggleReport(uri: row.uri)) } })
+            isExpanded: .strip(isOpen: { open }) { send(TrailReportsEvent.ToggleReport(uri: row.uri)) }
         ) {
             // One body under the row, at the name's inset, with no hairlines inside: the tags, note and photos, then the menu.
             VStack(alignment: .leading, spacing: 12) {

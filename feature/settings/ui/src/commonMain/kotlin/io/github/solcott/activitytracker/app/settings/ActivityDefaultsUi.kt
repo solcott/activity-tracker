@@ -2,14 +2,12 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
@@ -18,12 +16,9 @@ import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
+import io.github.solcott.activitytracker.app.ui.ScrollScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
@@ -46,25 +41,13 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(ActivityDefaultsScreen::class, SessionScope::class)
 @Composable
 fun ActivityDefaultsUi(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.settings_activity_defaults),
-                onBack = { state.eventSink(ActivityDefaultsEvent.Back) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.saveWaiting) SaveWaitingNote()
-            state.readError?.let { ErrorRetryRow(it, { state.eventSink(ActivityDefaultsEvent.Retry) }) }
-            state.defaults?.let { Defaults(state, it) }
-            Photos(state)
-            Sharing(state)
-            state.error?.let { ErrorText(it) }
-        }
+    ScrollScreen(stringResource(Res.string.settings_activity_defaults), { state.eventSink(ActivityDefaultsEvent.Back) }, modifier) {
+        if (state.saveWaiting) SaveWaitingNote()
+        state.readError?.let { ErrorRetryRow(it, { state.eventSink(ActivityDefaultsEvent.Retry) }) }
+        state.defaults?.let { Defaults(state, it) }
+        Photos(state)
+        Sharing(state)
+        state.error?.let { ErrorText(it) }
     }
 }
 

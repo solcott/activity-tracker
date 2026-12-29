@@ -170,7 +170,7 @@ private struct HeaderWords: View {
             if let picture { picture.padding(.top, 12).padding(.bottom, 8) }
         }
         .padding(.vertical, beside || roomy ? BesidePicture.edge : 16)
-        .frame(maxWidth: 640, alignment: .leading)
+        .frame(maxWidth: CGFloat(LayoutSizes.shared.HEADER_WORDS_MAX_WIDTH), alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) {
             $0.size.width >= 440

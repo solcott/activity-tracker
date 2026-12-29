@@ -38,7 +38,7 @@ object SettingsTexts {
     /** The line under Activity defaults' choices: that a change is saving, why they can't be chosen, or that each activity can differ. */
     fun defaultsNote(defaults: VisibilityFields, saving: Boolean): AppText =
         when {
-            saving -> AppText.named("settings_saving")
+            saving -> AppText.named("action_saving")
             !defaults.canChoose -> VisibilityTexts.lockedNote(defaults)
             else -> AppText.named("settings_defaults_help")
         }
@@ -48,7 +48,7 @@ object SettingsTexts {
         AppText.named(
             when {
                 !state.canUseSegments -> "settings_segments_sign_in_again"
-                state.savingSegments || state.savingLeaderboards || state.savingBracketBoards -> "settings_saving"
+                state.savingSegments || state.savingLeaderboards || state.savingBracketBoards -> "action_saving"
                 else -> "settings_segments_help"
             },
         )
@@ -58,7 +58,7 @@ object SettingsTexts {
         AppText.named(
             when {
                 !state.canUseGroups -> "settings_groups_sign_in_again"
-                state.savingGroups -> "settings_saving"
+                state.savingGroups -> "action_saving"
                 else -> "settings_groups_help"
             },
         )
@@ -67,7 +67,7 @@ object SettingsTexts {
     fun unitsNote(units: UnitSystem, saving: Boolean): AppText =
         AppText.named(
             when {
-                saving -> "settings_saving"
+                saving -> "action_saving"
                 units == UnitSystem.Metric -> "settings_units_metric_example"
                 else -> "settings_units_imperial_example"
             },
@@ -105,7 +105,7 @@ object SettingsTexts {
      */
     fun defaultsStatus(defaults: VisibilityFields, saving: Boolean): AppText? =
         when {
-            saving -> AppText.named("settings_saving")
+            saving -> AppText.named("action_saving")
             !defaults.canChoose -> VisibilityTexts.lockedNote(defaults)
             else -> null
         }
@@ -142,7 +142,7 @@ object SettingsTexts {
 
     fun signedOutStatus(saving: Boolean, bskyHides: Boolean): AppText? =
         when {
-            saving -> AppText.named("settings_saving")
+            saving -> AppText.named("action_saving")
             bskyHides -> AppText.named("settings_signed_out_bsky")
             else -> null
         }
@@ -180,7 +180,7 @@ object SettingsTexts {
      * What stands in for its explanation while it saves; else null. A session that must sign in again is told once, by the share switch
      * above it, and this one is only held off.
      */
-    fun followDeletesStatus(state: ActivityDefaultsState): AppText? = AppText.named("settings_saving").takeIf { state.savingFollowDeletes }
+    fun followDeletesStatus(state: ActivityDefaultsState): AppText? = AppText.named("action_saving").takeIf { state.savingFollowDeletes }
 
     /** The Other apps card's row opening Bring in all (feed/formy-adoption): its title and the line under it. */
     val bringInAll: AppText
@@ -193,7 +193,7 @@ object SettingsTexts {
     fun sharingStatus(state: ActivityDefaultsState): AppText? =
         when {
             !state.canUseSharing -> AppText.named("settings_sharing_sign_in_again")
-            state.savingSharing -> AppText.named("settings_saving")
+            state.savingSharing -> AppText.named("action_saving")
             else -> null
         }
 
@@ -213,7 +213,7 @@ object SettingsTexts {
     fun segmentsStatus(state: SegmentsAndGroupsState): AppText? =
         when {
             !state.canUseSegments -> AppText.named("settings_segments_sign_in_again")
-            state.savingSegments || state.savingLeaderboards || state.savingBracketBoards -> AppText.named("settings_saving")
+            state.savingSegments || state.savingLeaderboards || state.savingBracketBoards -> AppText.named("action_saving")
             else -> null
         }
 
@@ -221,7 +221,7 @@ object SettingsTexts {
     fun groupsStatus(state: SegmentsAndGroupsState): AppText? =
         when {
             !state.canUseGroups -> AppText.named("settings_groups_sign_in_again")
-            state.savingGroups -> AppText.named("settings_saving")
+            state.savingGroups -> AppText.named("action_saving")
             else -> null
         }
 

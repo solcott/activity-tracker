@@ -29,9 +29,9 @@ class SettingsPagesTest {
     fun theDefaultsNoteSaysSavingBeforeWhyTheyAreLocked() {
         val locked = VisibilityFields(canChoose = false)
         assertEquals(AppText.named("settings_defaults_help"), SettingsTexts.defaultsNote(fields, saving = false))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.defaultsNote(fields, saving = true))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.defaultsNote(fields, saving = true))
         assertEquals(AppText.named("activity_visibility_sign_in_again"), SettingsTexts.defaultsNote(locked, saving = false))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.defaultsNote(locked, saving = true))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.defaultsNote(locked, saving = true))
         assertEquals(
             AppText.named("activity_visibility_unsupported"),
             SettingsTexts.defaultsNote(VisibilityFields(canChoose = false, spacesUnsupported = true), saving = false),
@@ -49,9 +49,9 @@ class SettingsPagesTest {
     @Test
     fun theSegmentsNoteSaysSignInAgainBeforeSaving() {
         assertEquals(AppText.named("settings_segments_help"), SettingsTexts.segmentsNote(segments))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.segmentsNote(segments.copy(savingSegments = true)))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.segmentsNote(segments.copy(savingLeaderboards = true)))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.segmentsNote(segments.copy(savingBracketBoards = true)))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.segmentsNote(segments.copy(savingSegments = true)))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.segmentsNote(segments.copy(savingLeaderboards = true)))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.segmentsNote(segments.copy(savingBracketBoards = true)))
         assertEquals(
             AppText.named("settings_segments_sign_in_again"),
             SettingsTexts.segmentsNote(segments.copy(canUseSegments = false, savingSegments = true)),
@@ -61,7 +61,7 @@ class SettingsPagesTest {
     @Test
     fun theGroupsNoteSaysSignInAgainBeforeSaving() {
         assertEquals(AppText.named("settings_groups_help"), SettingsTexts.groupsNote(segments))
-        assertEquals(AppText.named("settings_saving"), SettingsTexts.groupsNote(segments.copy(savingGroups = true)))
+        assertEquals(AppText.named("action_saving"), SettingsTexts.groupsNote(segments.copy(savingGroups = true)))
         assertEquals(
             AppText.named("settings_groups_sign_in_again"),
             SettingsTexts.groupsNote(segments.copy(canUseGroups = false, savingGroups = true)),

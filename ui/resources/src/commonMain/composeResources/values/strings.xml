@@ -88,17 +88,9 @@
     <string name="error_load_followers">Couldn't load followers</string>
     <string name="error_load_following">Couldn't load following</string>
     <string name="error_load_bluesky_suggestions">Couldn't load people you follow on Bluesky</string>
-    <string name="activity_invites_tab_pending">Invites</string>
-    <string name="activity_invites_tab_declined">Declined</string>
     <string name="activity_invites_from">%1$s added you</string>
-    <string name="activity_invites_none">No invites</string>
-    <string name="activity_invites_none_declined">No declined invites</string>
     <string name="activity_invites_declined_help">Only you know you declined these. You can still accept them.</string>
     <string name="activity_invites_view">View</string>
-    <plurals name="activity_invites_entry">
-        <item quantity="one">%1$d activity invite</item>
-        <item quantity="other">%1$d activity invites</item>
-    </plurals>
     <string name="accept_invite_title">Join activity</string>
     <string name="accept_invite_intro">%1$s added you to this activity. Accepting adds your own copy to your activities, with its route, time, distance and speed, but none of their heart rate, power, photos or notes.</string>
     <string name="accept_invite_overlap">You may already have this activity: one of yours overlaps it.</string>
@@ -106,8 +98,6 @@
     <string name="accept_invite_added_you">Added you to this activity</string>
     <string name="accept_invite_intro_line">Joining adds your own copy of this activity to yours.</string>
     <string name="accept_invite_intro_more">Your copy keeps its route, time, distance and speed, but none of their heart rate, power, photos or notes. You can edit it afterward like any of your activities.</string>
-    <string name="accept_invite_more">More</string>
-    <string name="accept_invite_less">Less</string>
     <string name="accept_invite_publish_title">Adds your copy</string>
     <string name="accept_invite_join">Join</string>
     <string name="accept_invite_joining">Joining…</string>
@@ -267,7 +257,6 @@
     <string name="stat_pace">Pace</string>
     <string name="stat_elevation">Elevation</string>
     <string name="stat_speed">Speed</string>
-    <string name="stat_temperature">Temperature</string>
     <string name="value_missing">–</string>
     <string name="unit_distance_km">%1$s km</string>
     <string name="unit_pace_per_km">%1$s /km</string>
@@ -770,13 +759,8 @@
     <string name="detail_avg">Avg</string>
     <string name="detail_min">Min</string>
     <string name="detail_max">Max</string>
-    <string name="detail_best_power">Best %1$s</string>
-    <string name="detail_highest">Highest</string>
     <string name="detail_max_grade">Max grade</string>
-    <string name="detail_most_used_gear">Most used</string>
     <string name="detail_device">Recorded with</string>
-    <string name="detail_device_unknown">Unknown</string>
-    <string name="detail_sensor_count">Sensors</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
@@ -788,7 +772,6 @@
     <string name="settings_units_heading">Units</string>
     <string name="settings_units_metric_example">Kilometers, meters, °C</string>
     <string name="settings_units_imperial_example">Miles, feet, °F</string>
-    <string name="settings_saving">Saving…</string>
     <string name="settings_save_waiting">Your last change here is waiting to upload. It applies on your other devices and for others once it's sent.</string>
     <string name="settings_zones">Training zones</string>
     <string name="settings_privacy_zones">Privacy zones</string>
@@ -805,7 +788,6 @@
     <string name="settings_sharing">Share Public activities with other apps</string>
     <string name="settings_segments_leaderboards">Show me on segment leaderboards</string>
     <string name="settings_segments_brackets">Show me on age, weight and gender leaderboards</string>
-    <string name="settings_segments_brackets_help">Shares only your age group, weight class and gender with the app's server, never your birth date or weight, even if they're Only me. Anyone who can see your times can see which of these boards you're on.</string>
     <string name="settings_segments_help">Shares a copy of your routes, with your privacy zones and hidden starts and ends removed, with the app's server so it can find the segments you've done. No one else sees it. Your times can appear on segment leaderboards to people who may see those activities. Turning this off deletes those copies.</string>
     <string name="settings_segments_sign_in_again">Sign in again to use segments.</string>
     <string name="settings_clubs">Clubs</string>
@@ -866,7 +848,6 @@
     <string name="account_feature_inbox">What you've seen in your Inbox</string>
     <string name="account_feature_leaving">Leaving Activity Tracker</string>
     <string name="account_section_managed">Password and security</string>
-    <string name="account_managed_by_server">Your password, two-factor sign-in, app passwords and handle, and deactivating or deleting your account, are managed by %1$s, the server hosting your account, not by Activity Tracker. You sign in on that server's own page, so Activity Tracker never sees your password.</string>
     <string name="account_end_title">Sign out?</string>
     <string name="account_end_title_sign_in_again">Sign in again?</string>
     <plurals name="account_end_changes">
@@ -882,7 +863,6 @@
     <!-- The Account page's data export (auth/data-export). -->
     <string name="account_section_export">Your data</string>
     <string name="export_data">Export your data</string>
-    <string name="export_data_about">Download everything Activity Tracker holds of yours as a zip, including private activities, exact tracks, your settings, gear, likes and comments. Each activity also comes as a file you can open elsewhere.</string>
     <string name="export_data_listing">Gathering your records…</string>
     <plurals name="export_data_records">
         <item quantity="one">%1$d record so far</item>
@@ -994,7 +974,6 @@
     <!-- Settings search (ui/settings-search): the field, no matches, and the words each setting is also found by. -->
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_none">No setting matches “%1$s”.</string>
-    <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_units_keywords">metric imperial kilometers miles meters feet temperature</string>
     <string name="settings_search_account_keywords">handle DID server sign-in profile</string>
     <string name="settings_search_sign_out_keywords">log out</string>
@@ -1100,9 +1079,6 @@
     <string name="feed_segments_not_now">Not now</string>
     <string name="feed_groups_title">Link activities you do together?</string>
     <string name="feed_groups_body">When you ride, run or paddle with others who also chose this, your activities can be linked, so each shows who you were with. To tell who you were with, a copy of your routes, with your privacy zones and hidden starts and ends removed, is shared with the app's server. No one else sees it. A partner is shown only to people who may see their activity, its start time and its map. You can leave the group on any activity, and change this in Settings.</string>
-    <string name="feed_groups_connected">People I follow</string>
-    <string name="feed_groups_anyone">Anyone</string>
-    <string name="privacy_zones_help">Others never see the parts of your routes inside these zones, whoever you share an activity with. You still see your whole route.</string>
     <string name="privacy_zones_empty">No privacy zones yet.</string>
     <string name="privacy_zones_from_activity">To hide where an activity started or ended, open it and choose Hide this start or Hide this end.</string>
     <string name="privacy_zones_radius">Radius</string>
@@ -1114,7 +1090,6 @@
     <string name="privacy_zones_label">Label (optional)</string>
     <string name="privacy_zones_add_here">Add a zone at my location</string>
     <string name="privacy_zones_locating">Finding your location…</string>
-    <string name="privacy_zones_others_note">Changes apply to all your activities here. Copies other apps already hold aren't changed.</string>
     <string name="detail_hide_start">Hide this start</string>
     <string name="detail_hide_end">Hide this end</string>
     <string name="visibility_change_waiting">Your visibility change is waiting to upload. It applies once it's sent.</string>
@@ -1153,8 +1128,6 @@
     <string name="zones_range">%1$d–%2$d</string>
     <string name="zones_range_open">%1$d+</string>
     <string name="zones_label">Zone %1$s</string>
-    <string name="zones_unit_bpm">bpm</string>
-    <string name="zones_unit_watts">W</string>
     <string name="zones_basis_threshold_heart_rate">Lactate threshold</string>
     <string name="zones_basis_max_heart_rate">Max heart rate</string>
     <string name="zones_basis_reserve">Max and resting heart rate</string>
@@ -1175,8 +1148,6 @@
     <string name="zones_default_help">Used for every sport that doesn't have its own zones.</string>
     <string name="zones_visibility_heading">Who can see your zones</string>
     <string name="zones_visibility_help">Applies to all your thresholds and zones: the defaults and every sport's.</string>
-    <string name="zones_overview_default">Default zones</string>
-    <string name="zones_overview_default_help">Used for every sport that doesn't have its own zones.</string>
     <string name="zones_overview_heading">%1$s zones</string>
     <string name="zones_overview_sport_help">%1$s activities use these. Thresholds marked default come from your default zones.</string>
     <string name="zones_overview_from_default">%1$s (default)</string>
@@ -1298,7 +1269,6 @@
     <string name="threshold_source_unknown">Source unknown</string>
     <string name="sport_zones_help">%1$s activities use these zones. Leave a threshold blank to use your default.</string>
     <string name="sport_zones_default">Default: %1$s</string>
-    <string name="sport_zones_threshold_power">Threshold power (W)</string>
     <string name="sport_zones_threshold_pace">Threshold pace (m:ss %1$s)</string>
     <string name="sport_zones_remove">Remove %1$s zones</string>
     <string name="sport_zones_remove_title">Remove %1$s zones?</string>
@@ -1342,7 +1312,6 @@
     <string name="profile_follow">Follow</string>
     <string name="profile_following">Following</string>
     <string name="profile_requested">Requested</string>
-    <string name="profile_follow_requests">Follow requests (%1$s)</string>
     <string name="profile_edit">Edit profile</string>
     <string name="unit_weight_kg">%1$s kg</string>
     <string name="unit_weight_lb">%1$s lb</string>
@@ -1562,12 +1531,9 @@
     <string name="inbox_club_invites_declined_help">Club invites you declined. You can still accept one until the club withdraws it or it expires.</string>
     <string name="profile_inbox">Inbox</string>
     <string name="profile_inbox_count">Inbox (%1$s)</string>
-    <string name="follow_requests_tab_requests">Requests</string>
-    <string name="follow_requests_tab_declined">Declined</string>
     <string name="follow_requests_approve">Approve</string>
     <string name="follow_requests_decline">Decline</string>
     <string name="follow_requests_none">No follow requests.</string>
-    <string name="follow_requests_none_declined">No declined requests.</string>
     <string name="follow_requests_declined_help">Only you can see who you declined. To them, their request still shows as Requested.</string>
     <string name="follow_requests_truncated">Showing the first 500 requests.</string>
 
@@ -1679,8 +1645,6 @@
     <string name="explanation_less">Less</string>
     <string name="explanation_more_label">Show the whole explanation</string>
     <string name="explanation_more_all_label">Show each setting's whole explanation</string>
-    <string name="path_description_more">More</string>
-    <string name="path_description_less">Less</string>
     <string name="path_description_more_label">Show the whole description</string>
     <string name="path_description_less_label">Show less of the description</string>
     <string name="map_sheet_handle">Resize list</string>
@@ -1806,7 +1770,6 @@
     <string name="trail_report_note_count">%1$s / %2$s</string>
     <string name="trail_report_public">Posted publicly with your name. Conditions show for 14 days; photos stay on the trail until you delete them.</string>
     <string name="trail_report_post">Post report</string>
-    <string name="trail_report_remove_picked">Remove photo</string>
     <string name="trail_report_share_title">Share a photo from a non-public ride?</string>
     <string name="trail_report_share_body">The copy on the trail will be public, with your name. The ride itself stays as it is.</string>
     <string name="trail_report_share_confirm">Share and post</string>
@@ -2434,18 +2397,10 @@
     <string name="club_review_answered_row">Answered</string>
     <string name="club_review_appealed">Appealed by its author %1$s ago</string>
     <string name="club_review_quoted_note">“%1$s”</string>
-    <string name="club_reason_spam">Spam</string>
     <string name="club_reason_violation">Breaks a club rule</string>
     <string name="club_reason_misleading">Misleading</string>
-    <string name="club_reason_nsfw">Sexual content</string>
     <string name="club_reason_rude">Harassment or rude</string>
-    <string name="club_reason_other">Other</string>
-    <string name="club_reason_spam_description">Ads, scams, or the same thing posted over and over</string>
     <string name="club_reason_violation_description">Goes against one of the club's rules</string>
-    <string name="club_reason_misleading_description">False information, or pretending to be someone else</string>
-    <string name="club_reason_nsfw_description">Nudity or sexual content</string>
-    <string name="club_reason_rude_description">Bullying, insults or targeting someone</string>
-    <string name="club_reason_other_description">Something else: say what in the note</string>
     <plurals name="club_report_count">
         <item quantity="one">%1$d report</item>
         <item quantity="other">%1$d reports</item>
@@ -2938,9 +2893,7 @@
     </plurals>
     <!-- "3 × 10": sets of reps, or a swim's lengths of the pool's ("40 × 25 m") -->
     <string name="picture_times">%1$s × %2$s</string>
-    <string name="picture_pool_yd">%1$s yd</string>
     <string name="picture_routes_sent">%1$s of %2$s sent</string>
-    <string name="picture_max">Max %1$s</string>
     <plurals name="card_runs_more">
         <item quantity="one">%1$d more run</item>
         <item quantity="other">%1$d more runs</item>
@@ -2955,7 +2908,6 @@
     </plurals>
     <string name="detail_recording_of">Another device's recording of an activity</string>
     <string name="detail_open_recorded">See the activity</string>
-    <string name="import_recorded_with">Recorded with %1$s</string>
     <string name="import_time_zone_notice">This file logs local time with no time zone, so its start (%1$s) is read in the zone below. If it was recorded somewhere else, pick that zone so it saves at the right time.</string>
     <string name="import_time_zone_notice_file">%1$s logs local time with no time zone, so its activities are read in the zone below (its first starts %2$s). If it was recorded somewhere else, pick that zone so they save at the right time.</string>
     <string name="import_time_zone">Time zone</string>
@@ -2974,23 +2926,12 @@
     <string name="stat_rmv">RMV</string>
     <string name="stat_air_used">Air used</string>
     <string name="stat_pressure_range">%1$s → %2$s</string>
-    <string name="dive_profile">Depth profile</string>
-    <string name="dive_open_circuit">Open circuit</string>
-    <string name="dive_closed_circuit">Closed circuit</string>
     <string name="dive_gas_air">Air</string>
     <string name="dive_gas_oxygen">Oxygen</string>
     <string name="dive_gas_nitrox">EAN%1$s</string>
     <string name="dive_gas_trimix">Tx %1$s/%2$s</string>
     <string name="dive_number">Dive #%1$s</string>
-    <string name="dive_surface_interval">Surface interval %1$s</string>
     <string name="dive_gradient_factors">GF %1$s/%2$s</string>
-    <string name="dive_cns">CNS %1$s% → %2$s%</string>
-    <string name="dive_otu">%1$s OTU</string>
-    <string name="dive_bottom_time">Bottom time %1$s</string>
-    <string name="dive_rmv">RMV %1$s</string>
-    <string name="dive_sac">SAC %1$s</string>
-    <string name="dive_tank">Tank %1$s → %2$s</string>
-    <string name="dive_tank_numbered">Tank %1$s: %2$s → %3$s</string>
     <string name="dive_site">Dive site %1$s, %2$s</string>
     <string name="unit_hours_minutes">%1$s h %2$s min</string>
     <string name="unit_days_hours">%1$s d %2$s h</string>
@@ -3003,28 +2944,12 @@
     <string name="stat_descent">Descent</string>
     <string name="stat_avg_cadence">Avg cadence</string>
     <string name="stat_max_cadence">Max cadence</string>
-    <string name="section_power">Power</string>
     <string name="stat_avg_power">Avg power</string>
-    <string name="stat_normalized_power">Normalized</string>
     <string name="stat_max_power">Max power</string>
-    <string name="power_work">Work %1$s kJ</string>
-    <string name="power_intensity_factor">IF %1$s</string>
-    <string name="power_tss">TSS %1$s</string>
-    <string name="section_shifting">Shifting</string>
-    <plurals name="shifting_shifts">
-        <item quantity="one">%1$d shift</item>
-        <item quantity="other">%1$d shifts</item>
-    </plurals>
     <string name="shifting_front_rear">%1$s front, %2$s rear</string>
-    <string name="shifting_gear_numbers">Rear gears, 1 being the largest cog.</string>
-    <string name="shifting_time_in_gear">Time in each rear gear, largest cog first</string>
-    <string name="section_trail">Trail</string>
     <string name="stat_jumps">Jumps</string>
     <string name="stat_grit">Grit</string>
     <string name="stat_flow">Flow</string>
-    <string name="trail_longest_jump">Longest jump %1$s</string>
-    <string name="trail_hang_time">Longest hang time %1$s</string>
-    <string name="section_sensors">Sensors</string>
     <string name="sensor_heartRate">Heart rate monitor</string>
     <string name="sensor_power">Power meter</string>
     <string name="sensor_speedCadence">Speed and cadence sensor</string>
@@ -3303,7 +3228,6 @@
     <string name="lap_intensity_recovery">Recovery</string>
     <string name="lap_intensity_interval">Interval</string>
     <string name="stat_runs">Runs</string>
-    <string name="stat_pool_length">Pool</string>
     <string name="unit_pool_m">%1$s m</string>
     <string name="unit_pool_yd">%1$s yd</string>
     <string name="detail_section_lengths">Lengths</string>
@@ -3354,22 +3278,14 @@
     <string name="leg_rate">Pace / speed</string>
     <string name="leg_transition">Transition</string>
     <string name="stat_calories">Calories</string>
-    <string name="stat_sets">Sets</string>
     <string name="unit_kcal">%1$s kcal</string>
     <string name="stat_work">Work</string>
     <string name="unit_kj">%1$s kJ</string>
     <string name="stat_shifts">Shifts</string>
-    <string name="stat_ftp">FTP</string>
-    <string name="stat_intensity_factor">IF</string>
-    <string name="stat_tss">TSS</string>
-    <string name="stat_aerobic_effect">Aerobic TE</string>
-    <string name="stat_anaerobic_effect">Anaerobic TE</string>
-    <string name="stat_hrv">HRV (RMSSD)</string>
     <string name="stat_steps">Steps</string>
     <string name="stat_strokes">Strokes</string>
     <string name="stat_pedal_strokes">Pedal strokes</string>
     <string name="stat_pushes">Pushes</string>
-    <string name="stat_avg_stroke_distance">Avg stroke</string>
     <string name="stat_descent_time">Descent time</string>
     <string name="water_fresh">Fresh</string>
     <string name="water_salt">Salt</string>
@@ -3917,14 +3833,12 @@
     <string name="crag_report_public">Posted publicly with your name. Conditions show for 14 days; photos stay on the crag until you delete them.</string>
     <string name="crag_visits_heading">Climbs here</string>
     <string name="crag_no_visits">No climbs here that you can see yet</string>
-    <string name="crag_your_visits">Your visits</string>
     <string name="crag_closure_until">Until %1$s</string>
     <string name="activity_crag">Crag</string>
     <string name="crag_strip_title">Crag</string>
     <string name="crag_strip_from_track">%1$s · from your track</string>
     <string name="crag_strip_chosen">%1$s · your pick</string>
     <string name="crag_strip_none_chosen">None</string>
-    <string name="crag_strip_no_crag">No crag</string>
     <string name="crag_strip_none">None</string>
     <string name="crag_strip_search">Search crags</string>
     <string name="crag_strip_search_hint">Crag name</string>
@@ -4046,10 +3960,6 @@
     <string name="route_crag_other_grades">Other grades</string>
     <string name="route_crag_ungraded">Ungraded</string>
     <string name="route_crag_routes_title">Routes at %1$s</string>
-    <plurals name="route_ascent_count">
-        <item quantity="one">%1$s ascent</item>
-        <item quantity="other">%1$s ascents</item>
-    </plurals>
     <string name="route_create_title">Add a route</string>
     <string name="route_create_missing">Add a missing route</string>
     <string name="route_create_name">Name</string>
@@ -4142,7 +4052,6 @@
     <string name="activity_routes_figure_routes">Routes</string>
     <string name="activity_routes_figure_hardest">Hardest send</string>
     <string name="activity_routes_figure_new">New</string>
-    <string name="activity_routes_note">%1$s · “%2$s”</string>
     <string name="activity_routes_quoted">“%1$s”</string>
     <string name="activity_routes_felt">felt %1$s</string>
     <string name="ticks_go_ordinal">%1$s go</string>
@@ -4415,7 +4324,6 @@
     <string name="segment_name_sheet_propose_title">Propose a name</string>
     <string name="segment_name_sheet_edit_title">Edit your proposal</string>
     <string name="segment_name_sheet_send">Send</string>
-    <string name="segment_name_sheet_save">Save</string>
     <string name="segment_name_field">Name</string>
     <string name="segment_name_disclosure">Proposing shows others, under your name, that you ride this segment regularly, including activities only you can see.</string>
     <string name="segment_name_edit_warning">Editing the name clears every vote it has.</string>
@@ -4441,7 +4349,6 @@
     <string name="quoted_post_link">Quoting another post</string>
     <string name="quote_delete">Delete quote</string>
     <string name="quote_delete_title">Delete this quote?</string>
-    <string name="quote_delete_message">It's removed for everyone who can see it. This can't be undone.</string>
     <string name="quote_delete_confirm">Delete</string>
     <string name="post_quotes_title">Quotes</string>
     <string name="post_quotes_empty">No quotes of this post yet.</string>
@@ -4876,9 +4783,7 @@
     <string name="goal_end_confirm">End goal</string>
     <string name="goal_until">Until</string>
     <string name="goal_until_none">Until I resume it</string>
-    <string name="goal_pause_save">Pause</string>
     <string name="goal_pauses_save">Pause</string>
-    <string name="goal_not_found">This goal is gone, or you can't see it.</string>
     <string name="goal_kind_label">Kind</string>
     <string name="goal_sports_label">Sports</string>
     <string name="goal_measure_label">Measure</string>
@@ -4908,10 +4813,8 @@
     <string name="error_save_goal">Couldn't save the goal</string>
     <string name="error_load_gear_activities">Couldn't load the activities with this gear</string>
     <string name="gear_not_found">This gear isn't available. It may have been deleted, or you may not be able to see it.</string>
-    <string name="gear_page_totals">Totals</string>
     <string name="gear_page_activities">Activities</string>
     <string name="gear_page_no_activities">No activities with this gear yet.</string>
-    <string name="gear_page_by_sport">By activity type</string>
     <string name="gear_page_by_year">By year</string>
     <string name="gear_page_moving_time">Moving time</string>
     <string name="gear_page_distance">Distance</string>
@@ -4931,14 +4834,8 @@
     <string name="clubs_title">Clubs</string>
     <string name="clubs_yours">Your clubs</string>
     <string name="clubs_empty">Clubs are groups you ride, run or ski with: their members, rules and where they go. You aren't in one yet.</string>
-    <plurals name="clubs_invites">
-        <item quantity="one">%1$d invite</item>
-        <item quantity="other">%1$d invites</item>
-    </plurals>
-    <string name="clubs_invites_title">Invites</string>
     <string name="clubs_find">Find clubs</string>
     <string name="clubs_search_hint">Search clubs by name</string>
-    <string name="clubs_near">Near you</string>
     <string name="clubs_create">Create club</string>
     <string name="clubs_view_discover">Discover</string>
     <string name="clubs_search_action">Search clubs</string>
@@ -5086,7 +4983,6 @@
     <string name="club_event_going_label">going</string>
     <string name="club_event_answer_going">You're going</string>
     <string name="club_event_answer_maybe">Maybe</string>
-    <string name="club_event_answer_not_going">Not going</string>
     <string name="club_event_waitlist_place">Waitlist · #%1$s</string>
     <string name="club_event_series_every">Every %1$s</string>
     <plurals name="club_event_series_more">
@@ -5127,7 +5023,6 @@
     <string name="club_event_choose_group">Choose a pace group</string>
     <string name="club_event_no_group">No group</string>
     <string name="club_event_pace_none">No pace</string>
-    <string name="club_event_pace">%1$s pace</string>
     <string name="club_event_scope_title">Change which dates?</string>
     <string name="club_event_scope_this">This event</string>
     <string name="club_event_scope_following">This and following</string>
@@ -5327,7 +5222,6 @@
     <string name="club_thread_pin_sign_in">Sign in as the club again to pin threads</string>
     <string name="club_threads_heading">Threads</string>
     <string name="club_list_me_here">List me in this club's stats</string>
-    <string name="club_show_me_to_non_members">Show me to non-members</string>
     <string name="club_members_shown">Show members to anyone</string>
     <string name="club_members_shown_line">People who aren't members see the members who choose to be listed, and those members' activities they can already see.</string>
     <string name="club_listing_ask_title">Show you to non-members?</string>
@@ -5389,7 +5283,6 @@
     <string name="club_delete_title">Delete %1$s?</string>
     <string name="club_delete_body">Everyone loses the club, and you can't undo this</string>
     <string name="club_signing_in">Waiting for the browser…</string>
-    <string name="club_members_title">Members</string>
     <string name="club_pending">Pending</string>
     <string name="club_invite_people">Invite people</string>
     <string name="club_settings_profile">Profile</string>
@@ -5567,7 +5460,6 @@
     <string name="error_mount_loop">An item can't be mounted on something mounted on it</string>
     <string name="error_mount_too_deep">Components nest at most three levels deep</string>
     <string name="error_mount_ends_before_start">Pick a date after it was mounted</string>
-    <string name="gear_components">Components</string>
     <string name="gear_components_previous">Previous</string>
     <string name="gear_components_mount">Mount a component</string>
     <string name="gear_component_actions">Actions for %1$s</string>
@@ -5609,7 +5501,6 @@
     <string name="past_imports_skip">Not now</string>
     <string name="past_imports_progress">%1$d of %2$d done</string>
     <string name="gear_linked_sensors">Linked devices</string>
-    <string name="gear_linked_profiles">Linked activity profiles</string>
     <string name="gear_unlink">Unlink</string>
     <string name="gear_unlink_named">Unlink %1$s</string>
     <string name="gear_ignored_sensors">Ignored devices</string>
@@ -5866,7 +5757,6 @@
     <string name="trim_suggest_undo">Undo</string>
     <string name="trim_reset">Reset</string>
     <string name="trim_save">Trim</string>
-    <string name="trim_done">Done</string>
     <string name="trim_confirm_title">Trim this activity?</string>
     <string name="trim_confirm_start">%1$s will be cut from the start. The cut data can't be brought back.</string>
     <string name="trim_confirm_end">%1$s will be cut from the end. The cut data can't be brought back.</string>
@@ -6190,7 +6080,6 @@
     <string name="river_gauge_unread">USGS gauge · %1$s</string>
     <string name="river_stale_line">Last reading %1$s · USGS gauge · %2$s</string>
     <string name="river_no_gauge">No flow gauge for this section.</string>
-    <string name="river_gauge_open">Open the gauge on USGS</string>
     <string name="segment_one_way_downstream">Downstream only</string>
     <string name="segment_sports_one_way_downstream">%1$s downstream only</string>
     <string name="starting_up">Getting your data ready. After a large import this can take a few minutes, so keep Activity Tracker open.</string>

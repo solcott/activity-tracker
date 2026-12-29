@@ -147,7 +147,7 @@ struct VerifiedOrganizationsView: View {
     }
 
     private var revokeBinding: Binding<Bool> {
-        Binding(get: { state.revoking != nil }, set: { if !$0 { send(VerifiedOrganizationsEvent.CancelRevoke.shared) } })
+        .shown(state.revoking != nil) { send(VerifiedOrganizationsEvent.CancelRevoke.shared) }
     }
 
     private func send(_ event: any VerifiedOrganizationsEvent) {
@@ -205,7 +205,11 @@ private struct ConfirmVouchSheet: View {
                 if !kinds.isEmpty {
                     Section {
                         ForEach(kinds, id: \.self) { kind in
-                            Toggle(isOn: mayVouchBinding(kind)) { Text(draft.mayVerifyText(kind: kind)) }.tint(.accentColor)
+                            SettingSwitchRow(
+                                title: Text(draft.mayVerifyText(kind: kind)), isOn: draft.mayVouches(kind: kind), note: nil
+                            ) {
+                                state.eventSink(VerifiedOrganizationsEvent.SetMayVouch(kind: kind, on: $0))
+                            }
                         }
                     }
                 }
@@ -237,12 +241,6 @@ private struct ConfirmVouchSheet: View {
 
     private var relationBinding: Binding<String> {
         Binding(get: { draft.relation }, set: { state.eventSink(VerifiedOrganizationsEvent.SetRelation(relation: $0)) })
-    }
-
-    private func mayVouchBinding(_ kind: String) -> Binding<Bool> {
-        Binding(
-            get: { draft.mayVouches(kind: kind) },
-            set: { state.eventSink(VerifiedOrganizationsEvent.SetMayVouch(kind: kind, on: $0)) })
     }
 }
 

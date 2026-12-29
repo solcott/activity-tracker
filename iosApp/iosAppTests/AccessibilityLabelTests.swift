@@ -34,7 +34,7 @@ struct AccessibilityLabelTests {
     @Test func aClubRulesMenuIsNamedByItsRule() async throws {
         let rule = try #require(Samples.clubSettings["loaded"]?.rules.elements(as: ClubRuleView.self).first)
         let name = "Actions for 1. \(rule.title)"
-        let read = try await labels(of: ClubRuleMenu(rule: rule, index: 0, count: 2) { _ in }, until: name)
+        let read = try await labels(of: ClubRuleMenu(rule: rule, index: 0, canMoveUp: false, canMoveDown: true) { _ in }, until: name)
         #expect(read.contains(name), "\(read)")
     }
 

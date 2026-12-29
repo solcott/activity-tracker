@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.layout.LayoutSizes
 import io.github.solcott.activitytracker.app.ui.adaptive.ShellColors
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
@@ -225,4 +226,4 @@ private val BARS_MAX_WIDTH = 360.dp
  * From this wide the figures sit beside the bars: a card in a window of 600dp (Material's medium class, ui/window-layout) less the page's
  * margins.
  */
-private val WIDE_MIN = 560.dp
+private val WIDE_MIN = LayoutSizes.WEEK_CARD_WIDE_WIDTH.dp

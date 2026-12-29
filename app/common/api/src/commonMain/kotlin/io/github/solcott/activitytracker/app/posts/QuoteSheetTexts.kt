@@ -42,7 +42,7 @@ object QuoteSheetTexts {
         get() = AppText.named("quote_delete_title")
 
     val deleteMessage: AppText
-        get() = AppText.named("quote_delete_message")
+        get() = AppText.named("delete_comment_message")
 
     val deleteConfirm: AppText
         get() = AppText.named("quote_delete_confirm")

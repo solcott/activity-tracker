@@ -66,7 +66,7 @@ struct NewClubGoalView: View {
             Section {
                 // Four measures don't fit an iPhone's segmented picker, so the choice is a menu row.
                 AppPickerRow(
-                    name: String(localized: .goalMeasureLabel),
+                    name: .goalMeasureLabel,
                     selection: Binding(get: { state.measure }, set: { send(NewClubGoalEvent.MeasureChosen(measure: $0)) }),
                     options: state.measures.elements(as: String.self),
                     optionLabel: { AppStrings.string(state.measureName(measure: $0)) }

@@ -62,7 +62,6 @@ const val DEFAULT_MARK_DISTANCE = 5_000
 @Suppress("TooManyFunctions") // One builder per kind of goal and one per field it reads back, so both UIs and the presenter ask the same.
 object GoalFormTexts {
     private const val SECONDS_PER_HOUR = 3600
-    private const val FEET_PER_METER = 3.28084
 
     /** The target field's label in the goal's unit. */
     fun targetLabel(kind: String, measure: String, units: UnitSystem, subject: String? = null): AppText =
@@ -82,7 +81,7 @@ object GoalFormTexts {
             when {
                 kind == GoalKind.SESSIONS -> value
                 measure == GoalMeasure.MOVING_TIME -> value * SECONDS_PER_HOUR
-                measure == GoalMeasure.ELEVATION_GAIN -> if (units == UnitSystem.Imperial) value / FEET_PER_METER else value
+                measure == GoalMeasure.ELEVATION_GAIN -> UnitConversions.fromElevationUnit(value, units)
                 else -> UnitConversions.fromDistanceUnit(value, units)
             }
         return stored.roundToInt().takeIf { it > 0 }

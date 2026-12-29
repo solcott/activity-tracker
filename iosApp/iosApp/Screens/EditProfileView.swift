@@ -102,14 +102,11 @@ struct EditProfileView: View {
                 SectionHeader(.editProfileDetailsHeading, help: EditProfileTexts.shared.detailsHelp)
             }
             Section {
-                Toggle(
-                    isOn: Binding(
-                        get: { state.approveFollowers }, set: { send(EditProfileEvent.ApproveFollowersChanged(approve: $0)) })
+                SettingSwitchRow(
+                    title: Text(.editProfileApproveFollowers), isOn: state.approveFollowers, enabled: !state.saving, note: nil
                 ) {
-                    Text(.editProfileApproveFollowers)
+                    send(EditProfileEvent.ApproveFollowersChanged(approve: $0))
                 }
-                .tint(.accentColor)
-                .disabled(state.saving)
             } footer: {
                 Text(.editProfileApproveFollowersHelp)
             }
@@ -189,7 +186,7 @@ struct EditProfileView: View {
         ) {
             stripFields(group)
             AppPickerRow(
-                name: String(localized: .visibilityLabel),
+                name: .visibilityLabel,
                 selection: Binding(
                     get: { state.visibilityOf(group: group) },
                     set: { send(EditProfileEvent.VisibilityChanged(group: group, visibility: $0)) }),
@@ -266,7 +263,7 @@ struct EditProfileView: View {
         let _ = gender.text
         let words = state.gender.value
         AppPickerRow(
-            String(localized: .editProfileGender),
+            .editProfileGender,
             selection: Binding(
                 get: { choices.chosen(gender: words, chose: choseSelfDescribe) },
                 set: { choice in

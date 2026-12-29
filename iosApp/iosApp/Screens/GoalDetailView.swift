@@ -11,8 +11,6 @@ struct GoalDetailView: View {
     @State private var titleGone = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private static let legendKinds: [PeriodBarKind] = [.Met, .Missed, .Skipped, .Paused]
-
     var body: some View {
         let detail = state.content.data as? GoalHistory
         ContentStateView(state.content, as: GoalHistory.self, errorKind: .LoadGoal, retry: { send(GoalDetailEvent.Retry.shared) }) {
@@ -139,10 +137,10 @@ struct GoalDetailView: View {
     /// Met, Missed, Skipped and Paused, each beside its bar's look.
     private var legend: some View {
         FlowRow(spacing: 16) {
-            ForEach(Array(zip(state.legend, Self.legendKinds).enumerated()), id: \.offset) { _, entry in
+            ForEach(Array(state.legend.enumerated()), id: \.offset) { _, entry in
                 HStack(spacing: 6) {
-                    PeriodBarSwatch(kind: entry.1)
-                    Text(entry.0).font(.caption).foregroundStyle(.secondary)
+                    PeriodBarSwatch(kind: entry.kind)
+                    Text(entry.label).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }

@@ -25,7 +25,7 @@ struct OnboardingView: View {
                 welcome
             }
         }
-        .navigationTitle(Text(state.onPeople ? .onboardingPeopleTitle : .onboardingWelcome))
+        .navigationTitle(Text(state.title))
         .navigationBarBackButtonHidden()
         .appToolbar {
             if state.onPeople {

@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardHead
 import io.github.solcott.activitytracker.app.activitylist.CardRunRow
 import io.github.solcott.activitytracker.app.activitylist.EffortPicture
+import io.github.solcott.activitytracker.app.layout.LayoutSizes
 import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.text.HighlightLine
@@ -315,16 +316,13 @@ private val HEAD_CHART_HEIGHT = 120.dp
 private val WIDE_HEAD_CHART_HEIGHT = 200.dp
 
 /** A card's mosaic height in a Compact window (feed/feed-cards), lower than the page's so a card stays a summary. */
-val CARD_MOSAIC_HEIGHT = 200.dp
+val CARD_MOSAIC_HEIGHT = LayoutSizes.CARD_MOSAIC_HEIGHT.dp
 
 /** A card's mosaic height from a Medium window, so a wide card's picture isn't a thin band. */
-val WIDE_MOSAIC_HEIGHT = 280.dp
+val WIDE_MOSAIC_HEIGHT = LayoutSizes.WIDE_MOSAIC_HEIGHT.dp
 
-/**
- * The card width from which it takes [WIDE_MOSAIC_HEIGHT]: wider than any phone's card (a Compact window leaves at most about 400dp on a
- * phone), and narrower than the list a Medium window gives it beside its rail.
- */
-private val WIDE_CARD = 480.dp
+/** See [LayoutSizes.WIDE_CARD_WIDTH]. */
+private val WIDE_CARD = LayoutSizes.WIDE_CARD_WIDTH.dp
 
 /** Between the mosaic's tiles on a card, where they sit flush to its edges. */
 private val HEAD_GAP = 4.dp

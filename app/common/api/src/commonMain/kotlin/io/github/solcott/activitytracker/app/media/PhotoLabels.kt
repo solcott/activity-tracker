@@ -25,6 +25,11 @@ object PhotoLabels {
         }
     }
 
+    /** The Remove button's label for the photo at [index] (from 0) of [count]: numbered only among several, so they can be told apart. */
+    fun remove(index: Int, count: Int): AppText =
+        if (count > 1) AppText.named("details_remove_photo_numbered", AppText.written((index + 1).toString()))
+        else AppText.named("details_remove_photo")
+
     /** [photo]'s label at [index] of [count] of [subject]. */
     fun of(photo: MediaItem.Photo, index: Int, count: Int, subject: String?): AppText = of(photo.alt, index, count, subject)
 }

@@ -214,6 +214,10 @@ data class PathState(
     val landManager: StewardLine?
         get() = path?.landManager?.let(TrailStewardTexts::landManagerLine)
 
+    /** The lines under the sign, in order: the land manager, the race organizer, then the steward (segments/trail-updates). */
+    val stewardLines: ImmutableList<StewardLine>
+        get() = listOfNotNull(landManager, raceOrganizer, steward).toImmutableList()
+
     /** The path's terrain profile, once loaded; null when it has none (segments/path-profile). */
     val profile: PathProfile?
         get() = content.data.profile

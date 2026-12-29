@@ -10,7 +10,7 @@ struct YourWeekCard: View {
     @Environment(\.colorScheme) private var scheme
     @State private var width: CGFloat = 0
 
-    static let wideFrom: CGFloat = 560
+    static let wideFrom = CGFloat(LayoutSizes.shared.WEEK_CARD_WIDE_WIDTH)
 
     var body: some View {
         Group {

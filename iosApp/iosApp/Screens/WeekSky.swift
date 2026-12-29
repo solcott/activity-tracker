@@ -23,7 +23,7 @@ struct WeekSkyHead: View {
                 }
             }
         }
-        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: CGFloat(LayoutSizes.shared.SKY_WEEK_MAX_WIDTH), alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(week.map { Text(YourWeekTexts.shared.spoken(week: $0, units: stats.units)) } ?? Text(verbatim: ""))
         .accessibilityHidden(week == nil)

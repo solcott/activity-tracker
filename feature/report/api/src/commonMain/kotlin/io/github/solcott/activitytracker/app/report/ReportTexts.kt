@@ -143,12 +143,12 @@ object ReportTexts {
     fun clubReason(reasonType: String): AppText =
         AppText.named(
             when (reasonType) {
-                ModReasonType.SPAM -> "club_reason_spam"
+                ModReasonType.SPAM -> "report_reason_spam"
                 ModReasonType.VIOLATION -> "club_reason_violation"
                 ModReasonType.MISLEADING -> "club_reason_misleading"
-                ModReasonType.NSFW -> "club_reason_nsfw"
+                ModReasonType.NSFW -> "report_reason_sexual"
                 ModReasonType.RUDE -> "club_reason_rude"
-                else -> "club_reason_other"
+                else -> "report_reason_other"
             },
         )
 
@@ -156,12 +156,12 @@ object ReportTexts {
     fun clubReasonDescription(reasonType: String): AppText =
         AppText.named(
             when (reasonType) {
-                ModReasonType.SPAM -> "club_reason_spam_description"
+                ModReasonType.SPAM -> "report_reason_spam_description"
                 ModReasonType.VIOLATION -> "club_reason_violation_description"
-                ModReasonType.MISLEADING -> "club_reason_misleading_description"
-                ModReasonType.NSFW -> "club_reason_nsfw_description"
-                ModReasonType.RUDE -> "club_reason_rude_description"
-                else -> "club_reason_other_description"
+                ModReasonType.MISLEADING -> "report_reason_misleading_description"
+                ModReasonType.NSFW -> "report_reason_sexual_description"
+                ModReasonType.RUDE -> "report_reason_harassment_description"
+                else -> "report_reason_other_description"
             },
         )
 

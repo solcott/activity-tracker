@@ -56,8 +56,6 @@ import io.github.solcott.activitytracker.composeApp.resources.details_add_photos
 import io.github.solcott.activitytracker.composeApp.resources.details_description_label
 import io.github.solcott.activitytracker.composeApp.resources.details_description_placeholder
 import io.github.solcott.activitytracker.composeApp.resources.details_dive_site_label
-import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo
-import io.github.solcott.activitytracker.composeApp.resources.details_remove_photo_numbered
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -209,8 +207,7 @@ fun PhotoTilesRow(
         repeat(count) { index ->
             RemovablePhotoTile(
                 // Each tile says which photo it removes, so a screen reader's list of Remove buttons can be told apart.
-                if (count > 1) stringResource(Res.string.details_remove_photo_numbered, (index + 1).toString())
-                else stringResource(Res.string.details_remove_photo),
+                PhotoLabels.remove(index, count).string(),
                 { onRemove(index) },
                 enabled = enabled,
             ) {

@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -27,29 +26,26 @@ import io.github.solcott.activitytracker.app.sensors.SensorsScreen
 import io.github.solcott.activitytracker.app.sensors.SensorsTexts
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.ScrollScreen
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.search_clear
 import io.github.solcott.activitytracker.composeApp.resources.settings_activity_defaults
 import io.github.solcott.activitytracker.composeApp.resources.settings_blocked_accounts
 import io.github.solcott.activitytracker.composeApp.resources.settings_gear
 import io.github.solcott.activitytracker.composeApp.resources.settings_moderation
 import io.github.solcott.activitytracker.composeApp.resources.settings_muted_accounts
 import io.github.solcott.activitytracker.composeApp.resources.settings_privacy_zones
-import io.github.solcott.activitytracker.composeApp.resources.settings_search_clear
 import io.github.solcott.activitytracker.composeApp.resources.settings_search_hint
 import io.github.solcott.activitytracker.composeApp.resources.settings_section_account
 import io.github.solcott.activitytracker.composeApp.resources.settings_section_general
@@ -74,7 +70,6 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(SettingsScreen::class, SessionScope::class)
 @Composable
 fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
     // The index in the shown words, which the presenter matches what's typed against.
     val words = SettingsIndex.searchTexts().map { it.string() }
     val sink by rememberUpdatedState(state.eventSink)
@@ -82,22 +77,11 @@ fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
         sink(SettingsEvent.SearchWords(words))
         onDispose {}
     }
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = stringResource(Res.string.settings_title),
-                onBack = { state.eventSink(SettingsEvent.Back) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SearchField(state.search, stringResource(Res.string.settings_search_hint), Modifier.fillMaxWidth())
-            val results = state.results
-            if (results == null) SettingsList(state) else SearchResults(state, results)
-            state.error?.let { ErrorText(it) }
-        }
+    ScrollScreen(stringResource(Res.string.settings_title), { state.eventSink(SettingsEvent.Back) }, modifier) {
+        SearchField(state.search, stringResource(Res.string.settings_search_hint), Modifier.fillMaxWidth())
+        val results = state.results
+        if (results == null) SettingsList(state) else SearchResults(state, results)
+        state.error?.let { ErrorText(it) }
     }
 }
 
@@ -246,7 +230,7 @@ private fun SearchResults(state: SettingsState, results: ImmutableList<SettingsR
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(SettingsTexts.searchNone(state.search.text.toString()).string(), style = MaterialTheme.typography.bodyLarge)
             AppSecondaryButton(onClick = { state.eventSink(SettingsEvent.ClearSearch) }) {
-                Text(stringResource(Res.string.settings_search_clear))
+                Text(stringResource(Res.string.search_clear))
             }
         }
         return

@@ -75,11 +75,7 @@ private struct GroupSection: View {
 
     /// Open while Kotlin says so; a tap asks it to toggle.
     private var expanded: Binding<Bool> {
-        Binding(
-            get: { group.expanded },
-            set: { open in
-                if open != group.expanded { state.eventSink(ThresholdHistoryEvent.ToggleGroup(sport: group.sport)) }
-            })
+        .strip(isOpen: { group.expanded }) { state.eventSink(ThresholdHistoryEvent.ToggleGroup(sport: group.sport)) }
     }
 }
 

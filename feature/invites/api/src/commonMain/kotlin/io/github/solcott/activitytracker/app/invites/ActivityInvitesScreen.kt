@@ -146,7 +146,7 @@ object AcceptInviteTexts {
     val introMore: AppText = AppText.named("accept_invite_intro_more")
 
     /** The More that opens [introMore], or Less once it's open. */
-    fun more(open: Boolean): AppText = AppText.named(if (open) "accept_invite_less" else "accept_invite_more")
+    fun more(open: Boolean): AppText = AppText.named(if (open) "explanation_less" else "explanation_more")
 
     /** The athlete already has an activity overlapping this one. */
     val overlap: AppText = AppText.named("accept_invite_overlap")

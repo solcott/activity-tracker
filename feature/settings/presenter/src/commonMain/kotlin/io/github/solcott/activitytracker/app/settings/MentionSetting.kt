@@ -39,7 +39,7 @@ internal constructor(
                 options = SettingsTexts.mentionOptions(approvesFollowers).toImmutableList(),
                 selected = policy,
                 enabled = !saving,
-                note = AppText.named("settings_saving").takeIf { saving },
+                note = AppText.named("action_saving").takeIf { saving },
                 explanation = SettingsTexts.mentionsExplanation,
             )
         }

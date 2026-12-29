@@ -31,7 +31,7 @@ class CardStatsTextTest {
     fun aSportWithoutARateFillsItsRowWithWhatItHas() {
         assertEquals(listOf("stat_time", "stat_heart_rate", "stat_calories"), labels(strength))
         assertEquals(
-            listOf("stat_time", "stat_calories", "stat_sets"),
+            listOf("stat_time", "stat_calories", "detail_section_sets"),
             labels(strength.copy(avgHeartRate = null)),
             "a hidden one leaves no gap",
         )

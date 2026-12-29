@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
-import io.github.solcott.activitytracker.app.chart.PeriodBarKind
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
@@ -202,7 +201,7 @@ private fun HistoryHeadline(state: GoalDetailState, detail: GoalHistory) {
 @Composable
 private fun Legend(state: GoalDetailState) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        state.legend.zip(LegendKinds).forEach { (text, kind) ->
+        state.legend.forEach { (kind, text) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PeriodBarSwatch(kind)
                 Text(text.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -317,6 +316,3 @@ private fun EndGoal(state: GoalDetailState) {
         }
     }
 }
-
-/** The kinds [GoalDetailState.legend] names, in its order. */
-private val LegendKinds = listOf(PeriodBarKind.Met, PeriodBarKind.Missed, PeriodBarKind.Skipped, PeriodBarKind.Paused)

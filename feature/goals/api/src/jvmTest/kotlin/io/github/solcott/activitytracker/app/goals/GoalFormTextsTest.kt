@@ -63,6 +63,8 @@ class GoalFormTextsTest {
         assertEquals(10_000_000.0, stored.toDouble(), 100.0)
         assertEquals(5_400, GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.MOVING_TIME, "1.5", UnitSystem.Metric), "1.5 hours")
         assertEquals(1_250, GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.ELEVATION_GAIN, "1250.4", UnitSystem.Metric), "meters")
+        // A foot is 0.3048 m exactly: 625 ft is 190.5 m.
+        assertEquals(191, GoalFormTexts.target(GoalKind.VOLUME, GoalMeasure.ELEVATION_GAIN, "625", UnitSystem.Imperial), "feet")
     }
 
     @Test

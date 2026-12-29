@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.layout.RouteMarkerColors
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -23,14 +24,14 @@ internal data class RouteMarkers<T>(val start: T?, val end: T?, val breaks: Immu
             RouteMarkers(map.start, map.end, map.breaks.map { Break(it.stop, it.resume) }.toImmutableList())
 
         /** The start marker's fill; the end's is [END_COLOR]. Both are ringed in white. */
-        val START_COLOR = Color(0xFF43A047)
-        val END_COLOR = Color(0xFFE53935)
+        val START_COLOR = Color(RouteMarkerColors.START)
+        val END_COLOR = Color(RouteMarkerColors.END)
 
         /**
          * A break's colour, apart from the route's, the start's and the end's: the fill of its stop marker (ringed in white), the ring of
          * its resume marker (filled white) and its dashed connector.
          */
-        val BREAK_COLOR = Color(0xFFFFA000)
+        val BREAK_COLOR = Color(RouteMarkerColors.BREAK)
 
         /** The start, end and break markers' radius, each including its ring: [RING], or [RESUME_RING] on a resume marker. */
         val END_RADIUS = 7.dp

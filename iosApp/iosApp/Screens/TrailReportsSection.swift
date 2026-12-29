@@ -420,18 +420,8 @@ struct TrailReportSheetView: View {
     }
 
     /// One group of tags as chips (`ConditionTagChips`), filled while chosen, under its heading when it has one.
-    @ViewBuilder private func tagSection(_ title: (any AppText)?, tags: [TagToggle]) -> some View {
-        if let title {
-            Section {
-                ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
-            } header: {
-                SectionHeader(Text(title))
-            }
-        } else {
-            Section {
-                ConditionTagChips(tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
-            }
-        }
+    private func tagSection(_ title: (any AppText)?, tags: [TagToggle]) -> some View {
+        ConditionTagSection(title: title.map { Text($0) }, tags: tags) { send(TrailReportEvent.Toggle(value: $0)) }
     }
 
     /// The photos picked so far, each with Remove; then, while the report can hold more, the library's picker and the viewer's rides.
@@ -622,17 +612,23 @@ struct ConditionTagChips: View {
     }
 }
 
-/// A sheet's section of one group of condition tags (Surface, On the trail) under its heading, as `ConditionTagChips`.
+/// A sheet's section of one group of condition tags (Surface, On the trail) as `ConditionTagChips`, under its heading when it has one.
 struct ConditionTagSection: View {
-    let title: LocalizedStringResource
+    let title: Text?
     let tags: [TagToggle]
     let toggle: (String) -> Void
 
     var body: some View {
-        Section {
-            ConditionTagChips(tags: tags, toggle: toggle)
-        } header: {
-            SectionHeader(Text(title))
+        if let title {
+            Section {
+                ConditionTagChips(tags: tags, toggle: toggle)
+            } header: {
+                SectionHeader(title)
+            }
+        } else {
+            Section {
+                ConditionTagChips(tags: tags, toggle: toggle)
+            }
         }
     }
 }
@@ -697,7 +693,7 @@ struct ReportPhotosSection<More: View, Footer: View>: View {
         RemovablePhotoTile(
             size: tile, cornerStyle: .continuous, inset: 2,
             label: Text(PhotoLabels.shared.of(alt: photo.alt, index: Int32(index), count: Int32(photos.count), subject: nil)),
-            removeLabel: removePhotoLabel(photos.count > 1 ? index + 1 : nil)
+            removeLabel: Text(PhotoLabels.shared.remove(index: Int32(index), count: Int32(photos.count)))
         ) {
             remove(photo.key)
         } picture: {

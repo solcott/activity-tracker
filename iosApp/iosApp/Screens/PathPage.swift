@@ -170,7 +170,7 @@ struct PathPage: View {
 
     /// The sheet's or column's list, which a snapshot draws whole.
     func list(wide: Bool) -> some View {
-        let stewards = [state.landManager, state.raceOrganizer, state.steward].compactMap { $0 }
+        let stewards = state.stewardLines.elements(as: StewardLine.self)
         // Which part is the first under the sign, close to it.
         let stewardsFirst = wide || state.profileChart == nil
         let conditionsFirst = stewardsFirst && stewards.isEmpty

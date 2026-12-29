@@ -47,7 +47,7 @@ struct ClubEventPageView: View {
             Button(role: .destructive) {
                 send(ClubEventEvent.Confirmed(yes: true))
             } label: {
-                Text(confirm == .Cancel ? .clubEventCancel : .clubEventDelete)
+                Text(state.confirmLabel(confirm: confirm))
             }
             Button(role: .cancel) {
                 send(ClubEventEvent.Confirmed(yes: false))

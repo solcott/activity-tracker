@@ -98,6 +98,21 @@ struct DownstreamChevronMark: View {
     }
 }
 
+/// The chevrons along `lines`, as a live map's annotations, while it shows `region` `width` points wide.
+struct DownstreamChevronMarks: MapContent {
+    let lines: [[CLLocationCoordinate2D]]
+    let region: MKCoordinateRegion?
+    let width: CGFloat
+
+    var body: some MapContent {
+        let chevrons = lines.flatMap { DownstreamChevrons.along($0, region: region, width: width) }
+        ForEach(Array(chevrons.enumerated()), id: \.offset) { _, chevron in
+            Annotation("", coordinate: chevron.coordinate, anchor: .center) { DownstreamChevronMark(angle: chevron.angle) }
+                .annotationTitles(.hidden)
+        }
+    }
+}
+
 extension MKMapRect {
     /// The map rect a region covers.
     init(region: MKCoordinateRegion) {

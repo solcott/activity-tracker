@@ -7,17 +7,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.ScrollScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.left_elsewhere_choice
@@ -31,34 +27,28 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(LeftElsewhereScreen::class, SessionScope::class)
 @Composable
 fun LeftElsewhereUi(state: LeftElsewhereState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { AppTopBar(title = stringResource(Res.string.left_elsewhere_title), scrollBehavior = scrollBehavior) },
-    ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.checking) {
-                AppProgressIndicator()
-                return@ReadableScrollColumn
+    ScrollScreen(stringResource(Res.string.left_elsewhere_title), null, modifier) {
+        if (state.checking) {
+            AppProgressIndicator()
+            return@ScrollScreen
+        }
+        val body = MaterialTheme.typography.bodyMedium
+        // What this device holds, in full: discarding it can't be undone.
+        SettingsGroup(null, first = true) {
+            Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(LeftElsewhereTexts.intro(state).string(), style = body)
+                LeftElsewhereTexts.lines(state).forEach { Text(it.string(), style = body) }
             }
-            val body = MaterialTheme.typography.bodyMedium
-            // What this device holds, in full: discarding it can't be undone.
-            SettingsGroup(null, first = true) {
-                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(LeftElsewhereTexts.intro(state).string(), style = body)
-                    LeftElsewhereTexts.lines(state).forEach { Text(it.string(), style = body) }
-                }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.left_elsewhere_choice), style = body)
+            state.error?.let { ErrorText(it, style = body) }
+            if (state.busy) AppProgressIndicator(small = true)
+            AppButton(onClick = { state.eventSink(LeftElsewhereEvent.Rejoin) }, enabled = !state.busy) {
+                Text(stringResource(Res.string.left_elsewhere_rejoin))
             }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.left_elsewhere_choice), style = body)
-                state.error?.let { ErrorText(it, style = body) }
-                if (state.busy) AppProgressIndicator(small = true)
-                AppButton(onClick = { state.eventSink(LeftElsewhereEvent.Rejoin) }, enabled = !state.busy) {
-                    Text(stringResource(Res.string.left_elsewhere_rejoin))
-                }
-                AppSecondaryButton(onClick = { state.eventSink(LeftElsewhereEvent.Discard) }, enabled = !state.busy) {
-                    Text(stringResource(Res.string.left_elsewhere_discard))
-                }
+            AppSecondaryButton(onClick = { state.eventSink(LeftElsewhereEvent.Discard) }, enabled = !state.busy) {
+                Text(stringResource(Res.string.left_elsewhere_discard))
             }
         }
     }

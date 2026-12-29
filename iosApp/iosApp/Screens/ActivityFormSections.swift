@@ -12,7 +12,7 @@ struct CardPreviewRow: View {
         let options = field.options.elements(as: CardPreviewOption.self)
         VStack(alignment: .leading, spacing: 4) {
             AppPickerRow(
-                String(localized: .cardPreviewTitle),
+                .cardPreviewTitle,
                 selection: Binding(get: { Int(field.chosenIndex) }, set: { send(field.choose(index: Int32($0))) }),
                 options: Array(options.indices),
                 optionLabel: { options.indices.contains($0) ? AppStrings.string(options[$0].label) : "" })
@@ -110,16 +110,11 @@ private struct PhotoTile: View {
     var body: some View {
         RemovablePhotoTile(
             size: 88, label: Text(PhotoLabels.shared.of(alt: media.alt, index: Int32(index), count: Int32(count), subject: nil)),
-            removeLabel: removePhotoLabel(count > 1 ? index + 1 : nil), remove: remove
+            removeLabel: Text(PhotoLabels.shared.remove(index: Int32(index), count: Int32(count))), remove: remove
         ) {
             PhotoPicture(media: media, size: 88)
         }
     }
-}
-
-/// A photo's Remove label: numbered among several ("Remove photo 2"), as the shared form's.
-func removePhotoLabel(_ number: Int?) -> Text {
-    number.map { Text(.detailsRemovePhotoNumbered(String($0))) } ?? Text(.detailsRemovePhoto)
 }
 
 /// One of the form's photos at `size`: a saved one from its URL, a picked one from its bytes, a grey square while either loads.

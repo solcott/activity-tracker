@@ -63,9 +63,7 @@ private struct ClubEventEditForm: View {
         _meetingName = State(initialValue: TextFieldModel(state.meetingName))
         _placeQuery = State(initialValue: TextFieldModel(state.placeSearch.query))
         _courseQuery = State(initialValue: TextFieldModel(state.courseSearch))
-        let typed = !state.courseSearch.value.trimmingCharacters(in: .whitespaces).isEmpty
-        let searching = typed || !state.courseResults.elements(as: RaceCourseField.self).isEmpty
-        _raceStrip = State(initialValue: searching ? Self.course : nil)
+        _raceStrip = State(initialValue: state.hasCourseSearch ? Self.course : nil)
     }
 
     var body: some View {
@@ -226,13 +224,13 @@ private struct ClubEventEditForm: View {
             AppTextField(label: .clubEventFieldTitle, model: title, state: state.title, layout: .row)
             if state.showsKind {
                 AppPickerRow(
-                    String(localized: .clubEventFieldKind),
+                    .clubEventFieldKind,
                     selection: Binding(get: { state.kind }, set: { send(ClubEventEditEvent.KindChanged(kind: $0)) }),
                     options: state.kindOptions.elements(as: String.self)
                 ) { AppStrings.string(ClubEventTexts.shared.kind(kind: $0)) }
             }
             AppPickerRow(
-                String(localized: .clubEventFieldSport),
+                .clubEventFieldSport,
                 selection: Binding(get: { state.sportGroup }, set: { send(ClubEventEditEvent.SportChanged(sport: $0)) }),
                 options: state.sportOptions.elements(as: String.self).map { Optional($0) }
             ) { sport in
@@ -252,12 +250,12 @@ private struct ClubEventEditForm: View {
                 Text(.clubEventFieldDate)
             }
             AppPickerRow(
-                String(localized: .clubEventFieldStart),
+                .clubEventFieldStart,
                 selection: Binding(get: { state.startMinute }, set: { send(ClubEventEditEvent.StartChanged(minuteOfDay: $0)) }),
                 options: state.startOptions.map { Int32($0) }
             ) { clock.string(state.startLabel(minuteOfDay: $0)) }
             AppPickerRow(
-                String(localized: .clubEventFieldDuration),
+                .clubEventFieldDuration,
                 selection: Binding(get: { state.durationMinutes }, set: { send(ClubEventEditEvent.DurationChanged(minutes: $0)) }),
                 options: state.durationOptions.map { Int32($0) }
             ) { AppStrings.string(state.durationLabel(minutes: $0)) }
@@ -272,16 +270,10 @@ private struct ClubEventEditForm: View {
     }
 
     private var whereSection: some View {
-        let places = state.placeSearch.places.elements(as: PlaceView.self)
         let routes = state.routes.elements(as: EventRouteChoice.self)
         return Section {
-            AppTextField(
-                label: .clubEventFieldPlaceSearch, model: placeQuery, state: state.placeSearch.query, layout: .row,
-                options: TextFieldOptions(autocorrection: false, submitLabel: .search))
-            ForEach(Array(places.enumerated()), id: \.offset) { index, place in
-                Button {
-                    state.placeSearch.eventSink(PlaceSearchEvent.Choose(index: Int32(index)))
-                } label: {
+            PlaceSearchRows(search: state.placeSearch, label: .clubEventFieldPlaceSearch, model: placeQuery) { place, choose in
+                Button(action: choose) {
                     Text(verbatim: place.name).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain)
@@ -292,7 +284,7 @@ private struct ClubEventEditForm: View {
             AppTextField(label: .clubEventFieldMeetingName, model: meetingName, state: state.meetingName, layout: .row)
             if changingZone {
                 AppPickerRow(
-                    String(localized: .clubEventFieldZone),
+                    .clubEventFieldZone,
                     selection: Binding(get: { state.timeZone }, set: { send(ClubEventEditEvent.ZoneChanged(zone: $0)) }),
                     options: state.zones.elements(as: String.self)
                 ) { $0 }
@@ -304,14 +296,14 @@ private struct ClubEventEditForm: View {
                 }
             }
             AppPickerRow(
-                String(localized: .clubEventFieldRoute),
+                .clubEventFieldRoute,
                 selection: Binding(get: { state.route?.uri }, set: { send(ClubEventEditEvent.RouteChosen(uri: $0)) }),
                 options: [nil] + routes.map { Optional($0.uri) }
             ) { uri in
                 routes.first { $0.uri == uri }?.name ?? AppStrings.string(state.routeNone)
             }
             AppPickerRow(
-                String(localized: .clubEventFieldCap),
+                .clubEventFieldCap,
                 selection: Binding(
                     get: { state.cap },
                     set: { send(ClubEventEditEvent.CapChanged(cap: $0)) }),
@@ -342,7 +334,7 @@ private struct ClubEventEditForm: View {
             Section {
                 PaceGroupRow(group: group) {
                     AppPickerRow(
-                        String(localized: .clubEventFieldPace),
+                        .clubEventFieldPace,
                         selection: Binding(
                             get: { group.pace },
                             set: { pace in send(ClubEventEditEvent.PaceChanged(index: Int32(index), pace: pace)) }),

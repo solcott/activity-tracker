@@ -63,7 +63,7 @@ struct EditGearCollectionView: View {
                     Text(.gearCollectionEmpty).foregroundStyle(.secondary)
                 }
                 ForEach(Array(members.enumerated()), id: \.element.rkey) { index, row in
-                    member(row, at: index, of: members.count)
+                    member(row, at: index)
                 }
                 .onMove { source, destination in
                     if let move = MemberMove.of(source: source, destination: destination) {
@@ -88,15 +88,15 @@ struct EditGearCollectionView: View {
         .disabled(!state.enabled)
     }
 
-    private func member(_ row: GearRow, at index: Int, of count: Int) -> some View {
+    private func member(_ row: GearRow, at index: Int) -> some View {
         GearListRow(row: row, showRetired: true, units: stats.units)
             .accessibilityActions {
-                if index > 0 {
+                if state.canMoveUp(index: Int32(index)) {
                     Button(.gearCollectionMoveUp(row.name)) {
                         send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index - 1)))
                     }
                 }
-                if index < count - 1 {
+                if state.canMoveDown(index: Int32(index)) {
                     Button(.gearCollectionMoveDown(row.name)) {
                         send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index + 1)))
                     }

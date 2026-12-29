@@ -7,6 +7,7 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
+import io.github.solcott.activitytracker.app.chart.PeriodBarKind
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.ChoiceOption
 import io.github.solcott.activitytracker.app.text.DateText
@@ -33,6 +34,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.LocalDate
 
 /** One goal's page (goals/goals-page), at [uri]. */
+/** One entry of a repeating goal's legend: a [kind] of bar and its name. */
+@Immutable data class GoalLegendEntry(val kind: PeriodBarKind, val label: AppText)
+
 @CircuitSerializable(SessionScope::class) data class GoalDetailScreen(val uri: String) : Screen
 
 /** A goal with its history as the page shows it. */
@@ -192,9 +196,12 @@ data class GoalDetailState(
         }
     }
 
-    /** The legend under the bars, in this order: Met, Missed, Skipped, Paused. */
-    val legend: List<AppText>
-        get() = listOf("met", "missed", "skipped", "paused").map { AppText.named("goal_legend_$it") }
+    /** The legend under the bars, each name with the kind of bar it names. */
+    val legend: List<GoalLegendEntry>
+        get() =
+            listOf(PeriodBarKind.Met, PeriodBarKind.Missed, PeriodBarKind.Skipped, PeriodBarKind.Paused).map {
+                GoalLegendEntry(it, AppText.named("goal_legend_${it.name.lowercase()}"))
+            }
 
     /** Who sees it's summary. */
     fun visibility(detail: GoalHistory): AppText = LabelText.visibility(detail.goal.visibility ?: "self")

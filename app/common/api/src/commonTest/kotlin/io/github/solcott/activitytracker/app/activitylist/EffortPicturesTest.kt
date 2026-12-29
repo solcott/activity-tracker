@@ -196,7 +196,7 @@ class EffortPicturesTest {
         assertEquals(listOf(false, false, true, false), bars.map { it.gapBefore })
         assertEquals(AppText.named("picture_times", written("4"), AppText.named("unit_elevation_m", written("25"))), picture.caption)
         val averaged = card(swim.copy(lengthCount = 400, poolLength = 2_286))!!
-        assertEquals(AppText.named("picture_times", written("400"), AppText.named("picture_pool_yd", written("25"))), averaged.caption)
+        assertEquals(AppText.named("picture_times", written("400"), AppText.named("unit_pool_yd", written("25"))), averaged.caption)
         // As the page's own figure says them: whole meters before yards, and whole.
         for ((length, meters) in mapOf(3_200 to "32", 3_333 to "33")) {
             val pool = AppText.named("unit_elevation_m", written(meters))
@@ -264,7 +264,7 @@ class EffortPicturesTest {
         assertEquals(50, points.size)
         assertTrue(points.all { it.y == 120.0 })
         assertEquals(listOf(20), points.indices.filter { points[it].gapBefore })
-        assertEquals(AppText.named("picture_max", StatText.heartRate(141)), picture.caption)
+        assertEquals(AppText.named("chart_max_only", StatText.heartRate(141)), picture.caption)
         assertNull(card(yoga.copy(heartRateProfile = List(60) { if (it == 3) 120 else 0 })), "one reading is no line")
     }
 }

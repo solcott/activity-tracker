@@ -35,7 +35,7 @@ object PathMediaTexts {
     fun paragraphs(text: OfficialTextView): List<String> = text.text.split("\n\n").map { it.trim() }.filter { it.isNotEmpty() }
 
     /** The More or Less control's word for a description that is [expanded]. */
-    fun toggle(expanded: Boolean): AppText = AppText.named(if (expanded) "path_description_less" else "path_description_more")
+    fun toggle(expanded: Boolean): AppText = AppText.named(if (expanded) "explanation_less" else "explanation_more")
 
     /** What the control reads as to assistive technology. */
     fun toggleLabel(expanded: Boolean): AppText =

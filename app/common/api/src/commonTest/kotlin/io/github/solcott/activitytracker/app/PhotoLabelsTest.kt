@@ -22,4 +22,10 @@ class PhotoLabelsTest {
         assertEquals(AppText.named("photo_label_of", AppText.written("Trail bike")), PhotoLabels.of(null, subject = "Trail bike"))
         assertEquals(AppText.named("details_photo"), PhotoLabels.of(null))
     }
+
+    @Test
+    fun removeIsNumberedOnlyAmongSeveral() {
+        assertEquals(AppText.named("details_remove_photo"), PhotoLabels.remove(0, 1))
+        assertEquals(AppText.named("details_remove_photo_numbered", AppText.written("2")), PhotoLabels.remove(1, 3))
+    }
 }

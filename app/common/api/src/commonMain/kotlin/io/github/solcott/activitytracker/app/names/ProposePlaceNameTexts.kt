@@ -13,8 +13,7 @@ object ProposePlaceNameTexts {
         AppText.named(if (state.editing) "segment_name_sheet_edit_title" else "segment_name_sheet_propose_title")
 
     /** Send for a new proposal, Save for an edit. */
-    fun confirm(state: ProposePlaceNameState): AppText =
-        AppText.named(if (state.editing) "segment_name_sheet_save" else "segment_name_sheet_send")
+    fun confirm(state: ProposePlaceNameState): AppText = AppText.named(if (state.editing) "action_save" else "segment_name_sheet_send")
 
     /** Before the field: what proposing shows others, or that saving an edited name clears its votes. */
     fun lead(state: ProposePlaceNameState): AppText =

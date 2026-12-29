@@ -1192,7 +1192,7 @@
                     }
                     RemovablePhotoTile(
                         size: 72, cornerStyle: .continuous, inset: 2, label: Text(.trailPhotosTitle),
-                        removeLabel: Text(.trailReportRemovePicked), remove: {}
+                        removeLabel: Text(.detailsRemovePhoto), remove: {}
                     ) { Color.orange }
                 }
                 HStack(alignment: .top, spacing: 12) {

@@ -33,14 +33,9 @@ struct ActivityDefaultsView: View {
     /// Whether this device's forms remind the athlete of photos with no description (feed/photo-descriptions), with the note under it.
     private var photos: some View {
         Section {
-            Toggle(
-                isOn: Binding(
-                    get: { state.remindToDescribe },
-                    set: { state.eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(on: $0)) })
-            ) {
-                Text(PhotoDescriptionTexts.shared.setting)
+            SettingSwitchRow(title: Text(PhotoDescriptionTexts.shared.setting), isOn: state.remindToDescribe, note: nil) {
+                state.eventSink(ActivityDefaultsEvent.RemindToDescribeChanged(on: $0))
             }
-            .tint(.accentColor)
         } footer: {
             Text(PhotoDescriptionTexts.shared.settingNote)
         }

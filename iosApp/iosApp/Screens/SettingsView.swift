@@ -131,7 +131,7 @@ struct SettingsView: View {
         if groups.isEmpty {
             Section {
                 Text(SettingsTexts.shared.searchNone(query: query.text))
-                AppTextButton(.settingsSearchClear) { state.eventSink(SettingsEvent.ClearSearch.shared) }
+                AppTextButton(.searchClear) { state.eventSink(SettingsEvent.ClearSearch.shared) }
             }
         } else {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in

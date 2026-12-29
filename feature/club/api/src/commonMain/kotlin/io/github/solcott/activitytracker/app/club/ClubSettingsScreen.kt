@@ -170,6 +170,11 @@ data class ClubSettingsState(
     val view: ClubView?
         get() = content.data
 
+    /** Whether the [index]th rule can move earlier or later. */
+    fun canMoveUp(index: Int): Boolean = index in 1..rules.lastIndex
+
+    fun canMoveDown(index: Int): Boolean = index in 0 until rules.lastIndex
+
     private val roles: List<String>
         get() = content.data?.basic?.viewer?.roles.orEmpty()
 
