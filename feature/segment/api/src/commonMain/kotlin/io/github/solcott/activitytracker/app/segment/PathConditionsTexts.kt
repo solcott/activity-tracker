@@ -23,7 +23,8 @@ object PathConditionsTexts {
 
     /**
      * The Trail page's Conditions card from [rollUp] at [now], with the trail's own [official] status (segments/official-trail-status), or
-     * null when no segment has reports, an official closure or photos and the trail has no official status.
+     * null when no segment has reports, an official closure or photos and the trail has no official status: never for its official photo
+     * alone.
      */
     @Suppress("LongParameterList") // The roll-up, the clock, and the trail's own status, steward and work day.
     fun card(
@@ -35,7 +36,8 @@ object PathConditionsTexts {
         workday: TrailWorkdayView? = null,
     ): PathConditionsCard? {
         val steward = TrailStewardTexts.card(official, stewardship, workday, now, zone)
-        val unreported = rollUp.segments.isEmpty() && rollUp.photoCount == 0
+        // By its photos, not their count: the trail's official photo is counted too, which the page shows with its description.
+        val unreported = rollUp.segments.isEmpty() && rollUp.photos.isEmpty()
         if (unreported && official == null && steward == null) return null
         val photos = rollUp.photos.take(STRIP)
         val reported = rollUp.segments.count { it.conditions.riders > 0 }

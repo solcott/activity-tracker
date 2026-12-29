@@ -148,4 +148,10 @@ class OfficialStatusTextsTest {
         assertFalse(assertNotNull(card).official!!.closed)
         assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), segmentCount = 6, photoCount = 0), now, zone))
     }
+
+    @Test
+    fun aTrailWithOnlyItsOfficialPhotoHasNoCard() {
+        // The AppView counts the official photo (segments/path-media) but leaves it out of the riders' photos.
+        assertNull(PathConditionsTexts.card(GetPathConditions.Output(emptyList(), segmentCount = 5, photoCount = 1), now, zone))
+    }
 }
