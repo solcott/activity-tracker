@@ -66,7 +66,7 @@ When the streams, the track's presence or a details record can't be read, the st
 - `typedFigures`, on `feed.activity` and `feed.activityDetails`: which of that record's own figures the athlete typed. An open list of known tokens: `distance`, `elevationGain`, `avgTemperature`, `avgHeartRate`, `maxHeartRate`, `avgPower`, `calories`.
 - `recordedDistance`, on `feed.activity`: meters, what the device recorded, only while a correction replaces it.
 
-Each record lists only the figures it holds, so a hidden heart rate's mark is hidden with it. The splitter moves a token with its figure, and laying a details record over an activity joins the lists. This is the one summary field whose parts belong to different categories, so `DetailCategory` handles it beside `SUMMARY_FIELDS` rather than in it.
+Each record lists only the figures it holds, so a hidden heart rate's mark is hidden with it. The splitter moves a token with its figure, and laying a details record over an activity joins the lists. Its parts belong to different categories, so `DetailCategory.SUMMARY_FIELDS` has one entry for it per category, each reading and stripping only that category's tokens: everything that walks the summary fields then handles the marks unchanged.
 
 `typedFigures` with no `recordedDistance` reads as "added". With it, distance reads as "edited".
 
@@ -78,7 +78,7 @@ For the three changes that follow: a replaced value is kept in a `recorded…` f
 
 ### 4. Correcting distance rescales what comes from it
 
-The factor is the new distance over the one stored now. Applied to the stored data:
+The factor is the new distance over the one stored now, applied through the recorded total: each value goes back to its recorded one, rounded, and on to the new one, so repeated corrections don't add up their rounding. The move keeps the factor with it before its first write, so a save cut short and retried scales once. Applied to the stored data:
 
 - **Scaled:** the distance and speed channels, laps' and the leg's distance and speeds, max speed and average stroke distance.
 - **Worked out again:** average speed from distance and moving time, `lapSpeeds`, and `bestEfforts`. So a corrected run can meet a distance time goal, or stop meeting one, as the watch's own estimate already can.
@@ -136,7 +136,7 @@ Rebuilt files hold the corrected and typed figures, as they hold everything else
 - **A typed distance can win a weekly club board** → manual entries can already, and now it says "edited". Segment boards need a track, so they can't be touched.
 - **Two devices correct the same distance** → the last one sent wins. The factor comes from what is stored at that moment, so the streams stay in step.
 - **`recordedDistance` lost or without its mark**, from another app → the figure reads as recorded or as added. Nothing breaks, and Restore isn't offered.
-- **Repeated corrections add rounding** → each is at most half a unit per sample. A test corrects ten times and restores.
+- **Repeated corrections add rounding** → each goes through the recorded total, so a sample is never more than a unit off. A test corrects ten times and restores.
 - **Marks are public on a Public activity** → chosen, and the form's line says others can see it.
 - **`manual-dive-details` and `manual-pool-swims` change the same editor**, and the first modifies the same visibility requirement → one at a time, and the second to be archived copies the requirement again.
 
