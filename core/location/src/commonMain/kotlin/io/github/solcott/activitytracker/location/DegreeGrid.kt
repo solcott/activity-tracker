@@ -45,11 +45,6 @@ class DegreeGrid(val cellsPerDegree: Int, private val wrapsLongitude: Boolean = 
 
     private companion object {
         const val LAT_FACTOR = 100_000L
-        const val METERS_PER_DEGREE = 111_320.0
-        const val DEGREES_PER_HALF_TURN = 180.0
         const val FULL_TURN_DEGREES = 360L
-
-        /** Near the poles a degree of longitude is taken as no shorter than this share of one at the equator. */
-        const val MIN_COS = 0.01
     }
 }

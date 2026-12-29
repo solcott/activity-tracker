@@ -106,7 +106,7 @@ internal object ShearwaterXmlParser {
 
         fun meters(value: Double?) = value?.let { if (imperial) it * METERS_PER_FOOT else it }
 
-        fun celsius(value: Double?) = value?.let { if (imperial) (it - FAHRENHEIT_OFFSET) / FAHRENHEIT_PER_CELSIUS else it }
+        fun celsius(value: Double?) = value?.let { if (imperial) fahrenheitToCelsius(it) else it }
     }
 
     private fun dive(header: Header, records: List<RecordBuilder>, tankUpdates: List<DecodedTankUpdate>) =
@@ -225,8 +225,5 @@ internal object ShearwaterXmlParser {
     private const val BAR_PER_PSI = 0.0689475729
     private const val SECONDS_PER_MINUTE = 60
     private const val MANUFACTURER = "Shearwater"
-    private const val METERS_PER_FOOT = 0.3048
-    private const val FAHRENHEIT_OFFSET = 32.0
-    private const val FAHRENHEIT_PER_CELSIUS = 1.8
     private const val MILLIS_PER_SECOND = 1000.0
 }

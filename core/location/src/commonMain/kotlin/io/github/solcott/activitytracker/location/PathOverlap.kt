@@ -32,10 +32,6 @@ object PathOverlap {
     /** How much farther than the nearest path another may be and still share a stretch: tread two paths both follow. */
     const val SHARED_M = 5.0
 
-    private const val METERS_PER_DEGREE = 111_320.0
-    private const val DEGREES_PER_HALF_TURN = 180.0
-    private const val MIN_COS = 0.01
-
     /** The keys of the [candidates] that [segment], of the sport group [sport] and [imported] by the segment importer or not, lies on. */
     fun <K> pathsUnder(segment: List<GeoPoint>, sport: String?, candidates: List<PathCandidate<K>>, imported: Boolean = false): Set<K> {
         val length = SegmentGeometry.lengthMeters(segment)

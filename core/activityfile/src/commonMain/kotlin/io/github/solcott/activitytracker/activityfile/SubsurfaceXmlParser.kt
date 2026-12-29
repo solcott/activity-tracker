@@ -275,8 +275,7 @@ internal object SubsurfaceXmlParser {
 
     fun meters(text: String) = number(text)?.let { (value, unit) -> if (unit == "ft") value * METERS_PER_FOOT else value }
 
-    fun celsius(text: String) =
-        number(text)?.let { (value, unit) -> if (unit == "F") (value - FAHRENHEIT_OFFSET) / FAHRENHEIT_PER_CELSIUS else value }
+    fun celsius(text: String) = number(text)?.let { (value, unit) -> if (unit == "F") fahrenheitToCelsius(value) else value }
 
     fun bar(text: String) = number(text)?.let { (value, unit) -> if (unit == "psi") value / PSI_PER_BAR else value }
 
@@ -292,8 +291,5 @@ internal object SubsurfaceXmlParser {
     private const val AIR_PERCENT = 21.0
     private const val MAX_SENSORS = 8
     private const val SIXTY = 60
-    private const val METERS_PER_FOOT = 0.3048
-    private const val FAHRENHEIT_OFFSET = 32.0
-    private const val FAHRENHEIT_PER_CELSIUS = 1.8
     private const val PSI_PER_BAR = 14.5038
 }

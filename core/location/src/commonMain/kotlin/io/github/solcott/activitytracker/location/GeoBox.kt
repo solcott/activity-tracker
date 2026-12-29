@@ -27,25 +27,20 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
      * globe, or past a pole, it runs all the way round.
      */
     fun widenedBy(metres: Double): GeoBox {
-        val dLat = metres / METRES_PER_DEGREE
+        val dLat = metres / METERS_PER_DEGREE
         val south = (south - dLat).coerceAtLeast(-MAX_LAT)
         val north = (north + dLat).coerceAtMost(MAX_LAT)
         val furthest = maxOf(abs(south), abs(north))
-        val dLng = metres / (METRES_PER_DEGREE * cos(furthest * PI / HALF_TURN).coerceAtLeast(MIN_COS))
+        val dLng = metres / (METERS_PER_DEGREE * cos(furthest * PI / DEGREES_PER_HALF_TURN).coerceAtLeast(MIN_COS))
         val span = (if (crossesAntimeridian) east + FULL_TURN - west else east - west) + 2 * dLng
         if (span >= FULL_TURN || furthest >= MAX_LAT) return GeoBox(south, -MAX_LNG, north, MAX_LNG)
         return GeoBox(south, wrap(west - dLng), north, wrap(east + dLng))
     }
 
     private companion object {
-        const val METRES_PER_DEGREE = 111_320.0
-        const val HALF_TURN = 180.0
         const val FULL_TURN = 360.0
         const val MAX_LAT = 90.0
         const val MAX_LNG = 180.0
-
-        /** Near the poles a degree of longitude is taken as no shorter than this share of one at the equator. */
-        const val MIN_COS = 0.01
 
         /** [lng] brought into -180..180. */
         fun wrap(lng: Double): Double =
