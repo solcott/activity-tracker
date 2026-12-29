@@ -1,20 +1,16 @@
 package io.github.solcott.activitytracker.appview.api
 
 import com.github.benmanes.caffeine.cache.Caffeine
+import io.github.solcott.activitytracker.appview.getOrFetchNullable
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
-import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readBuffer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageReader
@@ -26,13 +22,11 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.readByteArray
 import net.coobird.thumbnailator.Thumbnails
 
 /** A public blob from the athlete's PDS, checked against its CID; null when it can't be had or isn't the blob the CID names. */
@@ -45,16 +39,8 @@ fun interface PublicBlobs {
  * DID document). The PDS is untrusted, so only bytes matching the CID are returned, and none over [maxBytes].
  */
 class PdsPublicBlobs(private val http: HttpClient, private val pds: PdsLookup, private val maxBytes: Int = MAX_BYTES) : PublicBlobs {
-    override suspend fun fetch(did: Did, cid: String): ByteArray? {
-        val host = pds.pdsFor(did) ?: return null
-        val response =
-            http.get("$host/xrpc/com.atproto.sync.getBlob") {
-                parameter("did", did.value)
-                parameter("cid", cid)
-            }
-        val bytes = if (response.status == HttpStatusCode.OK) response.bodyAsChannel().readBuffer(maxBytes + 1L).readByteArray() else null
-        return bytes?.takeIf { it.size <= maxBytes && blobMatchesCid(Cid(cid), it) }
-    }
+    override suspend fun fetch(did: Did, cid: String): ByteArray? =
+        http.pdsBlob(pds, did, cid, maxBytes)?.takeIf { it.size <= maxBytes && blobMatchesCid(Cid(cid), it) }
 
     private companion object {
         /** As `MemberSpaceBlobs`: above the largest photo the lexicons allow. */
@@ -69,8 +55,9 @@ class Thumbnail(val bytes: ByteArray, val contentType: ContentType)
  * Photos and avatars resized to an [ImageSizes][io.github.solcott.activitytracker.lexicon.ImageSizes] bucket (feed/photo-thumbnails).
  * Callers decide who may see an image before asking: nothing here checks access, and a cached result is read only after the route's check
  * passed. Results are kept in memory only, up to [cacheBytes], keyed by the image's DID, CID and bucket (content-addressed, so never
- * stale), and never written to disk: ImageIO's streams here are memory-backed. One resize per key runs at a time and at most [permits] at
- * once; one that can't start within [wait] gives up. [failures] hears each reason a resize didn't happen, for the metrics.
+ * stale), and never written to disk: ImageIO's streams here are memory-backed. One resize per key runs at a time, shared by every request
+ * for it and finished even if the first one leaves ([getOrFetchNullable]), and at most [permits] run at once; one that can't start within
+ * [wait] gives up. [failures] hears each reason a resize didn't happen, for the metrics.
  */
 class PhotoThumbnails(
     cacheBytes: Long = DEFAULT_CACHE_BYTES,
@@ -86,10 +73,7 @@ class PhotoThumbnails(
             .maximumWeight(cacheBytes)
             .weigher<Key, Resize> { _, result -> (result as? Resize.Resized)?.bytes?.size ?: 1 }
             .executor(Runnable::run)
-            .build<Key, Resize>()
-
-    /** Resizes running now, so requests for the same image and bucket share one. */
-    private val inFlight = ConcurrentHashMap<Key, CompletableDeferred<Resize?>>()
+            .buildAsync<Key, Resize>()
 
     internal val resizing = Semaphore(permits)
 
@@ -99,27 +83,10 @@ class PhotoThumbnails(
      * then answers as without a size.
      */
     suspend fun thumbnail(did: String, cid: String, bucket: Int, source: suspend () -> ByteArray?): Thumbnail? {
-        val key = Key(did, cid, bucket)
-        val result = cache.getIfPresent(key) ?: shared(key, source)
+        // Undecodable, too large and already small are facts about the content, so they're kept like a result; a null load (no bytes, too
+        // busy) is not, and the next request tries again.
+        val result = cache.getOrFetchNullable(Key(did, cid, bucket)) { load(it, source) }
         return (result as? Resize.Resized)?.let { Thumbnail(it.bytes, it.contentType) }
-    }
-
-    private suspend fun shared(key: Key, source: suspend () -> ByteArray?): Resize? {
-        val mine = CompletableDeferred<Resize?>()
-        inFlight.putIfAbsent(key, mine)?.let {
-            return it.await()
-        }
-        try {
-            val result = load(key, source)
-            // Undecodable, too large and already small are facts about the content, so they're kept like a result.
-            if (result != null) cache.put(key, result)
-            mine.complete(result)
-            return result
-        } finally {
-            // A cancelled or failed load leaves its waiters to answer without a size.
-            mine.complete(null)
-            inFlight.remove(key, mine)
-        }
     }
 
     private suspend fun load(key: Key, source: suspend () -> ByteArray?): Resize? {
@@ -128,7 +95,7 @@ class PhotoThumbnails(
             failures(FETCH)
             return null
         }
-        // The wait can run out, or the caller be cancelled, just after the permit was taken, so what says it's held is this flag and not
+        // The wait can run out, or the load be cancelled, just after the permit was taken, so what says it's held is this flag and not
         // withTimeoutOrNull's answer.
         var held = false
         return try {

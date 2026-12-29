@@ -7,8 +7,10 @@ import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityZones
 import io.github.solcott.activitytracker.appview.db.Origins
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.getOrFetchNullable
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import io.github.solcott.activitytracker.appview.ops.doublingPause
+import io.github.solcott.activitytracker.appview.singleFlight
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -33,18 +35,11 @@ import io.github.solcott.activitytracker.lexicon.app.widestFirst
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.HttpStatusCode
-import io.ktor.utils.io.readBuffer
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.io.readByteArray
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import org.jetbrains.exposed.v1.core.NotExists
@@ -81,21 +76,8 @@ fun interface StreamSource {
 class PdsBlobStreamSource(private val http: HttpClient, private val pds: PdsLookup, private val spaceBlobs: SpaceBlobs? = null) :
     StreamSource {
     override suspend fun fetch(did: Did, blobCid: String, origin: String): ByteArray? =
-        if (origin == Origins.REPO) fromPds(did, blobCid) else spaceBlobs?.fetch(SpaceUri(origin), did, blobCid)?.bytes
-
-    private suspend fun fromPds(did: Did, blobCid: String): ByteArray? {
-        val host = pds.pdsFor(did) ?: return null
-        val response =
-            http.get("$host/xrpc/com.atproto.sync.getBlob") {
-                parameter("did", did.value)
-                parameter("cid", blobCid)
-            }
-        return response
-            .takeIf { it.status == HttpStatusCode.OK }
-            ?.bodyAsChannel()
-            ?.readBuffer(ActivityStreamsRecord.MAX_DATA_SIZE + 1L)
-            ?.readByteArray()
-    }
+        if (origin == Origins.REPO) http.pdsBlob(pds, did, blobCid, ActivityStreamsRecord.MAX_DATA_SIZE)
+        else spaceBlobs?.fetch(SpaceUri(origin), did, blobCid)?.bytes
 }
 
 /**
@@ -110,8 +92,11 @@ class PdsBlobStreamSource(private val http: HttpClient, private val pds: PdsLook
 class ActivityStreamsViews(private val db: Database, private val source: StreamSource, private val clock: Clock = Clock.System) {
     private val log = LoggerFactory.getLogger(ActivityStreamsViews::class.java)
 
-    /** Fetches running now, by where they fetch from, so views asking at once for the same data share one (feed/detail-visibility). */
-    private val inFlight = ConcurrentHashMap<Source, CompletableDeferred<ActivityStreamData?>>()
+    /**
+     * Fetches running now, by where they fetch from, so views asking at once for the same data share one (feed/detail-visibility). Nothing
+     * stays once a fetch ends: the database holds its data or its failure.
+     */
+    private val fetching = singleFlight<Source, ActivityStreamData>()
 
     /**
      * The union of the activity's streams records in the tiers [viewer] is admitted to, widest first, each narrower one's channels and lap
@@ -154,7 +139,7 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                         when (val h = held.getValue(part.source)) {
                             is Held.Data -> h.data
                             Held.Skip -> null
-                            Held.Fetch -> fetchShared(part.source)
+                            Held.Fetch -> fetching.getOrFetchNullable(part.source) { fetch(it) }
                         }?.let { part to it }
                     }
                 }
@@ -295,20 +280,6 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                     part.blobCid in badContent || part.source in waiting -> Held.Skip
                     else -> Held.Fetch
                 }
-        }
-    }
-
-    /** [fetch], or the fetch from [source] already running for another view. Null for a view whose own fetch was cancelled. */
-    private suspend fun fetchShared(source: Source): ActivityStreamData? {
-        val mine = CompletableDeferred<ActivityStreamData?>()
-        inFlight.putIfAbsent(source, mine)?.let {
-            return it.await()
-        }
-        try {
-            return fetch(source).also { mine.complete(it) }
-        } finally {
-            mine.complete(null)
-            inFlight.remove(source, mine)
         }
     }
 

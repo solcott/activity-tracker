@@ -20,10 +20,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 
 /** Resizing and its cache (feed/photo-thumbnails). */
 class PhotoThumbnailsTest {
@@ -141,6 +145,25 @@ class PhotoThumbnailsTest {
         assertTrue(results.all { it != null && decode(it.bytes).height == 160 })
         // Cached: no fetch for the next request.
         assertNotNull(thumbnails.thumbnail("did:plc:alice", "bafyphoto", 160) { error("fetched again") })
+    }
+
+    @Test
+    fun aResizeOutlivesTheRequestThatStartedIt(): Unit = runBlocking {
+        val thumbnails = PhotoThumbnails()
+        val gate = CompletableDeferred<Unit>()
+        val source: suspend () -> ByteArray? = {
+            gate.await()
+            jpeg(800, 600)
+        }
+        val first = async(start = CoroutineStart.UNDISPATCHED) { thumbnails.thumbnail("did:plc:alice", "bafyphoto", 160, source) }
+        val second =
+            async(start = CoroutineStart.UNDISPATCHED) {
+                thumbnails.thumbnail("did:plc:alice", "bafyphoto", 160) { error("fetched again") }
+            }
+        yield()
+        first.cancelAndJoin()
+        gate.complete(Unit)
+        assertNotNull(second.await())
     }
 
     @Test

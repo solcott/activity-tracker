@@ -4,6 +4,7 @@ import com.github.benmanes.caffeine.cache.AsyncCache
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.github.benmanes.caffeine.cache.Ticker
+import java.util.concurrent.CompletableFuture
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
@@ -34,12 +35,24 @@ internal fun <K : Any, V : Any> boundedAsyncCache(maxSize: Long, ttl: Duration? 
     builder(maxSize, ttl, clock).buildAsync()
 
 /**
+ * A cache that only shares fetches under way: callers asking for a key being fetched await that fetch ([getOrFetch]), and its result is
+ * gone once it finishes, for values whose holding and failures are kept elsewhere.
+ */
+internal fun <K : Any, V : Any> singleFlight(): AsyncCache<K, V> = boundedAsyncCache(maxSize = Long.MAX_VALUE, ttl = Duration.ZERO)
+
+/**
  * [key]'s value, fetched by [load] when it isn't held or being fetched. The fetch runs in a job of its own on the caller's dispatcher, so a
  * caller that gives up doesn't cancel it for the others waiting on it (they await it through `asDeferred`, which never cancels the future).
  */
-internal suspend fun <K : Any, V : Any> AsyncCache<K, V>.getOrFetch(key: K, load: suspend (K) -> V): V {
+internal suspend fun <K : Any, V : Any> AsyncCache<K, V>.getOrFetch(key: K, load: suspend (K) -> V): V =
+    checkNotNull(getOrFetchNullable(key, load))
+
+/** [getOrFetch] for a [load] that may have nothing: its callers all get null, and nothing is kept, so the next call loads again. */
+internal suspend fun <K : Any, V : Any> AsyncCache<K, V>.getOrFetchNullable(key: K, load: suspend (K) -> V?): V? {
     val context = currentCoroutineContext()
-    return get(key) { k, _ -> CoroutineScope(context.minusKey(Job)).future { load(k) } }.asDeferred().await()
+    // Caffeine drops an entry whose future completes with null, which its Java signature doesn't say it may.
+    @Suppress("UNCHECKED_CAST")
+    return get(key) { k, _ -> CoroutineScope(context.minusKey(Job)).future { load(k) } as CompletableFuture<V> }.asDeferred().await()
 }
 
 /** The bounds [boundedCache] and [boundedAsyncCache] share, for each to build. */

@@ -6,6 +6,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 
 class CachesTest {
     @Test
@@ -28,5 +34,41 @@ class CachesTest {
         assertEquals("key", cache.getIfPresent("did:plc:alice"))
         clock.now += 2.minutes
         assertNull(cache.getIfPresent("did:plc:alice"))
+    }
+
+    @Test
+    fun aSingleFlightSharesAFetchUnderWayAndKeepsNothingAfter() = runBlocking {
+        val fetching = singleFlight<String, String>()
+        val gate = CompletableDeferred<Unit>()
+        var loads = 0
+        val load: suspend (String) -> String? = {
+            loads++
+            gate.await()
+            "data"
+        }
+
+        val first = async(start = CoroutineStart.UNDISPATCHED) { fetching.getOrFetchNullable("cid", load) }
+        val second = async(start = CoroutineStart.UNDISPATCHED) { fetching.getOrFetchNullable("cid", load) }
+        yield()
+        // The first caller leaving doesn't cancel the fetch the second waits on.
+        first.cancelAndJoin()
+        gate.complete(Unit)
+        assertEquals("data", second.await())
+        assertEquals(1, loads)
+
+        assertEquals("data", fetching.getOrFetchNullable("cid", load))
+        assertEquals(2, loads, "nothing is held once a fetch ends")
+    }
+
+    @Test
+    fun aFetchThatFindsNothingIsNotKept() = runBlocking {
+        val cache = boundedAsyncCache<String, String>(maxSize = 10)
+        var loads = 0
+        val load: suspend (String) -> String? = { if (++loads == 1) null else "data" }
+
+        assertNull(cache.getOrFetchNullable("cid", load))
+        assertEquals("data", cache.getOrFetchNullable("cid", load))
+        assertEquals("data", cache.getOrFetchNullable("cid", load))
+        assertEquals(2, loads)
     }
 }
