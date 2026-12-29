@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
@@ -139,7 +140,7 @@ private fun WeekGroup(state: GoalsState, page: GoalsPage, week: GoalWeek) {
             Text(state.weekSentence(week).string(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         }
         if (state.showsWeekStrip) WeekStrip(state.weekDays(week), state.weekStripSpoken(week).string(), onDay = {})
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { week.goals.forEach { WeekGoalRow(state, it) } }
+        Column { AppStripRows(week.goals) { _, goal -> WeekGoalRow(state, goal) } }
         state.recentBars(page)?.let { bars ->
             // The last 8 weeks on the tile tone, set apart from this week's rows above.
             Column(
@@ -164,7 +165,7 @@ private fun WeekGoalRow(state: GoalsState, goal: GoalView) {
     val skipped = state.isSetAside(goal)
     val spoken = state.spoken(goal).string()
     // A weekly goal shows only here, so its row is the way to its page.
-    GoalRow(onClick = { send(GoalsEvent.Open(goal.uri.value)) }, placement = HighlightPlacement.Bleed) {
+    GoalRow(onClick = { send(GoalsEvent.Open(goal.uri.value)) }, placement = HighlightPlacement.Row) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
