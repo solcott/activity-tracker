@@ -18,9 +18,15 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -235,5 +241,16 @@ class GoalsUiTest {
         setContent { AppPreview { NewGoalUi(NewGoalSamples.loaded.copy(eventSink = { events += it })) } }
         onNodeWithText("Add goal").performClick()
         assertEquals(NewGoalEvent.Save, events.single())
+    }
+
+    @Test
+    fun unreadSegmentsSayWhyAndNotToStarOne() = runComposeUiTest {
+        val state =
+            NewGoalSamples.all
+                .getValue(SampleKind.LOADED)
+                .copy(kind = GoalKind.MARK, segmentsContent = ContentState(Unit, null, LoadStatus.Failed(DataError.Network)))
+        setContent { AppPreview { NewGoalUi(state) } }
+        onNodeWithTag(TestTags.LOAD_ERROR, useUnmergedTree = true).assertExists()
+        onNodeWithText("Star a segment or ride one to set a time on it").assertDoesNotExist()
     }
 }

@@ -42,6 +42,13 @@ class GoalTextsTest {
     }
 
     @Test
+    fun threeGoalsLeftAreJoinedAsAList() {
+        val goals = listOf(runKm(22_000, 40_000), runKm(30_000, 40_000), runs(2, 3))
+        assertEquals("18 km, 10 km and 1 run to go, 3 days left", GoalTexts.weekSentence(goals, today, weekEnd, metric).read())
+        assertEquals("18 km, 10 km and 1 run to go", GoalTexts.weekLeft(goals, metric).read())
+    }
+
+    @Test
     fun aSkippedGoalIsLeftOutOfTheSentence() {
         val skipped = runKm(22_000, 40_000, outcome = GoalOutcome.SKIPPED)
         val goals = listOf(skipped, runs(2, 3)).filter { it.counts }

@@ -11,8 +11,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import kotlin.test.Test
+import kotlinx.collections.immutable.persistentListOf
 
 /** Edit gear (gear-redesign): headed cards of strips, the save bar naming what changed, and Retire waiting while a change is unsaved. */
 @OptIn(ExperimentalTestApi::class)
@@ -58,5 +63,16 @@ class EditGearUiTest {
         onNodeWithText("New item").assertExists()
         onNodeWithText("Name it to save").assertExists()
         onNodeWithText("Notes").assertExists()
+    }
+
+    @Test
+    fun unreadDefaultsSayWhyAndNotThatThereAreNone() = runComposeUiTest {
+        val state =
+            EditGearSamples.all
+                .getValue("loaded")
+                .copy(defaultFor = persistentListOf(), defaultsContent = ContentState(Unit, null, LoadStatus.Failed(DataError.Network)))
+        setContent { AppPreview { EditGearUi(state) } }
+        onNodeWithTag(TestTags.LOAD_ERROR, useUnmergedTree = true).assertExists()
+        onNodeWithText("No activity types").assertDoesNotExist()
     }
 }

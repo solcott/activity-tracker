@@ -25,10 +25,16 @@ struct MountSheet: View {
 
     @ViewBuilder private var list: some View {
         let candidates = picker.candidates.elements(as: GearMountCandidate.self)
-        if candidates.isEmpty {
+        // None to mount is said only once the athlete's items are read.
+        if case .content = ContentShown.Companion.shared.of(state: picker.items, errorKind: .LoadGear).sealedType(), candidates.isEmpty {
             EmptyMessage(.gearMountNone, fillsPage: true, lines: .leading)
         } else {
             List {
+                ContentStateRows(picker.items, errorKind: .LoadGear) {
+                    send(GearEvent.RetryMount.shared)
+                } content: {
+                    EmptyView()
+                }
                 OpenGroup(top: 0) {
                     ForEach(candidates, id: \.rkey) { candidate in
                         AppItemRow(

@@ -17,22 +17,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -221,12 +226,17 @@ private fun MarkFields(state: NewGoalState, enabled: Boolean) {
         }
     }
     if (state.showsSegment) {
-        val empty = state.segments.isEmpty()
         Section(
             stringResource(Res.string.goal_mark_segment_label),
-            help = if (empty && state.segment == null) stringResource(Res.string.goal_mark_segments_empty) else null,
+            help = if (state.showsNoSegments) stringResource(Res.string.goal_mark_segments_empty) else null,
         ) {
-            if (!empty) {
+            when (val shown = ContentShown.of(state.segmentsContent, UiError.Kind.LoadStarredSegments)) {
+                ContentShown.Progress -> AppProgressIndicator(Modifier.testTag(TestTags.LOADING), small = true)
+                is ContentShown.Failure ->
+                    ErrorRetryRow(shown.error, { send(NewGoalEvent.RetrySegments) }, Modifier.testTag(TestTags.LOAD_ERROR))
+                is ContentShown.Content -> Unit
+            }
+            if (state.segments.isNotEmpty()) {
                 AppMenuChip(
                     label = state.segmentShown.string(),
                     selected = state.segment != null,

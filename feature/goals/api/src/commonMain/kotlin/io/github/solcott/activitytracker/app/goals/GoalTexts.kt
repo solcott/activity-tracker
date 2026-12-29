@@ -213,7 +213,7 @@ object GoalTexts {
                 }
             return if (daysLeft == 0) met else AppText.named("goal_week_met_spare", met, AppText.count("goal_days_to_spare", daysLeft))
         }
-        val joined = left.reduce { list, next -> AppText.named("goal_and_pair", list, next) }
+        val joined = checkNotNull(AppText.prose(left))
         return if (daysLeft == 0) {
             AppText.named("goal_week_left_today", joined)
         } else {
@@ -237,7 +237,7 @@ object GoalTexts {
     fun weekLeft(goals: List<GoalView>, units: UnitSystem): AppText? =
         goals
             .mapNotNull { goal -> goal.current?.takeIf { goal.counts }?.let { left(goal.record, it, units) } }
-            .reduceOrNull { list, next -> AppText.named("goal_and_pair", list, next) }
+            .let(AppText::prose)
             ?.let { AppText.named("goal_to_go", it) }
 
     /** The This week card's kicker: "This week · Dec 7–13"; UIs set it in capitals. */

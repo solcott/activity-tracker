@@ -215,6 +215,7 @@
     <string name="error_sign_in_permissions_unnamed">Your server couldn't load Activity Tracker's permissions. Try again in a few minutes.</string>
     <string name="error_sign_in_find_account">No account found for that handle</string>
     <string name="error_sign_up_finish">Couldn't finish signing up. Sign in with your new handle</string>
+    <string name="error_load_settings">Couldn't load some of your settings</string>
     <string name="error_save_settings">Couldn't save settings</string>
     <string name="error_change_group">Couldn't change the group</string>
     <string name="error_save_profile">Couldn't save profile</string>
@@ -4631,7 +4632,6 @@
         <item quantity="other">%1$d sessions</item>
     </plurals>
     <string name="goal_progress">%1$s of %2$s</string>
-    <string name="goal_and_pair">%1$s and %2$s</string>
     <string name="goal_week_left">%1$s to go, %2$s</string>
     <string name="goal_week_left_today">%1$s to go today</string>
     <plurals name="goal_days_left">

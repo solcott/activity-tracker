@@ -173,7 +173,8 @@ fun TimeSeriesChart(
     val eventLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.tertiary), thickness = 1.dp)
     val eventMarks = remember(events, label, eventLine) { EventMarks(events.map { EventMark(it.x, it.text) }, eventLine, label) }
     val ruleLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.onSurfaceVariant), thickness = 1.dp)
-    val ruleMarks = remember(rules, label, ruleLine) { EventMarks(rules.map { EventMark(it.x, it.text) }, ruleLine, label) }
+    val ruleMarks =
+        remember(rules, label, ruleLine) { EventMarks(rules.map { EventMark(it.x, it.text) }, ruleLine, label, textEnd = RULE_TEXT_END) }
     val warningColor = MaterialTheme.colorScheme.error
     val warningLine = rememberLineComponent(Fill(warningColor), thickness = 1.dp)
     val warningLabel = rememberTextComponent(labelStyle.copy(color = warningColor))
@@ -419,3 +420,6 @@ private class TickYLabels(private val values: List<Double>, step: Double) :
         it >= range.start - EDGE && it <= range.endInclusive + EDGE
     }
 }
+
+/** A rule's text (a goal's Today) keeps out of the chart's last stretch, where a goal's even pace climbs to its top. */
+private const val RULE_TEXT_END = 0.8f

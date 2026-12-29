@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,18 +19,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ContentShown
+import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
@@ -265,6 +272,20 @@ private fun MountSheet(picker: GearMountPicker, send: (GearEvent) -> Unit) {
             confirmLabel = stringResource(Res.string.gear_mount_new),
             onConfirm = { send(GearEvent.MountNew) },
         )
+        // None to mount is said only once the athlete's items are read.
+        when (val shown = ContentShown.of(picker.items, UiError.Kind.LoadGear)) {
+            ContentShown.Progress -> {
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    AppProgressIndicator(Modifier.testTag(TestTags.LOADING))
+                }
+                return@AppBottomSheet
+            }
+            is ContentShown.Failure -> {
+                ErrorRetryRow(shown.error, { send(GearEvent.RetryMount) }, Modifier.padding(16.dp).testTag(TestTags.LOAD_ERROR))
+                return@AppBottomSheet
+            }
+            is ContentShown.Content -> Unit
+        }
         if (picker.candidates.isEmpty()) {
             Text(
                 stringResource(Res.string.gear_mount_none),

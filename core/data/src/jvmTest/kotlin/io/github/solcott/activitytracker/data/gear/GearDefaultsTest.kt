@@ -98,7 +98,7 @@ class GearDefaultsTest {
             )
         assertEquals(rules.sports, stored.sports)
         assertEquals(listOf(uri(stumpjumper), uri(helmet)), defaults().forType(mountain, items), "another device reads the same")
-        assertEquals(listOf(mountain), repo.typesFor(uri(stumpjumper)))
+        assertEquals(listOf(mountain), GearDefaults.typesFor(repo.load(), uri(stumpjumper)))
     }
 
     @Test
@@ -174,12 +174,33 @@ class GearDefaultsTest {
     }
 
     @Test
+    fun aChangeToARecordNeverReadIsQueuedAndKeepsWhatIsStored() = runTest {
+        val setUp = pds.session()
+        setUp.gearDefaults.setTypes(uri(tarmac), listOf(ride))
+        setUp.gearDefaults.editLinks(GearLinkEdit(link = listOf(GearSensorLink(meter, gear = uri(tarmac)))))
+        assertEquals(0, setUp.outbox.drain())
+
+        // A session that has read nothing and can't now: an unlink looks like no change to what it has, and is kept all the same.
+        val phone = pds.session()
+        pds.pdsUnreachable = true
+        phone.gearDefaults.editLinks(GearLinkEdit(unlink = listOf(meter)))
+        assertEquals(null, phone.gearDefaults.current.value, "nothing unread is shown as the record")
+        assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
+        pds.pdsUnreachable = false
+        assertEquals(0, phone.outbox.drain())
+
+        val stored = defaults().load()
+        assertEquals(null, stored.sensors)
+        assertEquals(listOf(uri(tarmac)), stored.sports?.single()?.gear, "the default it never read is kept")
+    }
+
+    @Test
     fun aChangeMadeOfflineShowsAtOnceAndKeepsAnotherDevicesChangeWhenSent() = runTest {
         val phone = pds.session()
         val laptop = pds.session()
         pds.pdsUnreachable = true
         phone.gearDefaults.setTypes(uri(tarmac), listOf(ride))
-        assertEquals(listOf(ride), phone.gearDefaults.typesFor(uri(tarmac)), "shown at once")
+        assertEquals(listOf(ride), GearDefaults.typesFor(phone.gearDefaults.load(), uri(tarmac)), "shown at once")
         assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
 
         // Meanwhile the laptop makes the Stumpjumper the mountain bike default, and that's sent first.

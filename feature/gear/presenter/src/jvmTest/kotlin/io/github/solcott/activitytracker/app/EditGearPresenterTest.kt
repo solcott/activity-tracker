@@ -30,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.GearSportDefault
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -441,6 +442,38 @@ class EditGearPresenterTest {
             assertEquals("2", form.startingTime.text.toString())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun defaultsThatCantBeReadAreNotNoneAndCantBeChanged() = runTest {
+        store(pdsRepo, "3tarmac", GearItemRecord("Tarmac", type = GearType.BIKE, createdAt = created))
+        val tarmac = uri("3tarmac")
+        // An answer that doesn't parse: the read fails.
+        fixture.gearAutoAssign = "{"
+        val navigator = FakeNavigator(EditGearScreen("3tarmac"))
+        val ride = ActivityType(Sport.RIDE)
+        val run = ActivityType(Sport.RUN)
+        test(EditGearScreen("3tarmac"), navigator) {
+            val failed = awaitUntil { it.content.hasLoaded && it.defaultsContent.errorOrNull != null }
+            assertFalse(failed.canChangeDefaults)
+            failed.eventSink(EditGearEvent.ToggleDefault(run))
+            testScheduler.runCurrent()
+            fixture.gearAutoAssign =
+                AtJson.encodeToString(
+                    GearAutoAssignRecord.serializer(),
+                    GearAutoAssignRecord(created, sports = listOf(GearSportDefault(Sport.RIDE, gear = listOf(tarmac)))),
+                )
+            failed.eventSink(EditGearEvent.RetryDefaults)
+            val read = awaitUntil { it.canChangeDefaults && it.defaultFor.isNotEmpty() }
+            assertEquals(listOf(ride), read.defaultFor, "the tick made while unread was refused")
+            assertTrue(read.changes.isEmpty())
+            read.eventSink(EditGearEvent.ToggleDefault(run))
+            awaitUntil { it.defaultFor.size == 2 }.eventSink(EditGearEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val saved = AtJson.decodeFromString(GearAutoAssignRecord.serializer(), fixture.gearAutoAssign!!)
+        assertEquals(setOf(Sport.RIDE, Sport.RUN), saved.sports.orEmpty().map { it.sport }.toSet(), "the default it had is kept")
     }
 
     private fun uri(rkey: String) = AtUri("at://${fixture.did.value}/${Nsid.GEAR_ITEM}/$rkey")

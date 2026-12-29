@@ -10,15 +10,21 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.dataresult.DataError
+import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * A gear item's page (gear/gear-usage, gear-redesign): the ledger led by the main total, the year bars and their selection, On it now with
@@ -133,4 +139,12 @@ class GearUiTest {
             val second = card("Morning Ride").getUnclippedBoundsInRoot()
             assertEquals(10.dp, second.top - first.bottom)
         }
+
+    @Test
+    fun anUnreadMountPickerDoesNotSayNoneCanBeMounted() = runComposeUiTest {
+        val picker = GearMountPicker(persistentListOf(), items = ContentState(Unit, null, LoadStatus.Failed(DataError.Network)))
+        setContent { AppPreview { GearUi(GearSamples.all.getValue("loaded").copy(picker = picker)) } }
+        onNodeWithTag(TestTags.LOAD_ERROR, useUnmergedTree = true).assertExists()
+        onNodeWithText("None of your other gear can be mounted here.").assertDoesNotExist()
+    }
 }

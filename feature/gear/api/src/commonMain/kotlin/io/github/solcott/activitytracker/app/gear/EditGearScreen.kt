@@ -19,7 +19,9 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -89,6 +91,8 @@ data class EditGearState(
     val sports: ImmutableList<String>,
     /** The activity types a new activity starts with this item for ("Use by default for"). */
     val defaultFor: ImmutableList<ActivityType> = persistentListOf(),
+    /** Whether [defaultFor] has been read: until then it isn't known to be none, and can't be changed. */
+    val defaultsContent: ContentState<Unit> = ContentState(Unit, Origin.Network, LoadStatus.Idle),
     /** The athlete's collections by name, each marked when the item is in it. */
     val collections: ImmutableList<GearCollectionChoice> = persistentListOf(),
     /** A `Visibility` value; a new item starts at Only me. */
@@ -202,6 +206,10 @@ data class EditGearState(
     val defaultForLabel: AppText
         get() = EditGearTexts.defaultFor(defaultFor)
 
+    /** Whether "Use by default for" can be opened and ticked: once read, and not while saving. */
+    val canChangeDefaults: Boolean
+        get() = enabled && defaultsContent.hasLoaded
+
     /** The starting distance's label in the athlete's [units]. */
     val startingDistanceLabel: AppText
         get() = EditGearTexts.startingDistance(units)
@@ -253,6 +261,9 @@ sealed interface EditGearEvent {
     data object Back : EditGearEvent
 
     data object Retry : EditGearEvent
+
+    /** Reads what the item is a default for again, after that failed. */
+    data object RetryDefaults : EditGearEvent
 
     data class TypeChanged(val type: String) : EditGearEvent
 

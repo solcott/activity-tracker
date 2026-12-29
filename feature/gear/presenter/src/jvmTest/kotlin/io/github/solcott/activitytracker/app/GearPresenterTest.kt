@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.lexicon.app.SensorKey
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.id
+import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.atStartOfDayIn
@@ -280,6 +282,29 @@ class GearPresenterTest {
             clock,
             repos.feed,
         )
+
+    @Test
+    fun theMountPickerSaysNoneCanBeMountedOnlyOnceTheItemsAreRead() = runTest {
+        val tarmac = tarmacWith()
+        store("3chain", chain("Chain #3"))
+        val repos = fixture.repos()
+        // Offline, so the items can't be read.
+        fixture.offline = true
+        fixture.gate = CompletableDeferred()
+        presenterTestOf({ presenter(tarmac, repos) }) {
+            awaitItem().eventSink(GearEvent.Mount)
+            val loading = awaitUntil { it.picker != null }
+            assertFalse(loading.picker!!.items.hasLoaded)
+            fixture.gate!!.complete(Unit)
+            val failed = awaitUntil { it.picker?.items?.errorOrNull != null }
+            assertFalse(failed.picker!!.items.hasLoaded)
+            fixture.offline = false
+            failed.eventSink(GearEvent.RetryMount)
+            val read = awaitUntil { it.picker?.items?.hasLoaded == true }
+            assertEquals(listOf("Chain #3"), read.picker!!.candidates.map { it.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 
     @Test
     fun theOwnerMountsAChainOnTheBikeFromToday() = runTest {

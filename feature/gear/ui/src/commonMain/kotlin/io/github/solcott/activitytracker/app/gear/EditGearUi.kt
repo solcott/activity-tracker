@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.ContentShown
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.media.PhotoLabels
@@ -49,17 +50,20 @@ import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
+import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PastDateField
 import io.github.solcott.activitytracker.app.ui.PhotoAltChip
 import io.github.solcott.activitytracker.app.ui.PhotoDescriptionSheet
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
+import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
@@ -287,7 +291,7 @@ private fun UsageGroup(state: EditGearState, open: String?, toggle: (String) -> 
     GearSection(EditGearTexts.usageTitle.string(), top = FormGroupTop) {
         SportsField(state, enabled, onToggle = { send(EditGearEvent.ToggleSport(it)) })
         AppStripDivider()
-        DefaultForField(state, enabled, onToggle = { send(EditGearEvent.ToggleDefault(it)) })
+        DefaultForField(state, onToggle = { send(EditGearEvent.ToggleDefault(it)) })
         AppStripDivider()
         AppSummaryStrip(
             stringResource(Res.string.gear_change_starting),
@@ -523,14 +527,22 @@ private fun SportsField(state: EditGearState, enabled: Boolean, onToggle: (Strin
  * included, to tick.
  */
 @Composable
-private fun DefaultForField(state: EditGearState, enabled: Boolean, onToggle: (ActivityType) -> Unit) {
+private fun DefaultForField(state: EditGearState, onToggle: (ActivityType) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
+    // Unread, the field says nothing of what the item is a default for, and can't be opened.
+    val shown = ContentShown.of(state.defaultsContent, UiError.Kind.LoadGear)
     AppSummaryStrip(
         stringResource(Res.string.gear_default_for),
-        state.defaultForLabel.string(),
+        if (shown is ContentShown.Content) state.defaultForLabel.string() else "",
         isOpen = false,
-        onToggle = { if (enabled) choosing = true },
+        onToggle = { if (state.canChangeDefaults) choosing = true },
     )
+    when (shown) {
+        ContentShown.Progress -> AppProgressIndicator(Modifier.testTag(TestTags.LOADING), small = true)
+        is ContentShown.Failure ->
+            ErrorRetryRow(shown.error, { state.eventSink(EditGearEvent.RetryDefaults) }, Modifier.testTag(TestTags.LOAD_ERROR))
+        is ContentShown.Content -> Unit
+    }
     if (choosing) {
         AppBottomSheet(onDismiss = { choosing = false }, sheetState = rememberAppSheetState()) {
             AppSheetHeader(

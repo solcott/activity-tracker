@@ -142,9 +142,14 @@ struct NewGoalView: View {
             }
             if state.showsSegment {
                 let segments = state.segments.elements(as: MarkSegment.self)
-                if segments.isEmpty && state.segment == nil {
-                    Text(.goalMarkSegmentsEmpty).font(.footnote).foregroundStyle(.secondary)
-                } else {
+                ContentStateRows(state.segmentsContent, errorKind: .LoadStarredSegments, compact: true) {
+                    send(NewGoalEvent.RetrySegments.shared)
+                } content: {
+                    if state.showsNoSegments {
+                        Text(.goalMarkSegmentsEmpty).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if !segments.isEmpty {
                     let names = Dictionary(segments.map { ($0.uri, $0.name) }) { first, _ in first }
                     AppPickerRow(
                         String(localized: .goalMarkSegmentLabel),

@@ -23,7 +23,9 @@ import io.github.solcott.activitytracker.lexicon.app.MarkSubject
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.hasLoaded
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -82,6 +84,11 @@ data class NewGoalState(
     val distance: Int = DEFAULT_MARK_DISTANCE,
     /** The segments a segment time may be set on: the athlete's starred ones, then those they have efforts on, each once. */
     val segments: ImmutableList<MarkSegment> = persistentListOf(),
+    /**
+     * Whether the athlete's starred and ridden segments, and a segment the form names, have been read: until they have, an empty [segments]
+     * doesn't mean there are none.
+     */
+    val segmentsContent: ContentState<Unit> = ContentState(Unit, Origin.Network, LoadStatus.Idle),
     /** The athlete's own best for the mark as it stands, in its unit; null until it loads or with none. */
     val markBest: Int? = null,
     /** The goal as the form stands, or null while a field it needs is missing; the presenter reads the fields as typed. */
@@ -180,6 +187,10 @@ data class NewGoalState(
     val segmentShown: AppText
         get() = segment?.let { AppText.written(it.name) } ?: AppText.named("goal_mark_segment_none")
 
+    /** Whether to say "Star a segment or ride one": they're read, there are none, and none is chosen. */
+    val showsNoSegments: Boolean
+        get() = segmentsContent.hasLoaded && segments.isEmpty() && segment == null
+
     val distances: ImmutableList<Int>
         get() = ActivityRecord.BEST_EFFORT_DISTANCES.toImmutableList()
 
@@ -264,6 +275,9 @@ sealed interface NewGoalEvent {
     data object KeepEditing : NewGoalEvent
 
     data object Retry : NewGoalEvent
+
+    /** Reads the segments a time can be set on again, after that failed. */
+    data object RetrySegments : NewGoalEvent
 
     data class KindChosen(val kind: String) : NewGoalEvent
 

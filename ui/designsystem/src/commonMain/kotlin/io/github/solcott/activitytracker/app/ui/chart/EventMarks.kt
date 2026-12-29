@@ -16,6 +16,8 @@ internal data class EventMarks(
     private val line: LineComponent,
     private val style: TextComponent,
     private val atBottom: Boolean = false,
+    /** How far along the chart, from 0 to 1, a mark's text may end before it goes on the line's other side. */
+    private val textEnd: Float = 1f,
 ) : Decoration {
     override fun drawOverLayers(context: CartesianDrawingContext) {
         with(context) {
@@ -29,7 +31,7 @@ internal data class EventMarks(
                     this,
                     mark.text,
                     // Beside the line, flipped to its other side near the end so it isn't cut off.
-                    x = if (x + width + LABEL_GAP > canvasSize.width) x - width - LABEL_GAP else x + LABEL_GAP,
+                    x = if (x + width + LABEL_GAP > canvasSize.width * textEnd) x - width - LABEL_GAP else x + LABEL_GAP,
                     y = if (atBottom) layerBounds.bottom else layerBounds.top,
                     horizontalPosition = if (isLtr) Position.Horizontal.End else Position.Horizontal.Start,
                     verticalPosition = if (atBottom) Position.Vertical.Top else Position.Vertical.Bottom,

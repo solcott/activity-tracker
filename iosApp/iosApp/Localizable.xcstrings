@@ -19328,6 +19328,17 @@
         }
       }
     },
+    "error_load_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load some of your settings"
+          }
+        }
+      }
+    },
     "error_load_shared_places" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25462,17 +25473,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All goals"
-          }
-        }
-      }
-    },
-    "goal_and_pair" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ and %2$@"
           }
         }
       }

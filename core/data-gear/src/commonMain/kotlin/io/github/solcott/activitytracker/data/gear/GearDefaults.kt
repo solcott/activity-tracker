@@ -100,10 +100,6 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
     /** The gear a new activity of [type] starts with, from [items], the athlete's gear ([forType]). */
     suspend fun forType(type: ActivityType, items: List<GearItem>): List<AtUri> = forType(load(), type, items, clients.did)
 
-    /** The activity types [item] is a default for, as the record lists them. */
-    suspend fun typesFor(item: AtUri): List<ActivityType> =
-        load().sports.orEmpty().filter { item in it.gear }.map { ActivityType(it.sport, it.subSport) }
-
     /**
      * Makes [item] a default for exactly [types] and returns the record as it now shows. Entries left with no gear are dropped. Queued, and
      * applied to the record as stored when sent, so a change on another device isn't lost; refuses a session that can't write the record.
@@ -118,14 +114,19 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
      */
     suspend fun editLinks(edit: GearLinkEdit): GearAutoAssignRecord = update(GearDefaultsChange(links = edit))
 
-    /** Lays [change] over the record read afresh (else as last shown), and queues it when it changes anything. */
+    /**
+     * Lays [change] over the record read afresh (else as last shown), and queues it when it changes anything. A record never read this
+     * session isn't known to be empty: the change is queued whatever it seems to change, to be applied to the record as stored, and nothing
+     * made of it is kept or shown as the record.
+     */
     private suspend fun update(change: GearDefaultsChange): GearAutoAssignRecord = cache.locked {
         clients.requireSpacesFor(Visibility.SELF, Nsid.GEAR_AUTO_ASSIGN)
-        val before = read() ?: known ?: withQueued(empty())
+        val stored = read() ?: known
+        val before = stored ?: withQueued(empty())
         val changed = change.applyTo(before)
         val record = changed.copy(updatedAt = clock.now())
-        if (changed != before) queue(change)
-        show(record)
+        if (stored == null || changed != before) queue(change)
+        if (stored != null) show(record)
         record
     }
 
@@ -170,6 +171,10 @@ class GearDefaults(db: AppDatabase, private val clients: SessionClients, private
 
     companion object {
         const val KIND = "saveGearDefaults"
+
+        /** The activity types [item] is a default for, as [record] lists them; [record] must have been read ([recordOutcome]). */
+        fun typesFor(record: GearAutoAssignRecord, item: AtUri): List<ActivityType> =
+            record.sports.orEmpty().filter { item in it.gear }.map { ActivityType(it.sport, it.subSport) }
 
         /**
          * The gear a new activity of [type] starts with under [record], from [items] (the athlete's gear; anything else is ignored, as are

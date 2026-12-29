@@ -19,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentChoice
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
+import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.hasLoaded
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -209,6 +210,38 @@ class NewGoalPresenterTest {
             assertNotNull(awaitUntil { it.confirmDiscard })
             navigator.expectNoGoToEvents()
             navigator.expectNoPopEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun segmentsThatCantBeReadAreNotNoneAndCanBeReadAgain() = runTest {
+        fixture.offline = true
+        test { _ ->
+            awaitUntil { it.content.hasLoaded }.eventSink(NewGoalEvent.KindChosen(GoalKind.MARK))
+            val failed = awaitUntil { it.segmentsContent.errorOrNull != null }
+            assertFalse(failed.showsNoSegments)
+            fixture.offline = false
+            failed.eventSink(NewGoalEvent.RetrySegments)
+            assertTrue(awaitUntil { it.segmentsContent.hasLoaded }.showsNoSegments, "read, and there are none")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openingFromASegmentOfflineNeverSaysThereAreNone() = runTest {
+        fixture.ownSegments["3khill"] = "active"
+        val hill = "at://${fixture.did.value}/${Nsid.FEED_SEGMENT}/3khill"
+        fixture.offline = true
+        test(screen = NewGoalScreen(segment = hill)) { _ ->
+            val failed = awaitUntil { it.segmentsContent.errorOrNull != null }
+            assertFalse(failed.showsNoSegments)
+            assertNull(failed.segment)
+            fixture.offline = false
+            failed.eventSink(NewGoalEvent.RetrySegments)
+            val read = awaitUntil { it.segment != null && it.segmentsContent.hasLoaded }
+            assertEquals("Hill", read.segment?.name)
+            assertFalse(read.showsNoSegments)
             cancelAndIgnoreRemainingEvents()
         }
     }

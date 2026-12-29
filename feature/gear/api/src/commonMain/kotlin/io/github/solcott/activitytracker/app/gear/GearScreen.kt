@@ -13,7 +13,9 @@ import io.github.solcott.activitytracker.lexicon.app.GearComponent
 import io.github.solcott.activitytracker.lexicon.app.GearMountView
 import io.github.solcott.activitytracker.lexicon.app.GearUsage
 import io.github.solcott.activitytracker.lexicon.app.GearView
+import io.github.solcott.dataresult.Origin
 import io.github.solcott.uistate.ContentState
+import io.github.solcott.uistate.LoadStatus
 import io.github.solcott.uistate.PagedState
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
@@ -67,8 +69,16 @@ data class LinkedSensor(
 /** One of the athlete's items the page offers to mount: in use, not mounted elsewhere now, and not one this item is mounted on. */
 @Immutable data class GearMountCandidate(val rkey: String, val name: String, val type: String, val kind: String? = null)
 
-/** Choosing an item to mount on the page's item from today, in place of [replacing] when it's set. */
-@Immutable data class GearMountPicker(val candidates: ImmutableList<GearMountCandidate>, val replacing: GearComponent? = null)
+/**
+ * Choosing an item to mount on the page's item from today, in place of [replacing] when it's set. [candidates] are of the athlete's items
+ * as [items] has read them: until it has, none offered doesn't mean none can be mounted.
+ */
+@Immutable
+data class GearMountPicker(
+    val candidates: ImmutableList<GearMountCandidate>,
+    val replacing: GearComponent? = null,
+    val items: ContentState<Unit> = ContentState(Unit, Origin.Network, LoadStatus.Idle),
+)
 
 @Immutable
 data class GearState(
@@ -190,6 +200,9 @@ sealed interface GearEvent {
     data object MountNew : GearEvent
 
     data object DismissMount : GearEvent
+
+    /** Reads the owner's items for the picker again, after that failed. */
+    data object RetryMount : GearEvent
 
     /** Asks for the date to unmount the component at [uri] on. */
     data class Unmount(val uri: String) : GearEvent

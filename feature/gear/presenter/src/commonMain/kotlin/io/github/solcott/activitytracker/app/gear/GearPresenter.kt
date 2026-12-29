@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.activitylist.rememberActivityListEv
 import io.github.solcott.activitytracker.app.activitylist.showLocalLike
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.launchAction
+import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
@@ -50,6 +51,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.atStartOfDayIn
@@ -95,10 +97,12 @@ fun GearPresenter(
     LaunchedEffect(isOwner) { if (isOwner) runSuspendCatching { defaults.load() } }
     val links = rules?.sensors.orEmpty().filter { isOwner && it.gear == uri }
     val zone = remember { TimeZones.device() }
-    val ownItems by
-        produceState(emptyList<GearItem>(), isOwner, changes) {
-            if (isOwner) value = runSuspendCatching { gear.items() }.getOrDefault(value)
+    val itemsReload = rememberReload()
+    val itemsRead =
+        produceRetainedContentState<List<GearItem>?>(null, itemsReload.key to changes) {
+            if (isOwner) gear.itemsOutcome() else emptyFlow()
         }
+    val ownItems = itemsRead.data.orEmpty()
     // Whether the picker is open, and the component it replaces; its candidates follow the items as they load.
     var picking by rememberRetained { mutableStateOf(false) }
     var replacing by rememberRetained { mutableStateOf<GearComponent?>(null) }
@@ -141,7 +145,12 @@ fun GearPresenter(
         viewerDid = gear.did.value,
         revealed = rememberRevealed(),
         collections = owned.map { GearCollectionChoice(it.rkey, it.record.name, uri in it.items) }.toImmutableList(),
-        picker = if (picking) GearMountPicker(candidatesFor(uri, gear.did, ownItems, today()), replacing) else null,
+        picker =
+            if (picking) {
+                GearMountPicker(candidatesFor(uri, gear.did, ownItems, today()), replacing, itemsRead.mapContent {})
+            } else {
+                null
+            },
         unmounting = unmounting,
         mountSaving = flights.isRunning(MOUNT),
         linkedSensors =
@@ -190,6 +199,7 @@ fun GearPresenter(
                 picking = false
             }
             GearEvent.DismissMount -> picking = false
+            GearEvent.RetryMount -> itemsReload.retry()
             is GearEvent.Unmount -> unmounting = content.data?.components?.firstOrNull { it.gear.uri.value == event.uri }
             is GearEvent.ConfirmUnmount -> {
                 val component = unmounting ?: return@GearState

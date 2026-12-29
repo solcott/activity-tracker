@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.GearAutoAssignRecord
 import io.github.solcott.activitytracker.lexicon.app.GearItemRecord
 import io.github.solcott.activitytracker.lexicon.app.GearMounts
 import io.github.solcott.activitytracker.lexicon.app.GearType
@@ -110,7 +112,13 @@ fun EditGearPresenter(
     // As stored, so a kind this client doesn't know survives a save unless the type changes.
     var kind by rememberRetained { mutableStateOf<String?>(null) }
     var sports by rememberRetained { mutableStateOf(emptyList<String>()) }
-    // As read for the item, and as the athlete has them now; null until read (a new item has none).
+    // As read for the item, and as the athlete has them now; null until read (a new item has none). Unread is never none: the field is
+    // locked until it's read, since saving writes exactly the types shown.
+    val defaultsReload = rememberReload()
+    val defaultsRead =
+        produceRetainedContentState<GearAutoAssignRecord?>(null, defaultsReload.key) {
+            if (rkey == null) emptyFlow() else gearDefaults.recordOutcome()
+        }
     var savedDefaults by rememberRetained { mutableStateOf<List<ActivityType>?>(if (rkey == null) emptyList() else null) }
     var defaultFor by rememberRetained { mutableStateOf<List<ActivityType>?>(null) }
     // The athlete's collections, the rkeys of those listing the item as read, and as the athlete has them now; null until changed.
@@ -147,9 +155,10 @@ fun EditGearPresenter(
             value = runSuspendCatching { gear.item(parent)?.record?.name }.getOrNull()
         }
     val approvesFollowers = rememberApprovesFollowers(profiles)
-    LaunchedEffect(rkey) {
-        if (rkey != null && savedDefaults == null) {
-            savedDefaults = runSuspendCatching { gearDefaults.typesFor(AtUri.of(gear.did, Nsid.GEAR_ITEM, rkey)) }.getOrNull()
+    SideEffect(rkey, defaultsRead.data) {
+        val record = defaultsRead.data
+        if (rkey != null && savedDefaults == null && record != null) {
+            savedDefaults = GearDefaults.typesFor(record, AtUri.of(gear.did, Nsid.GEAR_ITEM, rkey))
         }
     }
     val shownDefaults = defaultFor ?: savedDefaults.orEmpty()
@@ -288,6 +297,7 @@ fun EditGearPresenter(
         kinds = GearType.kinds(type).toImmutableList(),
         sports = sports.toImmutableList(),
         defaultFor = shownDefaults.toImmutableList(),
+        defaultsContent = defaultsRead.formContent(seeded = savedDefaults != null),
         collections = allCollections.map { GearCollectionChoice(it.rkey, it.record.name, it.rkey in shownCollections) }.toImmutableList(),
         visibility = visibility,
         acquiredOn = acquiredOn,
@@ -318,8 +328,11 @@ fun EditGearPresenter(
             is EditGearEvent.KindChanged -> kind = event.kind
             is EditGearEvent.ToggleSport ->
                 sports = if (event.sport in sports) sports - event.sport else (sports + event.sport).take(GearItemRecord.MAX_SPORTS)
+            EditGearEvent.RetryDefaults -> defaultsReload.retry()
             is EditGearEvent.ToggleDefault ->
-                defaultFor = if (event.type in shownDefaults) shownDefaults - event.type else shownDefaults + event.type
+                if (savedDefaults != null) {
+                    defaultFor = if (event.type in shownDefaults) shownDefaults - event.type else shownDefaults + event.type
+                }
             is EditGearEvent.ToggleCollection ->
                 inCollections = if (event.rkey in shownCollections) shownCollections - event.rkey else shownCollections + event.rkey
             is EditGearEvent.VisibilityChanged -> visibility = event.visibility

@@ -301,12 +301,17 @@ struct LineChartView: View, Equatable {
                 .foregroundStyle(color)
                 .lineStyle(StrokeStyle(lineWidth: 1))
                 .annotation(
-                    position: .trailing, alignment: alignment, spacing: 3,
+                    position: mark.rule && isLate(mark) ? .leading : .trailing, alignment: alignment, spacing: 3,
                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                 ) {
                     Text(mark.label).font(.caption2.weight(.semibold)).foregroundStyle(labelStyle).fixedSize()
                 }
         }
+    }
+
+    /// Whether a rule stands in the chart's last stretch, where a goal's even pace climbs to its top: its text goes before the line there.
+    private func isLate(_ mark: ChartMark) -> Bool {
+        mark.x - chart.xMin > (chart.xMax - chart.xMin) * 0.7
     }
 
     /// The average, dashed across the chart where the chart has one (an activity card's line), and the bottom axis's line, which the

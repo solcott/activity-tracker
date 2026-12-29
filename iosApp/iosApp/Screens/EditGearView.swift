@@ -156,7 +156,12 @@ struct EditGearView: View {
     private var usage: some View {
         Section {
             AppListRow(Text(.gearSports), summary: Text(state.sportsLabel), opens: { choosing = .sports })
-            AppListRow(Text(.gearDefaultFor), summary: Text(state.defaultForLabel), opens: { choosing = .defaultFor })
+            // Unread, what it is a default for isn't known to be none, so there's no row to open.
+            ContentStateRows(state.defaultsContent, errorKind: .LoadGear, compact: true) {
+                send(EditGearEvent.RetryDefaults.shared)
+            } content: {
+                AppListRow(Text(.gearDefaultFor), summary: Text(state.defaultForLabel), opens: { choosing = .defaultFor })
+            }
             DisclosureGroup(isExpanded: .strip(Self.startingStrip, of: $open)) {
                 Text(.gearStartingHelp).font(.footnote).foregroundStyle(.secondary)
                 acquired
