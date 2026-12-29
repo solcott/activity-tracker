@@ -3,6 +3,8 @@ package io.github.solcott.activitytracker.android.screenshots
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,11 +35,10 @@ import io.github.solcott.activitytracker.app.site.SiteBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.BrowseSelectionContent
 import io.github.solcott.activitytracker.app.ui.PlaceRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClimbingStyle
 import io.github.solcott.activitytracker.lexicon.app.SiteVenue
@@ -62,26 +63,28 @@ private fun PlaceRows() {
         Column {
             val runs = ExploreSamples.places.filter { it.place is ExplorePlace.Trail }
             runs.forEachIndexed { index, (place, metersAway) ->
-                PlaceRow(
-                    ExploreTexts.name(place),
-                    ExploreTexts.line(place, units),
-                    Modifier.lazyCardRow(first = index == 0, last = false)
-                        .highlight(selected = index == 1, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = ExploreTexts.mark(place),
-                    value = ExploreTexts.value(place, metersAway, units),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        ExploreTexts.name(place),
+                        ExploreTexts.line(place, units),
+                        Modifier.highlight(selected = index == 1, placement = HighlightPlacement.Fill)
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = ExploreTexts.mark(place),
+                        value = ExploreTexts.value(place, metersAway, units),
+                    )
+                }
             }
             val (site, metersAway) = ExploreSamples.wreck
-            PlaceRow(
-                ExploreTexts.name(site),
-                ExploreTexts.line(site, units),
-                Modifier.lazyCardRow(first = false, last = true)
-                    .highlight(selected = false, placement = HighlightPlacement.Fill)
-                    .highlightInset(placement = HighlightPlacement.Fill),
-                mark = BrowseMark.Site(),
-                value = ExploreTexts.value(site, metersAway, units),
-            )
+            AppGroupRow(first = false) {
+                PlaceRow(
+                    ExploreTexts.name(site),
+                    ExploreTexts.line(site, units),
+                    Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = BrowseMark.Site(),
+                    value = ExploreTexts.value(site, metersAway, units),
+                )
+            }
         }
     }
 }
@@ -95,15 +98,16 @@ private fun CavePlaceRows() {
     ComponentPreview {
         Column {
             listOf(fakeCaveSite(), fakeCavernSite()).forEachIndexed { index, cave ->
-                PlaceRow(
-                    AppText.written(cave.currentName),
-                    SiteBrowseTexts.line(cave),
-                    Modifier.lazyCardRow(first = index == 0, last = index == 1)
-                        .highlight(selected = false, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = SiteBrowseTexts.mark(cave),
-                    value = SiteBrowseTexts.awayParts(400 + index * 900, units),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        AppText.written(cave.currentName),
+                        SiteBrowseTexts.line(cave),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = SiteBrowseTexts.mark(cave),
+                        value = SiteBrowseTexts.awayParts(400 + index * 900, units),
+                    )
+                }
             }
         }
     }
@@ -125,15 +129,16 @@ private fun CragPlaceRows() {
                     ),
                 )
             listOf(fakeCrag(), boulders).forEachIndexed { index, crag ->
-                PlaceRow(
-                    AppText.written(crag.currentName),
-                    SiteBrowseTexts.line(crag),
-                    Modifier.lazyCardRow(first = index == 0, last = index == 1)
-                        .highlight(selected = false, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = SiteBrowseTexts.mark(crag),
-                    value = SiteBrowseTexts.cragValue(crag),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        AppText.written(crag.currentName),
+                        SiteBrowseTexts.line(crag),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = SiteBrowseTexts.mark(crag),
+                        value = SiteBrowseTexts.cragValue(crag),
+                    )
+                }
             }
         }
     }
@@ -153,15 +158,16 @@ private fun SpotPlaceRows() {
                 )
             val spots = listOf(fakeSpot(), kite, fakeSwimSpot())
             spots.forEachIndexed { index, spot ->
-                PlaceRow(
-                    AppText.written(spot.currentName),
-                    SiteBrowseTexts.line(spot),
-                    Modifier.lazyCardRow(first = index == 0, last = index == spots.lastIndex)
-                        .highlight(selected = false, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = SiteBrowseTexts.mark(spot),
-                    value = SiteBrowseTexts.awayParts(600 + index * 1_400, UnitSystem.Metric),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        AppText.written(spot.currentName),
+                        SiteBrowseTexts.line(spot),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = SiteBrowseTexts.mark(spot),
+                        value = SiteBrowseTexts.awayParts(600 + index * 1_400, UnitSystem.Metric),
+                    )
+                }
             }
         }
     }
@@ -182,15 +188,16 @@ private fun VenuePlaceRows() {
             val rink = fakeVenue("3kvenue4", fakeVenueRecord("County Ice Center", SiteVenue(listOf(VenueFacility.ICE_RINK))))
             val places = listOf(fakeVenue(), pool, rink, fakeSummit(), fakeDiveSite(), fakeCrag())
             places.forEachIndexed { index, place ->
-                PlaceRow(
-                    AppText.written(place.currentName),
-                    SiteBrowseTexts.line(place),
-                    Modifier.lazyCardRow(first = index == 0, last = index == places.lastIndex)
-                        .highlight(selected = false, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = SiteBrowseTexts.mark(place),
-                    value = SiteBrowseTexts.awayParts(800 + index * 1_200, UnitSystem.Imperial),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        AppText.written(place.currentName),
+                        SiteBrowseTexts.line(place),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
+                            .highlightInset(placement = HighlightPlacement.Fill),
+                        mark = SiteBrowseTexts.mark(place),
+                        value = SiteBrowseTexts.awayParts(800 + index * 1_200, UnitSystem.Imperial),
+                    )
+                }
             }
         }
     }
@@ -229,15 +236,16 @@ private fun AmenityRows(glyphs: ImmutableList<AmenityGlyph>, selected: Int, grad
             listOfNotNull(gradedRapid?.let { AmenityTexts.kind(AmenityGlyph.Rapid.kind) to BrowseMark.Rapid(it) })
     Column {
         marks.forEachIndexed { index, (title, mark) ->
-            PlaceRow(
-                title,
-                null,
-                Modifier.lazyCardRow(first = index == 0, last = index == marks.lastIndex)
-                    .highlight(selected = index == selected, placement = HighlightPlacement.Fill)
-                    .highlightInset(placement = HighlightPlacement.Fill),
-                mark = mark,
-                value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
-            )
+            AppGroupRow(first = index == 0) {
+                PlaceRow(
+                    title,
+                    null,
+                    Modifier.highlight(selected = index == selected, placement = HighlightPlacement.Fill)
+                        .highlightInset(placement = HighlightPlacement.Fill),
+                    mark = mark,
+                    value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
+                )
+            }
         }
     }
 }
@@ -249,7 +257,9 @@ private fun AmenityRows(glyphs: ImmutableList<AmenityGlyph>, selected: Int, grad
 private fun AmenitySelectionCard() {
     val selection = AmenityTexts.selection(AmenitySamples.browse().first())
     ComponentPreview {
-        AppCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { BrowseSelectionContent(selection, onClear = {}, onOpen = {}) }
+        Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
+            BrowseSelectionContent(selection, onClear = {}, onOpen = {})
+        }
     }
 }
 
@@ -260,7 +270,9 @@ private fun AmenitySelectionCard() {
 private fun BrowseSelectionCards() {
     val selection = checkNotNull(ExploreSamples.selectedTrail.selection(UnitSystem.Metric))
     ComponentPreview {
-        AppCard(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) { BrowseSelectionContent(selection, onClear = {}, onOpen = {}) }
+        Surface(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), shape = MaterialTheme.shapes.large, shadowElevation = 3.dp) {
+            BrowseSelectionContent(selection, onClear = {}, onOpen = {})
+        }
     }
 }
 
@@ -279,14 +291,16 @@ private fun WinterPlaceRows() {
         Column {
             val rows = ExploreSamples.winterValley.areaPlaces
             rows.forEachIndexed { index, (place, metersAway) ->
-                PlaceRow(
-                    ExploreTexts.name(place),
-                    ExploreTexts.line(place, units),
-                    Modifier.lazyCardRow(first = index == 0, last = index == rows.lastIndex),
-                    mark = ExploreTexts.mark(place),
-                    value = ExploreTexts.value(place, metersAway, units),
-                    lineEnd = ExploreTexts.lineEnd(place),
-                )
+                AppGroupRow(first = index == 0) {
+                    PlaceRow(
+                        ExploreTexts.name(place),
+                        ExploreTexts.line(place, units),
+                        Modifier,
+                        mark = ExploreTexts.mark(place),
+                        value = ExploreTexts.value(place, metersAway, units),
+                        lineEnd = ExploreTexts.lineEnd(place),
+                    )
+                }
             }
         }
     }
