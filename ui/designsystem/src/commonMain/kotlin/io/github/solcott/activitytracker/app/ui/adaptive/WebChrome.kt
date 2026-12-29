@@ -114,7 +114,12 @@ internal fun SkyTopBar(
     RegisterShellPage(chrome, page)
     val colors = webChromeColors()
     ScrollAwayHeading(barState, modifier) {
-        SkyContent(colors, title.takeUnless { ownHeadline }, subtitle, titleMenu, titleIcon, actions, skyWeek, header)
+        // A page named by its own sign (a place page's, over its map) leaves the heading only its actions.
+        if (ownHeadline && subtitle == null && header == PageHeader.None) {
+            SkyActions(colors, actions)
+        } else {
+            SkyContent(colors, title.takeUnless { ownHeadline }, subtitle, titleMenu, titleIcon, actions, skyWeek, header)
+        }
     }
 }
 

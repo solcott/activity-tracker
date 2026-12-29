@@ -4,17 +4,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** A page's bar in the web shell (ui/web-shell): its heading in the sky, and its title handed to the shell's bar once the sky has gone. */
 @OptIn(ExperimentalTestApi::class)
@@ -49,6 +54,23 @@ class WebChromeTest {
         // Back at the top: the heading again, and no title in the shell's bar.
         runOnIdle { bar.heightOffset = 0f }
         onAllNodesWithText("Settings").assertCountEquals(1)
+    }
+
+    @Test
+    fun aPageNamedByItsOwnSignKeepsOnlyItsActions() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                CompositionLocalProvider(LocalWebChrome provides WebChrome()) {
+                    Column(Modifier.requiredSize(1000.dp, 800.dp)) {
+                        AppTopBar(title = "Ridge Trail", modifier = Modifier.testTag("named"), titleShown = false)
+                        AppTopBar(title = "Settings", modifier = Modifier.testTag("heading"))
+                    }
+                }
+            }
+        }
+        val strip = onNodeWithTag("named").getUnclippedBoundsInRoot().height
+        assertTrue(strip <= 60.dp, "no ranges over its map, only a strip: $strip")
+        assertTrue(onNodeWithTag("heading").getUnclippedBoundsInRoot().height > 120.dp)
     }
 
     @Test

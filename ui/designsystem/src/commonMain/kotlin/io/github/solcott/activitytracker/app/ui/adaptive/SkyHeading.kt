@@ -78,6 +78,24 @@ internal fun SkyContent(
     }
 }
 
+/** A heading of [actions] alone: a thin strip of the sky with no ranges, so the page's map keeps the room. */
+@Composable
+internal fun SkyActions(colors: WebChromeColors, actions: @Composable RowScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(colors.sky), contentAlignment = Alignment.TopCenter) {
+        CompositionLocalProvider(LocalContentColor provides colors.onSky) {
+            Row(
+                Modifier.widthIn(max = WebChromeMaxWidth)
+                    .fillMaxWidth()
+                    .padding(horizontal = webChromeMargin(maxWidth < WindowWidth.MEDIUM_MIN))
+                    .padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    }
+}
+
 /** The heading's words: the title, then [subtitle] under it. */
 @Composable
 private fun SkyWords(
