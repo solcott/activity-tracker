@@ -35,7 +35,7 @@ struct WhitewaterSnapshotTests {
         let state = try #require(Samples.path[sample])
         let rapids = try #require(state.rapids)
         assertAppSnapshot(
-            of: river(List { AmenitySection(list: rapids, plain: true) }.listStyle(.plain)), size: Self.card, named: "rapids-\(sample)")
+            of: river(List { AmenitySection(list: rapids) }.openPage()), size: Self.card, named: "rapids-\(sample)")
     }
 
     @Test func riverSegment() throws {

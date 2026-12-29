@@ -14,18 +14,14 @@ struct AmenitySnapshotTests {
     private static let iPad = CGSize(width: 1_180, height: 1_600)
     private static let card = CGSize(width: 393, height: 760)
 
-    @ViewBuilder private func section(_ list: AmenityList, plain: Bool = false) -> some View {
-        if plain {
-            List { AmenitySection(list: list, plain: true) }.listStyle(.plain)
-        } else {
-            List { AmenitySection(list: list) }.listStyle(.insetGrouped)
-        }
+    private func section(_ list: AmenityList) -> some View {
+        List { AmenitySection(list: list) }.openPage()
     }
 
     @Test func trailRowOpen() throws {
         let state = try #require(Samples.path["trailAmenitySelected"])
         let list = try #require(state.amenities)
-        assertAppSnapshot(of: section(list, plain: true), size: Self.card, named: "trailRowOpen")
+        assertAppSnapshot(of: section(list), size: Self.card, named: "trailRowOpen")
         assertAppSnapshot(of: NavigationStack { PathPage(state: state) }, size: Self.iPad, named: "trailRowOpen-iPad")
     }
 

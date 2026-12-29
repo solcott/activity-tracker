@@ -43,20 +43,23 @@ struct SegmentSnapshotTests {
     @Test func effortMarks() throws {
         let state = try #require(Samples.segmentVariants["openStreetMap"])
         let rows = List {
-            ForEach(Array(state.efforts.elements(as: EffortView.self).enumerated()), id: \.offset) { _, effort in
-                EffortRowView(effort: effort) {}
+            OpenGroup(top: 0) {
+                ForEach(Array(state.efforts.elements(as: EffortView.self).enumerated()), id: \.offset) { _, effort in
+                    EffortRowView(effort: effort) {}
+                }
             }
         }
+        .openPage()
         assertAppSnapshot(of: rows, size: CGSize(width: 393, height: 380), named: "effortMarks")
     }
 
-    /// The Conditions card of a steward's closure scheduled ahead of its start ("Closes Sat …", segments/trail-updates), drawn alone in a
-    /// grouped list as the page's list shows it, since the page's sheet opens halfway over the map with the card below the fold.
+    /// The Conditions card of a steward's closure scheduled ahead of its start ("Closes Sat …", segments/trail-updates), drawn alone in an
+    /// open list as the page's shows it, since the page's sheet opens halfway over the map with the card below the fold.
     @Test func scheduledClosureConditions() throws {
         let state = try #require(Samples.segment["scheduledClosure"])
         let card = try #require(state.reports.card)
         assertAppSnapshot(
-            of: List { TrailConditionsSection(fields: state.reports, card: card) }.listStyle(.insetGrouped)
+            of: List { TrailConditionsSection(fields: state.reports, card: card) }.openPage()
                 .environment(\.clock, Samples.clock),
             size: CGSize(width: 393, height: 500), named: "scheduledClosureConditions")
     }
@@ -97,7 +100,7 @@ struct SegmentSnapshotTests {
         let state = try #require(Samples.segment["conditionsMentions"])
         let card = try #require(state.reports.card)
         assertAppSnapshot(
-            of: List { TrailConditionsSection(fields: state.reports, card: card) }.listStyle(.insetGrouped)
+            of: List { TrailConditionsSection(fields: state.reports, card: card) }.openPage()
                 .environment(\.clock, Samples.clock),
             size: CGSize(width: 393, height: 500), named: "conditionsMentions")
     }

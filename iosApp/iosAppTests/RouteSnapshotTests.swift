@@ -62,7 +62,8 @@ struct RouteSnapshotTests {
     /// The crag page's Routes card on its own, since the page's sheet rests above it.
     @Test func cragRoutesCard() throws {
         let card = try #require(Samples.diveSiteVariants["crag"]?.routes)
-        assertAppSnapshot(of: List { CragRoutesSection(card: card) { _ in } }, size: CGSize(width: 393, height: 900), named: "card")
+        assertAppSnapshot(
+            of: List { CragRoutesSection(card: card) { _ in } }.openPage(), size: CGSize(width: 393, height: 900), named: "card")
     }
 
     @Test(arguments: createRouteSamples)
