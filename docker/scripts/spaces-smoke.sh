@@ -17,8 +17,7 @@ urlencode() { jq -rn --arg u "$1" '$u|@uri'; }
 # shellcheck disable=SC2016 # JSON's "$type", not a shell expansion
 policy='{"$type": "com.atproto.memberspace.policy"}'
 
-session=$(post "$pds" com.atproto.server.createSession \
-  -d "$(jq -n --arg id "$name.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '{identifier: $id, password: $pw}')")
+session=$(sign_in "$name" "$pds")
 did=$(jq -r .did <<<"$session")
 auth=(-H "Authorization: Bearer $(jq -r .accessJwt <<<"$session")")
 space="at:space/$did/$space_type/smoke"

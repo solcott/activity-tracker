@@ -35,8 +35,7 @@ wait_for() { retry 30 2 "${@:2}" || fail "timed out waiting for $1"; }
 
 # did_<name> and jwt_<name> (bash 3 on macOS has no associative arrays); read with did <name> and jwt <name>.
 for name in alice bob mod; do
-  session=$(post "$pds" com.atproto.server.createSession \
-    -d "$(jq -n --arg id "$name.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '{identifier: $id, password: $pw}')")
+  session=$(sign_in "$name" "$pds")
   eval "did_$name=$(jq -r .did <<<"$session")"
   eval "jwt_$name=$(jq -r .accessJwt <<<"$session")"
 done
@@ -72,7 +71,7 @@ q() {
 }
 
 put_repo() { # name, collection, rkey, record json
-  xrpc "$pds" com.atproto.repo.putRecord POST -H "Authorization: Bearer $(jwt "$1")" -H 'Content-Type: application/json' \
+  post "$pds" com.atproto.repo.putRecord -H "Authorization: Bearer $(jwt "$1")" \
     -d "{\"repo\":\"$(did "$1")\",\"collection\":\"$2\",\"rkey\":\"$3\",\"validate\":false,\"record\":$4}" >/dev/null
 }
 
@@ -104,19 +103,21 @@ followers_uri="at://$(did bob)/app.activitytracker.feed.activity/$followers_rkey
 put_repo bob app.activitytracker.feed.activity "$public_rkey" "$(run 'Moderation smoke (Public)' "$public_blob")"
 
 followers_space="at:space/$(did bob)/app.activitytracker.space.athlete/followers"
-created=$(curl -sS -X POST -H "Authorization: Bearer $(jwt bob)" -H 'Content-Type: application/json' "$pds/xrpc/com.atproto.space.createSpace" -d "{
+XRPC_ALLOW="SpaceAlreadyExists"
+created=$(post "$pds" com.atproto.space.createSpace -H "Authorization: Bearer $(jwt bob)" -d "{
   \"spaceType\":\"app.activitytracker.space.athlete\",\"skey\":\"followers\",
   \"policy\":{\"\$type\":\"com.atproto.managedspace.policy\",\"managingApp\":\"$appview_did#activitytracker_space\"}}")
+XRPC_ALLOW=""
 if [[ $created == *SpaceAlreadyExists* ]]; then
-  xrpc "$pds" com.atproto.space.updateSpace POST -H "Authorization: Bearer $(jwt bob)" -H 'Content-Type: application/json' -d "{
+  post "$pds" com.atproto.space.updateSpace -H "Authorization: Bearer $(jwt bob)" -d "{
     \"space\":\"$followers_space\",
     \"policy\":{\"\$type\":\"com.atproto.managedspace.policy\",\"managingApp\":\"$appview_did#activitytracker_space\"}}" >/dev/null
 fi
-xrpc "$pds" com.atproto.space.putRecord POST -H "Authorization: Bearer $(jwt bob)" -H 'Content-Type: application/json' -d "{
+post "$pds" com.atproto.space.putRecord -H "Authorization: Bearer $(jwt bob)" -d "{
   \"space\":\"$followers_space\",\"repo\":\"$(did bob)\",\"collection\":\"app.activitytracker.feed.activity\",
   \"rkey\":\"$followers_rkey\",\"record\":$(run 'Moderation smoke (Followers)' "$followers_blob")}" >/dev/null
-xrpc "$appview" app.activitytracker.space.notifySpace POST -H "Authorization: Bearer $(service_auth bob app.activitytracker.space.notifySpace)" \
-  -H 'Content-Type: application/json' -d "{\"space\":\"$followers_space\"}" >/dev/null
+post "$appview" app.activitytracker.space.notifySpace -H "Authorization: Bearer $(service_auth bob app.activitytracker.space.notifySpace)" \
+  -d "{\"space\":\"$followers_space\"}" >/dev/null
 ok "bob posted a Public and a Followers activity, each with a photo; alice follows bob"
 
 lookup_status() {
@@ -131,7 +132,7 @@ ok "alice sees both; signed out, the Followers one answers $(lookup_status - "$f
 
 # --------------------------------------------------------------------------------------------- report and block
 followers_cid=$(q alice app.activitytracker.feed.getActivity "uri=$(jq -rn --arg u "$followers_uri" '$u|@uri')" | jq -r .activity.cid)
-report=$(xrpc "$pds" com.atproto.moderation.createReport POST -H "Authorization: Bearer $(jwt alice)" -H 'Content-Type: application/json' \
+report=$(post "$pds" com.atproto.moderation.createReport -H "Authorization: Bearer $(jwt alice)" \
   -H "atproto-proxy: $labeler#atproto_labeler" -d "{\"reasonType\":\"com.atproto.moderation.defs#reasonRude\",
   \"subject\":{\"\$type\":\"com.atproto.repo.strongRef\",\"uri\":\"$followers_uri\",\"cid\":\"$followers_cid\"}}")
 review=$(xrpc "$ozone" tools.ozone.moderation.queryStatuses GET "${admin[@]}" -G --data-urlencode "subject=$followers_uri" | jq -r '.subjectStatuses[0].reviewState')
@@ -142,7 +143,7 @@ put_repo alice app.bsky.graph.block 3kmodblock "{\"\$type\":\"app.bsky.graph.blo
 hidden_from_alice() { [[ $(lookup_status alice "$public_uri") != 200 ]]; }
 wait_for "alice's block to apply" hidden_from_alice
 ok "alice took the block offer: bob's activities answer $(lookup_status alice "$public_uri") for her"
-xrpc "$pds" com.atproto.repo.deleteRecord POST -H "Authorization: Bearer $(jwt alice)" -H 'Content-Type: application/json' \
+post "$pds" com.atproto.repo.deleteRecord -H "Authorization: Bearer $(jwt alice)" \
   -d "{\"repo\":\"$(did alice)\",\"collection\":\"app.bsky.graph.block\",\"rkey\":\"3kmodblock\"}" >/dev/null
 wait_for "alice's unblock" indexed "$public_uri"
 ok "unblocked again, for the label checks"
@@ -169,7 +170,7 @@ label() { # value, negate (true|false)
     negate=$create
     create="[]"
   }
-  xrpc "$ozone" tools.ozone.moderation.emitEvent POST "${admin[@]}" -H 'Content-Type: application/json' -d "{
+  post "$ozone" tools.ozone.moderation.emitEvent "${admin[@]}" -d "{
     \"event\":{\"\$type\":\"tools.ozone.moderation.defs#modEventLabel\",\"createLabelVals\":$create,\"negateLabelVals\":$negate},
     \"subject\":{\"\$type\":\"com.atproto.repo.strongRef\",\"uri\":\"$public_uri\",\"cid\":\"$(q bob app.activitytracker.feed.getActivity \
     "uri=$(jq -rn --arg u "$public_uri" '$u|@uri')" | jq -r .activity.cid)\"},\"createdBy\":\"$labeler\"}" >/dev/null

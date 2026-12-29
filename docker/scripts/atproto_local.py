@@ -37,7 +37,12 @@ def xrpc(base, method, verb="GET", params=None, body=None, headers=None, raw=Non
     elif raw is not None:
         data = raw
         hdrs["Content-Type"] = content_type or "application/octet-stream"
-    req = urllib.request.Request(url, data=data, headers=hdrs, method=verb)
+    return request(url, verb, data, hdrs)
+
+
+def request(url, verb="GET", data=None, headers=None):
+    """One HTTP call, for what isn't XRPC (a form POST, say); returns as xrpc does."""
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=verb)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             status, payload, rh = resp.status, resp.read(), dict(resp.headers)

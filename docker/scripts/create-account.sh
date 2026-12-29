@@ -11,9 +11,7 @@ name="${1:?usage: create-account.sh <name>}"
 handle="${name}.test"
 pds="http://localhost:2583"
 
-invite=$(scripts/invite-code.sh)
-session=$(post "$pds" com.atproto.server.createAccount -d "$(jq -n --argjson invite "{${invite%,}}" --arg handle "$handle" \
-  --arg email "$name@example.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '$invite + {handle: $handle, email: $email, password: $pw}')")
+session=$(create_account "$name" "$pds")
 
 did=$(jq -r .did <<<"$session")
 jwt=$(jq -r .accessJwt <<<"$session")

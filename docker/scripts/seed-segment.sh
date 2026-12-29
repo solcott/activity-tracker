@@ -41,8 +41,7 @@ case $sport in
     ;;
 esac
 
-session=$(post "$pds" com.atproto.server.createSession \
-  -d "$(jq -n --arg id "$name.test" --arg pw "$TEST_ACCOUNT_PASSWORD" '{identifier: $id, password: $pw}')")
+session=$(sign_in "$name" "$pds")
 did=$(jq -r .did <<<"$session")
 token=$(jq -r .accessJwt <<<"$session")
 

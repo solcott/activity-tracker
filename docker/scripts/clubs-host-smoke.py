@@ -10,14 +10,14 @@ GROUP_HOST_URL checks another host on the PDS's network (default http://localhos
 """
 
 import argparse
-import json
 import os
 import pathlib
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # under python3 -I this folder is off sys.path
+from atproto_local import request, xrpc  # noqa: E402
 
 PDS = "http://localhost:2583"
 HOST = os.environ.get("GROUP_HOST_URL", "http://localhost:2600")
@@ -33,31 +33,17 @@ def env():
     return values
 
 
-def call(base, method, body=None, token=None, params=None, form=None):
-    url = f"{base}/xrpc/{method}" if not method.startswith("/") else base + method
-    if params:
-        url += "?" + urllib.parse.urlencode(params)
-    headers = {}
-    data = None
-    if body is not None:
-        data = json.dumps(body).encode()
-        headers["Content-Type"] = "application/json"
-    if form is not None:
-        data = urllib.parse.urlencode(form).encode()
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    request = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            text = response.read().decode()
-            return response.status, json.loads(text) if text else {}
-    except urllib.error.HTTPError as e:
-        text = e.read().decode()
-        try:
-            return e.code, json.loads(text)
-        except ValueError:
-            return e.code, {"error": text[:200]}
+def answered(result):
+    """(status, JSON object) of an atproto_local result: {} for an empty body, and the start of one that isn't JSON as its error."""
+    status, payload, _ = result
+    if isinstance(payload, bytes):
+        payload = {"error": payload.decode(errors="replace")[:200]} if payload else {}
+    return status, payload
+
+
+def call(base, method, body=None, token=None, params=None):
+    verb = "GET" if body is None else "POST"
+    return answered(xrpc(base, method, verb, params=params, body=body, token=token))
 
 
 def check(ok, step, answer=None):
@@ -117,7 +103,8 @@ def main():
             "code_challenge_method": "S256",
             "login_hint": group,
         }
-        status, par = call(HOST, "/oauth/par", form=form)
+        data = urllib.parse.urlencode(form).encode()
+        status, par = answered(request(f"{HOST}/oauth/par", "POST", data, {"Content-Type": "application/x-www-form-urlencoded"}))
         print(f"     a club sign-in's PAR: {status} {par}")
 
     status, refused = other.to_host(host, "org.atgrp.internal.deleteGroup", {"group": group})
