@@ -71,6 +71,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
@@ -105,6 +106,9 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
     // The You tab's photo stands on its sky's edge over the one column (ui/phone-sky); beside the paned header it stays with the name.
     var paned by remember { mutableStateOf(false) }
     val inSky = showsTabSky() && !paned
+    // On desktop the header beside or under it names the athlete, so the toolbar takes the name only once the header's has gone.
+    var nameGone by remember { mutableStateOf(false) }
+    val nameShown = LocalDesktopChrome.current != null && profile != null && !nameGone
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -112,6 +116,7 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
                 title = ProfileTexts.title(profile).string(),
                 onBack = { state.eventSink(ProfileEvent.Back) },
                 scrollBehavior = scrollBehavior,
+                titleShown = !nameShown,
                 // The athlete's own weeks in the web sky (ui/web-shell): the state carries a week only on their own profile.
                 skyWeek = skyWeekOf(state.week, expects = state.isSelf),
                 tabSky = TabSky(mark = if (inSky && profile != null) ({ ProfileMark(state, profile) }) else null),
@@ -124,7 +129,7 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
             WithWindowWidth(Modifier.fillMaxSize()) { width ->
                 val wide = width == WindowWidth.Expanded
                 SideEffect { paned = wide }
-                ProfileLayouts(state, wide, padding, retry)
+                ProfileLayouts(state, wide, padding, retry, onNameGoneChange = { nameGone = it })
             }
         }
     }
@@ -136,7 +141,13 @@ fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun ProfileLayouts(state: ProfileState, paned: Boolean, contentPadding: PaddingValues, retry: () -> Unit) {
+private fun ProfileLayouts(
+    state: ProfileState,
+    paned: Boolean,
+    contentPadding: PaddingValues,
+    retry: () -> Unit,
+    onNameGoneChange: (Boolean) -> Unit,
+) {
     val lists = remember { ProfileListPositions() }
     val sizes = remember { LayoutSizes() }
     val enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec())
@@ -163,10 +174,12 @@ private fun ProfileLayouts(state: ProfileState, paned: Boolean, contentPadding: 
                     val pane = rememberLazyListState()
                     val paneList = rememberSaveable(saver = LazyListState.Saver) { lists.intoPane() }
                     lists.paneList = paneList
+                    ReportNameGone(pane, onNameGoneChange)
                     PanedProfile(state, contentPadding, retry, pane, paneList, motion)
                 } else {
                     val column = rememberSaveable(saver = LazyListState.Saver) { lists.intoColumn() }
                     lists.column = column
+                    ReportNameGone(column, onNameGoneChange)
                     ColumnProfile(state, contentPadding, retry, column, motion)
                 }
             }

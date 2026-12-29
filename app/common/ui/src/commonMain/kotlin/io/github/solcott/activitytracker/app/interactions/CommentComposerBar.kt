@@ -17,7 +17,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.mentions.UnderMentionList
 import io.github.solcott.activitytracker.app.mentions.rememberMentionHighlight
+import io.github.solcott.activitytracker.app.ui.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 
@@ -32,9 +35,12 @@ fun CommentComposerBar(
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester = remember { FocusRequester() },
     hint: String? = null,
+    besidePane: Boolean = false,
 ) {
     val highlight = rememberMentionHighlight(state.mentions)
-    val row = Modifier.readableWidth(max = ReadableMaxWidth + 32.dp, inset = 16.dp).padding(horizontal = 16.dp)
+    // Under the web's heading the column keeps its place beside the pane, and the field with it.
+    val paneRoom = if (besidePane && contentAlignment() !is ContentAlignment.Start) SidePaneWidth else 0.dp
+    val row = Modifier.padding(end = paneRoom).readableWidth(max = ReadableMaxWidth + 32.dp, inset = 16.dp).padding(horizontal = 16.dp)
     // As wide as the field with a pointer, where it reads as the field's own menu; on a phone, as the row.
     val list = if (LocalUiPlatform.current.hasPointer) row.padding(end = SEND_WIDTH) else row
     UnderMentionList(state.mentions, highlight, modifier, list) {

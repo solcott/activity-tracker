@@ -57,6 +57,13 @@ class WebChrome(
     /** The page whose heading is in the sky now, or null for a page with no [AppTopBar]. */
     override var page: ShellPage? by mutableStateOf(null)
 
+    /** The full-screen flow open over the page, which draws its own plain bar: only its title is the shell's, for the browser tab. */
+    internal var flow: ShellPage? by mutableStateOf(null)
+
+    /** What the browser tab is named after ([WebDocumentTitle]): the flow in front, else the page; null while neither has a title. */
+    val tabTitle: String?
+        get() = (flow ?: page)?.title?.takeIf { it.isNotBlank() }
+
     /**
      * What the shown page adds after its title in the header once its heading has scrolled away ([WebHeaderExtra]): the feed's filters as
      * one button (ui/web-shell). Null for none.

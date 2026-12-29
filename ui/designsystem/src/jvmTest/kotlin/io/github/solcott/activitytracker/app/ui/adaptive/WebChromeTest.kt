@@ -102,4 +102,24 @@ class WebChromeTest {
         onAllNodesWithText("Settings").assertCountEquals(1)
         assertNull(chrome.page)
     }
+
+    /** A form over a page names the browser tab while it's open, and the page does again after (ui/web-shell). */
+    @Test
+    fun aFullScreenFlowNamesTheTabWhileItIsOpen() = runComposeUiTest {
+        val chrome = WebChrome()
+        var editing by mutableStateOf(false)
+        setContent {
+            AppTheme {
+                Column(Modifier.requiredSize(1000.dp, 800.dp)) {
+                    CompositionLocalProvider(LocalWebChrome provides chrome) { AppTopBar(title = "Morning ride") }
+                    if (editing) CompositionLocalProvider(LocalWebFlowChrome provides chrome) { AppTopBar(title = "Edit activity") }
+                }
+            }
+        }
+        runOnIdle { assertEquals("Morning ride", chrome.tabTitle) }
+        editing = true
+        runOnIdle { assertEquals("Edit activity", chrome.tabTitle) }
+        editing = false
+        runOnIdle { assertEquals("Morning ride", chrome.tabTitle) }
+    }
 }

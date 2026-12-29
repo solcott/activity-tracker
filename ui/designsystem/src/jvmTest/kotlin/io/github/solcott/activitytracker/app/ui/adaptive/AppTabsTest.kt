@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,6 +53,18 @@ class AppTabsTest {
         val about = onNodeWithText("About").assertIsSelected().getUnclippedBoundsInRoot()
         assertTrue(about.left >= 0.dp && about.right <= 360.dp, "About is cut off at $about")
         assertTrue(onNodeWithText("Feed").getUnclippedBoundsInRoot().left < 0.dp)
+    }
+
+    /** A club's unread count is read after its page opens on About, and widens the row. */
+    @Test
+    fun aNameThatGrowsKeepsTheChosenViewInSight() = runComposeUiTest {
+        var labels by mutableStateOf(five)
+        setContent { AppTheme { Box { AppTabs(labels, 4, {}, Modifier.width(360.dp)) } } }
+        waitForIdle()
+        labels = persistentListOf("Feed", "Events", "Discussions · 128", "Stats", "About")
+        waitForIdle()
+        val about = onNodeWithText("About").getUnclippedBoundsInRoot()
+        assertTrue(about.left >= 0.dp && about.right <= 360.dp, "About is cut off at $about")
     }
 
     @Test

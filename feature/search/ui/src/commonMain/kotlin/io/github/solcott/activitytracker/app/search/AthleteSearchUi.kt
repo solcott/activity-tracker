@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.paddedRowsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -71,12 +72,13 @@ fun AthleteSearchUi(state: AthleteSearchState, modifier: Modifier = Modifier) {
                 state.query,
                 stringResource(Res.string.search_label),
                 // Full width of the readable column, aligned with the cards; a text field alone keeps its own width.
-                Modifier.readableWidth(inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
+                Modifier.readableWidth(paddedRowsMaxWidth(), inset = 16.dp).padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
                 autoFocus = true,
             )
             // On the web the site footer closes the page, so no gap under the list (ui/web-shell).
             val footer = showsWebFooter()
-            ReadableList(listState, Modifier.fillMaxSize(), minSidePadding = 0.dp) { listPadding ->
+            ReadableList(listState, Modifier.fillMaxSize(), minSidePadding = 0.dp, inset = 16.dp, max = paddedRowsMaxWidth()) { listPadding
+                ->
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     state = listState,

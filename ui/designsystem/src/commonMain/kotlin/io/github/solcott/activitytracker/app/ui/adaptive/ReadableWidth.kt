@@ -93,6 +93,15 @@ fun readableSpan(
     return ReadableSpan(side, (width - side * 2).coerceAtLeast(0.dp))
 }
 
+/**
+ * The widest a list whose rows pad themselves by [PageRhythm.Gutter] gets: [ReadableMaxWidth], and in desktop's shell the rows' padding
+ * past it on each side, so their text starts at the page's large title ([DesktopTopBar]) and not a gutter in from it. The web lines them up
+ * by [readableSpan]'s inset instead, and Android's title is in its bar.
+ */
+@Composable
+@ReadOnlyComposable
+fun paddedRowsMaxWidth(): Dp = if (LocalDesktopChrome.current == null) ReadableMaxWidth else ReadableMaxWidth + PageRhythm.Gutter * 2
+
 /** A readable column's left edge and width in its page ([readableSpan]). */
 @Immutable data class ReadableSpan(val start: Dp, val width: Dp)
 
@@ -203,7 +212,7 @@ fun ReadableScrollColumn(
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     state: ScrollState = rememberScrollState(),
-    max: Dp = ReadableMaxWidth,
+    max: Dp = paddedRowsMaxWidth(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cover = LocalFootCover.current

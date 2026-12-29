@@ -42,9 +42,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
+import io.github.solcott.activitytracker.app.ui.adaptive.paddedRowsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -90,7 +94,7 @@ fun ListScreen(
             AppIconButton(AppIcon.Refresh, stringResource(Res.string.feed_refresh), refresh.onRefresh)
         }
     }
-    ListScaffold(title, onBack, subtitle, barActions, bottomBar, header, modifier) { padding ->
+    ListScaffold(title, onBack, subtitle, barActions, bottomBar, header, modifier, besidePane = sidePane != null) { padding ->
         if (refresh != null && platform.isMobile) {
             AppPullToRefresh(refresh.isRefreshing, refresh.onRefresh, Modifier.fillMaxSize(), padding) {
                 ListWithPane(listState, padding, edgeToEdge, inset, verticalPadding, sidePane, items)
@@ -163,7 +167,7 @@ fun <T> ListScreen(
     items: LazyListScope.(T & Any) -> Unit,
 ) {
     LoadMoreAtEnd(listState, canLoadMore && notFound == null, onLoadMore)
-    ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier, titleShown) { padding ->
+    ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier, titleShown, besidePane = sidePane != null) { padding ->
         if (notFound != null) {
             Text(
                 notFound,
@@ -191,9 +195,12 @@ private fun ListScaffold(
     header: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     titleShown: Boolean = true,
+    besidePane: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = rememberAppTopBarScrollBehavior()
+    // Desktop's large title stands over the list's column, left of the side pane (its bar is only that title).
+    val titleModifier = if (besidePane && LocalDesktopChrome.current != null) Modifier.padding(end = SidePaneWidth) else Modifier
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -201,6 +208,7 @@ private fun ListScaffold(
                 AppTopBar(
                     title = title,
                     onBack = onBack,
+                    modifier = titleModifier,
                     subtitle = subtitle,
                     scrollBehavior = scrollBehavior,
                     titleShown = titleShown,
@@ -243,7 +251,9 @@ private fun ListBody(
         padding,
         minSidePadding = if (edgeToEdge) 0.dp else 16.dp,
         reserve = reserve,
-        inset = inset,
+        // Edge-to-edge rows pad themselves, so under the web's heading the list reaches out by it and their text lines up with the title.
+        inset = if (edgeToEdge) PageRhythm.Gutter else inset,
+        max = if (edgeToEdge) paddedRowsMaxWidth() else ReadableMaxWidth,
     ) { listPadding ->
         LazyColumn(
             Modifier.fillMaxSize(),

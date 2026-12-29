@@ -239,6 +239,7 @@ private fun ScreenTopBar(
         DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown, header)
         return
     }
+    NameWebFlow(title)
     val onHeader = header == PageHeader.UnderBar
     if (onHeader) LightStatusBarIcons()
     HeaderColors(onHeader) {

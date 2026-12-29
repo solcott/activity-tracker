@@ -10,13 +10,20 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -24,7 +31,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.TestTags
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.drop
 
 /**
  * A page's views (ui/card-pages "Switching a page's views"): their names in one row over a hairline, the [selected] one bold with a violet
@@ -40,6 +49,17 @@ fun AppTabs(labels: ImmutableList<String>, selected: Int, onSelect: (Int) -> Uni
     val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val colors = MaterialTheme.colorScheme
+    // Where the selected tab is along the row, in pixels.
+    var chosen by remember { mutableStateOf(0..0) }
+    // The row itself brings a newly selected tab into view, but not one a name that grew (an unread count read late) has pushed out.
+    LaunchedEffect(scroll) {
+        snapshotFlow { scroll.maxValue }
+            .drop(1)
+            .collect {
+                val middle = (chosen.first + chosen.last) / 2 - scroll.viewportSize / 2
+                scroll.scrollTo(middle.coerceIn(0, scroll.maxValue))
+            }
+    }
     SecondaryScrollableTabRow(
         selectedTabIndex = selected,
         modifier = modifier.testTag(TestTags.VIEW_ROW).edgeFades(scroll, FADE_WIDTH),
@@ -65,6 +85,12 @@ fun AppTabs(labels: ImmutableList<String>, selected: Int, onSelect: (Int) -> Uni
                 onClick = { onSelect(index) },
                 modifier =
                     Modifier.height(TAB_HEIGHT)
+                        .onPlaced {
+                            if (index == selected) {
+                                val left = it.positionInParent().x.roundToInt()
+                                chosen = left..left + it.size.width
+                            }
+                        }
                         .focusRequester(focus[index])
                         .onPreviewKeyEvent { event ->
                             arrowTo(event, index, labels.size, rtl)?.let { focus[it].requestFocus() } != null

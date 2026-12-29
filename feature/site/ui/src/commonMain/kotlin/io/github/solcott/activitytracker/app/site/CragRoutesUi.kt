@@ -27,7 +27,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
+import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -52,7 +56,9 @@ fun CragRoutesUi(state: CragRoutesState, modifier: Modifier = Modifier) {
         canLoadMore = !state.searching && state.routes.canLoadMore,
         onLoadMore = { state.eventSink(CragRoutesEvent.LoadMore) },
         header = {
-            Column(Modifier.fillMaxWidth()) {
+            // As wide as the routes under it, and at their edge: the field pads itself, which only the web takes off by its inset.
+            val max = if (contentAlignment() is ContentAlignment.Start) ReadableMaxWidth else ReadableMaxWidth + PageRhythm.Gutter * 2
+            Column(Modifier.readableWidth(max, inset = PageRhythm.Gutter).fillMaxWidth()) {
                 AppTextField(
                     state.query,
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(CragRoutesTags.SEARCH),
