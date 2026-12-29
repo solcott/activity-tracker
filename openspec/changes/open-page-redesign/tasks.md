@@ -31,18 +31,18 @@ Every group from 3 on ends the same way. "Land" below means:
 - [x] 3.1 Move the lead card, strips, tables, training load, social block, segments, routes, summits, venue, Together with and owner cards to groups; verify with `ContentLoadingConformanceTest`, `ActivityPageTest` and the page's UI tests
 - [x] 3.2 Lay the wide page out as header, charts and a 400dp trailing column that stays in view, All data opening in the column; verify layout tests at 600, 840 and 1280dp, and on iPad in both orientations
 - [x] 3.3 Draw the header in the web's sky with no ranges, signed in and signed out; verify in the running web app at 1440 and 390dp, light and dark, with the keyboard
-- [ ] 3.4 Move All data, the import preview and the shared activity page; land the group
+- [x] 3.4 Move All data, the import preview and the shared activity page; land the group
 
 ## 4. Feed and social
 
 - [x] 4.1 Redraw `ActivityCard` and `ActivityCardView` as open items (author, title, picture edge to edge, figures) split by grey bands; verify the card content tests with the new order and the media label and blur tests
 - [x] 4.2 Redraw post cards, quotes and proposals with one tile and no outline; verify `PostsSnapshotTests` and the post UI tests
-- [ ] 4.3 Move the post page, comments, quotes, the feed's side columns, goal tiles and the import card; check feed scrolling with `scripts/compose-trace.sh` against main; land the group
+- [x] 4.3 Move the post page, comments, quotes, the feed's side columns, goal tiles and the import card; check feed scrolling with `scripts/compose-trace.sh` against main; land the group
 - [x] 4.4 Show the user the activity page, the feed, Clubs' tabs and an event's answer bar running on Android, iOS, desktop and web, and adjust the rhythm from what they say before group 5
 
 ## 5. Profile and people
 
-- [ ] 5.1 Move Profile, Edit profile, the climbing and goals groups, organization header, follow lists, search, invites and the Inbox's decision groups; land the group
+- [x] 5.1 Move Profile, Edit profile, the climbing and goals groups, organization header, follow lists, search, invites and the Inbox's decision groups; land the group
 
 ## 6. Places and map browse
 
