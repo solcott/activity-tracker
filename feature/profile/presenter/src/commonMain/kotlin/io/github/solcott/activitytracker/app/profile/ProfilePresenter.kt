@@ -29,6 +29,7 @@ import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
+import io.github.solcott.activitytracker.app.posts.rememberPostOverlay
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -53,9 +54,6 @@ import io.github.solcott.activitytracker.data.clubs.VouchRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
-import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
-import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
-import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.inbox.InboxCount
 import io.github.solcott.activitytracker.data.inbox.InboxCounts
@@ -182,23 +180,13 @@ fun ProfilePresenter(
         rememberRetainedPaging(did.orEmpty(), reload.key, idOf = { it.uri }, enabled = racesOf != null) { cursor ->
             flow { racesOf?.let { emit(races.racesPage(Did(it), cursor)) } }
         }
-    val postChanges by names.changes.collectAsState()
     val localPosts by feed.localPosts.changes.collectAsState()
-    // The viewer's like and repost toggles show at once on the pages already loaded (feed/posts, feed/reposts).
-    val likeOverrides by feed.likeOverrides.collectAsState()
-    val repostOverrides by feed.localReposts.overrides.collectAsState()
-    val quoteOverrides by feed.localQuotes.overrides.collectAsState()
+    val overlay = rememberPostOverlay(feed, names)
     val shownPosts =
-        remember(posts.state, postChanges, localPosts, likeOverrides, repostOverrides, quoteOverrides) {
+        remember(posts.state, localPosts, overlay) {
             posts.state.updated(PostView::uri) { items ->
                 // The athlete's own quotes show first on their Posts until listed (feed/quote-posts); removed posts are left out.
-                feed.localPosts.applyTo(items, includeNew = isSelf, at = localPosts).map {
-                    names
-                        .applyTo(it)
-                        .withLikeOverrides(likeOverrides)
-                        .withRepostOverrides(repostOverrides)
-                        .withQuoteOverrides(quoteOverrides)
-                }
+                feed.localPosts.applyTo(items, includeNew = isSelf, at = localPosts).map(overlay)
             }
         }
     val quoting = rememberQuoting(quotes, mentions) { error = it }

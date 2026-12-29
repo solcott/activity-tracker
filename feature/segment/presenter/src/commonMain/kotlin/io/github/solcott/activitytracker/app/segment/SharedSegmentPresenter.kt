@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +12,8 @@ import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.links.ShareLinks
-import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.LeaveWhenNotServed
+import io.github.solcott.activitytracker.app.login.Served
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
@@ -61,16 +61,10 @@ fun SharedSegmentPresenter(
     val uri = AtUri(shown)
     val reload = rememberReload()
     val detail =
-        produceRetainedContentState<SegmentAnswer?>(null, shown, reload.key) { outcomeFlow { SegmentAnswer(appView.segment(uri)) } }
+        produceRetainedContentState<Served<GetSegment.Output>?>(null, shown, reload.key) { outcomeFlow { Served(appView.segment(uri)) } }
     val answer = detail.data
-    // Not served to a viewer who isn't signed in, for whatever reason: the front page, as for any link waiting for sign-in.
-    SideEffect(answer) {
-        if (answer != null && answer.output == null) {
-            asks.ask = null
-            navigator.resetRoot(LoginScreen)
-        }
-    }
-    val read = ContentState(answer?.output, detail.origin, detail.status)
+    LeaveWhenNotServed(answer, asks, navigator)
+    val read = ContentState(answer?.value, detail.origin, detail.status)
     val alongFound = rememberPlaceAmenities(appView, uri, reload.key)
     val shape = rememberSegmentShape(read, alongFound, remember { UnitSystem.defaultFor(deviceRegion()) }, clock)
     val segment = shape.segment
@@ -131,6 +125,3 @@ fun SharedSegmentPresenter(
         }
     }
 }
-
-/** The AppView's answer: the segment, or null when it isn't served signed out. */
-private class SegmentAnswer(val output: GetSegment.Output?)

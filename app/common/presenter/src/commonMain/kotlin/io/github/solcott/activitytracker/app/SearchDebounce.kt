@@ -1,9 +1,13 @@
 package io.github.solcott.activitytracker.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.dataresult.Outcome
 import io.github.solcott.uistate.OnKeyChange
@@ -57,4 +61,32 @@ fun <T> rememberSearchResults(query: String, vararg keys: Any?, search: suspend 
             value = runSuspendCatching { latestSearch(query) }.getOrNull()
         }
     return results
+}
+
+/** A [rememberDebouncedSearch]: what the last search that finished answered, null when none is asked, and whether one is on its way. */
+class DebouncedSearch<T>(val answer: T?, val searching: Boolean)
+
+/**
+ * [search] for [query], a moment after typing pauses ([SEARCH_DEBOUNCE]), restarted by a new [query] or one of [keys], for a box that shows
+ * its last answer and a spinner while the next is on its way. A null [query] asks nothing and drops the answer. The answer is retained, and
+ * [search] puts a failure in it: it isn't expected to throw.
+ */
+@Composable
+fun <T> rememberDebouncedSearch(query: String?, vararg keys: Any?, search: suspend (query: String) -> T): DebouncedSearch<T> {
+    val latestSearch by rememberUpdatedState(search)
+    var answer by rememberRetained { mutableStateOf<T?>(null) }
+    var searching by rememberRetained { mutableStateOf(false) }
+    LaunchedEffect(query, *keys) {
+        if (query == null) {
+            answer = null
+            // A search this cancelled never got to say it was over.
+            searching = false
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(SEARCH_DEBOUNCE)
+        answer = latestSearch(query)
+        searching = false
+    }
+    return DebouncedSearch(answer, searching)
 }

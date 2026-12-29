@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.login
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import io.github.solcott.activitytracker.lexicon.Did
 
 /**
@@ -38,6 +39,7 @@ sealed interface SignInReason {
  * The ask that put the front page over a shared page (feed/signed-out-pages): the shared page sets it before pushing [LoginScreen], which
  * reads it into its notice. Snapshot state; null when the front page opened on its own (a link not served signed out, or no link).
  */
+@Stable
 interface SignInAsks {
     var ask: SignInAsk?
 }

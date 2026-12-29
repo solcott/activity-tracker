@@ -1,14 +1,14 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.amenity.rememberPlaceAmenities
 import io.github.solcott.activitytracker.app.links.ShareLinks
-import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.LeaveWhenNotServed
+import io.github.solcott.activitytracker.app.login.Served
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
@@ -45,16 +45,10 @@ fun SharedPathPresenter(
 ): PathState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
-    val answer = produceRetainedContentState<PathAnswer?>(null, screen.uri, reload.key) { outcomeFlow { PathAnswer(appView.path(uri)) } }
-    // Not served to a viewer who isn't signed in, for whatever reason: the front page, as for any link waiting for sign-in.
-    SideEffect(answer.data) {
-        val data = answer.data
-        if (data != null && data.output == null) {
-            asks.ask = null
-            navigator.resetRoot(LoginScreen)
-        }
-    }
-    val loaded = ContentState(answer.data?.output, answer.origin, answer.status)
+    val answer =
+        produceRetainedContentState<Served<GetPath.Output>?>(null, screen.uri, reload.key) { outcomeFlow { Served(appView.path(uri)) } }
+    LeaveWhenNotServed(answer.data, asks, navigator)
+    val loaded = ContentState(answer.data?.value, answer.origin, answer.status)
     // The conditions are extra (segments/trail-reports): the page shows without them, and no error, when they fail to load.
     val rollUp = rememberRetainedExtra(screen.uri, reload.key) { runSuspendCatching { appView.pathConditions(uri) }.getOrNull() }
     val alongFound = rememberPlaceAmenities(appView, uri, reload.key)
@@ -75,6 +69,3 @@ fun SharedPathPresenter(
         }
     }
 }
-
-/** The AppView's answer: the trail, or null when it isn't served signed out. */
-private class PathAnswer(val output: GetPath.Output?)

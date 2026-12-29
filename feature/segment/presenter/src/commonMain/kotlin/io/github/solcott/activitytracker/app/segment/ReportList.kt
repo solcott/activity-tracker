@@ -94,7 +94,7 @@ internal fun rememberReportList(
                 }
             is TrailReportsEvent.Block ->
                 find(event.uri, own = false)?.let { row ->
-                    flights.launchAction("block", UiError.Kind.UpdateBlock, onError) { blocks.setBlocked(Did(row.authorDid), true) }
+                    flights.blockReported(Did(row.authorDid), blocks) { error = it }
                 }
             is TrailReportsEvent.OpenPhoto -> {
                 val before = shown.items.takeWhile { it.uri != event.uri }.sumOf { it.photos.size }

@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.profile
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,12 +11,14 @@ import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.links.ShareLinks
-import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.LeaveWhenNotServed
+import io.github.solcott.activitytracker.app.login.Served
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutLinks
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
+import io.github.solcott.activitytracker.app.login.signedOutReason
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.moderation.rememberRevealed
@@ -57,16 +58,11 @@ fun SharedProfilePresenter(
     shareLinks: ShareLinks,
 ): ProfileState {
     val reload = rememberReload()
-    val header = produceRetainedContentState<Answer?>(null, reload.key) { outcomeFlow { Answer(appView.profile(screen.actor)) } }
+    val header =
+        produceRetainedContentState<Served<ProfileView>?>(null, reload.key) { outcomeFlow { Served(appView.profile(screen.actor)) } }
     val answer = header.data
-    // Not served to a viewer who isn't signed in, for whatever reason: the front page, as for any link waiting for sign-in.
-    SideEffect(answer) {
-        if (answer != null && answer.profile == null) {
-            asks.ask = null
-            navigator.resetRoot(LoginScreen)
-        }
-    }
-    val profile = answer?.profile
+    LeaveWhenNotServed(answer, asks, navigator)
+    val profile = answer?.value
     val did = profile?.did?.value
     val name = profile?.shownName.orEmpty()
     // The first page of the athlete's Public activities, as the signed-in profile shows its first page.
@@ -120,9 +116,6 @@ fun SharedProfilePresenter(
     )
 }
 
-/** The AppView's answer: the profile, or null when it isn't served signed out. */
-private class Answer(val profile: ProfileView?)
-
 /** An activity card's tap on a signed-out profile: the activity and its author open signed out, everything else asks why. */
 private fun SignedOutLinks.onActivity(event: ActivityListEvent, openProfile: (String) -> Unit) {
     when (event) {
@@ -142,10 +135,7 @@ private fun SignedOutLinks.onPost(event: PostEvent, openProfile: (String) -> Uni
         is PostEvent.OpenAuthor -> openProfile(event.post.author.did.value)
         is PostEvent.OpenMention -> mentionScreen(event.target)?.let(::open)
         is PostEvent.OpenReposter -> openProfile(event.reposter.did.value)
-        is PostEvent.Like -> ask(SignInReason.Like)
-        is PostEvent.Repost,
-        is PostEvent.Quote -> ask(SignInReason.Repost)
-        is PostEvent.OpenComments -> ask(SignInReason.Comment)
-        else -> ask(SignInReason.Open)
+        // The author opens above, so no name is needed for it.
+        else -> ask(signedOutReason(event, author = ""))
     }
 }

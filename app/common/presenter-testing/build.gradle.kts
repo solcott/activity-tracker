@@ -11,6 +11,8 @@ kotlin {
         jvmMain.dependencies {
             // The gear picker's producer, which SessionTestFixture's repositories build.
             api(projects.appCommonPresenter)
+            // TEST_SHARE_LINKS.
+            api(projects.appLinks)
             api(projects.coreData)
             api(libs.circuit.test)
             api(libs.kotlinx.coroutines.test)

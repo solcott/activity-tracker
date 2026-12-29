@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
 import io.github.solcott.activitytracker.app.SingleFlight
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.launchAction
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.report.ReportingEvent
@@ -44,7 +43,7 @@ internal class ReportPhotos(
     }
 
     fun block(photo: OthersPhoto) {
-        flights.launchAction("block", UiError.Kind.UpdateBlock, onError) { blocks.setBlocked(photo.report.author, true) }
+        flights.blockReported(photo.report.author, blocks, onError)
     }
 }
 

@@ -1,18 +1,19 @@
 package io.github.solcott.activitytracker.app.post
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
 import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.rememberSignedOutComments
 import io.github.solcott.activitytracker.app.links.ShareLinks
-import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.LeaveWhenNotServed
+import io.github.solcott.activitytracker.app.login.Served
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
 import io.github.solcott.activitytracker.app.login.rememberSignedOutLinks
+import io.github.solcott.activitytracker.app.login.signedOutReason
 import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.mentionScreen
 import io.github.solcott.activitytracker.app.posts.PostEvent
@@ -42,15 +43,10 @@ fun SharedPostPresenter(
 ): PostPageState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
-    val content = produceRetainedContentState<Answer?>(null, reload.key) { outcomeFlow { Answer(appView.post(uri)) } }
+    val content = produceRetainedContentState<Served<PostView>?>(null, reload.key) { outcomeFlow { Served(appView.post(uri)) } }
     val answer = content.data
-    SideEffect(answer) {
-        if (answer != null && answer.post == null) {
-            asks.ask = null
-            navigator.resetRoot(LoginScreen)
-        }
-    }
-    val post = answer?.post
+    LeaveWhenNotServed(answer, asks, navigator)
+    val post = answer?.value
     val comments = rememberSignedOutComments(uri, reload.key, appView)
     val author = post?.author?.shownName.orEmpty()
 
@@ -91,17 +87,3 @@ fun SharedPostPresenter(
     }
     return PostPageState(content = content.mapContent { page }, eventSink = sink)
 }
-
-/** The AppView's answer: the post, or null when it isn't served signed out. */
-private class Answer(val post: PostView?)
-
-/** What a tap on the post's card asks the viewer to sign in for: a like, a repost or quote, more from [author], else opening something. */
-internal fun signedOutReason(event: PostEvent, author: String): SignInReason =
-    when (event) {
-        is PostEvent.Like -> SignInReason.Like
-        is PostEvent.Repost,
-        is PostEvent.Quote -> SignInReason.Repost
-        is PostEvent.OpenComments -> SignInReason.Comment
-        is PostEvent.OpenAuthor -> SignInReason.MoreFrom(author)
-        else -> SignInReason.Open
-    }

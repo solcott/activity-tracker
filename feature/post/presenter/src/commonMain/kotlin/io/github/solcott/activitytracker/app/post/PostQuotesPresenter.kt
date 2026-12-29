@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.isNotFound
 import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
+import io.github.solcott.activitytracker.app.posts.rememberPostOverlay
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.report.blockReported
@@ -21,9 +22,6 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
-import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
-import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
-import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -61,25 +59,12 @@ fun PostQuotesPresenter(
     val reporting = rememberReporting(reports) { author, _ -> flights.blockReported(author, blocks) { error = it } }
     val quoting = rememberQuoting(quotes, mentions) { error = it }
     val postEvents = rememberPostEventSink(navigator, names, activities, reporting, quoting) { error = it }
-    val nameChanges by names.changes.collectAsState()
     val localPosts by feed.localPosts.changes.collectAsState()
-    val likeOverrides by feed.likeOverrides.collectAsState()
-    val repostOverrides by feed.localReposts.overrides.collectAsState()
-    val quoteOverrides by feed.localQuotes.overrides.collectAsState()
+    val overlay = rememberPostOverlay(feed, names)
     val shown =
-        remember(page.state, nameChanges, localPosts, likeOverrides, repostOverrides, quoteOverrides) {
+        remember(page.state, localPosts, overlay) {
             val removed = localPosts.filterValues { it == null }.keys
-            page.state.updated(PostView::uri) { items ->
-                items
-                    .filterNot { it.uri.value in removed }
-                    .map {
-                        names
-                            .applyTo(it)
-                            .withLikeOverrides(likeOverrides)
-                            .withRepostOverrides(repostOverrides)
-                            .withQuoteOverrides(quoteOverrides)
-                    }
-            }
+            page.state.updated(PostView::uri) { items -> items.filterNot { it.uri.value in removed }.map(overlay) }
         }
     return PostQuotesState(
         quotes = shown,

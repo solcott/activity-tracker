@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.post
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +22,7 @@ import io.github.solcott.activitytracker.app.mapContent
 import io.github.solcott.activitytracker.app.mentions.OwnTextMentions
 import io.github.solcott.activitytracker.app.posts.PostEvent
 import io.github.solcott.activitytracker.app.posts.rememberPostEventSink
+import io.github.solcott.activitytracker.app.posts.rememberPostOverlay
 import io.github.solcott.activitytracker.app.posts.rememberQuoting
 import io.github.solcott.activitytracker.app.profile.ProfileScreen
 import io.github.solcott.activitytracker.app.rememberReload
@@ -33,9 +33,6 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
-import io.github.solcott.activitytracker.data.feedstate.withLikeOverrides
-import io.github.solcott.activitytracker.data.feedstate.withQuoteOverrides
-import io.github.solcott.activitytracker.data.feedstate.withRepostOverrides
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
 import io.github.solcott.activitytracker.data.profile.ProfileRepository
@@ -78,19 +75,11 @@ fun PostPagePresenter(
     // How far the viewer's comment actions on the Comments screen have moved the count since [loaded] loaded: a reload's answer counts
     // them itself.
     val moved = rememberCommentCountMoved(uri, loaded, feed.commentMoves)
-    val nameChanges by names.changes.collectAsState()
-    val likeOverrides by feed.likeOverrides.collectAsState()
-    val repostOverrides by feed.localReposts.overrides.collectAsState()
-    val quoteOverrides by feed.localQuotes.overrides.collectAsState()
+    val overlay = rememberPostOverlay(feed, names)
     val post =
-        remember(loaded, moved, nameChanges, likeOverrides, repostOverrides, quoteOverrides) {
+        remember(loaded, moved, overlay) {
             loaded?.let { view ->
-                val shown =
-                    names
-                        .applyTo(view)
-                        .withLikeOverrides(likeOverrides)
-                        .withRepostOverrides(repostOverrides)
-                        .withQuoteOverrides(quoteOverrides)
+                val shown = overlay(view)
                 if (moved == 0) shown else shown.copy(commentCount = (shown.commentCount + moved).coerceAtLeast(0))
             }
         }

@@ -8,42 +8,23 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.solcott.activitytracker.app.boards.BoardChoices
+import io.github.solcott.activitytracker.app.boards.BoardTypes
 import io.github.solcott.activitytracker.data.segments.LeaderboardBrackets
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardScope
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 
 /**
- * A board screen's choices (segments/segment-leaderboards, segments/segment-mayors): its period, one of [kind]'s, the scope, the board type
- * asked for and the brackets (segments/leaderboard-brackets). It owns their events ([fields]); each `choose` ignores a value it doesn't
- * know.
+ * A board screen's choices (segments/segment-leaderboards, segments/segment-mayors): the shared [BoardChoices], on the board type [board],
+ * plus its period, one of [kind]'s, and race efforts. It owns their events ([fields]).
  */
 @Stable
-internal class BoardFilters(private val kind: BoardKind, period: String, board: String?) {
+internal class BoardFilters(private val kind: BoardKind, period: String, board: String?) : BoardChoices(board) {
     /** The periods offered, the same for both boards: never a value kept only for older clients. */
     private val periods: List<String> = BoardPeriod.all
 
     var period by mutableStateOf(period)
-        private set
-
-    var scope by mutableStateOf(LeaderboardScope.EVERYONE)
-        private set
-
-    /** The board type asked for; the one shown is the AppView's answer ([rememberBoardTypes]). */
-    var requested by mutableStateOf(board)
-        private set
-
-    var ageGroup by mutableStateOf<String?>(null)
-        private set
-
-    var weightClass by mutableStateOf<String?>(null)
-        private set
-
-    var gender by mutableStateOf<String?>(null)
         private set
 
     /** Whether a raced segment's leaderboard hides race efforts (segments/segment-leaderboards); kept for the visit with the rest. */
@@ -53,8 +34,7 @@ internal class BoardFilters(private val kind: BoardKind, period: String, board: 
     val brackets: LeaderboardBrackets
         get() = LeaderboardBrackets(ageGroup, weightClass, gender)
 
-    /** Every choice, for keying the board: each is its own list. */
-    val key: List<String?>
+    override val key: List<String?>
         get() = listOf(period, scope, requested, ageGroup, weightClass, gender, raceEffortsHidden.toString())
 
     /**
@@ -77,41 +57,16 @@ internal class BoardFilters(private val kind: BoardKind, period: String, board: 
             onEvent(it, types)
         }
 
-    private fun onEvent(event: BoardFilterEvent, types: BoardTypes) {
+    override fun onEvent(event: BoardFilterEvent, types: BoardTypes) {
         when (event) {
             is BoardFilterEvent.PeriodChanged -> choosePeriod(event.period)
-            is BoardFilterEvent.ScopeChanged -> chooseScope(event.scope)
-            is BoardFilterEvent.BoardChanged -> chooseBoard(event.board, types)
-            is BoardFilterEvent.AgeGroupChanged -> chooseAgeGroup(event.ageGroup)
-            is BoardFilterEvent.WeightClassChanged -> chooseWeightClass(event.weightClass)
-            is BoardFilterEvent.GenderChanged -> chooseGender(event.gender)
             is BoardFilterEvent.RaceEffortsChanged -> chooseRaceEffortsHidden(event.hidden)
+            else -> super.onEvent(event, types)
         }
     }
 
     fun choosePeriod(value: String) {
         if (value in periods) period = value
-    }
-
-    fun chooseScope(value: String) {
-        if (value in LeaderboardScope.all) scope = value
-    }
-
-    /** Asks for [value] when [types] admits it. */
-    fun chooseBoard(value: String, types: BoardTypes) {
-        if (types.admits(value)) requested = value
-    }
-
-    fun chooseAgeGroup(value: String?) {
-        if (value == null || value in LeaderboardAgeGroup.all) ageGroup = value
-    }
-
-    fun chooseWeightClass(value: String?) {
-        if (value == null || value in LeaderboardWeightClass.all) weightClass = value
-    }
-
-    fun chooseGender(value: String?) {
-        if (value == null || value in LeaderboardGender.all) gender = value
     }
 
     /** Hides race efforts or shows them; only a leaderboard has them. */

@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.runtime.Navigator
@@ -9,7 +8,8 @@ import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.interactions.CommentsPreview
 import io.github.solcott.activitytracker.app.interactions.rememberSignedOutComments
 import io.github.solcott.activitytracker.app.links.ShareLinks
-import io.github.solcott.activitytracker.app.login.LoginScreen
+import io.github.solcott.activitytracker.app.login.LeaveWhenNotServed
+import io.github.solcott.activitytracker.app.login.Served
 import io.github.solcott.activitytracker.app.login.SignInAsks
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
@@ -48,16 +48,10 @@ fun SharedActivityPresenter(
 ): ActivityDetailState {
     val uri = AtUri(screen.uri)
     val reload = rememberReload()
-    val content = produceRetainedContentState<Answer?>(null, reload.key) { outcomeFlow { Answer(appView.activity(uri)) } }
+    val content = produceRetainedContentState<Served<ActivityView>?>(null, reload.key) { outcomeFlow { Served(appView.activity(uri)) } }
     val answer = content.data
-    // Not served to a viewer who isn't signed in, for whatever reason: the front page, as for any link waiting for sign-in.
-    SideEffect(answer) {
-        if (answer != null && answer.activity == null) {
-            asks.ask = null
-            navigator.resetRoot(LoginScreen)
-        }
-    }
-    val served = answer?.activity
+    LeaveWhenNotServed(answer, asks, navigator)
+    val served = answer?.value
     val shown = remember(served) { served?.let { it.copy(record = it.effectiveRecord()) } }
     // No account, so no units chosen: the device's region decides, as it does before an athlete chooses.
     val units = remember { UnitSystem.defaultFor(deviceRegion()) }
@@ -120,9 +114,6 @@ fun SharedActivityPresenter(
     }
     return ActivityDetailState(content.mapContent { page }, sink)
 }
-
-/** The AppView's answer: the activity, or null when it isn't served signed out. */
-private class Answer(val activity: ActivityView?)
 
 /**
  * What [event] on a signed-out page asks the viewer to sign in for: a like, a comment, more from [author] for the author, else opening
