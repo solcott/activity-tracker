@@ -15,9 +15,8 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -27,7 +26,7 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_unignore
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
-/** The devices the athlete marked as not gear (gear-redesign): what that means, then a card of them, each with Stop ignoring. */
+/** The devices the athlete marked as not gear (gear-redesign): what that means, then a row for each, with Stop ignoring. */
 @CircuitInject(IgnoredSensorsScreen::class, SessionScope::class)
 @Composable
 fun IgnoredSensorsUi(state: IgnoredSensorsState, modifier: Modifier = Modifier) {
@@ -47,9 +46,9 @@ fun IgnoredSensorsUi(state: IgnoredSensorsState, modifier: Modifier = Modifier) 
                 EmptyListText(stringResource(Res.string.gear_ignored_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            item(key = "explanation") { Explanation(state.explanation, Modifier.padding(horizontal = AppSectionInset, vertical = 8.dp)) }
+            item(key = "explanation") { Explanation(state.explanation, Modifier.padding(vertical = 8.dp)) }
             item(key = "sensors") {
-                AppStripCard(sensors) { _, sensor ->
+                AppRowGroup(sensors, top = 0.dp, inset = 0.dp) { _, sensor ->
                     IgnoredRow(sensor) { state.eventSink(IgnoredSensorsEvent.Unignore(sensor.id)) }
                 }
             }

@@ -16,23 +16,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -49,8 +50,8 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The athlete's gear (gear/gear-items): Collections, a heading and card per type of item rows ([GearItemRow]) in picker order, then a More
- * card with the retired items folded into a strip and Ignored devices. Each row opens the item; Add in the bar opens a new one.
+ * The athlete's gear (gear/gear-items): Collections, a group per type of item rows ([GearItemRow]) in picker order, then More, with the
+ * retired items folded into a strip and Ignored devices. Each row opens the item; Add in the bar opens a new one.
  */
 @CircuitInject(GearListScreen::class, SessionScope::class)
 @Composable
@@ -78,28 +79,37 @@ fun GearListUi(state: GearListState, modifier: Modifier = Modifier) {
                 }
             }
         } else {
-            if (lists.showsCollections) item(key = "collections") { CollectionsCard(lists, state.eventSink) }
-            lists.active.forEach { group -> item(key = "type/${group.type}") { TypeCard(group, state.eventSink) } }
-            item(key = "more") { MoreCard(lists, state.eventSink) }
+            if (lists.showsCollections) item(key = "collections") { CollectionsGroup(lists, state.eventSink) }
+            lists.active.forEachIndexed { index, group ->
+                item(key = "type/${group.type}") { TypeGroup(group, first = index == 0 && !lists.showsCollections, state.eventSink) }
+            }
+            item(key = "more") { MoreGroup(lists, first = lists.active.isEmpty() && !lists.showsCollections, state.eventSink) }
         }
     }
 }
 
-/** A heading over a card, 12dp under what's above it (DESIGN.md "Card pages"). */
+/** A named group on a gear page, whose list or form already insets it, with an optional muted [footer] under it; [first] on its page. */
 @Composable
-internal fun HeadedCard(title: String, modifier: Modifier = Modifier, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
-        AppSectionHeader(title)
-        AppStripCard(content = content)
-        footer?.let { AppSectionFooter(it) }
+internal fun GearSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+    footer: String? = null,
+    top: Dp = if (first) PageRhythm.HeadingGap else PageRhythm.SectionGap,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppGroup(modifier, title = title, top = top, inset = 0.dp) {
+        content()
+        footer?.let { AppSectionFooter(it, Modifier.padding(top = 8.dp), inset = 0.dp) }
     }
 }
 
 /** The athlete's collections, each with its item count, ending with New collection as an action. */
 @Composable
-private fun CollectionsCard(lists: GearLists, eventSink: (GearListEvent) -> Unit) {
-    HeadedCard(
+private fun CollectionsGroup(lists: GearLists, eventSink: (GearListEvent) -> Unit) {
+    GearSection(
         stringResource(Res.string.gear_collections),
+        first = true,
         footer = stringResource(Res.string.gear_collections_help).takeIf { lists.explainsCollections },
     ) {
         lists.collections.forEach { row ->
@@ -118,8 +128,8 @@ private fun CollectionsCard(lists: GearLists, eventSink: (GearListEvent) -> Unit
 
 /** One type's heading and its items. */
 @Composable
-private fun TypeCard(group: GearGroup, eventSink: (GearListEvent) -> Unit) {
-    HeadedCard(GearListTexts.section(group.type).string()) {
+private fun TypeGroup(group: GearGroup, first: Boolean, eventSink: (GearListEvent) -> Unit) {
+    GearSection(GearListTexts.section(group.type).string(), first = first) {
         AppStripRows(group.items) { _, row ->
             GearRowItem(row, onOpen = { eventSink(GearListEvent.Open(row.rkey)) })
         }
@@ -128,9 +138,9 @@ private fun TypeCard(group: GearGroup, eventSink: (GearListEvent) -> Unit) {
 
 /** Retired, a strip naming the retired items that opens to their rows, and Ignored devices with its count. */
 @Composable
-private fun MoreCard(lists: GearLists, eventSink: (GearListEvent) -> Unit) {
+private fun MoreGroup(lists: GearLists, first: Boolean, eventSink: (GearListEvent) -> Unit) {
     var retiredOpen by rememberSaveable { mutableStateOf(false) }
-    HeadedCard(stringResource(Res.string.gear_more)) {
+    GearSection(stringResource(Res.string.gear_more), first = first) {
         GearListTexts.retiredSummary(lists.retired)?.let { summary ->
             AppSummaryStrip(
                 title = stringResource(Res.string.gear_retired),

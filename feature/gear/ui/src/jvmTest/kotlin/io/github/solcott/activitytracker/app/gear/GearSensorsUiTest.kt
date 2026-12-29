@@ -1,10 +1,13 @@
 package io.github.solcott.activitytracker.app.gear
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -45,11 +48,12 @@ class GearSensorsUiTest {
     }
 
     @Test
-    fun theGearListOpensIgnoredDevicesFromItsMoreCard() = runComposeUiTest {
+    fun theGearListOpensIgnoredDevicesFromMore() = runComposeUiTest {
         val events = mutableListOf<GearListEvent>()
         val state = GearListSamples.all.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         setContent { AppPreview { GearListUi(state) } }
-        onNodeWithText("Ignored devices").performScrollTo().performClick()
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ignored devices"))
+        onNodeWithText("Ignored devices").performClick()
         assertEquals(listOf<GearListEvent>(GearListEvent.OpenIgnoredSensors), events)
     }
 }

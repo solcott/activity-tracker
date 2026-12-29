@@ -22,7 +22,7 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.goal_say_when_met
 import org.jetbrains.compose.resources.stringResource
 
-/** The Say when it's met switch (goals/goal-met-marks): a switch row filling its card, [line] under its label. */
+/** The Say when it's met switch (goals/goal-met-marks): a switch row, [line] under its label. */
 @Composable
 internal fun SayWhenMetSwitch(on: Boolean, line: String, enabled: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(

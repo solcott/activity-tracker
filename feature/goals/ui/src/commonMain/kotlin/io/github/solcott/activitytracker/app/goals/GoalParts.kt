@@ -18,12 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.GoalKicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -79,23 +80,28 @@ fun GoalHead(kicker: AppText, name: String, modifier: Modifier = Modifier, below
 }
 
 /**
- * A goal page's figure card: the [figure] large ("3,920 of 10,000 km"), how it stands ([line]) and then [content], the period's bar or the
- * span's running total.
+ * A goal page's figure, under its [title] when it has one: the [figure] large ("3,920 of 10,000 km"), how it stands ([line]) and then
+ * [content], the period's bar or the span's running total.
  */
 @Composable
-fun GoalFigureCard(figure: String, line: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit = {}) {
-    AppCard(modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(figure, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-            line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            content()
-        }
+fun GoalFigureGroup(
+    figure: String,
+    line: String?,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    top: Dp = 0.dp,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    AppGroup(modifier, title = title, top = top, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(figure, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        content()
     }
 }
 
-/** A row of a goal card that opens something: the whole row is the target, its highlight filling the card (DESIGN.md "Card rows"). */
+/** A row of goals that opens something: the whole row is the target (DESIGN.md "Card rows"). */
 @Composable
-fun GoalCardRow(
+fun GoalRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,

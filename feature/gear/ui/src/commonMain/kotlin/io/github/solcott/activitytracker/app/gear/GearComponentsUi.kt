@@ -63,18 +63,18 @@ import io.github.solcott.activitytracker.lexicon.app.GearView
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-// The gear page's On it now, Mounted on and Yours only cards, and the owner's mount picker and unmount date (gear/gear-components).
+// The gear page's On it now, Mounted on and Yours only groups, and the owner's mount picker and unmount date (gear/gear-components).
 
 /**
  * On it now: what's mounted on the item, each with its kind, main total and since date, opening its page; the owner gets each one's ⋯ menu
- * (Replace, Unmount) and Mount a component at the card's end, then Previous, a strip opening to what was mounted before. Mounted on, a
+ * (Replace, Unmount) and Mount a component at the group's end, then Previous, a strip opening to what was mounted before. Mounted on, a
  * component's own page: what it was mounted on, oldest first.
  */
 @Composable
-internal fun ComponentCards(state: GearState, page: GearPage) {
+internal fun ComponentGroups(state: GearState, page: GearPage) {
     if (state.showsComponents) {
         var previousOpen by rememberSaveable { mutableStateOf(false) }
-        HeadedCard(stringResource(Res.string.gear_ledger_on_it)) {
+        GearSection(stringResource(Res.string.gear_ledger_on_it)) {
             page.components.forEach { component ->
                 ComponentEntry(
                     component,
@@ -109,7 +109,7 @@ internal fun ComponentCards(state: GearState, page: GearPage) {
         }
     }
     if (page.mounts.isNotEmpty()) {
-        HeadedCard(stringResource(Res.string.gear_mounted_on)) {
+        GearSection(stringResource(Res.string.gear_mounted_on)) {
             AppStripRows(page.mounts) { _, mount ->
                 ComponentRow(
                     mount.parent,
@@ -127,12 +127,12 @@ internal fun ComponentCards(state: GearState, page: GearPage) {
  * athlete's collections as checked rows, saving at once; and the linked devices and profiles, a strip opening to rows with Unlink.
  */
 @Composable
-internal fun YoursOnlyCard(state: GearState) {
+internal fun YoursOnlyGroup(state: GearState) {
     val links = GearPageTexts.linksSummary(state.linkedSensors, state.linkedProfiles)
     if (!state.showsCollections && links == null) return
     var collectionsOpen by rememberSaveable { mutableStateOf(false) }
     var linksOpen by rememberSaveable { mutableStateOf(false) }
-    HeadedCard(
+    GearSection(
         stringResource(Res.string.gear_ledger_yours_only),
         footer = stringResource(Res.string.gear_ledger_yours_only_footer),
     ) {

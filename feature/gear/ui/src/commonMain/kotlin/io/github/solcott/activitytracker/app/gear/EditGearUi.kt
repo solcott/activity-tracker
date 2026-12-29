@@ -1,4 +1,4 @@
-@file:Suppress("TooManyFunctions") // The form's four cards, their strips, the save bar and the dialogs, each a function of its own.
+@file:Suppress("TooManyFunctions") // The form's four groups, their strips, the save bar and the dialogs, each a function of its own.
 
 package io.github.solcott.activitytracker.app.gear
 
@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PastDateField
@@ -60,14 +61,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.rememberExpandedSports
@@ -119,7 +119,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The gear form (gear-redesign, DESIGN.md "Save bar"): Details, How you use it, Who sees it and, for a saved item, Retire or delete, each a
- * headed card of strips folded to one line, with Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side
+ * named group of strips folded to one line, with Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side
  * pane from Expanded. Back asks before dropping changes.
  */
 @CircuitInject(EditGearScreen::class, SessionScope::class)
@@ -135,7 +135,7 @@ fun EditGearUi(state: EditGearState, modifier: Modifier = Modifier) {
         saveBar = { inPane -> SaveBar(state, inPane) },
         modifier = modifier,
     ) {
-        Cards(state)
+        Groups(state)
     }
     Dialogs(state)
 }
@@ -145,199 +145,193 @@ private fun SaveBar(state: EditGearState, inPane: Boolean) {
     ChangesSaveBar(state, onSave = { state.eventSink(EditGearEvent.Save) }, inPane = inPane, descriptions = state.descriptions)
 }
 
-/** The four cards, then why a save failed. One strip is open at a time; Name and notes opens by itself on a new item or a refused save. */
+/** The four groups, then why a save failed. One strip is open at a time; Name and notes opens by itself on a new item or a refused save. */
 @Composable
-private fun ColumnScope.Cards(state: EditGearState) {
+private fun ColumnScope.Groups(state: EditGearState) {
     var open by rememberSaveable { mutableStateOf(if (state.opensName) NAME_STRIP else null) }
     SideEffect(state.nameMissing) { if (state.nameMissing) open = NAME_STRIP }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     // A save made earlier closed the form at once; until it's sent, say so.
-    if (state.saveWaiting) SaveWaitingNote(EditGearTexts.saveWaiting, Modifier.padding(horizontal = 16.dp))
-    AboutCard(state, open, toggle)
-    UsageCard(state, open, toggle)
-    AudienceCard(state, open, toggle)
-    if (state.showsManagement) LifeCard(state)
+    if (state.saveWaiting) SaveWaitingNote(EditGearTexts.saveWaiting)
+    AboutGroup(state, open, toggle)
+    UsageGroup(state, open, toggle)
+    AudienceGroup(state, open, toggle)
+    if (state.showsManagement) LifeGroup(state)
     state.error?.let { ErrorText(it) }
 }
 
 /** Details: Type (and kind), Name and notes, Brand, model and weight, and Photo. */
 @Composable
-private fun AboutCard(state: EditGearState, open: String?, toggle: (String) -> Unit) {
+private fun AboutGroup(state: EditGearState, open: String?, toggle: (String) -> Unit) {
     val enabled = state.enabled
     val send = state.eventSink
-    Column {
-        AppSectionHeader(EditGearTexts.aboutTitle.string())
-        AppStripCard {
-            AppSummaryStrip(
-                stringResource(Res.string.gear_type),
-                state.typeSummary.string(),
-                isOpen = open == TYPE_STRIP,
-                onToggle = { toggle(TYPE_STRIP) },
-                trailing = {
-                    ActivityTypeIcon(
-                        ActivityType(GearTexts.iconSport(state.type)),
-                        Modifier.size(24.dp).testTag(EditGearTags.TYPE_ICON),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            ) {
+    GearSection(EditGearTexts.aboutTitle.string(), top = 0.dp) {
+        AppSummaryStrip(
+            stringResource(Res.string.gear_type),
+            state.typeSummary.string(),
+            isOpen = open == TYPE_STRIP,
+            onToggle = { toggle(TYPE_STRIP) },
+            trailing = {
+                ActivityTypeIcon(
+                    ActivityType(GearTexts.iconSport(state.type)),
+                    Modifier.size(24.dp).testTag(EditGearTags.TYPE_ICON),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        ) {
+            ChoiceOptions(
+                state.types.map { ChoiceOption(it, GearTexts.type(it)) }.toImmutableList(),
+                state.type,
+                onSelect = { send(EditGearEvent.TypeChanged(it)) },
+                enabled = enabled,
+            )
+            if (state.showsKind) {
+                StripLabel(stringResource(Res.string.gear_kind))
                 ChoiceOptions(
-                    state.types.map { ChoiceOption(it, GearTexts.type(it)) }.toImmutableList(),
-                    state.type,
-                    onSelect = { send(EditGearEvent.TypeChanged(it)) },
+                    state.kindOptions.map { ChoiceOption(it.kind.orEmpty(), it.label) }.toImmutableList(),
+                    state.kind.orEmpty(),
+                    onSelect = { send(EditGearEvent.KindChanged(it.ifEmpty { null })) },
                     enabled = enabled,
                 )
-                if (state.showsKind) {
-                    StripLabel(stringResource(Res.string.gear_kind))
-                    ChoiceOptions(
-                        state.kindOptions.map { ChoiceOption(it.kind.orEmpty(), it.label) }.toImmutableList(),
-                        state.kind.orEmpty(),
-                        onSelect = { send(EditGearEvent.KindChanged(it.ifEmpty { null })) },
-                        enabled = enabled,
-                    )
-                }
             }
-            AppStripDivider()
-            AppSummaryStrip(
-                stringResource(Res.string.gear_change_name),
-                EditGearTexts.nameSummary(state.name.text.toString(), state.notes.text.toString()).string(),
-                isOpen = open == NAME_STRIP,
-                onToggle = { toggle(NAME_STRIP) },
-                rowModifier = Modifier.testTag(EditGearTags.NAME),
-            ) {
-                StripFields {
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.gear_change_name),
+            EditGearTexts.nameSummary(state.name.text.toString(), state.notes.text.toString()).string(),
+            isOpen = open == NAME_STRIP,
+            onToggle = { toggle(NAME_STRIP) },
+            rowModifier = Modifier.testTag(EditGearTags.NAME),
+        ) {
+            StripFields {
+                AppTextField(
+                    state.name,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.gear_name),
+                    enabled = enabled,
+                    isError = state.nameMissing,
+                    supportingText = if (state.nameMissing) stringResource(Res.string.gear_name_required) else null,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.name),
+                )
+                AppTextField(
+                    state.notes,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.gear_notes),
+                    enabled = enabled,
+                    inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.notes),
+                )
+            }
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.gear_change_maker),
+            EditGearTexts.makerSummary(
+                    state.brand.text.toString(),
+                    state.model.text.toString(),
+                    state.weight.text.toString(),
+                    state.units,
+                )
+                .string(),
+            isOpen = open == MAKER_STRIP,
+            onToggle = { toggle(MAKER_STRIP) },
+        ) {
+            StripFields {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     AppTextField(
-                        state.name,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.gear_name),
+                        state.brand,
+                        Modifier.weight(1f),
+                        label = stringResource(Res.string.gear_brand),
                         enabled = enabled,
-                        isError = state.nameMissing,
-                        supportingText = if (state.nameMissing) stringResource(Res.string.gear_name_required) else null,
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.name),
+                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
                     )
                     AppTextField(
-                        state.notes,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.gear_notes),
+                        state.model,
+                        Modifier.weight(1f),
+                        label = stringResource(Res.string.gear_model),
                         enabled = enabled,
-                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.notes),
-                    )
-                }
-            }
-            AppStripDivider()
-            AppSummaryStrip(
-                stringResource(Res.string.gear_change_maker),
-                EditGearTexts.makerSummary(
-                        state.brand.text.toString(),
-                        state.model.text.toString(),
-                        state.weight.text.toString(),
-                        state.units,
-                    )
-                    .string(),
-                isOpen = open == MAKER_STRIP,
-                onToggle = { toggle(MAKER_STRIP) },
-            ) {
-                StripFields {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppTextField(
-                            state.brand,
-                            Modifier.weight(1f),
-                            label = stringResource(Res.string.gear_brand),
-                            enabled = enabled,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
-                        )
-                        AppTextField(
-                            state.model,
-                            Modifier.weight(1f),
-                            label = stringResource(Res.string.gear_model),
-                            enabled = enabled,
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
-                        )
-                    }
-                    AppTextField(
-                        state.weight,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.gear_weight),
-                        enabled = enabled,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = DigitsOnly.then(InputTransformation.maxLengthReject(EditGearLimits.weightDigits)),
+                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.brand),
                     )
                 }
+                AppTextField(
+                    state.weight,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.gear_weight),
+                    enabled = enabled,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = DigitsOnly.then(InputTransformation.maxLengthReject(EditGearLimits.weightDigits)),
+                )
             }
-            AppStripDivider()
-            AppSummaryStrip(
-                stringResource(Res.string.gear_photo),
-                state.photoSummary.string(),
-                isOpen = open == PHOTO_STRIP,
-                onToggle = { toggle(PHOTO_STRIP) },
-                trailing = { state.photo?.let { PhotoThumb(it, THUMB_SIZE) } },
-            ) {
-                PhotoRow(state, enabled, send)
-            }
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.gear_photo),
+            state.photoSummary.string(),
+            isOpen = open == PHOTO_STRIP,
+            onToggle = { toggle(PHOTO_STRIP) },
+            trailing = { state.photo?.let { PhotoThumb(it, THUMB_SIZE) } },
+        ) {
+            PhotoRow(state, enabled, send)
         }
     }
 }
 
 /** How you use it: Sports and Use by default for, each opening its sheet, and Before tracking. */
 @Composable
-private fun UsageCard(state: EditGearState, open: String?, toggle: (String) -> Unit) {
+private fun UsageGroup(state: EditGearState, open: String?, toggle: (String) -> Unit) {
     val enabled = state.enabled
     val send = state.eventSink
-    Column {
-        AppSectionHeader(EditGearTexts.usageTitle.string())
-        AppStripCard {
-            SportsField(state, enabled, onToggle = { send(EditGearEvent.ToggleSport(it)) })
-            AppStripDivider()
-            DefaultForField(state, enabled, onToggle = { send(EditGearEvent.ToggleDefault(it)) })
-            AppStripDivider()
-            AppSummaryStrip(
-                stringResource(Res.string.gear_change_starting),
-                EditGearTexts.startingSummary(
-                        state.startingDistance.text.toString(),
-                        state.startingTime.text.toString(),
-                        state.acquiredOn,
-                        state.units,
+    GearSection(EditGearTexts.usageTitle.string(), top = FormGroupTop) {
+        SportsField(state, enabled, onToggle = { send(EditGearEvent.ToggleSport(it)) })
+        AppStripDivider()
+        DefaultForField(state, enabled, onToggle = { send(EditGearEvent.ToggleDefault(it)) })
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.gear_change_starting),
+            EditGearTexts.startingSummary(
+                    state.startingDistance.text.toString(),
+                    state.startingTime.text.toString(),
+                    state.acquiredOn,
+                    state.units,
+                )
+                .string(),
+            isOpen = open == STARTING_STRIP,
+            onToggle = { toggle(STARTING_STRIP) },
+        ) {
+            StripFields {
+                Text(
+                    stringResource(Res.string.gear_starting_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AcquiredField(
+                    state.acquiredOn,
+                    enabled,
+                    onChange = { send(EditGearEvent.AcquiredChanged(it)) },
+                    Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppTextField(
+                        state.startingDistance,
+                        Modifier.weight(1f),
+                        label = state.startingDistanceLabel.string(),
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
                     )
-                    .string(),
-                isOpen = open == STARTING_STRIP,
-                onToggle = { toggle(STARTING_STRIP) },
-            ) {
-                StripFields {
-                    Text(
-                        stringResource(Res.string.gear_starting_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    AppTextField(
+                        state.startingTime,
+                        Modifier.weight(1f),
+                        label = stringResource(Res.string.gear_starting_time),
+                        enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
                     )
-                    AcquiredField(
-                        state.acquiredOn,
-                        enabled,
-                        onChange = { send(EditGearEvent.AcquiredChanged(it)) },
-                        Modifier.fillMaxWidth(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppTextField(
-                            state.startingDistance,
-                            Modifier.weight(1f),
-                            label = state.startingDistanceLabel.string(),
-                            enabled = enabled,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
-                        )
-                        AppTextField(
-                            state.startingTime,
-                            Modifier.weight(1f),
-                            label = stringResource(Res.string.gear_starting_time),
-                            enabled = enabled,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.starting),
-                        )
-                    }
                 }
             }
         }
@@ -348,47 +342,44 @@ private fun UsageCard(state: EditGearState, open: String?, toggle: (String) -> U
  * Who sees it: the item's audience as choices with the Followers note, then its collections as checked rows, which only the athlete sees.
  */
 @Composable
-private fun AudienceCard(state: EditGearState, open: String?, toggle: (String) -> Unit) {
+private fun AudienceGroup(state: EditGearState, open: String?, toggle: (String) -> Unit) {
     val enabled = state.enabled
     val send = state.eventSink
-    Column {
-        AppSectionHeader(EditGearTexts.audienceTitle.string())
-        AppStripCard {
-            AppSummaryStrip(
-                stringResource(Res.string.gear_edit_item),
-                null,
-                isOpen = open == AUDIENCE_STRIP,
-                onToggle = { toggle(AUDIENCE_STRIP) },
-                trailing = {
-                    AudienceMark(
-                        VisibilityTexts.mark(state.visibility).string(),
-                        VisibilityTexts.markDescription(state.visibility).string(),
-                        VisibilityTexts.markIcon(state.visibility),
-                    )
-                },
-            ) {
-                StripNote(stringResource(Res.string.gear_visibility_help))
-                ChoiceOptions(
-                    VisibilityTexts.options(state.approvesFollowers).toImmutableList(),
-                    state.visibility,
-                    onSelect = { send(EditGearEvent.VisibilityChanged(it)) },
-                    enabled = enabled,
+    GearSection(EditGearTexts.audienceTitle.string(), top = FormGroupTop) {
+        AppSummaryStrip(
+            stringResource(Res.string.gear_edit_item),
+            null,
+            isOpen = open == AUDIENCE_STRIP,
+            onToggle = { toggle(AUDIENCE_STRIP) },
+            trailing = {
+                AudienceMark(
+                    VisibilityTexts.mark(state.visibility).string(),
+                    VisibilityTexts.markDescription(state.visibility).string(),
+                    VisibilityTexts.markIcon(state.visibility),
                 )
-                state.followersNote?.let { StripNote(it.string()) }
+            },
+        ) {
+            StripNote(stringResource(Res.string.gear_visibility_help))
+            ChoiceOptions(
+                VisibilityTexts.options(state.approvesFollowers).toImmutableList(),
+                state.visibility,
+                onSelect = { send(EditGearEvent.VisibilityChanged(it)) },
+                enabled = enabled,
+            )
+            state.followersNote?.let { StripNote(it.string()) }
+        }
+        AppStripDivider()
+        AppSummaryStrip(
+            stringResource(Res.string.gear_collections),
+            state.collectionsSummary.string(),
+            isOpen = open == COLLECTIONS_STRIP,
+            onToggle = { toggle(COLLECTIONS_STRIP) },
+        ) {
+            state.collections.forEach { collection ->
+                AppStripDivider()
+                CollectionCheckRow(collection, enabled) { send(EditGearEvent.ToggleCollection(collection.rkey)) }
             }
-            AppStripDivider()
-            AppSummaryStrip(
-                stringResource(Res.string.gear_collections),
-                state.collectionsSummary.string(),
-                isOpen = open == COLLECTIONS_STRIP,
-                onToggle = { toggle(COLLECTIONS_STRIP) },
-            ) {
-                state.collections.forEach { collection ->
-                    AppStripDivider()
-                    CollectionCheckRow(collection, enabled) { send(EditGearEvent.ToggleCollection(collection.rkey)) }
-                }
-                StripNote(stringResource(Res.string.gear_collections_private))
-            }
+            StripNote(stringResource(Res.string.gear_collections_private))
         }
     }
 }
@@ -397,35 +388,32 @@ private fun AudienceCard(state: EditGearState, open: String?, toggle: (String) -
  * Retire or delete: what it's mounted on, when it was retired, Retire or Put back in use (waiting while anything is unsaved), and Delete.
  */
 @Composable
-private fun LifeCard(state: EditGearState) {
+private fun LifeGroup(state: EditGearState) {
     val send = state.eventSink
-    Column {
-        AppSectionHeader(EditGearTexts.lifeTitle.string())
-        AppStripCard {
-            state.mountedOnLabel?.let { mounted ->
-                AppListRow(
-                    mounted.string(),
-                    onClick = { send(EditGearEvent.OpenMountedOn) },
-                    placement = HighlightPlacement.Fill,
-                    trailing = { RowChevron() },
-                )
-                AppStripDivider()
-            }
-            Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.retiredOnLabel?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppSecondaryButton(
-                        onClick = { send(if (state.isRetired) EditGearEvent.Unretire else EditGearEvent.Retire) },
-                        enabled = state.canRetire,
-                    ) {
-                        Text(EditGearTexts.retire(state.isRetired).string())
-                    }
-                    AppDestructiveButton(onClick = { send(EditGearEvent.Delete) }, enabled = state.enabled) {
-                        Text(stringResource(Res.string.gear_delete))
-                    }
+    GearSection(EditGearTexts.lifeTitle.string(), top = FormGroupTop) {
+        state.mountedOnLabel?.let { mounted ->
+            AppListRow(
+                mounted.string(),
+                onClick = { send(EditGearEvent.OpenMountedOn) },
+                placement = HighlightPlacement.Fill,
+                trailing = { RowChevron() },
+            )
+            AppStripDivider()
+        }
+        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.retiredOnLabel?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppSecondaryButton(
+                    onClick = { send(if (state.isRetired) EditGearEvent.Unretire else EditGearEvent.Retire) },
+                    enabled = state.canRetire,
+                ) {
+                    Text(EditGearTexts.retire(state.isRetired).string())
                 }
-                state.retireNote?.let { StripNote(it.string()) }
+                AppDestructiveButton(onClick = { send(EditGearEvent.Delete) }, enabled = state.enabled) {
+                    Text(stringResource(Res.string.gear_delete))
+                }
             }
+            state.retireNote?.let { StripNote(it.string()) }
         }
     }
 }
@@ -484,6 +472,9 @@ private const val PHOTO_STRIP = "photo"
 private const val STARTING_STRIP = "starting"
 private const val AUDIENCE_STRIP = "audience"
 private const val COLLECTIONS_STRIP = "collections"
+/** Above a named group of a gear form, whose column already spaces it by [EditFormCardGap]. */
+internal val FormGroupTop = PageRhythm.SectionGap - EditFormCardGap
+
 private val THUMB_SIZE = 32.dp
 
 /** The sports the item is for, as a field that opens a sheet of every sport to tick. */

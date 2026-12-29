@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.goals
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,16 +24,17 @@ import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -50,10 +52,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A club goal's page (goals/club-goals): the kicker over the name, the card with the club's total against its target and the span's running
- * total against even pace, then for members You gave (or Join), how many counted and Joined, and the board's top people (named by the
- * goal's sport) with their own row; the footer says what counts, who sees it and, to a non-member, to join the club. The menu holds Leave
- * goal, and Change, End and Delete for owners and admins.
+ * A club goal's page (goals/club-goals): the kicker over the name, the club's total against its target and the span's running total against
+ * even pace, then for members You gave (or Join), how many counted and Joined, and the board's top people (named by the goal's sport) with
+ * their own row; the footer says what counts, who sees it and, to a non-member, to join the club. The menu holds Leave goal, and Change,
+ * End and Delete for owners and admins.
  */
 @CircuitInject(ClubGoalScreen::class, SessionScope::class)
 @Composable
@@ -112,7 +114,7 @@ private fun LazyListScope.pageItems(state: ClubGoalState, page: ClubGoalContent)
 /** The club's total against the target, how it stands, and the span's running total against even pace. */
 @Composable
 private fun Total(state: ClubGoalState, page: ClubGoalContent) {
-    GoalFigureCard(state.progress(page).string(), state.line(page)?.string()) {
+    GoalFigureGroup(state.progress(page).string(), state.line(page)?.string()) {
         state.chart(page)?.let { AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) } }
     }
 }
@@ -121,7 +123,7 @@ private fun Total(state: ClubGoalState, page: ClubGoalContent) {
 @Composable
 private fun Figures(state: ClubGoalState, page: ClubGoalContent) {
     val send = state.eventSink
-    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = PageRhythm.GroupGap), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             val gave = state.gave(page)
             when {
@@ -145,26 +147,26 @@ private fun Figures(state: ClubGoalState, page: ClubGoalContent) {
 }
 
 /**
- * The first three ranks (or the first page once All is chosen), the card and button named by the goal's sport, then the member's own row
+ * The first three ranks (or the first page once All is chosen), the heading and button named by the goal's sport, then the member's own row
  * while it isn't among them.
  */
 @Composable
 private fun TopRiders(state: ClubGoalState, page: ClubGoalContent) {
-    Column(Modifier.padding(top = 24.dp)) {
-        AppSectionHeader(state.topTitle(page).string())
-        // A strip card pads its rows to the card's inset, which their highlight fills past to the edges, so no value meets the border.
-        AppStripCard {
+    Column {
+        AppGroup(title = state.topTitle(page).string(), inset = 0.dp) {
             AppStripRows(state.riders(page)) { _, entry -> RiderRow(state, page, entry) }
             if (state.offersAllRiders(page)) {
                 AppStripDivider()
-                AppTextButton(onClick = { state.eventSink(ClubGoalEvent.AllRiders) }) {
+                // Its label starts where the rows' text does.
+                AppTextButton(onClick = { state.eventSink(ClubGoalEvent.AllRiders) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
                     Text(state.allLabel(page).string())
                 }
             }
         }
         state.ownRow(page)?.let { own ->
-            AppSectionHeader(stringResource(Res.string.leaderboard_your_place), Modifier.padding(top = 16.dp))
-            AppStripCard { RiderRow(state, page, own) }
+            AppGroup(title = stringResource(Res.string.leaderboard_your_place), top = PageRhythm.GroupGap, inset = 0.dp) {
+                RiderRow(state, page, own)
+            }
         }
     }
 }

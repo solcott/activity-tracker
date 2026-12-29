@@ -1,7 +1,5 @@
 package io.github.solcott.activitytracker.app.gear
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.material3.MaterialTheme
@@ -15,10 +13,10 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -32,7 +30,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A gear collection (gear-redesign): the name as the title, its notes under an Items heading, then a card of its items in the athlete's
+ * A gear collection (gear-redesign): the name as the title, its notes under an Items heading, then its items as rows in the athlete's
  * order, retired ones badged; Edit in the bar and Delete collection, outlined, at the end.
  */
 @CircuitInject(GearCollectionScreen::class, SessionScope::class)
@@ -58,19 +56,21 @@ fun GearCollectionUi(state: GearCollectionState, modifier: Modifier = Modifier) 
         item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadGearCollection, onRetry = retry) }
         errorItem(state.error)
         item(key = "items") {
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                AppSectionHeader(stringResource(Res.string.gear_collection_items), help = detail.notes)
-                AppStripCard {
-                    if (detail.members.isEmpty()) {
-                        Text(
-                            stringResource(Res.string.gear_collection_empty),
-                            Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    AppStripRows(detail.members) { _, row ->
-                        GearRowItem(row, onOpen = { state.eventSink(GearCollectionEvent.Open(row.rkey)) }, showRetired = true)
-                    }
+            AppGroup(
+                title = stringResource(Res.string.gear_collection_items),
+                help = detail.notes,
+                top = PageRhythm.HeadingGap,
+                inset = 0.dp,
+            ) {
+                if (detail.members.isEmpty()) {
+                    Text(
+                        stringResource(Res.string.gear_collection_empty),
+                        Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AppStripRows(detail.members) { _, row ->
+                    GearRowItem(row, onOpen = { state.eventSink(GearCollectionEvent.Open(row.rkey)) }, showRetired = true)
                 }
             }
         }

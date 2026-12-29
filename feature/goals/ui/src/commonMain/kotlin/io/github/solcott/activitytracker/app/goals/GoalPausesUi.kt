@@ -25,12 +25,11 @@ import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -78,22 +77,9 @@ fun GoalPausesUi(state: GoalPausesState, modifier: Modifier = Modifier) {
     ) {
         RefreshStatus(state.content, UiError.Kind.LoadGoals, { send(GoalPausesEvent.Retry) })
         state.error?.let { ErrorText(it) }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppSectionHeader(stringResource(Res.string.goal_pause_which))
-            AppCard {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    state.goals.forEachIndexed { i, goal ->
-                        if (i > 0) AppStripDivider()
-                        GoalTick(state, goal)
-                    }
-                }
-            }
-            Text(
-                state.explanation.string(),
-                Modifier.padding(horizontal = AppSectionInset),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        AppGroup(title = stringResource(Res.string.goal_pause_which), top = 0.dp, inset = 0.dp) {
+            AppStripRows(state.goals) { _, goal -> GoalTick(state, goal) }
+            AppSectionFooter(state.explanation.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
         }
         Until(state)
         AppTextField(
@@ -141,7 +127,7 @@ private fun Until(state: GoalPausesState) {
     val send = state.eventSink
     var picking by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(start = AppSectionInset)) {
+        Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.goal_until), style = MaterialTheme.typography.labelMedium)
             Text(state.untilSummary.string(), style = MaterialTheme.typography.bodyLarge)
         }

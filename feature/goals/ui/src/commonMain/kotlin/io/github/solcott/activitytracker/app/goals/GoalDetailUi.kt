@@ -30,19 +30,18 @@ import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBarSwatch
@@ -70,7 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A goal's page (goals/goals-page): the kicker and title, this period, its history (bars against the target for a repeating goal, the
  * running total against even pace for a span), its figures, then for its owner the Who sees it, Pause or skip and Change the goal strips
- * and End this goal in a card of its own.
+ * and End this goal on its own under them.
  */
 @CircuitInject(GoalDetailScreen::class, SessionScope::class)
 @Composable
@@ -112,7 +111,7 @@ private fun LazyListScope.detailItems(state: GoalDetailState, detail: GoalHistor
     item(key = "history") { History(state, detail) }
     if (state.offersChanges) {
         item(key = "strips") { Strips(state, detail) }
-        item(key = "end") { EndCard(state) }
+        item(key = "end") { EndGoal(state) }
     }
 }
 
@@ -128,11 +127,14 @@ private fun Head(state: GoalDetailState, detail: GoalHistory) {
 @Composable
 private fun ThisPeriod(state: GoalDetailState, detail: GoalHistory) {
     val progress = state.progress(detail) ?: return
-    Column {
-        AppSectionHeader(state.periodTitle(detail).string())
-        GoalFigureCard(progress.string(), state.periodLine(detail)?.string()) {
-            if (state.showsBar(detail)) GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
-        }
+    GoalFigureGroup(
+        progress.string(),
+        state.periodLine(detail)?.string(),
+        title = state.periodTitle(detail).string(),
+        // The head keeps the rest of the gap.
+        top = PageRhythm.GroupGap,
+    ) {
+        if (state.showsBar(detail)) GoalBar(state.share(detail), state.paceShare(detail), dimmed = state.isDimmed(detail))
     }
 }
 
@@ -146,27 +148,22 @@ private fun History(state: GoalDetailState, detail: GoalHistory) {
     val figures = state.figures(detail)
     val drawn = bars != null || pace != null || marks != null || first != null
     if (!drawn && figures.isEmpty()) return
-    Column(Modifier.padding(top = 24.dp)) {
-        AppSectionHeader(stringResource(Res.string.goal_history))
-        AppCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                first?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                bars?.let { HistoryBars(state, detail, it) }
-                pace?.let { AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) } }
-                marks?.let {
-                    state.attemptsHeadline(detail)?.let { line ->
-                        Text(line.string(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                    AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) }
-                }
-                if (figures.isNotEmpty()) {
-                    if (drawn) AppStripDivider()
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-                    }
-                }
+    AppGroup(title = stringResource(Res.string.goal_history), inset = 0.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        first?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        bars?.let { HistoryBars(state, detail, it) }
+        pace?.let { AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) } }
+        marks?.let {
+            state.attemptsHeadline(detail)?.let { line ->
+                Text(line.string(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
+            AppChartPanel { PaceChart(it, height = 160.dp, interactive = true) }
+        }
+        if (figures.isNotEmpty()) {
+            if (drawn) AppStripDivider()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
             }
         }
     }
@@ -216,7 +213,7 @@ private fun Legend(state: GoalDetailState) {
 private fun Strips(state: GoalDetailState, detail: GoalHistory) {
     val send = state.eventSink
     val toggle = { open: Boolean, choose: GoalDetailEvent -> if (open) send(GoalDetailEvent.Dismiss) else send(choose) }
-    AppStripCard(Modifier.padding(top = 24.dp)) {
+    AppGroup(inset = 0.dp) {
         AppSummaryStrip(
             stringResource(Res.string.goal_who_sees),
             state.visibility(detail).string(),
@@ -252,7 +249,7 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
             }
         }
         AppStripDivider()
-        GoalCardRow(onClick = { send(GoalDetailEvent.Edit) }) {
+        GoalRow(onClick = { send(GoalDetailEvent.Edit) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(Res.string.goal_change), style = MaterialTheme.typography.bodyLarge)
@@ -305,17 +302,15 @@ private fun PauseChoices(state: GoalDetailState, detail: GoalHistory) {
 }
 
 @Composable
-private fun EndCard(state: GoalDetailState) {
-    AppCard(Modifier.padding(top = 24.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                stringResource(Res.string.goal_end_line),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            AppDestructiveButton(onClick = { state.eventSink(GoalDetailEvent.End) }, enabled = !state.saving) {
-                Text(stringResource(Res.string.goal_end))
-            }
+private fun EndGoal(state: GoalDetailState) {
+    AppGroup(inset = 0.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(Res.string.goal_end_line),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AppDestructiveButton(onClick = { state.eventSink(GoalDetailEvent.End) }, enabled = !state.saving) {
+            Text(stringResource(Res.string.goal_end))
         }
     }
 }

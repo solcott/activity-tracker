@@ -1,9 +1,10 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.gear.GearItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.lexicon.app.GearType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -16,7 +17,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 @Composable
 private fun GearItemRows() {
     ComponentPreview {
-        AppStripCard {
+        AppGroup(top = 0.dp, inset = 0.dp) {
             GearItemRow(
                 "Gravel bike",
                 GearType.BIKE,

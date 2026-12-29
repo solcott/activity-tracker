@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -28,18 +27,18 @@ import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.DateBounds
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
@@ -112,28 +111,23 @@ private fun ColumnScope.GoalForm(state: NewGoalState) {
     val enabled = !state.saving
     // An incomplete form says why in the save bar alone: red is kept for a failure.
     state.error?.let { ErrorText(it) }
-    AppCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { GoalFields(state, enabled) } }
-    Column {
-        AppSectionHeader(stringResource(Res.string.goal_who_sees))
-        AppCard {
-            ChoiceOptions(
-                remember { VisibilityTexts.options(approvesFollowers = false).toImmutableList() },
-                selected = state.visibility,
-                onSelect = { send(NewGoalEvent.VisibilityChosen(it)) },
-                Modifier.padding(16.dp),
-                enabled = enabled,
-            )
-        }
+    AppGroup(top = 0.dp, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(16.dp)) { GoalFields(state, enabled) }
+    AppGroup(title = stringResource(Res.string.goal_who_sees), top = PageRhythm.SectionGap - EditFormCardGap, inset = 0.dp) {
+        ChoiceOptions(
+            remember { VisibilityTexts.options(approvesFollowers = false).toImmutableList() },
+            selected = state.visibility,
+            onSelect = { send(NewGoalEvent.VisibilityChosen(it)) },
+            enabled = enabled,
+        )
     }
-    // A strip card, as on a goal's page, so the switch row gets the strip's inset and highlight.
     if (state.offersSayWhenMet) {
-        AppStripCard {
+        AppGroup(top = PageRhythm.GroupGap - EditFormCardGap, inset = 0.dp) {
             SayWhenMetSwitch(state.sayWhenMet, state.sayWhenMetLine.string(), enabled, { send(NewGoalEvent.SayWhenMetChanged(it)) })
         }
     }
 }
 
-/** The goal card: Kind, the kind's fields, the target with its history line, and the name. */
+/** The goal: Kind, the kind's fields, the target with its history line, and the name. */
 @Composable
 private fun ColumnScope.GoalFields(state: NewGoalState, enabled: Boolean) {
     val send = state.eventSink
@@ -321,7 +315,6 @@ private fun EventFields(state: NewGoalState, enabled: Boolean) {
 @Composable
 internal fun Section(title: String, help: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Inside the goal card, so lined up with its fields rather than inset.
         AppSectionHeader(title, help = help, inset = 0.dp)
         content()
     }

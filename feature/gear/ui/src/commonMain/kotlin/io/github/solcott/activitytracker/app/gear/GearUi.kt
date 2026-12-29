@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -46,13 +47,15 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.activityItems
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -73,10 +76,10 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A gear item's page (gear/gear-usage, gear/gear-redesign): who it is, the ledger card led by its main total, its years as bars and its
- * sports as rows, what is on it now (or what it is mounted on), the owner's collections and links under Yours only, then the activities
- * counted, newest first. From Expanded the identity, By sport, On it now and Yours only stand in the 400dp side pane beside the ledger, the
- * years and the activities, once the item has usage or anything mounted (DESIGN.md "Wide windows").
+ * A gear item's page (gear/gear-usage, gear/gear-redesign): who it is, the ledger led by its main total, its years as bars and its sports
+ * as rows, what is on it now (or what it is mounted on), the owner's collections and links under Yours only, then the activities counted,
+ * newest first. From Expanded the identity, By sport, On it now and Yours only stand in the 400dp side pane beside the ledger, the years
+ * and the activities, once the item has usage or anything mounted (DESIGN.md "Wide windows").
  */
 @CircuitInject(GearScreen::class, SessionScope::class)
 @Composable
@@ -124,20 +127,20 @@ private fun LazyListScope.pageItems(
     if (!paned) item(key = "identity") { Identity(page) }
     item(key = "ledger") {
         val ledger = rememberLedger(page)
-        LedgerCard(ledger, selectedYear, Modifier.padding(top = if (paned) 0.dp else 16.dp))
+        Ledger(ledger, selectedYear, top = if (paned) 0.dp else PageRhythm.GroupGap)
     }
     item(key = "years") {
         val ledger = rememberLedger(page)
         if (ledger.showsYears) YearBars(ledger, selectedYear, onSelectYear)
     }
     if (!paned) {
-        item(key = "sports") { SportsCard(rememberLedger(page)) }
-        item(key = "components") { ComponentCards(state, page) }
+        item(key = "sports") { SportsGroup(rememberLedger(page)) }
+        item(key = "components") { ComponentGroups(state, page) }
         errorItem(state.componentsError, key = "components-error")
-        item(key = "yours-only") { YoursOnlyCard(state) }
+        item(key = "yours-only") { YoursOnlyGroup(state) }
     }
     item(key = "activities-header") {
-        AppSectionHeader(stringResource(Res.string.gear_page_activities), Modifier.padding(top = 24.dp))
+        AppGroupHeader(stringResource(Res.string.gear_page_activities), inset = 0.dp)
     }
     errorItem(state.activitiesError, key = "action-error")
     activityItems(
@@ -162,10 +165,10 @@ private fun LazyListScope.pageItems(
 private fun PaneContent(state: GearState, page: GearPage) {
     Column {
         Identity(page, wide = true)
-        SportsCard(rememberLedger(page))
-        ComponentCards(state, page)
+        SportsGroup(rememberLedger(page))
+        ComponentGroups(state, page)
         state.componentsError?.let { ErrorText(it, Modifier.padding(vertical = 8.dp)) }
-        YoursOnlyCard(state)
+        YoursOnlyGroup(state)
     }
 }
 
@@ -251,36 +254,34 @@ private fun Marks(page: GearPage) {
 }
 
 /**
- * The ledger card, with no heading: the main total at display size over its note (the selected year's share while one is), the three
- * figures in thirds, then the rest as label-and-value rows (DESIGN.md "Stat Block").
+ * The ledger, with no heading: the main total at display size over its note (the selected year's share while one is), the three figures in
+ * thirds, then the rest as label-and-value rows (DESIGN.md "Stat Block").
  */
 @Composable
-private fun LedgerCard(ledger: GearLedger, selectedYear: Int, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            AppStat(
-                ledger.hero.string(),
-                ledger.yearNoteAt(selectedYear).string(),
-                valueStyle = MaterialTheme.typography.displaySmall,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ledger.figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-            }
-            if (ledger.table.isNotEmpty()) {
-                Column {
-                    ledger.table.forEach { figure ->
-                        AppStripDivider()
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                figure.label.string(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(figure.value.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        }
+private fun Ledger(ledger: GearLedger, selectedYear: Int, top: Dp) {
+    AppGroup(top = top, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AppStat(
+            ledger.hero.string(),
+            ledger.yearNoteAt(selectedYear).string(),
+            valueStyle = MaterialTheme.typography.displaySmall,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ledger.figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+        }
+        if (ledger.table.isNotEmpty()) {
+            Column {
+                ledger.table.forEach { figure ->
+                    AppStripDivider()
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            figure.label.string(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(figure.value.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -294,36 +295,38 @@ private fun LedgerCard(ledger: GearLedger, selectedYear: Int, modifier: Modifier
  */
 @Composable
 private fun YearBars(ledger: GearLedger, selected: Int, onSelect: (Int) -> Unit) {
-    HeadedCard(stringResource(Res.string.gear_page_by_year)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ledger.years.forEachIndexed { index, bar ->
-                val description = bar.spoken.string()
-                val isSelected = index == selected
-                Column(
-                    Modifier.weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) })
-                        .semantics(mergeDescendants = true) { contentDescription = description },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.fillMaxWidth().height(BAR_HEIGHT), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier.fillMaxWidth(BAR_WIDTH)
-                                .fillMaxHeight(bar.fraction.coerceIn(MIN_BAR, 1f))
-                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
-                    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    GearSection(stringResource(Res.string.gear_page_by_year)) {
+        AppChartPanel {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ledger.years.forEachIndexed { index, bar ->
+                    val description = bar.spoken.string()
+                    val isSelected = index == selected
                     Column(
-                        Modifier.clip(RoundedCornerShape(6.dp))
-                            .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        Modifier.weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(index) })
+                            .semantics(mergeDescendants = true) { contentDescription = description },
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(bar.label.string(), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
-                        Text(bar.value.string(), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+                        Box(Modifier.fillMaxWidth().height(BAR_HEIGHT), contentAlignment = Alignment.BottomCenter) {
+                            Box(
+                                Modifier.fillMaxWidth(BAR_WIDTH)
+                                    .fillMaxHeight(bar.fraction.coerceIn(MIN_BAR, 1f))
+                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                            )
+                        }
+                        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                        Column(
+                            Modifier.clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(bar.label.string(), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
+                            Text(bar.value.string(), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+                        }
                     }
                 }
             }
@@ -333,9 +336,9 @@ private fun YearBars(ledger: GearLedger, selected: Int, onSelect: (Int) -> Unit)
 
 /** By sport: each activity type with its total over its activity count, trailing; only with two or more types. */
 @Composable
-private fun SportsCard(ledger: GearLedger) {
+private fun SportsGroup(ledger: GearLedger) {
     if (!ledger.showsSports) return
-    HeadedCard(stringResource(Res.string.gear_ledger_by_sport)) {
+    GearSection(stringResource(Res.string.gear_ledger_by_sport)) {
         AppStripRows(ledger.sports) { _, row ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {},

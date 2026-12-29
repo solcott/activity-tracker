@@ -42,13 +42,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -78,9 +76,9 @@ import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
 
 /**
- * The collection form (gear-redesign): Details (Name and notes, one strip, open on a new collection), then Items, a card of its members
- * moved or removed in place with Add items at its end, and Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of
- * the side pane from Expanded. Back asks before dropping changes.
+ * The collection form (gear-redesign): Details (Name and notes, one strip, open on a new collection), then Items, its members as rows moved
+ * or removed in place with Add items at its end, and Save in [ChangesSaveBar] naming what changed: at the bottom, or at the top of the side
+ * pane from Expanded. Back asks before dropping changes.
  */
 @CircuitInject(EditGearCollectionScreen::class, SessionScope::class)
 @Composable
@@ -112,81 +110,74 @@ private fun ColumnScope.CollectionForm(state: EditGearCollectionState) {
     var adding by remember { mutableStateOf(false) }
     var nameOpen by rememberSaveable { mutableStateOf(state.opensName) }
     SideEffect(state.nameMissing) { if (state.nameMissing) nameOpen = true }
-    Column {
-        AppSectionHeader(EditGearTexts.aboutTitle.string())
-        AppStripCard {
-            AppSummaryStrip(
-                stringResource(Res.string.gear_change_name),
-                EditGearTexts.nameSummary(state.name.text.toString(), state.notes.text.toString()).string(),
-                isOpen = nameOpen,
-                onToggle = { nameOpen = !nameOpen },
-            ) {
-                Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AppTextField(
-                        state.name,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.gear_collection_name),
-                        enabled = enabled,
-                        isError = state.nameMissing,
-                        supportingText = if (state.nameMissing) stringResource(Res.string.gear_collection_name_required) else null,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionName),
-                    )
-                    AppTextField(
-                        state.notes,
-                        Modifier.fillMaxWidth(),
-                        label = stringResource(Res.string.gear_collection_notes),
-                        enabled = enabled,
-                        inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionNotes),
-                    )
-                }
-            }
-        }
-        AppSectionFooter(stringResource(Res.string.gear_collections_help), Modifier.padding(top = 8.dp))
-    }
-    Column {
-        AppSectionHeader(stringResource(Res.string.gear_collection_items))
-        AppStripCard {
-            if (state.members.isEmpty()) {
-                Text(
-                    stringResource(Res.string.gear_collection_empty),
-                    Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    GearSection(EditGearTexts.aboutTitle.string(), footer = stringResource(Res.string.gear_collections_help), top = 0.dp) {
+        AppSummaryStrip(
+            stringResource(Res.string.gear_change_name),
+            EditGearTexts.nameSummary(state.name.text.toString(), state.notes.text.toString()).string(),
+            isOpen = nameOpen,
+            onToggle = { nameOpen = !nameOpen },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppTextField(
+                    state.name,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.gear_collection_name),
+                    enabled = enabled,
+                    isError = state.nameMissing,
+                    supportingText = if (state.nameMissing) stringResource(Res.string.gear_collection_name_required) else null,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionName),
+                )
+                AppTextField(
+                    state.notes,
+                    Modifier.fillMaxWidth(),
+                    label = stringResource(Res.string.gear_collection_notes),
+                    enabled = enabled,
+                    inputTransformation = InputTransformation.maxLengthReject(EditGearLimits.collectionNotes),
                 )
             }
-            // Dragged into order by each row's handle (gear/gear-collections), the move sent once the row settles.
-            ReorderableColumn(
-                state.members,
-                onSettle = { from, to -> if (from != to) send(EditGearCollectionEvent.Move(from, to)) },
-                Modifier.fillMaxWidth(),
-            ) { index, row, _ ->
-                key(row.rkey) {
-                    ReorderableItem {
-                        Column {
-                            if (index > 0) AppStripDivider()
-                            MemberRow(row, index, last = state.members.lastIndex, enabled, send) {
-                                PlatformIcon(
-                                    AppIcon.DragHandle,
-                                    null,
-                                    Modifier.draggableHandle(enabled = enabled).clearAndSetSemantics {}.padding(12.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+        }
+    }
+    GearSection(stringResource(Res.string.gear_collection_items), top = FormGroupTop) {
+        if (state.members.isEmpty()) {
+            Text(
+                stringResource(Res.string.gear_collection_empty),
+                Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // Dragged into order by each row's handle (gear/gear-collections), the move sent once the row settles.
+        ReorderableColumn(
+            state.members,
+            onSettle = { from, to -> if (from != to) send(EditGearCollectionEvent.Move(from, to)) },
+            Modifier.fillMaxWidth(),
+        ) { index, row, _ ->
+            key(row.rkey) {
+                ReorderableItem {
+                    Column {
+                        if (index > 0) AppStripDivider()
+                        MemberRow(row, index, last = state.members.lastIndex, enabled, send) {
+                            PlatformIcon(
+                                AppIcon.DragHandle,
+                                null,
+                                Modifier.draggableHandle(enabled = enabled).clearAndSetSemantics {}.padding(12.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
             }
-            AppStripDivider()
-            if (state.canAdd) {
-                AppAddRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
-            } else {
-                Text(
-                    stringResource(Res.string.gear_collection_full),
-                    Modifier.padding(vertical = 12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        }
+        AppStripDivider()
+        if (state.canAdd) {
+            AppAddRow(stringResource(Res.string.gear_collection_add_items), onClick = { adding = true }, enabled = enabled)
+        } else {
+            Text(
+                stringResource(Res.string.gear_collection_full),
+                Modifier.padding(vertical = 12.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
     state.error?.let { ErrorText(it) }
@@ -275,6 +266,7 @@ private fun AddItemsSheet(others: ImmutableList<GearRow>, onDismiss: () -> Unit,
                     onOpen = null,
                     modifier = Modifier.clickable(role = Role.Checkbox) { ticked = if (checked) ticked - row.rkey else ticked + row.rkey },
                     showRetired = true,
+                    placement = HighlightPlacement.Gutter,
                 ) {
                     AppCheckbox(checked, onCheckedChange = null)
                 }
