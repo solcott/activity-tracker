@@ -27,18 +27,17 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.activityType
 
 /**
- * The combine picker (feed/combined-activities): its explanation as one line with More, then a card of the activities this one can be
- * combined with, each showing how it overlaps this one as two lanes and in words, with Combine outlined.
+ * The combine picker (feed/combined-activities): its explanation as one line with More, then a row for each of the activities this one can
+ * be combined with, each showing how it overlaps this one as two lanes and in words, with Combine outlined.
  */
 @CircuitInject(CombinePickerScreen::class, SessionScope::class)
 @Composable
@@ -54,26 +53,22 @@ fun CombinePickerUi(state: CombinePickerState, modifier: Modifier = Modifier) {
         modifier = modifier,
         listState = listState,
     ) { candidates ->
-        item { Explanation(CombinePickerTexts.explanation, Modifier.padding(16.dp)) }
-        item { RefreshStatus(state.content, UiError.Kind.LoadCombineCandidates, retry, Modifier.padding(horizontal = 16.dp)) }
-        state.error?.let { error -> item { ErrorText(error, Modifier.padding(16.dp)) } }
+        item { Explanation(CombinePickerTexts.explanation, Modifier.padding(vertical = 16.dp)) }
+        item { RefreshStatus(state.content, UiError.Kind.LoadCombineCandidates, retry) }
+        state.error?.let { error -> item { ErrorText(error, Modifier.padding(vertical = 16.dp)) } }
         if (candidates.isEmpty()) {
             item { Centered { Text(CombinePickerTexts.none.string()) } }
         } else {
             item {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Column {
-                        AppStripRows(candidates) { _, activity ->
-                            Candidate(
-                                activity,
-                                lanes = CombinePickerTexts.lanes(state, activity),
-                                overlap = CombinePickerTexts.overlap(state, activity)?.string(),
-                                combining = CombinePickerTexts.isCombining(state, activity),
-                                enabled = CombinePickerTexts.picks(state),
-                                onPick = { state.eventSink(CombinePickerTexts.pick(activity)) },
-                            )
-                        }
-                    }
+                AppRowGroup(candidates, top = 0.dp, inset = 0.dp) { _, activity ->
+                    Candidate(
+                        activity,
+                        lanes = CombinePickerTexts.lanes(state, activity),
+                        overlap = CombinePickerTexts.overlap(state, activity)?.string(),
+                        combining = CombinePickerTexts.isCombining(state, activity),
+                        enabled = CombinePickerTexts.picks(state),
+                        onPick = { state.eventSink(CombinePickerTexts.pick(activity)) },
+                    )
                 }
             }
         }
@@ -93,7 +88,7 @@ private fun Candidate(
 ) {
     val record = activity.record
     Row(
-        modifier.fillMaxWidth().padding(16.dp),
+        modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -5,6 +5,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
@@ -25,7 +26,7 @@ import io.github.solcott.activitytracker.app.segment.TrailReportSamples
 import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ActivityFormTitleStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormVisibilityStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.sheetGround
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -62,8 +63,12 @@ private fun EditActivityMentionListDesktop() {
 private fun ActivityFormMentionLines() {
     val state = EditActivitySamples.mentions.getValue("mentionUnseen")
     ComponentPreview {
-        AppStripCard { ActivityFormTitleStrip(state.title, null, state.details, isOpen = true, enabled = true, onToggle = {}) }
-        AppStripCard { state.visibility?.let { ActivityFormVisibilityStrip(it, isOpen = true, enabled = true, onToggle = {}) } }
+        AppGroup(top = 0.dp, inset = 0.dp) {
+            ActivityFormTitleStrip(state.title, null, state.details, isOpen = true, enabled = true, onToggle = {})
+        }
+        AppGroup(top = 0.dp, inset = 0.dp) {
+            state.visibility?.let { ActivityFormVisibilityStrip(it, isOpen = true, enabled = true, onToggle = {}) }
+        }
     }
 }
 

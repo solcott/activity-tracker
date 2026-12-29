@@ -41,6 +41,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormVenueStrip
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.EntryStrips
 import io.github.solcott.activitytracker.app.ui.ErrorText
@@ -52,21 +53,21 @@ import io.github.solcott.activitytracker.app.ui.RouteMapTile
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.UnseenMentionsUnder
 import io.github.solcott.activitytracker.app.ui.WithPhotoReminder
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -86,7 +87,7 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Edit activity (DESIGN.md "Edit activity"): three headed cards by what each changes (About it, Who sees it, The recording), every strip
+ * Edit activity (DESIGN.md "Edit activity"): three named groups by what each changes (About it, Who sees it, The recording), every strip
  * and row folded to one line, with Save in [AppSaveBar] naming what changed: at the bottom, or at the top of the side pane over the
  * activity as its audience will see it in an Expanded window.
  */
@@ -105,7 +106,7 @@ fun EditActivityUi(state: EditActivityState, modifier: Modifier = Modifier) {
         pane = { state.preview?.let { Preview(it) } },
         mentions = state.details?.mentions,
     ) {
-        Cards(state)
+        Groups(state)
     }
     Dialogs(state)
 }
@@ -123,9 +124,9 @@ private fun SaveBar(state: EditActivityState, inPane: Boolean) =
         )
     }
 
-/** A save refused for a permission the session lacks, as the notice with Sign in again; the three cards; then why a save failed. */
+/** A save refused for a permission the session lacks, as the notice with Sign in again; the three groups; then why a save failed. */
 @Composable
-private fun ColumnScope.Cards(state: EditActivityState) {
+private fun ColumnScope.Groups(state: EditActivityState) {
     val details = state.details ?: return
     val sport = state.sport ?: return
     val enabled = !state.saving
@@ -135,49 +136,51 @@ private fun ColumnScope.Cards(state: EditActivityState) {
 
     state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(EditActivityEvent.SignInAgain) }) }
 
-    Column {
-        AppSectionHeader(EditActivityTexts.aboutTitle.string())
-        AppStripCard(Modifier.testTag(EditActivityTags.ABOUT)) {
-            ActivityFormSportStrip(
-                ActivityFormSport(LabelText.activityType(sport.selected), type = sport.selected) {
-                    ActivityTypePicker(sport, enabled = enabled)
-                },
-                open == ActivityFormTags.SPORT,
-                onToggle = { toggle(ActivityFormTags.SPORT) },
-            )
-            // When a manual entry happened and its figures (record/manual-entry).
-            EntryStrips(state.entry, open, enabled, toggle)
+    AppGroup(
+        Modifier.testTag(EditActivityTags.ABOUT),
+        title = EditActivityTexts.aboutTitle.string(),
+        top = 0.dp,
+        inset = 0.dp,
+    ) {
+        ActivityFormSportStrip(
+            ActivityFormSport(LabelText.activityType(sport.selected), type = sport.selected) {
+                ActivityTypePicker(sport, enabled = enabled)
+            },
+            open == ActivityFormTags.SPORT,
+            onToggle = { toggle(ActivityFormTags.SPORT) },
+        )
+        // When a manual entry happened and its figures (record/manual-entry).
+        EntryStrips(state.entry, open, enabled, toggle)
+        AppStripDivider()
+        ActivityFormTitleStrip(
+            state.title,
+            LabelText.activityType(sport.selected),
+            details,
+            open == ActivityFormTags.TITLE || state.keepsTitleOpen,
+            enabled,
+            onToggle = { toggle(ActivityFormTags.TITLE) },
+        )
+        SportStrips(state, open, enabled, toggle)
+        AppStripDivider()
+        ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
+        state.gear?.let {
             AppStripDivider()
-            ActivityFormTitleStrip(
-                state.title,
-                LabelText.activityType(sport.selected),
-                details,
-                open == ActivityFormTags.TITLE || state.keepsTitleOpen,
+            ActivityFormGearStrip(it, enabled)
+        }
+        details.diveSite?.let {
+            AppStripDivider()
+            ActivityFormDiveSiteStrip(
+                it,
+                open == ActivityFormTags.DIVE_SITE,
                 enabled,
-                onToggle = { toggle(ActivityFormTags.TITLE) },
+                onToggle = { toggle(ActivityFormTags.DIVE_SITE) },
             )
-            SportStrips(state, open, enabled, toggle)
-            AppStripDivider()
-            ActivityFormPhotosStrip(details, open == ActivityFormTags.PHOTOS, enabled, onToggle = { toggle(ActivityFormTags.PHOTOS) })
-            state.gear?.let {
-                AppStripDivider()
-                ActivityFormGearStrip(it, enabled)
-            }
-            details.diveSite?.let {
-                AppStripDivider()
-                ActivityFormDiveSiteStrip(
-                    it,
-                    open == ActivityFormTags.DIVE_SITE,
-                    enabled,
-                    onToggle = { toggle(ActivityFormTags.DIVE_SITE) },
-                )
-            }
         }
     }
     state.visibility?.let { Audience(it, state.visibilityWaiting, enabled, open) { strip -> toggle(strip) } }
     state.recording?.let { Recording(it, state.leaderboardExclusion, enabled, state.eventSink) }
         ?: state.leaderboardExclusion?.let { Recording(null, it, enabled, state.eventSink) }
-    // Any other failure says why under the cards; a refused permission is the notice above them.
+    // Any other failure says why under the groups; a refused permission is the notice above them.
     if (state.signInAgainNotice == null) state.error?.let { ErrorText(it) }
 }
 
@@ -221,71 +224,74 @@ private fun SportStrips(state: EditActivityState, open: String?, enabled: Boolea
 @Composable
 private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolean, open: String?, toggle: (String) -> Unit) {
     val canChoose = enabled && fields.canChoose
-    Column {
-        AppSectionHeader(EditActivityTexts.audienceTitle.string())
-        AppStripCard(Modifier.testTag(EditActivityTags.AUDIENCE)) {
-            AppSummaryStrip(
-                EditActivityTexts.activityAudienceTitle.string(),
-                LabelText.visibility(fields.activity).string(),
-                isOpen = open == ACTIVITY_STRIP,
-                onToggle = { toggle(ACTIVITY_STRIP) },
-            ) {
-                UnseenMentionsUnder(fields, gap = 12.dp) {
-                    ChoiceOptions(
-                        EditActivityTexts.activityOptions(fields).toImmutableList(),
-                        fields.activity,
-                        onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
-                        enabled = canChoose,
-                    )
-                }
-            }
-            fields.categories.forEach { category ->
-                AppStripDivider()
-                val key = CATEGORY_STRIP + category.category
-                AppSummaryStrip(
-                    VisibilityTexts.categoryName(fields, category.category).string(),
-                    null,
-                    isOpen = open == key,
-                    onToggle = { toggle(key) },
-                    trailing = {
-                        AudienceMark(
-                            VisibilityTexts.mark(category.visibility).string(),
-                            VisibilityTexts.markDescription(category.visibility).string(),
-                            VisibilityTexts.markIcon(category.visibility),
-                        )
-                    },
-                ) {
-                    VisibilityTexts.categoryHelp(category.category)?.let {
-                        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    ChoiceOptions(
-                        EditActivityTexts.categoryOptions(fields).toImmutableList(),
-                        category.visibility,
-                        onSelect = { fields.eventSink(VisibilityEvent.CategoryChanged(category.category, it)) },
-                        enabled = canChoose,
-                    )
-                }
-            }
-            // Offered to an athlete in a club, or while the activity is kept off (clubs/club-feed); saved with the rest.
-            fields.clubsShown?.let { shown ->
-                AppStripDivider()
-                AppSwitchRow(
-                    ActivityFormTexts.clubsShownTitle.string(),
-                    shown,
-                    onCheckedChange = { fields.eventSink(VisibilityEvent.ClubsShownChanged(it)) },
-                    summary = ActivityFormTexts.clubsShownHelp.string(),
-                    enabled = enabled,
-                    placement = HighlightPlacement.Fill,
+    AppGroup(
+        Modifier.testTag(EditActivityTags.AUDIENCE),
+        title = EditActivityTexts.audienceTitle.string(),
+        top = PageRhythm.SectionGap - EditFormCardGap,
+        inset = 0.dp,
+    ) {
+        AppSummaryStrip(
+            EditActivityTexts.activityAudienceTitle.string(),
+            LabelText.visibility(fields.activity).string(),
+            isOpen = open == ACTIVITY_STRIP,
+            onToggle = { toggle(ACTIVITY_STRIP) },
+        ) {
+            UnseenMentionsUnder(fields, gap = 12.dp) {
+                ChoiceOptions(
+                    EditActivityTexts.activityOptions(fields).toImmutableList(),
+                    fields.activity,
+                    onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                    enabled = canChoose,
                 )
             }
         }
-        // Another app's public copy stays whatever is chosen here (feed/formy-adoption): said first, under the card.
-        KeptPublicNote(fields, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-        AppSectionFooter(VisibilityTexts.activityNote(fields).string(), Modifier.padding(top = 8.dp))
+        fields.categories.forEach { category ->
+            AppStripDivider()
+            val key = CATEGORY_STRIP + category.category
+            AppSummaryStrip(
+                VisibilityTexts.categoryName(fields, category.category).string(),
+                null,
+                isOpen = open == key,
+                onToggle = { toggle(key) },
+                trailing = {
+                    AudienceMark(
+                        VisibilityTexts.mark(category.visibility).string(),
+                        VisibilityTexts.markDescription(category.visibility).string(),
+                        VisibilityTexts.markIcon(category.visibility),
+                    )
+                },
+            ) {
+                VisibilityTexts.categoryHelp(category.category)?.let {
+                    Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                ChoiceOptions(
+                    EditActivityTexts.categoryOptions(fields).toImmutableList(),
+                    category.visibility,
+                    onSelect = { fields.eventSink(VisibilityEvent.CategoryChanged(category.category, it)) },
+                    enabled = canChoose,
+                )
+            }
+        }
+        // Offered to an athlete in a club, or while the activity is kept off (clubs/club-feed); saved with the rest.
+        fields.clubsShown?.let { shown ->
+            AppStripDivider()
+            AppSwitchRow(
+                ActivityFormTexts.clubsShownTitle.string(),
+                shown,
+                onCheckedChange = { fields.eventSink(VisibilityEvent.ClubsShownChanged(it)) },
+                summary = ActivityFormTexts.clubsShownHelp.string(),
+                enabled = enabled,
+                placement = HighlightPlacement.Fill,
+            )
+        }
+        // Another app's public copy stays whatever is chosen here (feed/formy-adoption): said first, under the rows.
+        KeptPublicNote(fields, Modifier.padding(top = 8.dp))
+        AppSectionFooter(VisibilityTexts.activityNote(fields).string(), Modifier.padding(top = 8.dp), inset = 0.dp)
         if (waiting) {
             AppSectionFooter(
                 EditActivityTexts.visibilityWaiting.string(),
                 Modifier.padding(top = 4.dp).testTag(EditActivityTags.VISIBILITY_WAITING),
+                inset = 0.dp,
             )
         }
     }
@@ -299,28 +305,34 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
 private fun Recording(recording: EditRecording?, excluded: Boolean?, enabled: Boolean, eventSink: (EditActivityEvent) -> Unit) {
     val units = LocalUnitSystem.current
     val rowsEnabled = enabled && recording?.locked != true
-    Column {
-        AppSectionHeader(EditActivityTexts.recordingTitle.string())
-        AppStripCard(Modifier.testTag(EditActivityTags.RECORDING)) {
-            val links = recording?.let { recordingLinks(it, units) }.orEmpty()
-            AppStripRows(links) { _, link ->
-                AppListRow(
-                    link.title.string(),
-                    Modifier.testTag(link.tag),
-                    summary = link.summary?.string(),
-                    onClick = { eventSink(link.event) },
-                    enabled = rowsEnabled,
-                    placement = HighlightPlacement.Fill,
-                    trailing = { RowChevron() },
-                )
-            }
-            excluded?.let {
-                if (links.isNotEmpty()) AppStripDivider()
-                LeaderboardExclusion(it, enabled, eventSink)
-            }
+    AppGroup(
+        Modifier.testTag(EditActivityTags.RECORDING),
+        title = EditActivityTexts.recordingTitle.string(),
+        top = PageRhythm.SectionGap - EditFormCardGap,
+        inset = 0.dp,
+    ) {
+        val links = recording?.let { recordingLinks(it, units) }.orEmpty()
+        AppStripRows(links) { _, link ->
+            AppListRow(
+                link.title.string(),
+                Modifier.testTag(link.tag),
+                summary = link.summary?.string(),
+                onClick = { eventSink(link.event) },
+                enabled = rowsEnabled,
+                placement = HighlightPlacement.Fill,
+                trailing = { RowChevron() },
+            )
+        }
+        excluded?.let {
+            if (links.isNotEmpty()) AppStripDivider()
+            LeaderboardExclusion(it, enabled, eventSink)
         }
         if (recording?.locked == true) {
-            AppSectionFooter(EditActivityTexts.saveFirst.string(), Modifier.padding(top = 8.dp).testTag(EditActivityTags.SAVE_FIRST))
+            AppSectionFooter(
+                EditActivityTexts.saveFirst.string(),
+                Modifier.padding(top = 8.dp).testTag(EditActivityTags.SAVE_FIRST),
+                inset = 0.dp,
+            )
         }
     }
 }
@@ -354,7 +366,7 @@ private fun RowChevron() {
     PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** Whether segment leaderboards leave this activity out, for a group ride or a stretch in a car: a switch row filling the card. */
+/** Whether segment leaderboards leave this activity out, for a group ride or a stretch in a car: a switch row. */
 @Composable
 private fun LeaderboardExclusion(excluded: Boolean, enabled: Boolean, eventSink: (EditActivityEvent) -> Unit) {
     Row(
@@ -384,9 +396,8 @@ private fun LeaderboardExclusion(excluded: Boolean, enabled: Boolean, eventSink:
 @Composable
 private fun Preview(preview: EditPreview) {
     val units = LocalUnitSystem.current
-    Column(Modifier.testTag(EditActivityTags.PREVIEW)) {
-        AppSectionHeader(preview.heading.string(), inset = 0.dp)
-        AppCard(Modifier.fillMaxWidth()) {
+    AppGroup(Modifier.testTag(EditActivityTags.PREVIEW), title = preview.heading.string(), top = 0.dp, inset = 0.dp) {
+        AppTile {
             Column {
                 val polyline = preview.activity.record.polyline
                 if (preview.showsMap && polyline != null) {

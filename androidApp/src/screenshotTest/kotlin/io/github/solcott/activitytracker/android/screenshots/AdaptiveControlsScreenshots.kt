@@ -12,10 +12,10 @@ import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
@@ -89,7 +89,7 @@ private fun CardAndTopBar() {
         AppTopBar("Ridge Trail", onBack = {}, subtitle = "Segment") {
             AppIconButton(AppIcon.Search, contentDescription = "Search", onClick = {})
         }
-        AppCard {
+        AppGroup(top = 0.dp, inset = 0.dp) {
             Column {
                 Text("Moving time")
                 Text("1:00:00")

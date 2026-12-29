@@ -1,11 +1,12 @@
 package io.github.solcott.activitytracker.android.screenshots
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import kotlinx.collections.immutable.persistentListOf
@@ -16,7 +17,7 @@ import kotlinx.collections.immutable.persistentListOf
 @Composable
 private fun ChoicesAndExplanations() {
     ComponentPreview {
-        AppStripCard {
+        AppGroup(top = 0.dp, inset = 0.dp) {
             AppSummaryStrip("Heart rate", "Followers", isOpen = true, onToggle = {}) {
                 AppChoiceList(
                     persistentListOf(

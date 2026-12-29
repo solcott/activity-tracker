@@ -101,46 +101,19 @@ activitytracker:
   NoCardSurface:
     active: true
     allowed:
-      - ActivityForm
-      - ActivityFormCragScreenshots
-      - ActivityFormSetsScreenshots
-      - ActivityFormSetsUiTest
-      - ActivityFormTicksScreenshots
-      - ActivityFormTicksUiTest
-      - ActivityFormVenueScreenshots
-      - AdaptiveControlsScreenshots
-      - ChoiceListScreenshots
-      - CombinePickerUi
       - CreateAccountSheet
-      - DuplicateCompareUi
-      - EditActivityUi
-      - EntryFieldsScreenshots
-      - EntryFieldsUiTest
       - HandleSuggestionsUi
-      - ImportActivityUi
-      - ImportBatchParts
       - LoginUi
-      - MentionListUi
-      - MentionScreenshots
       - ModerationUi
-      - MonthGridUi
-      - NewDevicesForm
       - OnboardingUi
       - OrganizationSettingsUi
       - PrivacyZonesUi
-      - RecordHeartZones
-      - RecordSegments
-      - RecordSheet
       - ReportUi
-      - SaveStatusNotices
-      - SavedSuggestionsUi
       - SensorsUi
       - SettingsParts
       - SportZonesUi
       - ThresholdHistoryUi
       - TrainingZonesUi
-      - TrimProfileCard
-      - TrimUi
       - ZonesUi
   # UIs (*Ui.kt) read LocalClock and LocalTimeZone, not the system clock or time zone, so previews and tests can fix them.
   NoSystemClockInUi:

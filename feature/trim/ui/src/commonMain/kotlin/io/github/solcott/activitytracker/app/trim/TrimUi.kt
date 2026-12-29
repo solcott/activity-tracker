@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.trim
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -24,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -35,10 +35,10 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRepeatIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -147,7 +148,7 @@ private fun Editor(state: TrimState, editor: TrimEditor, padding: PaddingValues,
             )
             Column(
                 Modifier.width(PANEL_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(CARD_GAP),
+                verticalArrangement = Arrangement.spacedBy(PART_GAP),
             ) {
                 TrimBar(state, editor, inPane = true)
                 TotalsTile(editor)
@@ -155,21 +156,19 @@ private fun Editor(state: TrimState, editor: TrimEditor, padding: PaddingValues,
             }
         }
     } else {
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-            editor.polyline?.let { MapCard(it, editor) }
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(PART_GAP)) {
+            editor.polyline?.let { TrimMap(it, editor) }
             Panel(state, editor)
         }
     }
 }
 
-/** The map in a card, with the totals before and after in a tile over its foot. */
+/** The map, with the totals before and after in a tile over its foot. */
 @Composable
-private fun MapCard(polyline: String, editor: TrimEditor) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Box {
-            ActivityMap(polyline, highlight = editor.kept, cut = editor.kept != null)
-            TotalsTile(editor, Modifier.align(Alignment.BottomStart).padding(12.dp))
-        }
+private fun TrimMap(polyline: String, editor: TrimEditor) {
+    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) {
+        ActivityMap(polyline, highlight = editor.kept, cut = editor.kept != null)
+        TotalsTile(editor, Modifier.align(Alignment.BottomStart).padding(12.dp))
     }
 }
 
@@ -190,13 +189,11 @@ private fun TotalsTile(editor: TrimEditor, modifier: Modifier = Modifier) {
 private fun Panel(state: TrimState, editor: TrimEditor) {
     val units = LocalUnitSystem.current
     val sink = state.eventSink
-    ProfileCard(state, editor)
-    // The two ends side by side, each a tile of its own.
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(CARD_GAP)) {
+    TrimProfile(state, editor)
+    // The two ends side by side, each at its own edge as its handle is.
+    Row(horizontalArrangement = Arrangement.spacedBy(PART_GAP)) {
         listOf(true, false).forEach { start ->
-            AppCard(Modifier.weight(1f).fillMaxHeight()) {
-                End(editor, start = start, enabled = !state.saving, sink, Modifier.fillMaxWidth().padding(12.dp))
-            }
+            End(editor, start = start, enabled = !state.saving, sink, Modifier.weight(1f))
         }
     }
     editor.suggestion?.let { suggestion ->
@@ -216,11 +213,7 @@ private fun Panel(state: TrimState, editor: TrimEditor) {
             }
         }
     }
-    AppCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TrimTexts.totals(editor, units).forEach { TotalRow(it) }
-        }
-    }
+    AppRowGroup(TrimTexts.totals(editor, units), top = PageRhythm.GroupGap - PART_GAP, inset = 0.dp) { _, row -> TotalRow(row) }
     TrimTexts.effortNotes(editor).forEach {
         Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     }
@@ -269,7 +262,7 @@ private fun Readout(editor: TrimEditor, start: Boolean, onClick: () -> Unit, mod
 
 @Composable
 private fun TotalRow(row: TrimTotalRow) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(row.label.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Column(horizontalAlignment = Alignment.End) {
             Text(row.value.string(), style = MaterialTheme.typography.titleMedium)
@@ -315,7 +308,7 @@ private fun ExactSheet(exact: TrimExactValue, editor: TrimEditor, sink: (TrimEve
 }
 
 private val PANEL_WIDTH = 400.dp
-private val CARD_GAP = 12.dp
+private val PART_GAP = 12.dp
 private const val TILE_ALPHA = 0.92f
 
 /** The space between an icon button's edge and its icon. */

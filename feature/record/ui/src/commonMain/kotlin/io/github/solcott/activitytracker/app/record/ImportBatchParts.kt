@@ -23,12 +23,12 @@ import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.MonthGridCard
+import io.github.solcott.activitytracker.app.ui.MonthGridUi
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
@@ -40,7 +40,7 @@ internal fun BatchGrid(state: ImportActivityState, batch: ImportBatch, enabled: 
     val month = BatchCalendar.month(batch) ?: return
     val previous = BatchCalendar.step(batch, forward = false)
     val next = BatchCalendar.step(batch, forward = true)
-    MonthGridCard(
+    MonthGridUi(
         title = MonthGrid.title(month),
         cells = remember(batch) { BatchCalendar.cells(batch) },
         onDayTap = { state.eventSink(ImportActivityEvent.DayTapped(it)) },
@@ -66,20 +66,22 @@ internal fun DecisionsBanner(text: AppText, enabled: Boolean, onReview: () -> Un
 
 /**
  * One duplicate as a decision (DESIGN.md "Decisions lead"): this import beside what it repeats, why it's a duplicate, and Ignore, Import
- * anyway or Combine with the current choice shown, in a row that stacks at the largest text sizes, where three don't fit.
+ * anyway or Combine with the current choice shown, in a row that stacks at the largest text sizes, where three don't fit. A hairline splits
+ * it from the one before, unless it's the [first].
  */
 @Composable
-internal fun DecisionCard(
+internal fun DuplicateDecision(
     row: ImportRow,
     batch: ImportBatch,
+    first: Boolean,
     enabled: Boolean,
     eventSink: (ImportActivityEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val duplicate = row.duplicate ?: return
     val units = LocalUnitSystem.current
-    AppCard(modifier.fillMaxWidth().testTag(ImportBatchTags.decision(row.index))) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AppGroupRow(first, modifier.testTag(ImportBatchTags.decision(row.index)), inset = 0.dp) {
+        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(BatchCalendar.reason(duplicate).string(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 CompareLink({ eventSink(ImportActivityEvent.OpenCompare(row.index)) })
@@ -123,7 +125,7 @@ internal fun DecisionCard(
 @Composable
 internal fun BeforeYouSave(state: ImportActivityState, batch: ImportBatch, enabled: Boolean, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    AppStripCard(modifier) {
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
         AppSummaryStrip(
             ImportActivityTexts.beforeSaveTitle.string(),
             ImportActivityTexts.beforeSaveSummary(state, batch).string(),

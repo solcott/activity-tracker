@@ -14,9 +14,9 @@ import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
@@ -36,15 +36,14 @@ internal fun SavedSuggestions(
     ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
         result?.let { BatchSavedSummary(it) }
         if (!saved.isNullOrEmpty()) {
-            AppSectionHeader(
-                ImportActivityTexts.suggestionsTitle.string(),
-                Modifier.padding(top = 8.dp),
+            AppRowGroup(
+                saved,
+                title = ImportActivityTexts.suggestionsTitle.string(),
                 help = ImportActivityTexts.suggestionsExplained.string(),
-            )
-        }
-        saved.orEmpty().forEach { suggestion ->
-            AppCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                top = PageRhythm.SectionGap - ITEM_GAP,
+                inset = 0.dp,
+            ) { _, suggestion ->
+                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(ImportActivityTexts.suggestionCue(suggestion).string(), style = MaterialTheme.typography.titleSmall)
                     Text(
                         ImportActivityTexts.suggestionRow(suggestion, LocalClock.current.now(), LocalTimeZone.current).string(),

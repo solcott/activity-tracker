@@ -33,20 +33,20 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.calendar.GridCell
 import io.github.solcott.activitytracker.app.calendar.MonthGrid
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.datetime.LocalDate
 
 /**
- * A month grid over a dated list (DESIGN.md "Month grid"), in a card: the month's [title] between previous and next (each null at its end),
- * the weekday initials, then each day with its marks, a dot for an ordinary item and a diamond for one that needs a decision, never by
- * colour alone; a tapped range's ends filled violet and the days between in the secondary container. Every day with an item is a control
+ * A month grid over a dated list (DESIGN.md "Month grid"): the month's [title] between previous and next (each null at its end), the
+ * weekday initials, then each day with its marks, a dot for an ordinary item and a diamond for one that needs a decision, never by colour
+ * alone; a tapped range's ends filled violet and the days between in the secondary container. Every day with an item is a control
  * ([onDayTap]); the legend under it names the marks, the diamond's only when [showsDiamond].
  */
 @Composable
-fun MonthGridCard(
+fun MonthGridUi(
     title: AppText,
     cells: ImmutableList<GridCell>,
     onDayTap: (LocalDate) -> Unit,
@@ -56,36 +56,39 @@ fun MonthGridCard(
     showsDiamond: Boolean = true,
     enabled: Boolean = true,
 ) {
-    AppCard(modifier.widthIn(max = MAX_WIDTH).testTag(MonthGridTags.GRID)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title.string(),
-                    Modifier.weight(1f).padding(start = 4.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                AppIconButton(
-                    AppIcon.ChevronBack,
-                    MonthGrid.previousMonth.string(),
-                    onClick = { onPrevious?.invoke() },
-                    enabled = onPrevious != null,
-                )
-                AppIconButton(AppIcon.Chevron, MonthGrid.nextMonth.string(), onClick = { onNext?.invoke() }, enabled = onNext != null)
-            }
-            Row {
-                MonthGrid.weekdays.forEach {
-                    Text(
-                        it.string(),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            cells.chunked(DAYS_PER_WEEK).forEach { week -> Row { week.forEach { DayCell(it, onDayTap, enabled, Modifier.weight(1f)) } } }
-            Legend(showsDiamond)
+    AppGroup(
+        modifier.widthIn(max = MAX_WIDTH).testTag(MonthGridTags.GRID),
+        top = 0.dp,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title.string(),
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            AppIconButton(
+                AppIcon.ChevronBack,
+                MonthGrid.previousMonth.string(),
+                onClick = { onPrevious?.invoke() },
+                enabled = onPrevious != null,
+            )
+            AppIconButton(AppIcon.Chevron, MonthGrid.nextMonth.string(), onClick = { onNext?.invoke() }, enabled = onNext != null)
         }
+        Row {
+            MonthGrid.weekdays.forEach {
+                Text(
+                    it.string(),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        cells.chunked(DAYS_PER_WEEK).forEach { week -> Row { week.forEach { DayCell(it, onDayTap, enabled, Modifier.weight(1f)) } } }
+        Legend(showsDiamond)
     }
 }
 
@@ -154,7 +157,7 @@ private fun DrawScope.drawDiamond(color: Color) {
 /** The marks named under the grid. */
 @Composable
 private fun Legend(showsDiamond: Boolean) {
-    Row(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         LegendItem(diamond = false, MonthGrid.dotLegend.string(), MaterialTheme.colorScheme.primary)
         if (showsDiamond) LegendItem(diamond = true, MonthGrid.diamondLegend.string(), MaterialTheme.colorScheme.onSurface)
     }

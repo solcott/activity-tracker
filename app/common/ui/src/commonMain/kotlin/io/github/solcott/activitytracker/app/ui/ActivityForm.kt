@@ -1,11 +1,11 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
@@ -30,13 +31,13 @@ import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabeledText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -84,20 +85,20 @@ class ActivityFormSport(
 /**
  * One activity form for the ways an activity comes in (DESIGN.md "Activity form"; ui/card-pages): the Save step after a recording, Manual
  * activity and a single-file import. Edit activity groups the same strips (its parts, `ActivityForm*Strip`) by what they change. In order:
- * 1. a card of the activity's [map] over its [figures] (figures only when it has no route);
- * 2. a card of the [sport] with the strips it brings: a climb's [crag] and [ticks], an indoor session's [venue], a dive's site (from
- *    [details]) and a workout's [sets];
+ * 1. the activity's [map] over its [figures] (figures only when it has no route);
+ * 2. the [sport] with the strips it brings: a climb's [crag] and [ticks], an indoor session's [venue], a dive's site (from [details]) and a
+ *    workout's [sets];
  * 3. Photos, from [details], with Add up to the activity's limit;
- * 4. a card of the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]).
+ * 4. the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]).
  *
- * Each strip summarises its value on one line and opens in place, one at a time across both cards.
+ * Each strip summarises its value on one line and opens in place, one at a time across both groups.
  *
- * A form whose activity takes no photos or description (Join activity's copy, feed/activity-invites) passes no [details]: it has no Photos
- * card, and its title strip holds the title alone. One whose sport isn't the athlete's to say passes no [sport], and has no card for it.
+ * A form whose activity takes no photos or description (Join activity's copy, feed/activity-invites) passes no [details]: it has no Photos,
+ * and its title strip holds the title alone. One whose sport isn't the athlete's to say passes no [sport], and has no group for it.
  *
- * Anything only one entry needs (a file's From card, a duplicate notice) goes above the form, never inside it. An entry whose figures the
- * athlete types (Manual's, `EntryFigures`) passes them as [figureFields], drawn in the figures card in their place. Every change goes to
- * the fields' own sinks.
+ * Anything only one entry needs (a file's From group, a duplicate notice) goes above the form, never inside it. An entry whose figures the
+ * athlete types (Manual's, `EntryFigures`) passes them as [figureFields], drawn in the figures' place. Every change goes to the fields' own
+ * sinks.
  */
 @Composable
 fun ActivityForm(
@@ -117,42 +118,61 @@ fun ActivityForm(
     enabled: Boolean = true,
     figureFields: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
-        if (map != null || figures.isNotEmpty() || figureFields != null) FiguresCard(figures, map, figureFields)
+    Column(modifier) {
+        val leads = map != null || figures.isNotEmpty() || figureFields != null
+        if (leads) FiguresGroup(figures, map, figureFields)
         var open by rememberSaveable { mutableStateOf<String?>(null) }
         fun toggle(strip: String) {
             open = if (open == strip) null else strip
         }
         sport?.let {
-            AppStripCard {
+            AppGroup(top = if (leads) PageRhythm.GroupGap else 0.dp, inset = 0.dp) {
                 ActivityFormSportStrip(it, open == ActivityFormTags.SPORT, onToggle = { toggle(ActivityFormTags.SPORT) })
                 SportStrips(crag, ticks, venue, details?.diveSite, sets, open, enabled, ::toggle)
             }
         }
-        details?.let { PhotosCard(it, enabled) }
-        AppStripCard {
-            ActivityFormTitleStrip(
-                title,
-                titlePlaceholder,
-                details,
-                // The mentions' list is the description's, which shows with it.
-                open == ActivityFormTags.TITLE || details?.mentions?.open == true,
+        details?.let { PhotosGroup(it, enabled) }
+        val first = !leads && sport == null && details == null
+        TextGroup(title, titlePlaceholder, details, gear, visibility, open, enabled, first, ::toggle)
+    }
+}
+
+/** The form's last group: its title and description, its gear and who sees it. */
+@Composable
+@Suppress("LongParameterList") // The form's own fields, and which strip is open.
+private fun TextGroup(
+    title: TextFieldState,
+    titlePlaceholder: AppText?,
+    details: ActivityDetailsFields?,
+    gear: GearField?,
+    visibility: VisibilityFields?,
+    open: String?,
+    enabled: Boolean,
+    first: Boolean,
+    toggle: (String) -> Unit,
+) {
+    AppGroup(top = if (first) 0.dp else PageRhythm.GroupGap, inset = 0.dp) {
+        ActivityFormTitleStrip(
+            title,
+            titlePlaceholder,
+            details,
+            // The mentions' list is the description's, which shows with it.
+            open == ActivityFormTags.TITLE || details?.mentions?.open == true,
+            enabled,
+            onToggle = { toggle(ActivityFormTags.TITLE) },
+        )
+        gear?.let {
+            AppStripDivider()
+            ActivityFormGearStrip(it, enabled)
+        }
+        visibility?.let {
+            AppStripDivider()
+            ActivityFormVisibilityStrip(
+                it,
+                open == ActivityFormTags.VISIBILITY,
                 enabled,
-                onToggle = { toggle(ActivityFormTags.TITLE) },
+                onToggle = { toggle(ActivityFormTags.VISIBILITY) },
             )
-            gear?.let {
-                AppStripDivider()
-                ActivityFormGearStrip(it, enabled)
-            }
-            visibility?.let {
-                AppStripDivider()
-                ActivityFormVisibilityStrip(
-                    it,
-                    open == ActivityFormTags.VISIBILITY,
-                    enabled,
-                    onToggle = { toggle(ActivityFormTags.VISIBILITY) },
-                )
-            }
         }
     }
 }
@@ -191,45 +211,45 @@ private fun SportStrips(
     }
 }
 
-/** The map (when the activity has a route) over the figures, in one card. */
+/** The map (when the activity has a route) over the figures. */
 @Composable
-private fun FiguresCard(
+private fun FiguresGroup(
     figures: ImmutableList<LabeledText>,
     map: (@Composable () -> Unit)?,
     fields: (@Composable ColumnScope.() -> Unit)?,
 ) {
-    AppCard(Modifier.fillMaxWidth().testTag(ActivityFormTags.FIGURES)) {
-        // A column, so the map sits over the figures rather than under them (a card's surface stacks what it holds).
-        Column {
-            map?.invoke()
-            fields?.let { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = it) }
-            if (figures.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-                }
+    AppGroup(
+        Modifier.testTag(ActivityFormTags.FIGURES),
+        top = 0.dp,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        map?.let { Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) { it() } }
+        fields?.let { Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = it) }
+        if (figures.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
             }
         }
     }
 }
 
-/** Photos: the count on the card's first line, then each photo with its remove button and the Add tile, in a row that scrolls. */
+/** Photos: the count on the first line, then each photo with its remove button and the Add tile, in a row that scrolls. */
 @Composable
-private fun PhotosCard(fields: ActivityDetailsFields, enabled: Boolean) {
+private fun PhotosGroup(fields: ActivityDetailsFields, enabled: Boolean) {
     val remaining = fields.photosLeft
     val picks = rememberPhotoPicks(remaining) { fields.eventSink(DetailsEvent.PhotosPicked(it)) }
-    AppCard(Modifier.fillMaxWidth().testTag(ActivityFormTags.PHOTOS)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(ActivityFormTexts.photosTitle.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    ActivityFormTexts.photosSummary(fields).string(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            PhotoTilesRow(fields, picks, enabled, addModifier = Modifier.testTag(ActivityFormTags.ADD_PHOTOS))
-            if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
+    AppGroup(Modifier.testTag(ActivityFormTags.PHOTOS), inset = 0.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(ActivityFormTexts.photosTitle.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                ActivityFormTexts.photosSummary(fields).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        PhotoTilesRow(fields, picks, enabled, addModifier = Modifier.testTag(ActivityFormTags.ADD_PHOTOS))
+        if (picks.preparing) Text(stringResource(Res.string.details_preparing_photos), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -398,5 +418,3 @@ fun ActivityFormDiveSiteStrip(
 }
 
 private const val STRIP_THUMBNAILS = 3
-
-private val CARD_GAP = 12.dp

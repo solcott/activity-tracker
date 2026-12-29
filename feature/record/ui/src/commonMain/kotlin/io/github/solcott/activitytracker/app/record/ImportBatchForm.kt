@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -58,8 +59,7 @@ import io.github.solcott.activitytracker.composeApp.resources.import_batch_visib
  * Several activities to import, on the calendar (feed/batch-import; DESIGN.md "Month grid", "Decisions lead"): what was read; a banner
  * while duplicates need a look, whose Review shows them; one Before you save strip for the time zones, new devices and who sees them; the
  * month grid, whose two taps narrow the list to a range; the filters with the range's chip; then every activity by month, or under
- * Duplicates a decision card for each. Save is in the bar under it, saying what it will do. From [wide] the grid moves into the 400dp side
- * pane.
+ * Duplicates a decision for each. Save is in the bar under it, saying what it will do. From [wide] the grid moves into the 400dp side pane.
  */
 @Composable
 internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, padding: PaddingValues, onPick: () -> Unit, wide: Boolean) {
@@ -78,8 +78,8 @@ internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, paddin
                 if (!wide) item(key = "grid") { BatchGrid(state, batch, enabled, Modifier.padding(top = ITEM_GAP)) }
                 item(key = "filters") { BatchFilters(state, batch, enabled) }
                 if (batch.filter == BatchFilter.Duplicates) {
-                    items(batch.shown, key = { it.index }) { row ->
-                        DecisionCard(row, batch, enabled, state.eventSink, Modifier.padding(vertical = 6.dp).animateItem())
+                    itemsIndexed(batch.shown, key = { _, row -> row.index }) { index, row ->
+                        DuplicateDecision(row, batch, first = index == 0, enabled, state.eventSink, Modifier.animateItem())
                     }
                 } else {
                     months.forEach { month ->

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import io.github.solcott.activitytracker.app.ui.CategoryLock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.chart.EffortPictureHead
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
@@ -97,6 +99,7 @@ internal fun ImportForm(state: ImportActivityState, preview: ImportPreview) {
         map =
             preview.polyline?.let { line -> { ActivityMap(line, gaps = preview.polylineGaps, highlight = kept, cut = kept != null) } }
                 ?: importPicture(state.page)?.let { picture -> { ImportPicture(picture) } },
+        modifier = Modifier.padding(top = PageRhythm.GroupGap - ITEM_GAP),
         figureFields = state.page?.hero?.takeIf { it.isNotEmpty() }?.let { hero -> { HeroRow(hero) } },
         gear = state.gear,
         visibility = state.visibility.takeIf { !state.addsRecording },

@@ -5,6 +5,7 @@ package io.github.solcott.activitytracker.android.screenshots
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.record.ExercisePicker
 import io.github.solcott.activitytracker.app.record.SetSheet
@@ -13,7 +14,7 @@ import io.github.solcott.activitytracker.app.record.SetsSamples
 import io.github.solcott.activitytracker.app.ui.ActivityFormSetsStrip
 import io.github.solcott.activitytracker.app.ui.ExercisePickerContent
 import io.github.solcott.activitytracker.app.ui.SetSheetContent
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 
 /** The sheet at a phone's width: light, dark and the largest text. */
 @Preview(name = "light", widthDp = 400, heightDp = 640, device = SCREENSHOT_DEVICE)
@@ -26,7 +27,7 @@ private annotation class PreviewSetSheet
 
 @Composable
 private fun Strip(field: SetsField) = ComponentPreview {
-    AppStripCard { ActivityFormSetsStrip(field, isOpen = true, enabled = true, onToggle = {}) }
+    AppGroup(top = 0.dp, inset = 0.dp) { ActivityFormSetsStrip(field, isOpen = true, enabled = true, onToggle = {}) }
 }
 
 @Composable private fun Sheet(sheet: SetSheet, wide: Boolean = false) = ComponentPreview { SetSheetContent(sheet, wide, {}) }

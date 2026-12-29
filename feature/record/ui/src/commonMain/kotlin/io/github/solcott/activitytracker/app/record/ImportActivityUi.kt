@@ -31,7 +31,7 @@ import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
@@ -180,7 +180,7 @@ internal class ImportLayout(
 internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifier: Modifier = Modifier) {
     val shared = state.shared
     if (shared != null) {
-        SharedImportCard(state, shared, modifier)
+        SharedImportGroup(state, shared, modifier)
         return
     }
     val picked = state.picked
@@ -211,7 +211,7 @@ internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifie
             (state.signInAgainNotice?.let { SignInAgainNoticeUi(it, { state.eventSink(ImportActivityEvent.SignInAgain) }) }
                 ?: state.error?.let { ErrorText(it) })
         if (!picked) {
-            state.savingImport?.let { SavingImportCard(it) { state.eventSink(ImportActivityEvent.Saved.ViewUploads) } }
+            state.savingImport?.let { SavingImportNotice(it) { state.eventSink(ImportActivityEvent.Saved.ViewUploads) } }
             state.stoppedImports.forEach { stopped ->
                 StoppedImportNotice(stopped) { state.eventSink(ImportActivityEvent.StoppedImportDismissed(stopped.batchId)) }
             }
@@ -227,21 +227,19 @@ internal fun PickSection(state: ImportActivityState, onPick: () -> Unit, modifie
  * does, why it holds only its summary when it does, and reading it or why it couldn't be read.
  */
 @Composable
-private fun SharedImportCard(state: ImportActivityState, shared: SharedImport, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-            Text(ImportActivityTexts.sharedFrom(shared).string(), style = MaterialTheme.typography.titleMedium)
-            Text(ImportActivityTexts.sharedExplained.string(), style = MaterialTheme.typography.bodyMedium)
-            shared.note?.let { Text(ImportActivityTexts.sharedNote(it).string(), style = MaterialTheme.typography.bodySmall) }
-            if (shared.loading) {
-                AppProgressIndicator()
-                Text(ImportActivityTexts.sharedReading.string())
-            }
-            // Once it's read, errors are saving's, shown by Save.
-            val error = state.error
-            if (state.preview == null && error != null) {
-                ErrorRetryRow(error, onRetry = { state.eventSink(ImportActivityEvent.RetryShared) })
-            }
+private fun SharedImportGroup(state: ImportActivityState, shared: SharedImport, modifier: Modifier = Modifier) {
+    AppGroup(modifier, top = 0.dp, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+        Text(ImportActivityTexts.sharedFrom(shared).string(), style = MaterialTheme.typography.titleMedium)
+        Text(ImportActivityTexts.sharedExplained.string(), style = MaterialTheme.typography.bodyMedium)
+        shared.note?.let { Text(ImportActivityTexts.sharedNote(it).string(), style = MaterialTheme.typography.bodySmall) }
+        if (shared.loading) {
+            AppProgressIndicator()
+            Text(ImportActivityTexts.sharedReading.string())
+        }
+        // Once it's read, errors are saving's, shown by Save.
+        val error = state.error
+        if (state.preview == null && error != null) {
+            ErrorRetryRow(error, onRetry = { state.eventSink(ImportActivityEvent.RetryShared) })
         }
     }
 }

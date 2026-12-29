@@ -64,8 +64,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.PlaceMark
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.FootCover
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalFootCover
@@ -78,8 +78,8 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import kotlin.math.roundToInt
 
 /**
- * [content], the bar that holds a field, with [mentions]' list as a card right above it while it's open, over whatever is behind
- * (feed/mentions, "The list never moves the field"): the bar measures as if the list weren't there. The card takes [listModifier]'s width
+ * [content], the bar that holds a field, with [mentions]' list on a tile right above it while it's open, over whatever is behind
+ * (feed/mentions, "The list never moves the field"): the bar measures as if the list weren't there. The tile takes [listModifier]'s width
  * and at most four and a half rows' height, less where the window has less, and scrolls. [content] must not be inside something that clips.
  */
 @Composable
@@ -94,8 +94,8 @@ fun UnderMentionList(
         content = {
             Box { content() }
             Box { AnnouncedList(mentions, highlight, listModifier) }
-            // The page's ground from the card's lower corners down to the bar, so what is behind doesn't show cut off between the two. As
-            // wide as the card: beside it, a wide page's comments go on down to the bar.
+            // The page's ground from the tile's lower corners down to the bar, so what is behind doesn't show cut off between the two. As
+            // wide as the tile: beside it, a wide page's comments go on down to the bar.
             val ground = if (mentions?.open == true) MaterialTheme.colorScheme.background else Color.Transparent
             Box { Box(listModifier.fillMaxSize().background(ground)) }
         },
@@ -116,10 +116,10 @@ fun UnderMentionList(
 }
 
 /**
- * A form's page or sheet, [content], with [mentions]' list over its foot while it's open: just above the keyboard, as wide as the cards of
- * what scrolls ([coveredByFoot]), [inset] from its sides (feed/mentions, "The list in a form"). It covers a save bar, [ground] and all, so
- * no part of the bar shows beside or under it, and is as many whole rows as fit under the line being written, at least one. With a pointer
- * the list hangs from its field instead ([MentionTextField]).
+ * A form's page or sheet, [content], with [mentions]' list over its foot while it's open: just above the keyboard, as wide as what scrolls
+ * ([coveredByFoot]), [inset] from its sides (feed/mentions, "The list in a form"). It covers a save bar, [ground] and all, so no part of
+ * the bar shows beside or under it, and is as many whole rows as fit under the line being written, at least one. With a pointer the list
+ * hangs from its field instead ([MentionTextField]).
  */
 @Composable
 fun MentionHost(
@@ -170,7 +170,7 @@ fun MentionHost(
             val origin = coordinates?.positionInRoot() ?: Offset.Zero
             val left = scrolls?.left?.minus(origin.x)?.roundToInt() ?: 0
             if (open) {
-                // From where the page's bar starts, or the card's lower corners when they are higher.
+                // From where the page's bar starts, or the tile's lower corners when they are higher.
                 val corners = placedPage.height - placedBelow.height - (LIST_GAP + LIST_CORNER).roundToPx()
                 val top = minOf(cover.bar?.minus(origin.y)?.roundToInt() ?: corners, corners)
                 under.measure(Constraints.fixed(width, (placedPage.height - top).coerceAtLeast(0))).place(left, top)
@@ -202,11 +202,14 @@ internal fun AnnouncedList(
     if (mentions.open) frame { MentionList(mentions, highlight, wholeRows, modifier) }
 }
 
-/** The list's card. With [wholeRows], one with too little height for four and a half rows ends after a whole one, so none is cut. */
+/**
+ * The list, a tile since it floats over the page. With [wholeRows], one with too little height for four and a half rows ends after a whole
+ * one, so none is cut.
+ */
 @Composable
 private fun MentionList(mentions: MentionPickerState, highlight: MentionHighlight, wholeRows: Boolean, modifier: Modifier = Modifier) {
     var rowHeight by remember { mutableIntStateOf(0) }
-    AppCard(modifier.testTag(TestTags.MENTION_LIST)) {
+    AppTile(modifier.testTag(TestTags.MENTION_LIST)) {
         // From the top again whenever the rows change, where the best matches are.
         val scroll = key(mentions.rows) { rememberScrollState() }
         val height = Modifier.heightIn(max = LIST_MAX).then(if (wholeRows) Modifier.wholeRows { rowHeight } else Modifier)
@@ -299,8 +302,8 @@ private val PICTURE = 36.dp
 /** Between the list and the bar under it. */
 internal val LIST_GAP = 8.dp
 
-/** How far up the card's lower corners curve. */
-private val LIST_CORNER = 16.dp
+/** How far up the tile's lower corners curve. */
+private val LIST_CORNER = 12.dp
 
 /** Four rows and half of the fifth, so a longer list shows that it scrolls. */
 internal val LIST_MAX = 260.dp

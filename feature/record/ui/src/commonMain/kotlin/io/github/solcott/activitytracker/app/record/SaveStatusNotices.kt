@@ -10,14 +10,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.string
 
 /** A batch save under way that this screen didn't start (feed/batch-import): how far it got, and the upload queue. */
 @Composable
-internal fun SavingImportCard(saving: SavingImport, onViewUploads: () -> Unit) {
-    AppCard {
+internal fun SavingImportNotice(saving: SavingImport, onViewUploads: () -> Unit) {
+    AppTile {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ImportActivityTexts.savingTitle.string(), style = MaterialTheme.typography.titleMedium)
             Text(ImportActivityTexts.savingProgress(saving).string(), style = MaterialTheme.typography.bodyMedium)

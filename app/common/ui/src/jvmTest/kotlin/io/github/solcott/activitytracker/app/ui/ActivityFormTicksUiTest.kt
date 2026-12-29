@@ -12,11 +12,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.fixtures.fakeTickedRoute
 import io.github.solcott.activitytracker.app.record.TickSheet
 import io.github.solcott.activitytracker.app.record.TicksEvent
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.lexicon.app.TickResult
 import kotlin.test.Test
@@ -29,7 +30,11 @@ class ActivityFormTicksUiTest {
     fun addRouteListsTheCragsRoutesByGradeAndOffersAMissingOne() = runComposeUiTest {
         val events = mutableListOf<TicksEvent>()
         val field = EditActivitySamples.ticksAdding.copy(eventSink = { events += it })
-        setContent { AppPreview { AppStripCard { ActivityFormTicksStrip(field, isOpen = true, enabled = true, onToggle = {}) } } }
+        setContent {
+            AppPreview {
+                AppGroup(top = 0.dp, inset = 0.dp) { ActivityFormTicksStrip(field, isOpen = true, enabled = true, onToggle = {}) }
+            }
+        }
         onNodeWithText("Routes at Left Flank").assertExists()
         onNodeWithText("5.10").assertExists()
         onNodeWithText("5.12").assertExists()

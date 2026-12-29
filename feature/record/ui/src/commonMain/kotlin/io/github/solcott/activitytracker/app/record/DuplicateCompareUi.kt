@@ -1,4 +1,4 @@
-@file:Suppress("TooManyFunctions", "MatchingDeclarationName") // The page, its pane, three cards and their parts, one composable each.
+@file:Suppress("TooManyFunctions", "MatchingDeclarationName") // The page, its pane, three groups and their parts, one composable each.
 
 package io.github.solcott.activitytracker.app.record
 
@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,14 +39,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.detail.CombineLaneBar
 import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -71,7 +72,7 @@ object DuplicateCompareTags {
 
 /**
  * Compare as a page over the import (feed/duplicate-compare; DESIGN.md "Two routes on one map"): back and Compare in the bar, the reason,
- * the three cards whose headings answer Same ground?, Which is longer? and What does each add?, what Combine keeps when it's chosen, and
+ * the three groups whose headings answer Same ground?, Which is longer? and What does each add?, what Combine keeps when it's chosen, and
  * the choice bar pinned at the bottom (none when adding a recording). Choosing sets the duplicate's choice and closes the page.
  */
 @Composable
@@ -93,8 +94,8 @@ internal fun DuplicateComparePage(compare: DuplicateCompare, eventSink: (ImportA
 }
 
 /**
- * Compare in the batch's side pane on a wide window (D9), in place of its month grid: Compare with a close button, the cards scrolling, the
- * choice bar under them.
+ * Compare in the batch's side pane on a wide window (D9), in place of its month grid: Compare with a close button, the groups scrolling,
+ * the choice bar under them.
  */
 @Composable
 internal fun DuplicateComparePane(
@@ -125,9 +126,9 @@ internal fun DuplicateComparePane(
 @Composable
 private fun ColumnScope.CompareContent(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
     ReasonLine(DuplicateCompareTexts.reason(compare))
-    SameGroundCard(compare, eventSink)
-    LongerCard(compare, eventSink)
-    AddsCard(compare, eventSink)
+    SameGroundGroup(compare, eventSink)
+    LongerGroup(compare, eventSink)
+    AddsGroup(compare, eventSink)
     DuplicateCompareTexts.combineLine(compare)?.let {
         Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -142,48 +143,40 @@ private fun ReasonLine(text: AppText) {
     }
 }
 
-/** A card whose heading carries its answer as a trailing muted line, then, while a side can't be read, why with Retry, else [content]. */
+/** A group whose heading carries its answer muted beside it, then, while a side can't be read, why with Retry, else [content]. */
 @Composable
-private fun CompareCard(
+private fun CompareGroup(
     title: AppText,
     answer: AppText?,
     compare: DuplicateCompare,
     eventSink: (ImportActivityEvent) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.Bottom) {
-                Text(title.string(), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                answer?.let {
-                    Text(
-                        it.string(),
-                        Modifier.padding(start = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                    )
-                }
-            }
-            val failed = DuplicateCompareTexts.loadFailed(compare)
-            when {
-                failed != null ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(failed.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        AppTextButton(onClick = { eventSink(ImportActivityEvent.RetryCompare) }) {
-                            Text(DuplicateCompareTexts.retry.string())
-                        }
+    AppGroup(
+        title = title.string(),
+        detail = answer?.string(),
+        top = PageRhythm.SectionGap - ITEM_GAP,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val failed = DuplicateCompareTexts.loadFailed(compare)
+        when {
+            failed != null ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(failed.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    AppTextButton(onClick = { eventSink(ImportActivityEvent.RetryCompare) }) {
+                        Text(DuplicateCompareTexts.retry.string())
                     }
-                else -> content()
-            }
+                }
+            else -> content()
         }
     }
 }
 
 /** Same ground?: both routes on one map with its legend, or with no route on either side the two recordings' time lanes. */
 @Composable
-private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
-    CompareCard(DuplicateCompareTexts.sameGround, DuplicateCompareTexts.sameGroundAnswer(compare), compare, eventSink) {
+private fun SameGroundGroup(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
+    CompareGroup(DuplicateCompareTexts.sameGround, DuplicateCompareTexts.sameGroundAnswer(compare), compare, eventSink) {
         val file = compare.file
         val other = compare.other
         when {
@@ -199,7 +192,7 @@ private fun SameGroundCard(compare: DuplicateCompare, eventSink: (ImportActivity
             }
             DuplicateCompareTexts.routeMap(compare) != null -> {
                 // Decorative: the heading's answer says what the map shows. Static, so a drag scrolls the page.
-                Box(Modifier.clearAndSetSemantics {}.testTag(DuplicateCompareTags.MAP)) {
+                Box(Modifier.clip(MaterialTheme.shapes.medium).clearAndSetSemantics {}.testTag(DuplicateCompareTags.MAP)) {
                     ActivityMap(
                         polyline = other?.polyline.orEmpty(),
                         gaps = other?.polylineGaps,
@@ -262,9 +255,9 @@ private fun LaneSwatch(file: Boolean) {
 
 /** Which is longer?: a label column, then the other side's and the file's, each difference under the file's value. */
 @Composable
-private fun LongerCard(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
+private fun LongerGroup(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
     val units = LocalUnitSystem.current
-    CompareCard(DuplicateCompareTexts.whichLonger, DuplicateCompareTexts.longerAnswer(compare, units), compare, eventSink) {
+    CompareGroup(DuplicateCompareTexts.whichLonger, DuplicateCompareTexts.longerAnswer(compare, units), compare, eventSink) {
         ColumnsHeading(compare)
         DuplicateCompareTexts.figures(compare, units).forEach { FigureRow(it) }
     }
@@ -322,11 +315,11 @@ private fun Value(value: AppText?, modifier: Modifier = Modifier) {
 
 /** What does each add?: a row per channel either side has, a filled ink check where a recording has it, a hollow grey ring where not. */
 @Composable
-private fun AddsCard(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
-    CompareCard(DuplicateCompareTexts.whatAdds, DuplicateCompareTexts.addsAnswer(compare), compare, eventSink) {
+private fun AddsGroup(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit) {
+    CompareGroup(DuplicateCompareTexts.whatAdds, DuplicateCompareTexts.addsAnswer(compare), compare, eventSink) {
         if (compare.loading) {
             Placeholder()
-            return@CompareCard
+            return@CompareGroup
         }
         ColumnsHeading(compare)
         DuplicateCompareTexts.streams(compare).forEach { row ->
@@ -397,7 +390,7 @@ internal fun CompareLink(onClick: () -> Unit, modifier: Modifier = Modifier, ena
     }
 }
 
-/** "Compare with Morning Ride" (D8): a row under Add a recording's From card, and in a batch row's sheet, that opens Compare. */
+/** "Compare with Morning Ride" (D8): a row under Add a recording's From group, and in a batch row's sheet, that opens Compare. */
 @Composable
 internal fun CompareStrip(text: AppText, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     AppListRow(text.string(), modifier.testTag(DuplicateCompareTags.STRIP), onClick = onClick, enabled = enabled)

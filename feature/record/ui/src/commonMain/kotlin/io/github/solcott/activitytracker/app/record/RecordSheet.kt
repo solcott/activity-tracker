@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,16 +41,16 @@ import io.github.solcott.activitytracker.app.ui.MapSheetDetent
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGpsStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.GpsGlyph
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.location.GpsSignal
@@ -77,7 +74,7 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
             .padding(bottom = CONTROLS_SPACE),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(SHEET_GAP),
     ) {
         if (detent == MapSheetDetent.Peek) return@Column
         Notices(state)
@@ -86,7 +83,7 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
             RecordPhase.Finishing -> FinishSheet(state)
             else -> {
                 val segments = state.segments
-                // Pulled up, the tiles carry these figures, and the Segments group the live card and those done.
+                // Pulled up, the tiles carry these figures, and the Segments group the live segment and those done.
                 if (detent == MapSheetDetent.Full) {
                     Timer(state)
                     Tiles(state)
@@ -98,12 +95,12 @@ internal fun SheetContent(state: RecordState, detent: MapSheetDetent) {
                     val card = segments.current
                     if (done != null) {
                         // For a few seconds the segment's time leads, over the smaller time.
-                        SegmentDoneCard(done)
+                        SegmentDone(done)
                         Timer(state, small = true)
                     } else if (card != null) {
-                        // The segment card takes the figures' place, and the time makes room for it.
+                        // The live segment takes the figures' place, and the time makes room for it.
                         Timer(state, label = RecordTexts.timeWithDistance(state, units).string(), small = true)
-                        SegmentCard(card)
+                        LiveSegment(card)
                     } else {
                         Timer(state)
                         Figures(RecordTexts.stats(state, units).toImmutableList())
@@ -201,7 +198,7 @@ private fun LostBanner(text: String) {
     }
 }
 
-/** The 60sp time over its label, muted while paused; [small], 44sp, while a segment card shares the sheet. */
+/** The 60sp time over its label, muted while paused; [small], 44sp, while a segment shares the sheet. */
 @Composable
 internal fun Timer(state: RecordState, label: String = RecordTexts.timeLabel.string(), small: Boolean = false) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
@@ -279,7 +276,7 @@ internal fun Tiles(state: RecordState) {
                     grow(1f)
                 },
             ) {
-                AppCard(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
+                AppTile(onClick = { choosing = true }) {
                     AppStat(figure.value.string(), figure.label.string(), Modifier.padding(12.dp))
                 }
                 AppMenu(
@@ -307,8 +304,7 @@ internal fun Tiles(state: RecordState) {
 internal fun Laps(state: RecordState) {
     if (state.laps.isEmpty()) return
     val units = LocalUnitSystem.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(RecordTexts.lapsTitle.string(), style = MaterialTheme.typography.titleSmall)
+    AppGroup(title = RecordTexts.lapsTitle.string(), top = PageRhythm.GroupGap - SHEET_GAP, inset = 0.dp) {
         AppStripRows(state.laps) { _, lap ->
             val text = RecordTexts.lap(lap, units)
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -324,56 +320,5 @@ internal fun Laps(state: RecordState) {
     }
 }
 
-/**
- * The controls kept at the sheet's bottom: pulled down, the time and distance with the main control; otherwise every control for the phase
- * as 64dp pills, the main one filled, with Lap first while recording and the sheet is up.
- */
-@Composable
-internal fun Controls(state: RecordState, detent: MapSheetDetent, send: (RecordAction) -> Unit) {
-    val units = LocalUnitSystem.current
-    // The sheet's own colour, so the controls read as part of it.
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        val controls = RecordTexts.controls(state)
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (detent == MapSheetDetent.Peek) {
-                    Text(
-                        RecordTexts.brief(state, units).string(),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    RecordTexts.mainControl(state)?.let { Control(it, state, send, Modifier.height(DOWN_CONTROL)) }
-                    return@Row
-                }
-                if (detent == MapSheetDetent.Full && state.phase == RecordPhase.Recording) {
-                    AppSecondaryButton(onClick = { state.eventSink(RecordEvent.Lap) }, modifier = Modifier.height(CONTROL).weight(1f)) {
-                        Text(RecordTexts.lapLabel.string())
-                    }
-                }
-                controls.filterNot { it.quiet }.forEach { Control(it, state, send, Modifier.height(CONTROL).weight(1f)) }
-            }
-            if (detent != MapSheetDetent.Peek) {
-                controls.filter { it.quiet }.forEach { Control(it, state, send, Modifier.fillMaxWidth().padding(top = 8.dp)) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Control(control: RecordControl, state: RecordState, send: (RecordAction) -> Unit, modifier: Modifier = Modifier) {
-    val enabled = state.enabled(control.action)
-    if (control.quiet) {
-        AppTextButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) {
-            Text(control.label.string(), color = if (enabled) MaterialTheme.colorScheme.error else Color.Unspecified)
-        }
-    } else if (control.filled) {
-        AppButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) { Text(control.label.string()) }
-    } else {
-        AppSecondaryButton(onClick = { send(control.action) }, enabled = enabled, modifier = modifier) { Text(control.label.string()) }
-    }
-}
+/** Between the sheet's parts; a named group adds the rest of its own gap. */
+internal val SHEET_GAP = 16.dp

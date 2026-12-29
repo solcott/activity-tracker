@@ -20,12 +20,13 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.record.ExercisePicker
 import io.github.solcott.activitytracker.app.record.SetSheet
 import io.github.solcott.activitytracker.app.record.SetsEvent
 import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.SetsSamples
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.test.Test
@@ -38,7 +39,7 @@ class ActivityFormSetsUiTest {
 
     private fun ComposeUiTest.strip(field: SetsField, enabled: Boolean = true) = setContent {
         AppPreview {
-            AppStripCard {
+            AppGroup(top = 0.dp, inset = 0.dp) {
                 ActivityFormSetsStrip(field.copy(eventSink = { events += it }), isOpen = true, enabled = enabled, onToggle = {})
             }
         }

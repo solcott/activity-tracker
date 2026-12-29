@@ -3,12 +3,13 @@ package io.github.solcott.activitytracker.android.screenshots
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.record.ManualActivitySamples
 import io.github.solcott.activitytracker.app.record.VenueField
 import io.github.solcott.activitytracker.app.ui.ActivityFormVenueStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 
 /** The open strip runs past a component's frame: light and dark, at 1x and 1.5x, tall enough to show None and the search whole. */
 @Preview(name = "light", widthDp = 400, heightDp = 1_000, device = SCREENSHOT_DEVICE)
@@ -53,7 +54,7 @@ private fun ActivityFormVenueStripDenied() {
 
 @Composable
 private fun VenueStrip(field: VenueField) {
-    ComponentPreview { AppStripCard { ActivityFormVenueStrip(field, isOpen = true, enabled = true, onToggle = {}) } }
+    ComponentPreview { AppGroup(top = 0.dp, inset = 0.dp) { ActivityFormVenueStrip(field, isOpen = true, enabled = true, onToggle = {}) } }
 }
 
 /** With no track (record/manual-entry): the athlete's pools lead. */

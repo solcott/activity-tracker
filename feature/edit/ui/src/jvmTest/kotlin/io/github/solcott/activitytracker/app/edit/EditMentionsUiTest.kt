@@ -253,7 +253,9 @@ class EditMentionsUiTest {
         onNodeWithTag(ActivityFormTags.TITLE).performScrollTo().performClick()
         waitForIdle()
         assertEquals("Dana won't see this. Only your mutuals can.", onNodeWithText("Dana won't see this", substring = true).text())
-        onNodeWithText("The activity").performScrollTo().performClick()
+        // Past the row, so the save bar isn't over it.
+        onNodeWithText("Show in club feeds").performScrollTo()
+        onNodeWithText("The activity").performClick()
         waitForIdle()
         onNodeWithText("You mention Dana, who won't see it.").assertExists()
     }

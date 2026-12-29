@@ -21,11 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppLinearProgress
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.toImmutableList
 
@@ -33,27 +33,25 @@ import kotlinx.collections.immutable.toImmutableList
  * The segment the athlete is on (record/live-segments): its name, how far along, a progress bar, the time on it and the gap to their best.
  */
 @Composable
-internal fun SegmentCard(card: LiveSegmentCard, modifier: Modifier = Modifier) {
+internal fun LiveSegment(card: LiveSegmentCard, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
-    AppCard(modifier.fillMaxWidth().testTag(RecordTags.SEGMENT_CARD)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    card.name,
-                    Modifier.weight(1f).padding(end = 12.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    RecordTexts.segmentProgress(card, units).string(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            AppLinearProgress(card.fraction)
-            Figures(RecordTexts.segmentFigures(card, units).toImmutableList())
+    Column(modifier.fillMaxWidth().testTag(RecordTags.SEGMENT_CARD), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                card.name,
+                Modifier.weight(1f).padding(end = 12.dp),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                RecordTexts.segmentProgress(card, units).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        AppLinearProgress(card.fraction)
+        Figures(RecordTexts.segmentFigures(card, units).toImmutableList())
     }
 }
 
@@ -61,58 +59,54 @@ internal fun SegmentCard(card: LiveSegmentCard, modifier: Modifier = Modifier) {
  * A segment just finished: what it is, then its time leading with the name beside it, and how it compared, said once to a screen reader.
  */
 @Composable
-internal fun SegmentDoneCard(row: DoneSegmentRow, modifier: Modifier = Modifier) {
-    AppCard(
+internal fun SegmentDone(row: DoneSegmentRow, modifier: Modifier = Modifier) {
+    Column(
         modifier.fillMaxWidth().testTag(RecordTags.SEGMENT_DONE).semantics(mergeDescendants = true) {
             liveRegion = LiveRegionMode.Polite
         },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            RecordTexts.segmentDone.string(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                RecordTexts.segmentDone.string(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                RecordTexts.segmentTime(row).string(),
+                Modifier.alignByBaseline().padding(end = 12.dp),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.SemiBold,
             )
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    RecordTexts.segmentTime(row).string(),
-                    Modifier.alignByBaseline().padding(end = 12.dp),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    row.name,
-                    Modifier.weight(1f).alignByBaseline(),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            RecordTexts.versusBest(row)?.let {
-                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(
+                row.name,
+                Modifier.weight(1f).alignByBaseline(),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        RecordTexts.versusBest(row)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** Pulled up: the Segments heading over the live card, then a card of this ride's done segments, newest first; nothing without either. */
+/** Pulled up: the Segments heading over the live segment, then this ride's done segments, newest first; nothing without either. */
 @Composable
 internal fun SegmentsGroup(segments: LiveSegmentsField, modifier: Modifier = Modifier) {
     if (segments.isEmpty) return
-    Column(modifier.testTag(RecordTags.SEGMENTS)) {
-        AppSectionHeader(RecordTexts.segmentsTitle.string(), gap = AppSectionHeaderGap)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            segments.current?.let { SegmentCard(it) }
-            if (segments.done.isNotEmpty()) {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        AppStripRows(segments.done) { _, row ->
-                            DoneSegmentLine(row)
-                        }
-                    }
-                }
-            }
+    AppGroup(
+        modifier.testTag(RecordTags.SEGMENTS),
+        title = RecordTexts.segmentsTitle.string(),
+        top = PageRhythm.GroupGap - SHEET_GAP,
+        inset = 0.dp,
+    ) {
+        segments.current?.let {
+            LiveSegment(it)
+            if (segments.done.isNotEmpty()) AppStripDivider(Modifier.padding(top = 12.dp))
         }
+        AppStripRows(segments.done) { _, row -> DoneSegmentLine(row) }
     }
 }
 

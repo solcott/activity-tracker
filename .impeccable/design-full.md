@@ -447,7 +447,7 @@ When a page lays one recording's route over another's (Compare, a duplicate besi
 - **The first route**, the one already in the log (or earlier in the import), is the violet line, 4px, on a white casing 1.5px each side, so it stays readable where the two run together.
 - **The second**, the file being imported, is a 3px dashed ink line (6 on, 4.5 off, flat caps) drawn under the first: never violet, never a second hue, so where it shows it's the stretch only the file has. The start and end markers sit at its ends.
 - **A legend** under the map names each line by a swatch of it, where it is and what recorded it ("In your log · Apple Watch", "This file · Edge 840"), and says "no route" for a side without one.
-- **The map is decorative** and static: the card's heading answers what it shows ("87% of the route overlaps"), so screen readers skip it and a drag scrolls the page. With no route on either side the card shows the two recordings' time lanes instead.
+- **The map is decorative** and static: the group's heading answers what it shows ("87% of the route overlaps"), so screen readers skip it and a drag scrolls the page. With no route on either side the group shows the two recordings' time lanes instead.
 
 ### Map browse
 Explore (places/explore) is one search for every kind of place, and the map is the page: it fills the area and everything else floats over it (`ExploreUi` over `MapSheetLayout` and `MapBrowseParts` in `:app-common-ui`; iOS `ExploreView`). People are searched on Find athletes, a page of its own opened from Feed and You.
@@ -476,7 +476,7 @@ Every list of places (Explore's rows, dive sites, starred segments) draws a plac
 
 ### Mention
 A person or a place named with @ in a text (feed/mentions): a comment, an activity's description, a post, a bio, a report's note, a club's thread, a club's description. In the text it is ordinary words in semibold violet (`mentionText`; iOS `MentionedText`): a person's handle with its @ ("@winnie.test"), a place's plain name with none ("Wiggly Woods"). Where the text is read in full each is a link of its own; in a preview that opens as a whole it is only coloured. In the field being written it takes the colour at once on Compose, and on iOS once sent. A mention that isn't served as a link is plain text, with nothing to say why.
-- **The list an @ opens** (`UnderMentionList`; iOS `mentionList(_:)`): one card right above the field, over the page, 8px from it, with the page's ground filling that gap under the card and no wider; the field never moves, and a click on a row leaves the cursor in it. On Compose the white hairline card with 16px corners, at most four and a half rows; on iOS the system's grouped card with hairlines between rows, its corners the system card's, about five. A longer list is always cut through a row, so it shows that it scrolls. As wide as the field with a pointer, as the row on a phone; on an iPad up to 700 points, from the field's leading edge. VoiceOver reads it after the field and Send, so it is reached by going on from the field.
+- **The list an @ opens** (`UnderMentionList`; iOS `mentionList(_:)`): one card right above the field, over the page, 8px from it, with the page's ground filling that gap under the card and no wider; the field never moves, and a click on a row leaves the cursor in it. On Compose a floating tile (Cards / Containers), at most four and a half rows; on iOS the system's grouped card with hairlines between rows, its corners the system card's, about five. A longer list is always cut through a row, so it shows that it scrolls. As wide as the field with a pointer, as the row on a phone; on an iPad up to 700 points, from the field's leading edge. VoiceOver reads it after the field and Send, so it is reached by going on from the field.
 - **A row:** a 36px avatar, or the place's mark centred in the same slot, the name in semibold and one muted line (the handle and their part in the conversation; what the place is, then "On this ride" or how far from it). People first, then places, never under headings: the picture or mark tells them apart, so an unrated trail or segment shows the map's grey line here, where other lists show nothing.
 - **The list in a form** (`MentionHost` with `MentionTextField`; iOS `formFoot(_:)` with `MentionField`): the same card, over the foot of the page or sheet instead of over the field: 8px above the keyboard, as wide as the form's cards and keeping clear of what they do at the sides, its rows lined up with theirs, covering the save bar until it closes. The form scrolls so the line being written stays above it, and nothing in the form changes size: a sheet stays as tall as it was. With little height it is as many whole rows as fit, at least one, never one cut. With a pointer it hangs from the field instead, 8px under it, or over it where there's more room, and Enter starts a new line once it's closed.
 - **In a text cut short** (a feed card's two lines, a quoted post, the Conditions card, a club's list of threads; `MentionedText` with `maxLines`, iOS `CutMentionedText`): colour alone, since the whole opens as one, and plain where the cut runs through a mention.
@@ -565,10 +565,10 @@ A single place's page (a segment, a trail, a dive site) is a map with a sheet ov
   - middle: a 60px time (the recording's time with pauses left out, labelled Time; moving time is a tile) over three figures and the controls;
   - up: figure tiles, laps and more.
 - **Live segments** (only while segment matching is on; nothing here is written or posted):
-  - On a segment, the middle height's time drops to 44px over "Time · 26.1 km", and a segment card takes the figures' place. The card holds the name, "1.2 of 2.0 km", a progress bar in the progress colour, and two Stat Blocks: elapsed, and vs your best ("−0:12"), or to go when there's no best.
+  - On a segment, the middle height's time drops to 44px over "Time · 26.1 km", and the live segment takes the figures' place on a grey tile. It holds the name, "1.2 of 2.0 km", a progress bar in the progress colour, and two Stat Blocks: elapsed, and vs your best ("−0:12"), or to go when there's no best.
   - The segment's line is drawn amber over the route on the map: a highlighted stretch, per The Amber Is Kudos Rule.
-  - For a few seconds after the end, a Segment done card leads the sheet over the 44px time, with no figures: the segment's time leads, its name beside it, and how it compares with the athlete's best is muted under them. It doesn't show for a segment found while catching up after the screen was off.
-  - Up, a Segments heading sits over the live card, then a card of this ride's done segments, newest first: each is its name over "Done · 18 s faster than your best", with the time trailing.
+  - For a few seconds after the end, a Segment done tile leads the sheet over the 44px time, with no figures: the segment's time leads, its name beside it, and how it compares with the athlete's best is muted under them. It doesn't show for a segment found while catching up after the screen was off.
+  - Up, a Segments heading sits over the live segment, then a row per done segment of this ride, newest first: each is its name over "Done · 18 s faster than your best", with the time trailing.
 - **Controls** are 64px pills: the main action filled violet, the other outlined. Anything to describe the activity waits for the Save step.
 - **The sheet** looks and drags like the platform's own, never a hand-built panel: SwiftUI detents on iOS, and on Android, desktop and web the shared `MapSheetLayout` in Material's sheet look, since Material's bottom sheet has only two heights.
 
@@ -588,7 +588,7 @@ The platform's own heart icon beside the GPS status, in ink (`AppHeartStatus`; i
 - **Connected:** a filled heart and the rate in tabular figures, so the pill keeps its width.
 - **Lost:** an outlined heart crossed out (Material has none, so ours cuts its heart with its own "off" slash), ink muted, never the error colour: the recording goes on without it. The sheet says so once in words, beside the same glyph, never in an error banner.
 
-With the sheet up, a paired sensor adds Heart rate figures to the tiles' choices (a sport still on its default tiles shows Heart rate in Max speed's place while connected) and a Heart rate zones card under the tiles: its heading outside, the current zone and its time with a dot in the zone's palette colour, over the zone strip of time so far. Without zones it says why and links to Training zones.
+With the sheet up, a paired sensor adds Heart rate figures to the tiles' choices (a sport still on its default tiles shows Heart rate in Max speed's place while connected) and a Heart rate zones group under the tiles: its heading, the current zone and its time with a dot in the zone's palette colour, over the zone strip of time so far. Without zones it says why and links to Training zones.
 
 ### Month grid
 A list of dated items that can run to months (an import batch, an imported batch) shows a month grid over it.
@@ -596,13 +596,13 @@ A list of dated items that can run to months (an import batch, an imported batch
 - **Filtering:** the grid filters, it never hides by default. Every item is listed until the athlete taps two days. The range's ends are filled violet, the days between Dusk Slate Container, and a chip naming the range (with its clear control) says how many are shown, beside Show all.
 - **Wide windows:** the grid moves into the side pane.
 
-Built once from Kotlin's `MonthGrid` (`:app-common-api`): `MonthGridCard` in Compose, `MonthGridView` natively.
+Built once from Kotlin's `MonthGrid` (`:app-common-api`): `MonthGridUi` in Compose, `MonthGridView` natively.
 
 ### Decisions lead
 When some items in a list need the athlete to choose (duplicates in an import, refused uploads), they lead:
 - a banner saying how many, whose action filters to them;
 - their own mark on any grid;
-- under that filter, each one as a decision card: the item beside what it repeats (in the log, or earlier in the same import), why it needs a look, and its choices in a row with the default chosen, stacked at the largest text sizes (iOS a menu).
+- under that filter, each one as a decision row: the item beside what it repeats (in the log, or earlier in the same import), why it needs a look, and its choices in a row with the default chosen, stacked at the largest text sizes (iOS a menu).
 
 The list's main action then says what it will do in counts ("13 to save · 11 new · 2 combined · 1 ignored").
 
@@ -611,12 +611,12 @@ A read view and its edit form use the same anatomy, so a detail is in the same p
 
 ### Activity form
 One form for every way an activity comes in: the Save step after a recording, Manual activity and a single-file import. Edit activity uses the same strips, arranged by what they change (below). In order:
-1. A card of the map and figures (figures only when there's no route).
-2. A card of Sport (the sport's icon trailing, ink muted) with the strips it brings under it: Crag, Routes, Venue, Dive site, Sets. A sport that brings none has the card to itself.
+1. The map and figures (figures only when there's no route).
+2. A group of Sport (the sport's icon trailing, ink muted) with the strips it brings under it: Crag, Routes, Venue, Dive site, Sets. A sport that brings none has the group to itself.
 3. Photos, with Add up to the activity's limit.
-4. A card of Title and description, Gear, and Who sees it.
+4. A group of Title and description, Gear, and Who sees it.
 
-Each strip summarises its value on one line, and one is open at a time across both cards. Crag, Routes and Venue are Add activity's (record/manual-entry) and Edit's; the Save step and an import don't offer them, but an imported dive's site is its strip there. Changing the sport hides a strip without forgetting its pick, and only what shows is saved.
+Each strip summarises its value on one line, and one is open at a time across both groups. Crag, Routes and Venue are Add activity's (record/manual-entry) and Edit's; the Save step and an import don't offer them, but an imported dive's site is its strip there. Changing the sport hides a strip without forgetting its pick, and only what shows is saved.
 
 A climb adds a Crag strip, under Sport in Add activity and after Title in Edit (sites/crags): closed, it names the crag and where it came from ("Left Flank · from your track", "Left Flank · your pick", "None"); open, the crags near the track, nearest first with the track's pick marked ("Your track · 0.04 km"), or with no crag near a track, or no track, the athlete's own under "Your crags", most visited first ("12 visits"), then None, as described choices, then a search over every crag by name with its answers under it; on iOS a disclosure row with an inline picker. The pick is a Map category field, so Save names it ("Crag") and it saves under the Map tier.
 
@@ -624,17 +624,17 @@ A sport some venue facility admits (a pool swim, a climb, skating, an indoor run
 
 An outdoor Climb or Bouldering adds a Routes strip under Crag (climbing/route-ticks; `ActivityFormTicksStrip`, iOS the same name): closed, "3 routes · hardest 5.11c" or "None"; open, a route row per tick (its result and felt grade as the line) opening its tick sheet, then Add route, which lists the crag's routes under their grade bands below a search over every crag's routes, ending in "Add a missing route" (Add route, a create form of strips with the publish bar). Save names it ("Routes"). **The tick sheet** commits from its header (Sheet header: Cancel, the route's name, Add or Done): the route's grade, style and crag muted under it; Result as a described choice list (Onsight, Flash, Redpoint, then More… for Pinkpoint, Repeat, Attempt, Top-rope, Follow); Felt like as − the grade + in titleMedium, one grade of the route's system a step, "Given 5.11c" under it; the note; Remove for a tick already there. On iOS a sheet with an inline `Picker` and a `Stepper`.
 
-Who sees it ends with "Show in club feeds", a switch row offered only to an athlete in a club (clubs/club-feed): it changes where the activity is listed, never who may see it, so it's never locked with the audience, and the strip's summary adds "Not in clubs" when it's off. A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From card or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
+Who sees it ends with "Show in club feeds", a switch row offered only to an athlete in a club (clubs/club-feed): it changes where the activity is listed, never who may see it, so it's never locked with the audience, and the strip's summary adds "Not in clubs" when it's off. A detail is in the same place in every one of them. Anything that only one entry needs, such as a file's From group or a duplicate notice, sits above the form, never inside it. Join activity uses it narrowed to what a copy holds: the map and figures, Title (alone, no description) and Who sees it, with no Photos, Sport or Gear, under the inviter's person row and a one-line explanation with More.
 
 Built once in `:app-common-ui` (`ActivityForm`, which takes no details for a title-only form) and once natively (`ActivityFormSections`, `iosApp/iosApp/Screens/ActivityForm.swift`), over the summaries `ActivityFormTexts` chooses.
 
 ### Edit activity
-Changing a saved activity is three headed cards of folded strips and rows, by what each changes, never a wall of open fields:
+Changing a saved activity is three headed groups of folded strips and rows, by what each changes, never a wall of open fields:
 - **About it:** the activity form's Sport, Title and description and Gear strips, with Photos as a strip (thumbnails trailing, "3 of 10") and a dive's Dive site, in the order the activity page shows them.
-- **Who sees it:** the activity's audience, then a row per detail category with its audience mark, each opening to its choices; the cap's note under the card.
+- **Who sees it:** the activity's audience, then a row per detail category with its audience mark, each opening to its choices; the cap's note under the group.
 - **The recording:** rows that open Trim, Combine and People, each with its state on one line, and the leaderboards switch. While anything is unsaved the three rows wait under "Save your changes first", since they rebuild the activity from what's stored.
 
-No map and figures card: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
+No map and figures: the page already shows them. In a wide window the side pane shows the activity as its audience will see it ("As followers see it").
 
 ### Save bar
 Every full-screen form commits from one bar at thumb height: at the bottom on a phone or narrow window, or at the top of the side pane when the page has one (Edit activity, a one-file import). The top bar keeps only the way out (Back; Cancel on iOS). Save is never in the top bar and never after the form's last field. The bar is `AppSaveBar` (`ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/adaptive`), drawn from a state through `SaveBar` or `PublishBar` (`:app-common-ui`), or given its lines directly (Trim, Create club and Edit club profile, Create dive site and Create segment); on iOS it's `SaveBar(changes:)` or `SaveBar(publishes:)` in a bottom `safeAreaInset`. It shows its progress inside the button while it commits.

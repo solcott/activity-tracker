@@ -19,7 +19,7 @@ import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
-import io.github.solcott.activitytracker.app.ui.MonthGridCard
+import io.github.solcott.activitytracker.app.ui.MonthGridUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListSectionTitle
@@ -110,7 +110,7 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
 @Composable
 private fun BatchGrid(state: ImportBatchState, modifier: Modifier = Modifier) {
     val month = ImportBatchTexts.gridMonth(state) ?: return
-    MonthGridCard(
+    MonthGridUi(
         title = MonthGrid.title(month),
         cells = ImportBatchTexts.cells(state),
         onDayTap = { state.eventSink(ImportBatchEvent.DayTapped(it)) },

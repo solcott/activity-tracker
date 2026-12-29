@@ -18,63 +18,66 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.gear.gearTypeLabel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-/** The devices an import names that aren't linked to gear yet, a card each, and the offer to link the activity profile. */
+/** The devices an import names that aren't linked to gear yet, a row each, and the offer to link the activity profile. */
 @Composable
 fun NewDevicesForm(fields: NewDevicesFields, modifier: Modifier = Modifier, enabled: Boolean = true) {
     if (fields.cards.isEmpty() && fields.profileOffer == null) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier) {
         if (fields.cards.isNotEmpty()) {
-            // Inset as the cards' own text is (12dp), so the heading lines up with each device's name.
-            AppSectionHeader(
-                ImportActivityTexts.newDevicesTitle.string(),
+            AppRowGroup(
+                fields.cards,
+                title = ImportActivityTexts.newDevicesTitle.string(),
                 help = ImportActivityTexts.newDevicesHelp.string(),
-            )
-            fields.cards.forEach { card -> NewDeviceCardUi(card, fields, enabled) }
+                top = PageRhythm.GroupGap - ITEM_GAP,
+                inset = 0.dp,
+            ) { _, card ->
+                NewDevice(card, fields, enabled)
+            }
         }
         fields.profileOffer?.let { ProfileLink(it, fields.eventSink, enabled) }
     }
 }
 
 @Composable
-private fun NewDeviceCardUi(card: NewDeviceCard, fields: NewDevicesFields, enabled: Boolean) {
+private fun NewDevice(card: NewDeviceCard, fields: NewDevicesFields, enabled: Boolean) {
     val send = fields.eventSink
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(ImportActivityTexts.deviceName(card).string(), style = MaterialTheme.typography.titleSmall)
-            ImportActivityTexts.deviceAbout(card)?.let { about ->
-                Text(
-                    about.string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val decisions = ImportActivityTexts.deviceDecisions.map { it.decision }
-            AppChoiceRow(
-                labels = decisions.map { ImportActivityTexts.decision(it).string() }.toImmutableList(),
-                selected = decisions.indexOf(card.decision),
-                onSelect = { send(NewDeviceEvent.Decide(card.id, decisions[it])) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(ImportActivityTexts.deviceName(card).string(), style = MaterialTheme.typography.titleSmall)
+        ImportActivityTexts.deviceAbout(card)?.let { about ->
+            Text(
+                about.string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (card.decision == NewDeviceDecision.Add) NewItemFields(card, fields, enabled)
         }
+        val decisions = ImportActivityTexts.deviceDecisions.map { it.decision }
+        AppChoiceRow(
+            labels = decisions.map { ImportActivityTexts.decision(it).string() }.toImmutableList(),
+            selected = decisions.indexOf(card.decision),
+            onSelect = { send(NewDeviceEvent.Decide(card.id, decisions[it])) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        )
+        if (card.decision == NewDeviceDecision.Add) NewItemFields(card, fields, enabled)
     }
 }
 
@@ -164,32 +167,30 @@ private fun NewItemFields(card: NewDeviceCard, fields: NewDevicesFields, enabled
 /** Linking the activity profile to one of the picked items, or not. */
 @Composable
 private fun ProfileLink(offer: ProfileLinkOffer, send: (NewDeviceEvent) -> Unit, enabled: Boolean) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(ImportActivityTexts.profileLinkTitle(offer).string(), style = MaterialTheme.typography.titleSmall)
-            Text(
-                ImportActivityTexts.profileLinkHelp.string(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MenuField(
-                label = null,
-                value = ImportActivityTexts.profileLinked(offer).string(),
-                items =
-                    (listOf(
-                            AppMenuItem(ImportActivityTexts.profileLinkChoice(offer, null).string(), checked = offer.chosen == null) {
-                                send(NewDeviceEvent.LinkProfile(null))
-                            },
-                        ) +
-                            offer.options.map { option ->
-                                AppMenuItem(option.name, checked = option.uri == offer.chosen) {
-                                    send(NewDeviceEvent.LinkProfile(option.uri))
-                                }
-                            })
-                        .toImmutableList(),
-                enabled = enabled,
-            )
-        }
+    AppGroup(inset = 0.dp, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(ImportActivityTexts.profileLinkTitle(offer).string(), style = MaterialTheme.typography.titleSmall)
+        Text(
+            ImportActivityTexts.profileLinkHelp.string(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MenuField(
+            label = null,
+            value = ImportActivityTexts.profileLinked(offer).string(),
+            items =
+                (listOf(
+                        AppMenuItem(ImportActivityTexts.profileLinkChoice(offer, null).string(), checked = offer.chosen == null) {
+                            send(NewDeviceEvent.LinkProfile(null))
+                        },
+                    ) +
+                        offer.options.map { option ->
+                            AppMenuItem(option.name, checked = option.uri == offer.chosen) {
+                                send(NewDeviceEvent.LinkProfile(option.uri))
+                            }
+                        })
+                    .toImmutableList(),
+            enabled = enabled,
+        )
     }
 }
 

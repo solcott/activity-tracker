@@ -20,11 +20,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntrySamples
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
@@ -46,7 +47,7 @@ class EntryFieldsUiTest {
 
     private fun ComposeUiTest.strips(fields: EntryFields) = setContent {
         AppPreview(use24Hour = false) {
-            AppStripCard {
+            AppGroup(top = 0.dp, inset = 0.dp) {
                 Column {
                     EntryWhenStrip(fields, isOpen = false, enabled = true, onToggle = {})
                     EntryFiguresStrip(fields, isOpen = false, enabled = true, onToggle = {})

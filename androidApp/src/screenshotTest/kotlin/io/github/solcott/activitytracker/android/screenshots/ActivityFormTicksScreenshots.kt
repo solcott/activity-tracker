@@ -3,11 +3,12 @@ package io.github.solcott.activitytracker.android.screenshots
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import io.github.solcott.activitytracker.app.edit.EditActivitySamples
 import io.github.solcott.activitytracker.app.ui.ActivityFormTicksStrip
 import io.github.solcott.activitytracker.app.ui.TickSheetContent
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 
 /** Add route and the tick sheet are taller than a component's frame: light and dark at a phone's width, tall enough to show them whole. */
 @Preview(name = "light", widthDp = 400, heightDp = 1000, device = SCREENSHOT_DEVICE)
@@ -20,7 +21,9 @@ private annotation class PreviewTallComponent
 @Composable
 private fun ActivityFormTicksStripOpen() {
     ComponentPreview {
-        AppStripCard { ActivityFormTicksStrip(EditActivitySamples.ticksField, isOpen = true, enabled = true, onToggle = {}) }
+        AppGroup(top = 0.dp, inset = 0.dp) {
+            ActivityFormTicksStrip(EditActivitySamples.ticksField, isOpen = true, enabled = true, onToggle = {})
+        }
     }
 }
 
@@ -30,7 +33,9 @@ private fun ActivityFormTicksStripOpen() {
 @Composable
 private fun ActivityFormTicksAddRoute() {
     ComponentPreview {
-        AppStripCard { ActivityFormTicksStrip(EditActivitySamples.ticksAdding, isOpen = true, enabled = true, onToggle = {}) }
+        AppGroup(top = 0.dp, inset = 0.dp) {
+            ActivityFormTicksStrip(EditActivitySamples.ticksAdding, isOpen = true, enabled = true, onToggle = {})
+        }
     }
 }
 
