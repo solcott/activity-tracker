@@ -11,7 +11,8 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PersonFollowButton
 import io.github.solcott.activitytracker.app.ui.PersonRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import kotlinx.collections.immutable.persistentSetOf
 
 /** The shared person row (DESIGN.md, Person row): badges, sports, the activity line and each follow action, in a card of rows. */
@@ -23,7 +24,7 @@ private fun PersonRows() {
     ComponentPreview {
         val now = LocalClock.current.now()
         val units = LocalUnitSystem.current
-        AppStripCard(listOf(People.mutual, People.follower, People.requested, People.stranger)) { _, account ->
+        AppRowGroup(listOf(People.mutual, People.follower, People.requested, People.stranger)) { _, account ->
             PersonRow(
                 account,
                 onClick = {},
@@ -33,6 +34,6 @@ private fun PersonRows() {
                 PersonFollowButton(account, follows)
             }
         }
-        AppStripCard { PersonRow(People.quiet, onClick = {}) { PersonFollowButton(RowFollow.Follow, pending = false, onClick = {}) } }
+        AppGroup { PersonRow(People.quiet, onClick = {}) { PersonFollowButton(RowFollow.Follow, pending = false, onClick = {}) } }
     }
 }
