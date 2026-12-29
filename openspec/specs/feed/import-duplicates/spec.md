@@ -191,3 +191,14 @@ On iOS the native import screen SHALL show the duplicate search's progress and f
 #### Scenario: Comparing on iOS
 - **WHEN** alice taps Compare on a duplicate's warning on iOS
 - **THEN** the native Compare page opens, and choosing there sets the duplicate's choice
+
+### Requirement: A corrected distance doesn't hide a copy
+When an activity's distance was typed (`feed/figure-corrections`), an imported file SHALL be compared with the distance its device recorded, or with none when it recorded none.
+
+#### Scenario: Distance corrected since
+- **WHEN** alice imports again the file of a treadmill run she corrected from 8.2 to 8.5 km
+- **THEN** it is flagged as an exact copy, with Ignore selected
+
+#### Scenario: Distance added since
+- **WHEN** alice imports again the file of an indoor ride with no distance, to which she added 30 km
+- **THEN** it is flagged as an exact copy, with Ignore selected
