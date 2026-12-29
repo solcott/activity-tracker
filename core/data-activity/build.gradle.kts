@@ -11,7 +11,6 @@ kotlin {
             api(projects.coreDataFeedstate)
             api(projects.coreLocation)
 
-            implementation(libs.compose.runtime.annotation)
             implementation(libs.kotlin.retry)
         }
         // Trim fixtures that :core-data's own tests (which need its FakeAthletePds) read too, compiled into each module's tests.
@@ -19,7 +18,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kermit.test)
             implementation(libs.ktor.client.mock)
-            implementation(libs.turbine)
         }
     }
 }

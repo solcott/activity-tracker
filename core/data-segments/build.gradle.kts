@@ -12,8 +12,6 @@ kotlin {
             api(projects.coreDataFeedstate)
             api(projects.coreDataProfile)
             api(projects.coreDataUnits)
-
-            implementation(libs.compose.runtime.annotation)
         }
     }
 }

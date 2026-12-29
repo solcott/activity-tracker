@@ -8,8 +8,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.coreLocation)
-
-            implementation(libs.compose.runtime.annotation)
         }
         nonWebMain.dependencies { implementation(libs.cryptography.core) }
         // The desktop app's secret key lives in the OS credential store (DesktopSecretCipher).
@@ -17,7 +15,6 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kermit.test)
             implementation(libs.ktor.client.mock)
-            implementation(libs.turbine)
         }
     }
 }

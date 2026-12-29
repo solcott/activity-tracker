@@ -19,7 +19,6 @@ kotlin {
             api(libs.kermit)
             api(libs.room.runtime)
 
-            implementation(libs.compose.runtime.annotation)
             implementation(libs.kotlin.retry)
             implementation(libs.kotlinx.io.core)
             implementation(libs.kotlinx.serialization.json.io)

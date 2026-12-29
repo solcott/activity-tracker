@@ -8,8 +8,6 @@ kotlin {
             api(projects.coreDataActivity)
             api(projects.coreDataFeed)
             api(projects.coreDataFeedstate)
-
-            implementation(libs.compose.runtime.annotation)
         }
     }
 }
