@@ -51,8 +51,8 @@ Every group from 3 on ends the same way. "Land" below means:
 
 ## 7. Clubs
 
-- [ ] 7.1 Move Clubs home, club pages, threads, events, races, stats, trails and stewardship; land the group
-- [ ] 7.2 Move club settings, review, moderation and create forms; land the group
+- [x] 7.1 Move Clubs home, club pages, threads, events, races, stats, trails and stewardship; land the group
+- [x] 7.2 Move club settings, review, moderation and create forms; land the group
 
 ## 8. Gear and goals
 
