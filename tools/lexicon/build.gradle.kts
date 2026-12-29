@@ -32,7 +32,18 @@ val checkUpstreamPins =
         argumentProviders.add(CommandLineArgumentProvider { listOf(repoRoot.asFile.absolutePath, marker.get().asFile.absolutePath) })
     }
 
-addToCheck(checkUpstreamPins)
+// The local Postgres and the production backup job's pg_dump run one image, pinned in two files.
+val checkPostgresPin =
+    tasks.register<CheckSameImagePin>("checkPostgresPin") {
+        group = "verification"
+        description = "Fails when docker/compose.yaml and docker/appview-backup.Dockerfile pin different Postgres images."
+        val repoRoot = isolated.rootProject.projectDirectory
+        image.set("postgres")
+        files.from(repoRoot.file("docker/compose.yaml"), repoRoot.file("docker/appview-backup.Dockerfile"))
+        marker.set(layout.buildDirectory.file("checkPostgresPin/ok"))
+    }
+
+addToCheck(checkUpstreamPins, checkPostgresPin)
 
 // The online half: compares every source in lexicons/upstream.json with upstream and prints the report the weekly upstream-watch
 // workflow posts, also written to build/upstream/report.md with a JSON summary beside it. Needs the network, so it is in no check, and

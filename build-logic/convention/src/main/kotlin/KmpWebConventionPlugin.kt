@@ -14,9 +14,13 @@ class KmpWebConventionPlugin : Plugin<Project> {
             pluginManager.apply("activitytracker.quality")
 
             extensions.configure<KotlinMultiplatformExtension> {
+                // As every other Kotlin module gets (KmpLibraryConventionPlugin): the same JDK, and the same opt-ins, so code moved
+                // here from a shared module compiles unchanged.
+                amazonJdkToolchain(this@with)
+                compilerOptions { freeCompilerArgs.addAll(KMP_COMPILER_ARGS) }
                 // wasmJs is still @ExperimentalWasmDsl in KGP; re-check on Kotlin upgrades.
                 @OptIn(ExperimentalWasmDsl::class) wasmJs { browser() }
-                sourceSets.getByName("wasmJsMain").dependencies { implementation(libs.findLibrary("kotlinx-browser").get()) }
+                sourceSets.getByName("wasmJsMain").dependencies { implementation(libs.library("kotlinx-browser")) }
             }
         }
     }

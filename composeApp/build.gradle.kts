@@ -1,17 +1,13 @@
 plugins {
-    id("activitytracker.kmp.compose")
+    // Its jvmTest renders UI (AppPreview and :app-fixtures' samples) and needs Skia to encode images (PhotoCompressionTest).
+    id("activitytracker.module.ui")
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.metro)
 }
 
 // The strings and drawables live in :ui-resources, whose Res keeps this module's old package, so this module must not generate its own.
 compose.resources { generateResClass = never }
 
-// UI tests (AppPreview and :app-fixtures' samples), and Skia for tests that encode images (PhotoCompressionTest).
-composeUiTests { jvm = true }
-
 kotlin {
-    optInSubCircuit()
     sourceSets {
         commonMain.dependencies {
             // api: the platform graphs here and in :desktopApp and :webApp extend AppGraph, and the shells use NetworkConfigs.
@@ -25,11 +21,8 @@ kotlin {
             FeatureModuleKind.entries.forEach { kind -> featureModules(kind).forEach { implementation(project(it)) } }
             implementation(projects.uiDesignsystem)
             implementation(projects.uiResources)
-            implementation(libs.circuit.foundation)
-            implementation(libs.circuit.runtime)
             implementation(libs.circuit.serialization)
             implementation(libs.circuitx.gesture.navigation)
-            implementation(libs.circuitx.subcircuit)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
             implementation(libs.compose.material.icons.core)
@@ -51,7 +44,6 @@ kotlin {
         jvmTest.dependencies {
             // FeedFilterThroughHostTest runs the real filter bar over the shared session fixture.
             implementation(projects.appCommonPresenterTesting)
-            implementation(projects.appFixtures)
             implementation(libs.circuit.retained)
             // LoginThroughHostTest runs the real sign-in presenter through the presenter host.
             implementation(libs.kermit)

@@ -31,14 +31,14 @@ class KmpComposeConventionPlugin : Plugin<Project> {
                     androidResources { enable = true }
                 }
                 sourceSets.getByName("commonMain").dependencies {
-                    implementation(libs.findLibrary("compose-runtime").get())
-                    implementation(libs.findLibrary("compose-foundation").get())
-                    implementation(libs.findLibrary("compose-ui").get())
-                    implementation(libs.findLibrary("compose-material3").get())
-                    implementation(libs.findLibrary("compose-components-resources").get())
+                    implementation(libs.library("compose-runtime"))
+                    implementation(libs.library("compose-foundation"))
+                    implementation(libs.library("compose-ui"))
+                    implementation(libs.library("compose-material3"))
+                    implementation(libs.library("compose-components-resources"))
                 }
                 // Skia's native libraries come with Compose UI itself.
-                val uiTestLibrary = libs.findLibrary("compose-ui-test").get()
+                val uiTestLibrary = libs.library("compose-ui-test")
                 configurations.named("jvmTestImplementation") {
                     dependencies.addAllLater(uiTests.jvm.map { on -> if (on) listOf(uiTestLibrary.get()) else emptyList() })
                 }

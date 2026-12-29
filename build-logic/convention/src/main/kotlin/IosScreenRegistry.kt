@@ -1,5 +1,4 @@
 import java.io.File
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
@@ -9,10 +8,8 @@ import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 
 const val CHECK_IOS_SCREEN_REGISTRY_TASK_NAME = "checkIosScreenRegistry"
 
@@ -44,7 +41,7 @@ private val REGISTERED_SCREEN = Regex("""\bregister\(\s*(\w+)\.self\b""")
  * (ui/ios-native-shell): a screen without one would need the shared Compose UI, which the iOS app is to stop drawing.
  */
 @CacheableTask
-abstract class CheckIosScreenRegistry : DefaultTask() {
+abstract class CheckIosScreenRegistry : MarkerCheck() {
     @get:InputFiles
     @get:IgnoreEmptyDirectories
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -56,11 +53,7 @@ abstract class CheckIosScreenRegistry : DefaultTask() {
     /** The build's root, which failures name files relative to. Not an input: moving the checkout changes no result. */
     @get:Internal abstract val sourceRoot: Property<String>
 
-    /** Written only on success, so the task is up to date until a source changes. */
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val root = File(sourceRoot.get())
         val registered = registeredScreens(registry.get().asFile.readText())
         val missing =
@@ -76,6 +69,5 @@ abstract class CheckIosScreenRegistry : DefaultTask() {
                     missing.joinToString("\n") { "  $it" },
             )
         }
-        marker.get().asFile.writeText("ok\n")
     }
 }

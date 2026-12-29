@@ -1,17 +1,13 @@
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
-import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 
 // The iOS app draws every screen natively and ships no Compose UI (ui/ios-native-shell). Presenters still run on the Compose runtime,
@@ -132,14 +128,10 @@ internal fun Project.registerIosDependencyCheck() {
 
 /** Fails on each entry of [forbidden]: a component kept out of iOS that an iOS configuration resolves, with the path that brought it. */
 @CacheableTask
-abstract class CheckIosDependencies : DefaultTask() {
+abstract class CheckIosDependencies : MarkerCheck() {
     @get:Input abstract val forbidden: ListProperty<String>
 
-    /** Written only on success, so the task is up to date until the dependencies change. */
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val found = forbidden.get()
         if (found.isNotEmpty()) {
             throw GradleException(
@@ -148,6 +140,5 @@ abstract class CheckIosDependencies : DefaultTask() {
                     "\nDepend on a presenter or contract module instead of a UI one, or exclude the library on iOS.",
             )
         }
-        marker.get().asFile.writeText("ok\n")
     }
 }

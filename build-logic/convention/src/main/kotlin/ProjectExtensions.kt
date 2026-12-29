@@ -2,8 +2,10 @@ import com.android.build.api.dsl.CompileOptions
 import com.android.build.api.dsl.CompileSdkSpec
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.provider.Provider
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JvmVendorSpec
 import org.gradle.kotlin.dsl.configure
@@ -20,11 +22,14 @@ internal const val ANDROID_BYTECODE_LEVEL = 17
 /** kotlin-test and coroutines-test in [configuration]: every module's tests get both (`commonTest` in KMP modules). */
 internal fun Project.addTestLibraries(configuration: String) {
     dependencies.add(configuration, "org.jetbrains.kotlin:kotlin-test")
-    dependencies.add(configuration, libs.findLibrary("kotlinx-coroutines-test").get())
+    dependencies.add(configuration, libs.library("kotlinx-coroutines-test"))
 }
 
 internal val Project.libs: VersionCatalog
     get() = extensions.getByType<VersionCatalogsExtension>().named("libs")
+
+/** The library [alias] names, as a provider to add as a dependency. */
+internal fun VersionCatalog.library(alias: String): Provider<MinimalExternalModuleDependency> = findLibrary(alias).get()
 
 internal fun VersionCatalog.version(alias: String): String = findVersion(alias).get().requiredVersion
 

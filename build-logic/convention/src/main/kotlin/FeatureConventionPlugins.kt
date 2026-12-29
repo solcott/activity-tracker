@@ -19,11 +19,11 @@ class ContractModuleConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 optInSubCircuit()
                 sourceSets.getByName("commonMain").dependencies {
-                    api(libs.findLibrary("circuit-runtime").get())
-                    api(libs.findLibrary("circuitx-subcircuit").get())
-                    api(libs.findLibrary("dataresult-uistate").get())
-                    api(libs.findLibrary("kotlinx-collections-immutable").get())
-                    implementation(libs.findLibrary("compose-runtime").get())
+                    api(libs.library("circuit-runtime"))
+                    api(libs.library("circuitx-subcircuit"))
+                    api(libs.library("dataresult-uistate"))
+                    api(libs.library("kotlinx-collections-immutable"))
+                    implementation(libs.library("compose-runtime"))
                 }
             }
         }
@@ -39,7 +39,7 @@ class FeatureApiConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
                     api(project(APP_COMMON_API))
-                    api(libs.findLibrary("circuit-serialization").get())
+                    api(libs.library("circuit-serialization"))
                 }
             }
         }
@@ -58,18 +58,18 @@ class PresenterModuleConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 optInSubCircuit()
                 sourceSets.getByName("commonMain").dependencies {
-                    implementation(libs.findLibrary("circuit-codegen-annotations").get())
-                    implementation(libs.findLibrary("circuit-retained").get())
-                    implementation(libs.findLibrary("circuit-runtime").get())
-                    implementation(libs.findLibrary("circuit-runtime-presenter").get())
-                    implementation(libs.findLibrary("compose-runtime").get())
-                    implementation(libs.findLibrary("compose-runtime-saveable").get())
-                    implementation(libs.findLibrary("dataresult-uistate-circuit").get())
+                    implementation(libs.library("circuit-codegen-annotations"))
+                    implementation(libs.library("circuit-retained"))
+                    implementation(libs.library("circuit-runtime"))
+                    implementation(libs.library("circuit-runtime-presenter"))
+                    implementation(libs.library("compose-runtime"))
+                    implementation(libs.library("compose-runtime-saveable"))
+                    implementation(libs.library("dataresult-uistate-circuit"))
                 }
                 sourceSets.getByName("jvmTest").dependencies {
-                    implementation(libs.findLibrary("circuit-test").get())
-                    implementation(libs.findLibrary("circuitx-subcircuit-test").get())
-                    implementation(libs.findLibrary("ktor-client-mock").get())
+                    implementation(libs.library("circuit-test"))
+                    implementation(libs.library("circuitx-subcircuit-test"))
+                    implementation(libs.library("ktor-client-mock"))
                 }
             }
         }
@@ -108,10 +108,10 @@ class UiModuleConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 optInSubCircuit()
                 sourceSets.getByName("commonMain").dependencies {
-                    implementation(libs.findLibrary("circuit-codegen-annotations").get())
-                    implementation(libs.findLibrary("circuit-foundation").get())
-                    implementation(libs.findLibrary("circuit-runtime").get())
-                    implementation(libs.findLibrary("circuitx-subcircuit").get())
+                    implementation(libs.library("circuit-codegen-annotations"))
+                    implementation(libs.library("circuit-foundation"))
+                    implementation(libs.library("circuit-runtime"))
+                    implementation(libs.library("circuitx-subcircuit"))
                 }
                 sourceSets.getByName("jvmTest").dependencies { implementation(project(APP_FIXTURES)) }
             }

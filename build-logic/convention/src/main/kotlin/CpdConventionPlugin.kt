@@ -18,8 +18,8 @@ class CpdConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             val pmdClasspath = configurations.create("cpd") { isCanBeConsumed = false }
-            dependencies.add(pmdClasspath.name, libs.findLibrary("pmd-kotlin").get())
-            dependencies.add(pmdClasspath.name, libs.findLibrary("pmd-swift").get())
+            dependencies.add(pmdClasspath.name, libs.library("pmd-kotlin"))
+            dependencies.add(pmdClasspath.name, libs.library("pmd-swift"))
 
             // Main source sets only (commonMain, jvmMain, …, and src/main of the JVM modules); tests repeat setup on purpose.
             val kotlin =

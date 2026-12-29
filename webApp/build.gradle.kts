@@ -8,8 +8,6 @@ plugins {
     id("activitytracker.native.oauth")
 }
 
-allowZoomImageSkiko()
-
 // Web application shell (the wasmJs counterpart of :androidApp / iosApp): owns the Metro graph,
 // main(), index.html and dev-server config. Shared UI and web actuals live in :composeApp.
 kotlin {
@@ -23,33 +21,16 @@ kotlin {
 
     sourceSets {
         wasmJsMain.dependencies {
-            // The graph is generated here, so every module that contributes bindings must be on the
-            // classpath.
-            // GearChoices, which the record, import and edit presenters inject.
-            implementation(projects.appCommonPresenter)
-            // The place-name sheet's UI factory.
-            implementation(projects.appCommonUi)
-            implementation(projects.composeApp)
-            implementation(projects.coreData)
-            // Every feature's presenters and UIs, so the graph here aggregates their factories.
-            listOf(FeatureModuleKind.PRESENTER, FeatureModuleKind.UI).forEach { kind ->
-                featureModules(kind).forEach { implementation(project(it)) }
-            }
-            implementation(projects.uiResources)
             // The back stack the browser's history follows (ui/web-history).
             implementation(libs.circuit.foundation)
             implementation(libs.circuit.runtime)
-            implementation(libs.compose.components.resources)
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.ui)
-            // Route maps (ActivityMap and the others in :app-common-ui), drawn by MapLibre's WebAssembly engine through Compose's WebGL
-            // target.
-            implementation(libs.maplibre.compose)
             // The browser's Back runs the page's own (ui/web-history).
             implementation(libs.navigationevent.compose)
         }
     }
 }
+
+composeShell("wasmJsMainImplementation")
 
 // One link of the app, so check (and CI) proves the web app still links. Nothing else in check needs the executable, and fastCheck
 // leaves it out with every other wasm compilation.

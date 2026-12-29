@@ -2,13 +2,14 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -321,28 +322,28 @@ internal fun iosDrawableCatalog(drawables: Map<String, String>): Map<String, Str
 
 // ---- Tasks ----
 
-/** What both tasks read and where the generated files live. */
-abstract class IosResourcesTask : DefaultTask() {
+/** What both tasks read and where the generated files live. An interface, since only the check is a [MarkerCheck]. */
+interface IosResourcesTask : Task {
     /** The shared UI's `strings.xml`. */
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val sharedStrings: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val sharedStrings: RegularFileProperty
 
     /** The shared design system's `AppIcon.kt`. */
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val appIconSource: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) val appIconSource: RegularFileProperty
 
     /** The shared UI's vendored vector drawables. */
-    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val drawables: ConfigurableFileCollection
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) val drawables: ConfigurableFileCollection
 
     /** `Localizable.xcstrings`. */
-    @get:Internal abstract val catalog: RegularFileProperty
+    @get:Internal val catalog: RegularFileProperty
 
     /** `AppIcon.swift`. */
-    @get:Internal abstract val appIconSwift: RegularFileProperty
+    @get:Internal val appIconSwift: RegularFileProperty
 
     /** The generated asset catalog's folder. */
-    @get:Internal abstract val drawableCatalog: DirectoryProperty
+    @get:Internal val drawableCatalog: DirectoryProperty
 
     /** Every generated file with its text, as the sources now produce it. */
-    protected fun generated(): Map<File, String> {
+    fun generated(): Map<File, String> {
         val images =
             iosDrawableCatalog(
                 drawables.asFileTree.files.filter { it.extension == "xml" }.associate { it.nameWithoutExtension to it.readText() },
@@ -355,12 +356,12 @@ abstract class IosResourcesTask : DefaultTask() {
     }
 
     /** Files in the generated asset catalog that no drawable produces any more. */
-    protected fun stale(generated: Set<File>): List<File> =
+    fun stale(generated: Set<File>): List<File> =
         drawableCatalog.get().asFile.walkTopDown().filter { it.isFile && it !in generated }.toList()
 }
 
 /** Writes the iOS app's generated resources from the shared UI's sources, and removes images whose drawable is gone. */
-abstract class GenerateIosResources : IosResourcesTask() {
+abstract class GenerateIosResources : DefaultTask(), IosResourcesTask {
     @TaskAction
     fun generate() {
         val files = generated()
@@ -377,14 +378,12 @@ abstract class GenerateIosResources : IosResourcesTask() {
  * Fails when a generated iOS resource isn't what the shared sources now produce, naming the files and the task that rewrites them
  * (dev/ios-native-resources). Reads text only, so it is part of `check` on every machine.
  */
-abstract class CheckIosResources : IosResourcesTask() {
+@CacheableTask
+abstract class CheckIosResources : MarkerCheck(), IosResourcesTask {
     /** The generated files as they are on disk, so the check reruns when one is edited. */
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val committed: ConfigurableFileCollection
 
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val files = generated()
         val root = catalog.get().asFile.parentFile
         val differing = differingCopies(files) + stale(files.keys)
@@ -395,6 +394,5 @@ abstract class CheckIosResources : IosResourcesTask() {
                     differing.sorted().joinToString("\n") { "  ${it.relativeToOrSelf(root)}" },
             )
         }
-        marker.get().asFile.writeText("ok\n")
     }
 }

@@ -1,16 +1,12 @@
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ProjectDependency
-import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 
 const val CHECK_MODULE_BOUNDARIES_TASK_NAME = "checkModuleBoundaries"
@@ -212,7 +208,7 @@ private val APP_SHELLS = setOf(":composeApp", ":androidApp", ":webApp", ":deskto
 private val DECLARING_CONFIGURATIONS = listOf("api", "implementation", "compileOnly", "runtimeOnly")
 
 @CacheableTask
-abstract class CheckModuleBoundaries : DefaultTask() {
+abstract class CheckModuleBoundaries : MarkerCheck() {
     @get:Input abstract val modulePath: Property<String>
 
     @get:Input abstract val dependencyPaths: ListProperty<String>
@@ -220,10 +216,7 @@ abstract class CheckModuleBoundaries : DefaultTask() {
     /** The declared libraries, as `group:name`. */
     @get:Input abstract val libraryCoordinates: ListProperty<String>
 
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val from = modulePath.get()
         val violations =
             dependencyPaths.get().mapNotNull { to -> boundaryViolation(from, to)?.let { "$from -> $to: $it" } } +
@@ -231,6 +224,5 @@ abstract class CheckModuleBoundaries : DefaultTask() {
         if (violations.isNotEmpty()) {
             throw GradleException("Module boundary violations (dev/module-boundaries):\n" + violations.joinToString("\n") { "  $it" })
         }
-        marker.get().asFile.writeText("ok\n")
     }
 }

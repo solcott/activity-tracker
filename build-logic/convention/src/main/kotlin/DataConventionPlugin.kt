@@ -20,7 +20,7 @@ class DataConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinMultiplatformExtension> {
                 sourceSets.getByName("commonMain").dependencies {
                     if (path != CORE_DATA_BASE) api(project(CORE_DATA_BASE))
-                    implementation(libs.findLibrary("kotlinx-datetime").get())
+                    implementation(libs.library("kotlinx-datetime"))
                 }
             }
         }

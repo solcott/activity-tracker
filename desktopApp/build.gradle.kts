@@ -15,36 +15,19 @@ val smoothResizeJvmArgs =
 
 // Desktop application shell (the JVM counterpart of :androidApp / :webApp): owns the Metro graph, main() and the OAuth loopback
 // listener. Shared UI and JVM actuals live in :composeApp. Mostly a dev target: run it with hot reload (`hotRun --auto`).
-// It depends on every feature's presenters and UIs, so the graph here aggregates their factories.
-dependencies {
-    listOf(FeatureModuleKind.PRESENTER, FeatureModuleKind.UI).forEach { kind ->
-        featureModules(kind).forEach { implementation(project(it)) }
-    }
+composeShell("implementation")
 
-    // The graph is generated here, so every module that contributes bindings must be on the classpath.
-    // GearChoices, which the record, import and edit presenters inject.
-    implementation(projects.appCommonPresenter)
-    // The place-name sheet's UI factory.
-    implementation(projects.appCommonUi)
-    implementation(projects.composeApp)
-    implementation(projects.coreData)
+dependencies {
     implementation(projects.coreLocation)
-    implementation(projects.uiResources)
-    implementation(libs.compose.components.resources)
     implementation(libs.compose.foundation)
-    implementation(libs.compose.runtime)
-    implementation(libs.compose.ui)
     implementation(libs.dbus.java.core)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.utils)
-    implementation(libs.maplibre.compose)
 
     runtimeOnly(libs.dbus.java.transport.native.unixsocket)
     runtimeOnly(maplibreDesktopRuntime())
 }
-
-allowZoomImageSkiko()
 
 compose.desktop {
     application {

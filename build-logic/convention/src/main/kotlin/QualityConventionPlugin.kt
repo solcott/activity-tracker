@@ -38,7 +38,7 @@ class QualityConventionPlugin : Plugin<Project> {
                 baseline.set(layout.projectDirectory.file("detekt-baseline.xml"))
                 parallel.set(true)
             }
-            dependencies.add("detektPlugins", libs.findLibrary("compose-rules-detekt").get())
+            dependencies.add("detektPlugins", libs.library("compose-rules-detekt"))
             // The repo's own rules (UseTextFieldState). Not in that module itself, which detekt then analyzes with only the stock rules.
             if (path != DETEKT_RULES_PATH) dependencies.add("detektPlugins", dependencyFactory.createProjectDependency(DETEKT_RULES_PATH))
 

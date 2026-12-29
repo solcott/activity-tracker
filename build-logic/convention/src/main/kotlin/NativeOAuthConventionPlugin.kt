@@ -199,14 +199,6 @@ abstract class GenerateNetworkConfig : DefaultTask() {
     init {
         group = "build"
         description = "Generates GeneratedNetworkConfig from activitytracker.deviceHost and activitytracker.appviewPublicUrl."
-        appviewUrl.convention("http://localhost:8081")
-        labelerDid.convention("")
-        plcUrl.convention("http://localhost:2582")
-        handleResolverUrl.convention("http://localhost:2583")
-        linkHost.convention("")
-        groupHostUrl.convention("http://localhost:2600")
-        debug.convention(true)
-        permissionSets.convention(false)
     }
 
     @get:Input abstract val packageName: Property<String>

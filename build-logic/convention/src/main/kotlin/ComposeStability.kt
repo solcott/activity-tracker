@@ -1,18 +1,14 @@
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.register
@@ -98,7 +94,7 @@ internal fun Project.configureComposeStability() {
 }
 
 @CacheableTask
-abstract class ComposeStabilityCheck : DefaultTask() {
+abstract class ComposeStabilityCheck : MarkerCheck() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
     @get:IgnoreEmptyDirectories
@@ -106,10 +102,7 @@ abstract class ComposeStabilityCheck : DefaultTask() {
 
     @get:Input abstract val strictClasses: Property<Boolean>
 
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val violations =
             reports.files
                 .sortedBy { it.name }
@@ -135,7 +128,6 @@ abstract class ComposeStabilityCheck : DefaultTask() {
                 },
             )
         }
-        marker.get().asFile.writeText("OK\n")
     }
 }
 

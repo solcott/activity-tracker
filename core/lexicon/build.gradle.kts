@@ -55,10 +55,3 @@ kotlin {
         jvmTest.dependencies { implementation(projects.toolsLexicon) }
     }
 }
-
-// The drift check reads the lexicons and the overrides file, so a change to either reruns the JVM tests.
-tasks.named<Test>("jvmTest") {
-    inputs.dir(rootDir.resolve("lexicons")).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("lexicons")
-    inputs.file("lexicon-overrides.json").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("overrides")
-    inputs.file("../lexicon-atproto/lexicon-overrides.json").withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("upstream")
-}

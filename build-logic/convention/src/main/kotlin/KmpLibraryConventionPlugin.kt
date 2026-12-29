@@ -145,13 +145,9 @@ internal fun Project.applyKmpLibrary(ios: Boolean) {
             }
         }
 
-        sourceSets.getByName("commonTest").dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.findLibrary("kotlinx-coroutines-test").get())
-        }
-
         compilerOptions { freeCompilerArgs.addAll(KMP_COMPILER_ARGS) }
     }
+    addTestLibraries("commonTestImplementation")
 }
 
 /** Every KMP module's compiler arguments: expect/actual classes and the repo-wide opt-ins. */

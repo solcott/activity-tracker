@@ -1,20 +1,16 @@
 import java.io.File
-import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.IgnoreEmptyDirectories
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
-import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 
 const val CHECK_SWIFT_EXPORT_SOURCES_TASK_NAME = "checkSwiftExportSources"
@@ -80,7 +76,7 @@ class SwiftExportContractConventionPlugin : Plugin<Project> {
 }
 
 @CacheableTask
-abstract class CheckSwiftExportSources : DefaultTask() {
+abstract class CheckSwiftExportSources : MarkerCheck() {
     @get:InputFiles
     @get:IgnoreEmptyDirectories
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -89,11 +85,7 @@ abstract class CheckSwiftExportSources : DefaultTask() {
     /** The module's directory, which failures name files relative to. Not an input: moving the checkout changes no result. */
     @get:Internal abstract val sourceRoot: Property<String>
 
-    /** Written only on success, so the task is up to date until a source changes. */
-    @get:OutputFile abstract val marker: RegularFileProperty
-
-    @TaskAction
-    fun check() {
+    override fun verify() {
         val root = File(sourceRoot.get())
         val violations =
             sources.files
@@ -109,6 +101,5 @@ abstract class CheckSwiftExportSources : DefaultTask() {
                     violations.joinToString("\n") { "  $it" },
             )
         }
-        marker.get().asFile.writeText("ok\n")
     }
 }
