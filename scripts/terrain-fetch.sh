@@ -19,6 +19,8 @@ target="$1"
 shift
 zoom=12
 cd "$(dirname "$0")/.."
+# shellcheck source=lib/regions.sh
+source scripts/lib/regions.sh
 out="build/terrain"
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -43,19 +45,17 @@ command -v curl >/dev/null || {
 }
 
 if [[ "$target" == *,* ]]; then
-  IFS=, read -r west south east north <<<"$target"
+  box="$target" separator=,
 else
-  preset="scripts/segment-regions/$target.conf"
+  preset=$(preset_path "$target")
   [[ -f "$preset" ]] || {
     echo "No preset for $target: add $preset, or give west,south,east,north" >&2
     exit 2
   }
-  BBOX=''
-  # shellcheck source=/dev/null
-  source "$preset"
-  read -r west south east north <<<"$BBOX"
+  load_preset "$preset"
+  box="$BBOX" separator=' '
 fi
-[[ -n "${north:-}" ]] || {
+read_box "$box" "$separator" || {
   echo "The box is west south east north" >&2
   exit 2
 }

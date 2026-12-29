@@ -31,6 +31,8 @@ cd "$ROOT"
 source scripts/lib/env-file.sh
 # shellcheck source=lib/keys.sh
 source scripts/lib/keys.sh
+# shellcheck source=lib/retry.sh
+source scripts/lib/retry.sh
 
 STATE_DIR="$ROOT/.dev"
 COMPOSE=(docker compose -f docker/compose.yaml)
@@ -176,12 +178,7 @@ ensure_docker_running() {
     [[ $(uname) == Darwin ]] || die "Docker isn't running"
     warn "Docker isn't running; starting Docker Desktop"
     open -a Docker
-    local waited=0
-    until docker info >/dev/null 2>&1; do
-      ((waited >= 120)) && die "Docker didn't start within 120s"
-      sleep 3
-      waited=$((waited + 3))
-    done
+    wait_until 120 3 docker info >/dev/null 2>&1 || die "Docker didn't start within 120s"
   fi
 }
 
@@ -369,6 +366,9 @@ tunnel_http_code() {
   curl -s -o /dev/null -m "${3:-5}" -w '%{http_code}' --resolve "$1:443:$ip" "https://$1$2" 2>/dev/null || true
 }
 
+# Whether tunnel_http_code is 2xx. Args: as tunnel_http_code.
+tunnel_answers_ok() { [[ $(tunnel_http_code "$@") == 2* ]]; }
+
 # A quick tunnel answers through Cloudflare's edge even when the AppView behind it is down (502),
 # so any HTTP response means the hostname is live. 000 means DNS or the edge doesn't know it.
 tunnel_alive() { [[ $(tunnel_http_code "$1" / 10) != 000 ]]; }
@@ -378,6 +378,9 @@ tunnel_alive() { [[ $(tunnel_http_code "$1" / 10) != 000 ]]; }
 tunnel_registered() {
   grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$1/metrics" 2>/dev/null)"
 }
+
+# Sets the caller's $host to the quick tunnel's hostname; fails while there is none.
+tunnel_reports_host() { host=$(running_tunnel_host) && [[ -n $host ]]; }
 
 ensure_tunnel() {
   step "cloudflared tunnel"
@@ -394,24 +397,10 @@ ensure_tunnel() {
     mkdir -p "$STATE_DIR"
     nohup cloudflared tunnel --url "http://localhost:$APPVIEW_PORT" --metrics "127.0.0.1:${METRICS_PORTS[0]}" \
       >"$STATE_DIR/cloudflared.log" 2>&1 &
-    local waited=0
-    until host=$(running_tunnel_host) && [[ -n $host ]]; do
-      ((waited >= 30)) && die "cloudflared didn't report a hostname; see .dev/cloudflared.log"
-      sleep 1
-      waited=$((waited + 1))
-    done
-    waited=0
-    until tunnel_registered "${METRICS_PORTS[0]}"; do
-      ((waited >= 30)) && die "cloudflared didn't register a connection; see .dev/cloudflared.log"
-      sleep 1
-      waited=$((waited + 1))
-    done
-    waited=0
-    until tunnel_alive "$host"; do
-      ((waited >= 60)) && die "https://$host isn't reachable yet; see .dev/cloudflared.log"
-      sleep 2
-      waited=$((waited + 2))
-    done
+    wait_until 30 1 tunnel_reports_host || die "cloudflared didn't report a hostname; see .dev/cloudflared.log"
+    wait_until 30 1 tunnel_registered "${METRICS_PORTS[0]}" ||
+      die "cloudflared didn't register a connection; see .dev/cloudflared.log"
+    wait_until 60 2 tunnel_alive "$host" || die "https://$host isn't reachable yet; see .dev/cloudflared.log"
     ok "started: https://$host (log: .dev/cloudflared.log)"
   fi
   TUNNEL_URL="https://$host"
@@ -424,17 +413,12 @@ named_tunnel_pids() { pgrep -f "cloudflared tunnel --config $DEVICE_CONFIG" || t
 # 30 s after a signal and keeps its metrics port meanwhile, so a replacement started sooner can't bind it, and the old one's
 # metrics would make the new one look registered.
 stop_cloudflared() {
-  local pattern=$1 waited=0
+  local pattern=$1
   pkill -f "$pattern" || true
-  while pgrep -f "$pattern" >/dev/null; do
-    if ((waited >= 40)); then
-      pkill -9 -f "$pattern" || true
-      break
-    fi
-    sleep 1
-    waited=$((waited + 1))
-  done
+  wait_until 40 1 no_process "$pattern" || pkill -9 -f "$pattern" || true
 }
+
+no_process() { ! pgrep -f "$1" >/dev/null; }
 
 # Moves an ingress file an older dev.sh wrote into a checkout's .dev/ to $DEVICE_CONFIG, and stops a tunnel still running
 # from an old path (ensure_named_tunnel restarts it from the new one).
@@ -478,27 +462,20 @@ ensure_named_tunnel() {
 
 # (Re)starts the named tunnel from $DEVICE_CONFIG and waits until it registers a connection.
 start_named_tunnel() {
-  local waited=0
   stop_cloudflared "cloudflared tunnel --config $DEVICE_CONFIG"
   mkdir -p "$STATE_DIR"
   nohup cloudflared tunnel --config "$DEVICE_CONFIG" run >"$STATE_DIR/cloudflared-device.log" 2>&1 &
-  until tunnel_registered "$DEVICE_METRICS_PORT"; do
-    ((waited >= 30)) && die "cloudflared didn't register a connection; see .dev/cloudflared-device.log"
-    sleep 1
-    waited=$((waited + 1))
-  done
+  wait_until 30 1 tunnel_registered "$DEVICE_METRICS_PORT" ||
+    die "cloudflared didn't register a connection; see .dev/cloudflared-device.log"
   ok "started (log: .dev/cloudflared-device.log)"
 }
 
 # The relay crawls the PDS through the tunnel (relay-crawl runs during compose up), so the tunnel starts first and this
 # checks the PDS answers through it once compose is up.
 check_named_tunnel() {
-  local host=$1 waited=0
-  until [[ $(tunnel_http_code "$host" /xrpc/_health 10) == 2* ]]; do
-    ((waited >= 60)) && die "https://$host/xrpc/_health isn't reachable; see .dev/cloudflared-device.log"
-    sleep 2
-    waited=$((waited + 2))
-  done
+  local host=$1
+  wait_until 60 2 tunnel_answers_ok "$host" /xrpc/_health 10 ||
+    die "https://$host/xrpc/_health isn't reachable; see .dev/cloudflared-device.log"
   ok "https://$host reaches the PDS"
 }
 
@@ -668,22 +645,19 @@ stop_appview() {
     die "port $APPVIEW_PORT is held by something else (pid $pid: ${cmd:0:80}); stop it first"
   fi
   kill "$pid"
-  local waited=0
-  while [[ -n $(appview_pid) ]]; do
-    ((waited >= 20)) && kill -9 "$pid" 2>/dev/null || true
-    ((waited >= 25)) && die "AppView (pid $pid) didn't stop"
-    sleep 1
-    waited=$((waited + 1))
-  done
+  if ! wait_until 20 1 appview_stopped; then
+    kill -9 "$pid" 2>/dev/null || true
+    wait_until 5 1 appview_stopped || die "AppView (pid $pid) didn't stop"
+  fi
   ok "stopped AppView (pid $pid)"
-  waited=0
-  while [[ -n $(gradle_client_pids) ]]; do
-    ((waited == 10)) && { gradle_client_pids | xargs kill 2>/dev/null || true; }
-    ((waited >= 15)) && die "gradle client ($(gradle_client_pids | xargs)) didn't exit"
-    sleep 1
-    waited=$((waited + 1))
-  done
+  if ! wait_until 10 1 gradle_client_exited; then
+    gradle_client_pids | xargs kill 2>/dev/null || true
+    wait_until 5 1 gradle_client_exited || die "gradle client ($(gradle_client_pids | xargs)) didn't exit"
+  fi
 }
+
+appview_stopped() { [[ -z $(appview_pid) ]]; }
+gradle_client_exited() { [[ -z $(gradle_client_pids) ]]; }
 
 ensure_appview() {
   step "AppView :$APPVIEW_PORT"
@@ -715,12 +689,8 @@ ensure_appview() {
   fi
   if [[ -n $expected ]]; then
     [[ $(served_client_id) == "$expected" ]] || die "AppView serves $(served_client_id), expected $expected"
-    local host=${TUNNEL_URL#https://} waited=0
-    until [[ $(tunnel_http_code "$host" /oauth/client-metadata.json) == 2* ]]; do
-      ((waited >= 60)) && die "$expected isn't reachable; check .dev/cloudflared.log"
-      sleep 2
-      waited=$((waited + 2))
-    done
+    local host=${TUNNEL_URL#https://}
+    wait_until 60 2 tunnel_answers_ok "$host" /oauth/client-metadata.json || die "$expected isn't reachable; check .dev/cloudflared.log"
     ok "client metadata reachable through the tunnel"
   fi
 }

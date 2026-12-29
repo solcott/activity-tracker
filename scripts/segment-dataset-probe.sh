@@ -40,13 +40,11 @@ else
   echo "Not a layer URL or a Socrata dataset: $1 (a layer URL ends in /FeatureServer/<n> or /MapServer/<n>)" >&2
   exit 2
 fi
-missing=()
-command -v curl >/dev/null || missing+=("curl")
-command -v jq >/dev/null || missing+=("jq (brew install jq)")
-if [[ ${#missing[@]} -gt 0 ]]; then
-  printf 'Install first: %s\n' "${missing[@]}" >&2
-  exit 1
-fi
+# shellcheck source=lib/datasets.sh
+source "$(dirname "$0")/lib/datasets.sh"
+need_tool curl
+need_tool jq "jq (brew install jq)"
+require_tools
 
 fetch() { curl -fsSL --retry 3 "$1"; }
 # Text with its HTML tags dropped, entities for spaces and ampersands decoded, and runs of blank lines squeezed.

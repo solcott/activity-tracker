@@ -14,20 +14,19 @@ set -euo pipefail
   echo "usage: scripts/noaa-wrecks-fetch.sh \"<west> <south> <east> <north>\" <out.geojsonl>" >&2
   exit 2
 }
-read -r west south east north <<<"$1"
-[[ -n "${north:-}" ]] || {
+# shellcheck source=lib/datasets.sh
+source "$(dirname "$0")/lib/datasets.sh"
+# shellcheck source=lib/regions.sh
+source "$(dirname "$0")/lib/regions.sh"
+read_box "$1" || {
   echo "the box is west south east north, in degrees" >&2
   exit 2
 }
 out="$2"
 
-missing=()
-command -v curl >/dev/null || missing+=("curl")
-command -v jq >/dev/null || missing+=("jq (brew install jq)")
-if [[ ${#missing[@]} -gt 0 ]]; then
-  printf 'Install first: %s\n' "${missing[@]}" >&2
-  exit 1
-fi
+need_tool curl
+need_tool jq "jq (brew install jq)"
+require_tools
 
 base="${NOAA_ENC_DIRECT:-https://encdirect.noaa.gov/arcgis/rest/services/encdirect}"
 size="${NOAA_PAGE_SIZE:-1000}"

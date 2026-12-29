@@ -26,55 +26,38 @@ region="$1"
 wrecks=false
 [[ $# -eq 1 ]] || wrecks=true
 cd "$(dirname "$0")/.."
+# shellcheck source=lib/datasets.sh
+source scripts/lib/datasets.sh
+# shellcheck source=lib/regions.sh
+source scripts/lib/regions.sh
 
-preset="scripts/segment-regions/$region.conf"
+preset=$(preset_path "$region")
 [[ -f "$preset" ]] || {
   echo "No preset for $region: add $preset (see scripts/segment-regions/us-utah.conf)" >&2
   exit 2
 }
-GEOFABRIK='' BBOX='' AGENCIES='' DATASETS='' GNIS_STATE='' SITES_BBOX=''
-# shellcheck source=/dev/null
-source "$preset"
+load_preset "$preset"
 [[ -n "$GEOFABRIK" && -n "$BBOX" ]] || {
   echo "$preset must set GEOFABRIK and BBOX" >&2
   exit 2
 }
-read -r west south east north <<<"$BBOX"
-[[ -n "$north" ]] || {
+read_box "$BBOX" || {
   echo "$preset: BBOX is west south east north" >&2
   exit 2
 }
 
-missing=()
-command -v curl >/dev/null || missing+=("curl")
-command -v osmium >/dev/null || missing+=("osmium (brew install osmium-tool)")
-[[ -z "$AGENCIES$DATASETS" ]] || command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
-[[ -z "$DATASETS" ]] || command -v jq >/dev/null || missing+=("jq (brew install jq)")
-[[ -z "$GNIS_STATE" ]] || command -v unzip >/dev/null || missing+=("unzip")
-! $wrecks || command -v jq >/dev/null || missing+=("jq (brew install jq)")
-if [[ ${#missing[@]} -gt 0 ]]; then
-  printf 'Install first: %s\n' "${missing[@]}" >&2
-  exit 1
-fi
+need_tool curl
+need_tool osmium "osmium (brew install osmium-tool)"
+[[ -z "$AGENCIES$DATASETS" ]] || need_tool ogr2ogr "ogr2ogr (brew install gdal)"
+[[ -z "$DATASETS" ]] || need_tool jq "jq (brew install jq)"
+[[ -z "$GNIS_STATE" ]] || need_tool unzip
+! $wrecks || need_tool jq "jq (brew install jq)"
+require_tools
 
-# Every mapped dataset's mapping is read and its licence checked before anything is downloaded (segments/trail-datasets): the same
-# allow-list the importer enforces when it reads the mapping.
-allowed_licenses=" CC0-1.0 PDDL-1.0 public-domain CC-BY-4.0 ODC-By-1.0 "
+# Every mapped dataset's mapping is read and its licence checked before anything is downloaded (segments/trail-datasets).
 for id in $DATASETS; do
   mapping="scripts/segment-datasets/$id.json"
-  [[ -f "$mapping" ]] || {
-    echo "$preset: no mapping for dataset $id ($mapping)" >&2
-    exit 2
-  }
-  [[ "$(jq -r '.id // ""' "$mapping")" == "$id" ]] || {
-    echo "$mapping: its id isn't $id" >&2
-    exit 2
-  }
-  license=$(jq -r '.license // "none"' "$mapping")
-  [[ "$allowed_licenses" == *" $license "* ]] || {
-    echo "$mapping: dataset $id isn't openly licensed (license $license; allowed:$allowed_licenses); nothing downloaded" >&2
-    exit 1
-  }
+  check_mapping "$id" "$mapping" "$preset: no mapping for dataset $id ($mapping)"
   case "$(jq -r '.service.type // ""' "$mapping")" in
     arcgis)
       [[ -n "$(jq -r '.service.url // ""' "$mapping")" ]] || {
@@ -168,10 +151,8 @@ echo "    $trails ($(size "$trails"))"
 feature_service() { # <service url> <layer>
   echo "$1/FeatureServer/$2/query?where=1%3D1&outFields=*&geometry=$west,$south,$east,$north&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&f=json"
 }
-# Every agency layer becomes WGS 84 lines in the box. Curves (USFS) are linearized and dates kept as text, which the importer never reads,
-# and GDAL doesn't warn about picking among NAD83 -> WGS 84 transformations, whose differences of about a metre don't matter for trails.
-ogr=(-f GeoJSONSeq -t_srs EPSG:4326 -spat "$west" "$south" "$east" "$north" -spat_srs EPSG:4326
-  -nlt CONVERT_TO_LINEAR -mapFieldType "DateTime=String,Date=String,Time=String" -ct_opt WARN_ABOUT_DIFFERENT_COORD_OP=NO)
+# Every agency layer becomes WGS 84 lines in the box.
+ogr=("${OGR_GEOJSONSEQ[@]}" -spat "$west" "$south" "$east" "$north" -spat_srs EPSG:4326)
 for kind in $AGENCIES; do
   out="$dir/$kind.geojsonl"
   rm -f "$out.part"

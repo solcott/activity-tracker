@@ -15,32 +15,16 @@ set -euo pipefail
   exit 2
 }
 cd "$(dirname "$0")/.."
+# shellcheck source=lib/datasets.sh
+source scripts/lib/datasets.sh
 
-missing=()
-command -v jq >/dev/null || missing+=("jq (brew install jq)")
-command -v ogr2ogr >/dev/null || missing+=("ogr2ogr (brew install gdal)")
-if [[ ${#missing[@]} -gt 0 ]]; then
-  printf 'Install first: %s\n' "${missing[@]}" >&2
-  exit 1
-fi
+need_tool jq "jq (brew install jq)"
+need_tool ogr2ogr "ogr2ogr (brew install gdal)"
+require_tools
 
-# The same allow-list the importer enforces when it reads the mapping (segments/trail-datasets).
-allowed_licenses=" CC0-1.0 PDDL-1.0 public-domain CC-BY-4.0 ODC-By-1.0 "
 for id in "$@"; do
   mapping="scripts/boundary-datasets/$id.json"
-  [[ -f "$mapping" ]] || {
-    echo "No mapping for $id ($mapping)" >&2
-    exit 2
-  }
-  [[ "$(jq -r '.id // ""' "$mapping")" == "$id" ]] || {
-    echo "$mapping: its id isn't $id" >&2
-    exit 2
-  }
-  license=$(jq -r '.license // "none"' "$mapping")
-  [[ "$allowed_licenses" == *" $license "* ]] || {
-    echo "$mapping: dataset $id isn't openly licensed (license $license; allowed:$allowed_licenses); nothing downloaded" >&2
-    exit 1
-  }
+  check_mapping "$id" "$mapping" "No mapping for $id ($mapping)"
   [[ "$(jq -r '.service.type // ""' "$mapping")" == "arcgis" && -n "$(jq -r '.service.url // ""' "$mapping")" ]] || {
     echo "$mapping: service.type must be arcgis, with a url" >&2
     exit 2
@@ -57,8 +41,7 @@ for id in "$@"; do
   where=$(jq -r '.service.where // "1=1" | @uri' "$mapping")
   echo "==> $id ($(jq -r '.license' "$mapping"), $(jq -r '.attribution // "no credit"' "$mapping"))"
   # GDAL's ESRIJSON driver pages through the layer when it advertises pagination; curves are linearized and dates kept as text.
-  ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 -nlt CONVERT_TO_LINEAR -mapFieldType "DateTime=String,Date=String,Time=String" \
-    -ct_opt WARN_ABOUT_DIFFERENT_COORD_OP=NO "$out.part" "ESRIJSON:$url/query?where=$where&outFields=*&outSR=4326&f=json"
+  ogr2ogr "${OGR_GEOJSONSEQ[@]}" "$out.part" "ESRIJSON:$url/query?where=$where&outFields=*&outSR=4326&f=json"
   mv "$out.part" "$out"
   features=$(wc -l <"$out" | tr -d ' ')
   echo "    $out ($(du -h "$out" | cut -f1), $features features)"

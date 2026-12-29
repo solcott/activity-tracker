@@ -64,12 +64,12 @@ extensions() { psql_in "$1" -c "SELECT string_agg(extname || ' ' || extversion, 
 step "Postgres ($SERVICE)"
 if [[ -z "$("${COMPOSE[@]}" ps -q --status running "$SERVICE" 2>/dev/null)" ]]; then
   echo "    starting it"
-  "${COMPOSE[@]}" up -d "$SERVICE" >/dev/null
 fi
-for _ in $(seq 60); do
-  in_db pg_isready -q -U "$DB_USER" -d "$SOURCE_DB" && break
-  sleep 1
-done
+# Starts it when stopped and waits for its pg_isready healthcheck; --no-recreate leaves an existing container as it is.
+up=$("${COMPOSE[@]}" up -d --no-recreate --wait --wait-timeout 60 "$SERVICE" 2>&1) || {
+  printf '%s\n' "$up" >&2
+  die "$SERVICE isn't accepting connections"
+}
 in_db pg_isready -q -U "$DB_USER" -d "$SOURCE_DB" || die "$SERVICE isn't accepting connections"
 [[ "$(psql_in "$SOURCE_DB" -c "SELECT to_regclass('public.flyway_schema_history') IS NOT NULL")" == t ]] ||
   die "$SOURCE_DB has no Flyway history: start the AppView once so it migrates"

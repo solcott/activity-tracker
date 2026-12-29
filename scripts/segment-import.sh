@@ -50,6 +50,8 @@ usage() {
 region="$1"
 shift
 cd "$(dirname "$0")/.."
+# shellcheck source=lib/regions.sh
+source scripts/lib/regions.sh
 
 inputs=()
 lang=
@@ -121,7 +123,7 @@ if $wrecks && { ! $sites || [[ ${#inputs[@]} -gt 0 ]]; }; then
 fi
 
 if [[ ${#inputs[@]} -eq 0 ]]; then
-  preset="scripts/segment-regions/$region.conf"
+  preset=$(preset_path "$region")
   [[ -f "$preset" ]] || {
     echo "No inputs and no preset for $region: give its files, or add $preset" >&2
     exit 2
@@ -129,9 +131,7 @@ if [[ ${#inputs[@]} -eq 0 ]]; then
   fetch_args=()
   ! $wrecks || fetch_args=(--wrecks)
   scripts/segment-fetch.sh "$region" ${fetch_args[@]+"${fetch_args[@]}"}
-  AGENCIES='' DATASETS='' REGION_LANG='' SITES_BBOX='' GNIS_STATE='' WRECKS_MAX_DEPTH=''
-  # shellcheck source=/dev/null
-  source "$preset"
+  load_preset "$preset"
   fetched="build/segment-import/$region"
   inputs+=("$fetched/$region-trails.osm.pbf")
   pbf="$fetched/$(basename "$GEOFABRIK")-latest.osm.pbf"
@@ -191,8 +191,7 @@ if $sites; then
       echo "Install first: osmium (brew install osmium-tool)" >&2
       exit 1
     }
-    read -r west south east north <<<"$sites_bbox"
-    [[ -n "$north" ]] || {
+    read_box "$sites_bbox" || {
       echo "SITES_BBOX is west south east north" >&2
       exit 2
     }
