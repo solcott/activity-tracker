@@ -102,11 +102,13 @@ internal fun SkyTopBar(
     header: PageHeader = PageHeader.None,
 ) {
     val page = remember(chrome) { ShellPage() }
-    // A page whose own headline names it (it hides its title, or gives none until that has gone) never has its title in the heading, only
-    // in the shell's bar, as on desktop. Added once the
-    // headline had gone, it made the heading taller, which moved the headline and took the title away again, every frame.
-    var ownHeadline by remember { mutableStateOf(false) }
-    if (!titleShown || title.isBlank()) ownHeadline = true
+    // A page whose own headline names it (it hides its title until that has gone) never has its title in the heading, only in the shell's
+    // bar,
+    // as on desktop. Added once the headline had gone, it made the heading taller, which moved the headline and took the title away again,
+    // every frame. A blank title settles nothing: the web's strings load a moment after the page's first frame.
+    var namesItself by remember { mutableStateOf(false) }
+    if (!titleShown) namesItself = true
+    val ownHeadline = namesItself || title.isBlank()
     page.title = title
     page.titleMenu = titleMenu
     page.barState = barState

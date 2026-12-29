@@ -65,9 +65,12 @@ fun ClubGoalUi(state: ClubGoalState, modifier: Modifier = Modifier) {
     val menu = page?.let { menuItems(state, it) }
     val listState = rememberLazyListState()
     // The bar's title shows only once the page's own title has scrolled away, so the name isn't read twice at the top.
-    val headGone by remember { computedStateOf { listState.layoutInfo.visibleItemsInfo.none { it.key == HEAD_KEY } } }
+    val headGone by remember {
+        computedStateOf { listState.layoutInfo.visibleItemsInfo.run { isNotEmpty() && none { it.key == HEAD_KEY } } }
+    }
     ListScreen(
-        title = page?.takeIf { headGone }?.let { state.name(it) }.orEmpty(),
+        title = page?.let { state.name(it) }.orEmpty(),
+        titleShown = headGone,
         onBack = { send(ClubGoalEvent.Back) },
         content = state.content,
         errorKind = UiError.Kind.LoadGoal,

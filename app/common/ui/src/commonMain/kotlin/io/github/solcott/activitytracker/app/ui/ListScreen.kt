@@ -137,7 +137,8 @@ private fun ListWithPane(
  * [onRetry], in [ContentStateLayout]; once it has, [items] of what it holds. Show its refreshes with a [RefreshStatus] item. A page whose
  * placeholder before the first load is null shows no list for it. [notFound], when set, says what the screen opened isn't there instead. A
  * paged list asks [onLoadMore] at its end while [canLoadMore], as the plain [ListScreen] does, and a [sidePane] of what it holds stands
- * beside the list as the plain one's does.
+ * beside the list as the plain one's does. A page whose list opens with its own headline passes [titleShown] false until that has scrolled
+ * away, as [AppTopBar] says.
  */
 @Composable
 fun <T> ListScreen(
@@ -158,10 +159,11 @@ fun <T> ListScreen(
     canLoadMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     sidePane: (@Composable (T & Any) -> Unit)? = null,
+    titleShown: Boolean = true,
     items: LazyListScope.(T & Any) -> Unit,
 ) {
     LoadMoreAtEnd(listState, canLoadMore && notFound == null, onLoadMore)
-    ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier) { padding ->
+    ListScaffold(title, onBack, subtitle, actions, bottomBar, header, modifier, titleShown) { padding ->
         if (notFound != null) {
             Text(
                 notFound,
@@ -188,6 +190,7 @@ private fun ListScaffold(
     bottomBar: (@Composable () -> Unit)?,
     header: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    titleShown: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = rememberAppTopBarScrollBehavior()
@@ -195,7 +198,14 @@ private fun ListScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             Column {
-                AppTopBar(title = title, onBack = onBack, subtitle = subtitle, scrollBehavior = scrollBehavior, actions = actions)
+                AppTopBar(
+                    title = title,
+                    onBack = onBack,
+                    subtitle = subtitle,
+                    scrollBehavior = scrollBehavior,
+                    titleShown = titleShown,
+                    actions = actions,
+                )
                 if (header != null) {
                     // The bar's own colours, so the two read as one while the list is scrolled under them.
                     val scrolledUnder = scrollBehavior.state.overlappedFraction > SCROLLED_UNDER
