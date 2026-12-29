@@ -98,3 +98,15 @@ The tank sheet is the set editor's: Cancel and Done, then Gas (Air, EAN32, EAN36
 For a dive the top card drops the temperature, which moves into the strip, and distance and elevation gain while they are empty. Errors sit under their field, and Done or Save waits. Large text stacks fields in one column. The form never says whether a dive was safe.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/manual-dive-options.html`.
+
+## Pool swims (planned 2026-12-29, `manual-pool-swims`)
+
+Shared with Add activity, for swims typed by hand. A Pool strip follows Venue.
+
+Direction, chosen from three: the strip, like Dive. Lengths in Distance's place changed the top card when a sport was picked below it, and a pool with a typed distance left the swimmer to multiply.
+
+Closed: "64 × 25 yd", "25 yd pool" or "None". Open: the pool as radios (25 m, 50 m, 25 yd, Other with its length and unit), Lengths, then "64 × 25 yd = 1,600 yd (1.46 km)". A pool nobody picked yet says where it came from: "From your last swim at Kearns Aquatic Center".
+
+With lengths, Distance is filled and locked, and the line under the figures adds "Distance is from your lengths." Clearing them gives back the distance typed before. iOS uses the inline picker, and a locked row with its value trailing.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/manual-pool-options.html`.
