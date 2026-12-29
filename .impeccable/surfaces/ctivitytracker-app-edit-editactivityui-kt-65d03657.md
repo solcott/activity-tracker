@@ -124,3 +124,19 @@ On the activity page, one quiet line under the stats: "Distance edited, recorded
 iOS uses rows with trailing values, and Restore as a button in the distance's section.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/correct-recordings-options.html`.
+
+## When on a recording (planned 2026-12-29, `shift-recording-time`)
+
+Edit only. A recording gets the When strip manual entries have, and three parts they don't.
+
+Direction, chosen from three: the strip. The amount first was awkward for a clock that reset to 2000, and a page like Trim's needed its own save for one value.
+
+Closed: "Fri, Dec 26 · 7:10 – 8:52 AM". Open: Date and Start; once changed, "Recorded Fri, Dec 26 · 12:10 AM" and Restore; Time zone, a searchable list; "Move by hours instead", which swaps Date and Start for Earlier or Later, hours and minutes; then one quiet line, "Moves the whole ride 7 hours later. Its length, laps and charts stay the same." The line also says that race results leave it out and that others who see the start time see the edit.
+
+A zone that changes the clock asks which was right, as two radios with their results: "Same moment, 1:00 AM" and "Same clock time, 9:00 AM".
+
+On the activity page, the line under the stats that names edited figures starts with "Time edited, recorded as Fri, Dec 26, 12:10 AM." The race board tells only the athlete why their ride isn't there.
+
+iOS uses the system's date and time pickers, and Restore as a button in the same section.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/shift-time-options.html`.
