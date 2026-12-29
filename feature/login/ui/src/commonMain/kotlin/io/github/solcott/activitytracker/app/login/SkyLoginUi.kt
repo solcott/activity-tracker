@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Android's sign-in (ui/phone-sky): the app's name and headline large in the sky, then the promises or the notice, with the controls pinned
  * at thumb height on a phone and following in one centred column on a wider window. While the handle's suggestions show, the keyboard is
- * up: the sky keeps only the app's name, and gives the rest to their card. It gives way too in a window short for its text ([SkyRoom]), so
+ * up: the sky keeps only the app's name, and gives the rest to their tile. It gives way too in a window short for its text ([SkyRoom]), so
  * a notice shows whole.
  */
 @Composable
@@ -51,7 +51,7 @@ internal fun SkyLogin(state: LoginState, modifier: Modifier = Modifier) {
             if (pinned && suggestionsInSlot(state)) {
                 SkyBackdrop(ranges = LOW_RANGES) { SkyHeadline(SkyRoom.Name, column) }
                 Box(column.weight(1f).padding(vertical = 16.dp), contentAlignment = Alignment.BottomCenter) {
-                    HandleSuggestionsCard(state.suggestions)
+                    HandleSuggestionsTile(state.suggestions)
                 }
             } else {
                 Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {

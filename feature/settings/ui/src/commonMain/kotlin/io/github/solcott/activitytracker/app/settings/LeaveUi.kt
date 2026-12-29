@@ -79,15 +79,15 @@ fun LeaveUi(state: LeaveState, modifier: Modifier = Modifier) {
 private fun Summary(state: LeaveState) {
     val body = MaterialTheme.typography.bodyMedium
     // What leaving deletes and keeps is listed in full: a destructive action's consequences are never folded (DESIGN.md "Explanations").
-    Text(stringResource(Res.string.leave_intro, state.handle), Modifier.padding(horizontal = 16.dp), style = body)
-    SettingsCard(stringResource(Res.string.leave_section_deleted)) { Bullets(LeaveTexts.deletedLines().toImmutableList(), bulletsPadding) }
-    SettingsCard(stringResource(Res.string.leave_section_stays)) {
+    Text(stringResource(Res.string.leave_intro, state.handle), style = body)
+    SettingsGroup(stringResource(Res.string.leave_section_deleted)) { Bullets(LeaveTexts.deletedLines().toImmutableList(), bulletsPadding) }
+    SettingsGroup(stringResource(Res.string.leave_section_stays)) {
         Bullets(LeaveTexts.staysLines(state.handle).toImmutableList(), bulletsPadding)
     }
-    SettingsCard(stringResource(Res.string.leave_section_places)) { Places(state.places) }
+    SettingsGroup(stringResource(Res.string.leave_section_places)) { Places(state.places) }
     DeviceWork(state)
-    SettingsCard(stringResource(Res.string.leave_section_export)) { Export(state) }
-    SettingsCard(stringResource(Res.string.leave_section_confirm)) { Confirm(state) }
+    SettingsGroup(stringResource(Res.string.leave_section_export)) { Export(state) }
+    SettingsGroup(stringResource(Res.string.leave_section_confirm)) { Confirm(state) }
 }
 
 /** Around a section's bullets. */
@@ -115,7 +115,7 @@ private fun Places(places: SharedPlacesSummary) {
 @Composable
 private fun DeviceWork(state: LeaveState) {
     if (!state.showsDeviceWork) return
-    SettingsCard(stringResource(Res.string.leave_section_device)) {
+    SettingsGroup(stringResource(Res.string.leave_section_device)) {
         Bullets(LeaveTexts.deviceLines(state).toImmutableList(), bulletsPadding)
     }
 }
@@ -189,7 +189,7 @@ private fun Confirm(state: LeaveState) {
 @Composable
 private fun Progress(run: LeaveRun, eventSink: (LeaveEvent) -> Unit) {
     val body = MaterialTheme.typography.bodyMedium
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val error = run.error
         if (error == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

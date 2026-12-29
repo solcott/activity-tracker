@@ -34,12 +34,9 @@ import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.MenuField
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -88,33 +85,30 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
         sidePane = false,
     ) {
         state.error?.let { ErrorText(it) }
-        Column {
-            AppSectionHeader(
-                stringResource(Res.string.zones_thresholds_heading),
-                help = stringResource(Res.string.zones_default_help),
-                gap = AppSectionHeaderGap,
-            )
-            AppCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ThresholdField(
-                        state,
-                        state.thresholdHeartRate,
-                        ZoneThreshold.ThresholdHeartRate,
-                        Res.string.zones_threshold_heart_rate,
-                    )
-                    ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
-                    ThresholdField(
-                        state,
-                        state.restingHeartRate,
-                        ZoneThreshold.RestingHeartRate,
-                        Res.string.zones_resting_heart_rate,
-                    )
-                    ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
-                }
+        SettingsGroup(
+            stringResource(Res.string.zones_thresholds_heading),
+            first = true,
+            help = stringResource(Res.string.zones_default_help),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ThresholdField(
+                    state,
+                    state.thresholdHeartRate,
+                    ZoneThreshold.ThresholdHeartRate,
+                    Res.string.zones_threshold_heart_rate,
+                )
+                ThresholdField(state, state.maxHeartRate, ZoneThreshold.MaxHeartRate, Res.string.zones_max_heart_rate)
+                ThresholdField(
+                    state,
+                    state.restingHeartRate,
+                    ZoneThreshold.RestingHeartRate,
+                    Res.string.zones_resting_heart_rate,
+                )
+                ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
             }
             AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp))
         }
-        ZoneKindsCard {
+        ZoneKindsGroup {
             zoneKindStrip(
                 kind = ZoneKind.HeartRate,
                 model = state.heartRateModel,
@@ -170,7 +164,7 @@ private fun ThresholdField(
     }
 }
 
-/** One kind of zone a [ZoneKindsCard] folds to a strip. */
+/** One kind of zone a [ZoneKindsGroup] folds to a strip. */
 // What one strip shows and does, carried as one value; grouping it further would only rename the fields.
 @Suppress("LongParameterList")
 internal class ZoneKindStrip(
@@ -183,7 +177,7 @@ internal class ZoneKindStrip(
     val paceUnit: PaceUnit,
 )
 
-/** What a [ZoneKindsCard] holds: its strips in order. */
+/** What a [ZoneKindsGroup] holds: its strips in order. */
 internal class ZoneKindsScope {
     val strips = mutableListOf<ZoneKindStrip>()
 
@@ -206,12 +200,11 @@ internal class ZoneKindsScope {
  * model picker, its bar and its zones (read-only). One is open at a time, the first when the page opens.
  */
 @Composable
-internal fun ZoneKindsCard(modifier: Modifier = Modifier, strips: ZoneKindsScope.() -> Unit) {
+internal fun ZoneKindsGroup(modifier: Modifier = Modifier, strips: ZoneKindsScope.() -> Unit) {
     val kinds = ZoneKindsScope().apply(strips).strips
     var open by rememberSaveable { mutableStateOf(kinds.firstOrNull()?.kind?.name) }
-    Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.zones_sets_heading), gap = AppSectionHeaderGap)
-        AppStripCard(kinds) { _, strip ->
+    SettingsGroup(stringResource(Res.string.zones_sets_heading), modifier) {
+        AppStripRows(kinds) { _, strip ->
             val name = strip.kind.name
             AppSummaryStrip(
                 title = ZoneTexts.heading(strip.kind).string(),

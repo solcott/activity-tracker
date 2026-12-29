@@ -51,14 +51,14 @@ fun AiUseUi(state: AiUseState, modifier: Modifier = Modifier) {
         }
         item(key = "choices") {
             Explanation(AiUseTexts.intro, Modifier.padding(bottom = 12.dp))
-            SettingsCard(null, Modifier.padding(bottom = 12.dp)) {
+            SettingsGroup(null, Modifier.padding(bottom = 12.dp)) {
                 ChoiceOptions(state.choices, state.chosenKey, { state.eventSink(AiUseEvent.Chosen(it)) }, enabled = state.canChange)
                 AiUseTexts.status(state)?.let { SettingNote(null, it) }
             }
         }
         item(key = "advanced") {
             var open by rememberSaveable { mutableStateOf(false) }
-            SettingsCard(null) {
+            SettingsGroup(null) {
                 AppSummaryStrip(AiUseTexts.advanced.string(), AiUseTexts.summary(state.shown)?.string(), open, { open = !open }) {
                     state.uses.forEachIndexed { index, option ->
                         if (index > 0) AppStripDivider()
@@ -69,7 +69,6 @@ fun AiUseUi(state: AiUseState, modifier: Modifier = Modifier) {
                             state.canChange,
                             { state.eventSink(AiUseEvent.UseChanged(option.use, it == AiUseTexts.ALLOW)) },
                             option.line,
-                            Modifier.padding(horizontal = 16.dp),
                         )
                     }
                 }

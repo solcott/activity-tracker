@@ -105,10 +105,10 @@ fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
 private fun SettingsList(state: SettingsState) {
     val pane = LocalSettingsPane.current
     val open = { page: SettingsPage -> state.eventSink(SettingsEvent.Open(page)) }
-    SettingsCard(stringResource(Res.string.settings_section_account)) {
+    SettingsGroup(stringResource(Res.string.settings_section_account)) {
         AccountCard(state, pane.marks(AccountScreen)) { open(AccountScreen) }
     }
-    SettingsCard(stringResource(Res.string.settings_section_general)) {
+    SettingsGroup(stringResource(Res.string.settings_section_general)) {
         SegmentedSetting(
             stringResource(Res.string.settings_units_heading),
             SettingsTexts.unitsOptions.toImmutableList(),
@@ -118,7 +118,7 @@ private fun SettingsList(state: SettingsState) {
             note = SettingsTexts.unitsNote(state.units, state.saving).takeIf { state.saving },
         )
     }
-    SettingsCard(stringResource(Res.string.settings_section_privacy)) {
+    SettingsGroup(stringResource(Res.string.settings_section_privacy)) {
         PageRow(
             stringResource(Res.string.settings_activity_defaults),
             SettingsTexts.defaultVisibility(state.defaultActivityVisibility)?.string(),
@@ -191,7 +191,7 @@ private fun SettingsList(state: SettingsState) {
             selected = pane.marks(OrganizationSettingsScreen),
         )
     }
-    SettingsCard(stringResource(Res.string.settings_section_training)) {
+    SettingsGroup(stringResource(Res.string.settings_section_training)) {
         PageRow(stringResource(Res.string.settings_zones), null, { open(TrainingZonesScreen) }, selected = pane.marks(TrainingZonesScreen))
         AppStripDivider()
         PageRow(stringResource(Res.string.settings_gear), null, { open(GearListScreen) }, selected = pane.marks(GearListScreen))
@@ -200,7 +200,7 @@ private fun SettingsList(state: SettingsState) {
             PageRow(SensorsTexts.title.string(), summary.string(), { open(SensorsScreen) }, selected = pane.marks(SensorsScreen))
         }
     }
-    SettingsCard(stringResource(Res.string.settings_section_safety)) {
+    SettingsGroup(stringResource(Res.string.settings_section_safety)) {
         val blocked = BlockListScreen(BlockListKind.Blocked)
         val muted = BlockListScreen(BlockListKind.Muted)
         PageRow(stringResource(Res.string.settings_blocked_accounts), null, { open(blocked) }, selected = pane.marks(blocked))
@@ -209,7 +209,7 @@ private fun SettingsList(state: SettingsState) {
     }
     // Moderators review on desktop and web, where the labeler's queue is; it opens full width.
     if (state.canModerate && !LocalUiPlatform.current.isMobile) {
-        SettingsCard(null) {
+        SettingsGroup(null) {
             PageRow(stringResource(Res.string.settings_moderation), null, { state.eventSink(SettingsEvent.OpenModeration) })
         }
     }
@@ -248,7 +248,7 @@ private fun SearchResults(state: SettingsState, results: ImmutableList<SettingsR
     for (group in results) {
         // One strip open per card, as on the pages.
         var open by rememberSaveable(group.title.toString()) { mutableStateOf<String?>(null) }
-        SettingsCard(group.title.string()) {
+        SettingsGroup(group.title.string()) {
             AppStripRows(group.matches) { _, match ->
                 MatchRow(match, open == match.key, { open = if (open == match.key) null else match.key }, state.eventSink)
             }

@@ -75,7 +75,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
         val toggle = { key: String -> open = if (open == key) null else key }
         val enabled = state.canChange
         val status = SettingsTexts.defaultsStatus(defaults, state.saving)
-        SettingsCard(null) {
+        SettingsGroup(null, first = true) {
             ChoiceStrip(
                 stringResource(Res.string.settings_defaults_activity),
                 LabelText.visibility(defaults.activity).string(),
@@ -88,7 +88,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
             )
         }
         if (defaults.categories.isNotEmpty()) {
-            SettingsCard(stringResource(Res.string.detail_visibility_heading)) {
+            SettingsGroup(stringResource(Res.string.detail_visibility_heading)) {
                 val options = SettingsTexts.categoryOptions(defaults).toImmutableList()
                 AppStripRows(defaults.categories) { _, category ->
                     ChoiceStrip(
@@ -106,15 +106,15 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
             }
         }
         // Followers' meaning while it's chosen anywhere, then saving, or why nothing can be chosen, in place of the page's explanation.
-        VisibilityTexts.followersExplanation(defaults)?.let { Explanation(it, Modifier.padding(horizontal = 16.dp)) }
-        SettingNote(SettingsTexts.defaultsExplanation, status, Modifier.padding(horizontal = 16.dp), inCard = false)
+        VisibilityTexts.followersExplanation(defaults)?.let { Explanation(it) }
+        SettingNote(SettingsTexts.defaultsExplanation, status, inCard = false)
     }
 }
 
 /** Whether this device's forms remind the athlete of photos with no description (feed/photo-descriptions). */
 @Composable
 private fun Photos(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
-    SettingsCard(null, modifier) {
+    SettingsGroup(null, modifier) {
         SettingSwitch(
             PhotoDescriptionTexts.setting.string(),
             state.remindToDescribe,
@@ -129,7 +129,7 @@ private fun Photos(state: ActivityDefaultsState, modifier: Modifier = Modifier) 
 /** Whether Public activities are shared with other apps as for-my.space records (feed/formy-mirror). */
 @Composable
 private fun Sharing(state: ActivityDefaultsState, modifier: Modifier = Modifier) {
-    SettingsCard(stringResource(Res.string.settings_sharing_heading), modifier) {
+    SettingsGroup(stringResource(Res.string.settings_sharing_heading), modifier) {
         // One More for both switches (ui/card-pages), before Bring in all.
         AppExplanationGroup {
             SettingSwitch(

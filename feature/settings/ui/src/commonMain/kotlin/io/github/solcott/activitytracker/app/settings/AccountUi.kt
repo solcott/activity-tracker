@@ -83,18 +83,19 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Identity(state)
-            SettingsCard(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
-            SettingsCard(stringResource(Res.string.account_section_managed)) {
+            SettingsGroup(stringResource(Res.string.account_section_sign_in)) { Grant(state) }
+            SettingsGroup(stringResource(Res.string.account_section_managed)) {
                 Explanation(AccountTexts.managedExplanation(state.pdsHost), Modifier.padding(vertical = 12.dp))
             }
-            SettingsCard(stringResource(Res.string.account_section_export)) { ExportSection(state) }
-            SettingsCard(null) {
+            SettingsGroup(stringResource(Res.string.account_section_export)) { ExportSection(state) }
+            SettingsGroup(null) {
                 AppListRow(
                     stringResource(Res.string.profile_sign_out),
                     onClick = { state.eventSink(AccountEvent.SignOut()) },
                     enabled = !state.ending,
                     placement = HighlightPlacement.Fill,
                 )
+                AppStripDivider()
                 // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
                 AppListRow(
                     stringResource(Res.string.account_sign_out_forget),
@@ -104,7 +105,7 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
                 )
             }
             // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
-            SettingsCard(stringResource(Res.string.account_section_leave)) {
+            SettingsGroup(stringResource(Res.string.account_section_leave)) {
                 AppListRow(
                     stringResource(Res.string.leave_title),
                     summary = stringResource(Res.string.account_leave_summary, state.handle),
@@ -169,7 +170,7 @@ private fun Identity(state: AccountState) {
     @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     var technicalOpen by rememberSaveable { mutableStateOf(false) }
-    SettingsCard(stringResource(Res.string.account_section_identity)) {
+    SettingsGroup(stringResource(Res.string.account_section_identity), first = true) {
         AccountHeader(state.avatar, state.accountName, state.handle, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         AppStripDivider()
         AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Fill)

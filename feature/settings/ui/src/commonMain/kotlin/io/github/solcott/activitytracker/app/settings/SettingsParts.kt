@@ -23,14 +23,13 @@ import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanationGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.inExplanationGroup
 import io.github.solcott.activitytracker.app.ui.string
@@ -42,13 +41,23 @@ import kotlinx.collections.immutable.toImmutableList
  * the same wherever it is changed.
  */
 
-/** A titled card of rows: [title] above it as a group's heading (none for a card that needs none), [content] inside it. */
+/** Between the blocks of a settings page's column, which each group's own gap above it counts. */
+internal val SettingsGap = 12.dp
+
+/**
+ * A group of rows on the page (ui/card-pages): [title] above it as its heading (none for a group that needs none), then [content]. Its gap
+ * above leaves out the column's own [SettingsGap]; the [first] on a page takes none.
+ */
 @Composable
-internal fun SettingsCard(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier) {
-        title?.let { AppSectionHeader(it, gap = AppSectionHeaderGap) }
-        AppStripCard(content = content)
-    }
+internal fun SettingsGroup(
+    title: String?,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+    help: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val top = if (first) 0.dp else (if (title != null) PageRhythm.SectionGap else PageRhythm.GroupGap) - SettingsGap
+    AppGroup(modifier, title, help = help, top = top, inset = 0.dp, content = content)
 }
 
 /**
@@ -77,7 +86,7 @@ internal fun AccountHeader(
     }
 }
 
-/** A row of a card of rows opening a page: [title] over [summary], and the chevron of a page link. */
+/** A group's row opening a page: [title] over [summary], and the chevron of a page link. */
 @Composable
 internal fun PageRow(title: String, summary: String?, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
     AppListRow(
@@ -92,7 +101,7 @@ internal fun PageRow(title: String, summary: String?, onClick: () -> Unit, modif
 }
 
 /**
- * A setting's switch in a card of rows, with what it does in one line and More ([explanation]); [note] (saving, sign in again) stands in
+ * A setting's switch in a group of rows, with what it does in one line and More ([explanation]); [note] (saving, sign in again) stands in
  * for the line while it applies.
  */
 @Composable
@@ -112,7 +121,7 @@ internal fun SettingSwitch(
 }
 
 /**
- * A choice in a strip of a card ([AppSummaryStrip]): [title] over the chosen option ([summary]), opening to [options] as a list, each with
+ * A choice in a group's strip ([AppSummaryStrip]): [title] over the chosen option ([summary]), opening to [options] as a list, each with
  * its line, the current one [selected]. [about] says what the setting does over the choices, and [note] (saving, why it can't change) and
  * [explanation] go under them.
  */
@@ -172,9 +181,9 @@ internal fun SegmentedSetting(
 }
 
 /**
- * Under a setting: [note] while one applies (saving, sign in again), else its [explanation]; nothing when neither. In a card of rows it
+ * Under a setting: [note] while one applies (saving, sign in again), else its [explanation]; nothing when neither. In a group of rows it
  * leaves the row's 12dp bottom inset, less the 8dp a More link's own touch inset already adds below it ([inCard]); in an
- * [AppExplanationGroup] the group's More follows the card instead, so the line keeps the whole inset.
+ * [AppExplanationGroup] the group's More follows the rows instead, so the line keeps the whole inset.
  */
 @Composable
 internal fun SettingNote(explanation: ExplanationText?, note: AppText?, modifier: Modifier = Modifier, inCard: Boolean = true) {

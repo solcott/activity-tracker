@@ -1,16 +1,12 @@
 package io.github.solcott.activitytracker.app.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -21,7 +17,7 @@ import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.PersonFollowButton
 import io.github.solcott.activitytracker.app.ui.PersonRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -121,9 +117,9 @@ fun OnboardingUi(state: OnboardingState, modifier: Modifier = Modifier) {
                     line = stringResource(Res.string.onboarding_notice_line),
                 )
             }
-            item(key = "profile") { ProfileCard(state, Modifier.padding(top = 12.dp)) }
+            item(key = "profile") { ProfileGroup(state) }
             state.audience?.let { audience ->
-                item(key = "audience") { AudienceCard(audience, state.canChooseAudience, Modifier.padding(top = 12.dp)) }
+                item(key = "audience") { AudienceGroup(audience, state.canChooseAudience) }
             }
         }
     }
@@ -134,59 +130,55 @@ fun OnboardingUi(state: OnboardingState, modifier: Modifier = Modifier) {
  * one made for them; or, when it can't be chosen, why.
  */
 @Composable
-private fun AudienceCard(audience: VisibilityFields, enabled: Boolean, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(Res.string.settings_defaults_activity),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
+private fun AudienceGroup(audience: VisibilityFields, enabled: Boolean, modifier: Modifier = Modifier) {
+    AppGroup(
+        modifier,
+        title = stringResource(Res.string.settings_defaults_activity),
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val locked = OnboardingTexts.audienceLocked(audience)
+        if (locked != null) {
+            Text(locked.string(), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            ChoiceOptions(
+                OnboardingTexts.audienceOptions(audience).toImmutableList(),
+                audience.activity,
+                { audience.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                enabled = enabled,
             )
-            val locked = OnboardingTexts.audienceLocked(audience)
-            if (locked != null) {
-                Text(locked.string(), style = MaterialTheme.typography.bodyMedium)
-            } else {
-                ChoiceOptions(
-                    OnboardingTexts.audienceOptions(audience).toImmutableList(),
-                    audience.activity,
-                    { audience.eventSink(VisibilityEvent.ActivityChanged(it)) },
-                    enabled = enabled,
-                )
-                Explanation(OnboardingTexts.audienceExplanation(audience))
-            }
+            Explanation(OnboardingTexts.audienceExplanation(audience))
         }
     }
 }
 
 /** The photo over the name and bio, each held to edit profile's limits (a counter near them, Continue waiting past them). */
 @Composable
-private fun ProfileCard(state: OnboardingState, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProfilePhotoButton(
-                avatar = state.avatar,
-                name = state.shownName,
-                enabled = state.loaded && !state.continuing,
-                onPick = { state.eventSink(OnboardingEvent.AvatarPicked(it)) },
-                onRemove = { state.eventSink(OnboardingEvent.RemoveAvatar) },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-            LimitedTextField(
-                state.displayName,
-                label = stringResource(Res.string.edit_profile_display_name),
-                counter = state.nameCounter,
-                isError = state.nameTooLong,
-                enabled = state.loaded && !state.continuing,
-                singleLine = true,
-            )
-            LimitedTextField(
-                state.description,
-                label = stringResource(Res.string.edit_profile_description),
-                counter = state.bioCounter,
-                isError = state.bioTooLong,
-                enabled = state.loaded && !state.continuing,
-                singleLine = false,
-            )
-        }
+private fun ProfileGroup(state: OnboardingState, modifier: Modifier = Modifier) {
+    AppGroup(modifier, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProfilePhotoButton(
+            avatar = state.avatar,
+            name = state.shownName,
+            enabled = state.loaded && !state.continuing,
+            onPick = { state.eventSink(OnboardingEvent.AvatarPicked(it)) },
+            onRemove = { state.eventSink(OnboardingEvent.RemoveAvatar) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        LimitedTextField(
+            state.displayName,
+            label = stringResource(Res.string.edit_profile_display_name),
+            counter = state.nameCounter,
+            isError = state.nameTooLong,
+            enabled = state.loaded && !state.continuing,
+            singleLine = true,
+        )
+        LimitedTextField(
+            state.description,
+            label = stringResource(Res.string.edit_profile_description),
+            counter = state.bioCounter,
+            isError = state.bioTooLong,
+            enabled = state.loaded && !state.continuing,
+            singleLine = false,
+        )
     }
 }

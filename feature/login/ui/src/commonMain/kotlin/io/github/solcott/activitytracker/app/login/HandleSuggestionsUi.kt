@@ -25,13 +25,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.Avatar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFieldMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -39,12 +39,13 @@ import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * The suggestions in the promises' place on a phone (auth/handle-typeahead, design D7): one card, its bottom edge on the field, of this
- * device's accounts, then the AppView's and Bluesky's matches under their headings, the Bluesky offer and a line for what's still coming.
+ * The suggestions in the promises' place on a phone (auth/handle-typeahead, design D7): one floating tile, its bottom edge on the field, of
+ * this device's accounts, then the AppView's and Bluesky's matches under their headings, the Bluesky offer and a line for what's still
+ * coming.
  */
 @Composable
-internal fun HandleSuggestionsCard(suggestions: HandleSuggestions, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
+internal fun HandleSuggestionsTile(suggestions: HandleSuggestions, modifier: Modifier = Modifier) {
+    AppTile(modifier) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
             HandleSuggestionsList(suggestions, highlighted = null, placement = HighlightPlacement.Gutter)
         }
@@ -60,7 +61,7 @@ internal fun SuggestionsOverField(state: LoginState, modifier: Modifier = Modifi
     Layout(
         content = {
             LoginHeader(compact = true)
-            HandleSuggestionsCard(state.suggestions)
+            HandleSuggestionsTile(state.suggestions)
         },
         modifier = modifier.fillMaxWidth().padding(bottom = 16.dp),
     ) { measurables, constraints ->

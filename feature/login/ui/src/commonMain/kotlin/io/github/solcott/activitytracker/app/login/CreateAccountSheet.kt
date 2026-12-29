@@ -20,12 +20,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -42,7 +42,7 @@ fun CreateAccountSheet(state: CreateAccountState) {
 }
 
 /**
- * The page: a title with Close, the intro, the listed hosts as one card of rows (name, what its check found, how sign-up works there, and
+ * The page: a title with Close, the intro, the listed hosts as one group of rows (name, what its check found, how sign-up works there, and
  * Sign up), then Another host by address. The sign-up's status sits under the intro, in view on coming back from the browser.
  */
 @Composable
@@ -70,16 +70,11 @@ fun CreateAccountContent(state: CreateAccountState, modifier: Modifier = Modifie
             )
         }
         if (state.hosts.isNotEmpty()) {
-            AppSectionHeader(CreateAccountTexts.hostsHeading.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
-            AppCard {
-                Column {
-                    AppStripRows(state.hosts) { _, row ->
-                        HostRowContent(row, state)
-                    }
-                }
+            AppRowGroup(state.hosts, title = CreateAccountTexts.hostsHeading.string(), top = GROUP_TOP, inset = 0.dp) { _, row ->
+                HostRowContent(row, state)
             }
         }
-        AppSectionHeader(CreateAccountTexts.anotherHost.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
+        AppGroupHeader(CreateAccountTexts.anotherHost.string(), top = GROUP_TOP, inset = 0.dp, gap = 0.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             AppTextField(
                 state = state.address,
@@ -107,15 +102,18 @@ fun CreateAccountContent(state: CreateAccountState, modifier: Modifier = Modifie
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        state.typed?.let { row -> AppCard { HostRowContent(row, state) } }
+        state.typed?.let { row -> HostRowContent(row, state) }
     }
 }
+
+/** Above a group's heading, less the column's own gap. */
+private val GROUP_TOP = PageRhythm.SectionGap - 12.dp
 
 /** One host: its name, what its check found and how sign-up works there, and Sign up, offered whatever the check found. */
 @Composable
 private fun HostRowContent(row: HostRow, state: CreateAccountState) {
     Row(
-        Modifier.fillMaxWidth().padding(16.dp),
+        Modifier.fillMaxWidth().padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

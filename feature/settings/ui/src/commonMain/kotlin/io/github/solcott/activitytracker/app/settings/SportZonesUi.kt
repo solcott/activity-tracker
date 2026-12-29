@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
@@ -18,11 +17,8 @@ import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -50,15 +46,14 @@ fun SportZonesUi(state: SportZonesState, modifier: Modifier = Modifier) {
         sidePane = false,
     ) {
         state.error?.let { ErrorText(it) }
-        Column {
-            AppSectionHeader(
-                stringResource(Res.string.zones_thresholds_heading),
-                help = SportZonesTexts.help(state.sport).string(),
-                gap = AppSectionHeaderGap,
-            )
-            AppCard { SportThresholds(state, Modifier.padding(16.dp)) }
+        SettingsGroup(
+            stringResource(Res.string.zones_thresholds_heading),
+            first = true,
+            help = SportZonesTexts.help(state.sport).string(),
+        ) {
+            SportThresholds(state)
         }
-        ZoneKindsCard {
+        ZoneKindsGroup {
             if (state.offers(ZoneKind.Speed)) {
                 zoneKindStrip(
                     kind = ZoneKind.Speed,

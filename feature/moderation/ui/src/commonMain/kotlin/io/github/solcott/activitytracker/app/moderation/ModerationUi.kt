@@ -19,12 +19,12 @@ import io.github.solcott.activitytracker.app.ui.ActivityCard
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
@@ -39,8 +39,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Moderation page (moderation/private-subjects): the subject field with its one line of help (More for the rest) and Open, then the
- * subject as a card (its author, a badge naming who may see it, the activity's map and figures or the comment's text) with a notice under
- * it saying who may see it and, for a subject that isn't public, that this look was recorded; or the not under review notice.
+ * subject (its author, a badge naming who may see it, the activity's map and figures or the comment's text) with a notice under it saying
+ * who may see it and, for a subject that isn't public, that this look was recorded; or the not under review notice.
  */
 @CircuitInject(ModerationScreen::class, SessionScope::class)
 @Composable
@@ -88,7 +88,7 @@ private fun Subject(subject: ModerationSubject, modifier: Modifier = Modifier) {
             }
 
             is ModerationSubject.Comment -> {
-                AppCard {
+                AppTile {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(

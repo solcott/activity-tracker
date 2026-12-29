@@ -1,9 +1,11 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -25,7 +28,6 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.Explanation
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
@@ -81,17 +83,19 @@ fun PrivacyZonesUi(state: PrivacyZonesState, modifier: Modifier = Modifier) {
                 // The open strip: a zone's index, HIDE_ENDS, or none.
                 var open by rememberSaveable { mutableStateOf<String?>(null) }
                 val toggle = { key: String -> open = if (open == key) null else key }
-                // What zones do is a note under the map (or the zones, without one), never a paragraph over the cards.
-                Column {
+                // What zones do is a note under the map (or the zones, without one), never a paragraph over the groups.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.map?.let { map ->
-                        AppCard { CirclesMap(map.circles, map.bounds, stringResource(Res.string.privacy_zones_map_description)) }
+                        Box(Modifier.clip(MapShape)) {
+                            CirclesMap(map.circles, map.bounds, stringResource(Res.string.privacy_zones_map_description))
+                        }
                     }
-                    Explanation(PrivacyZonesTexts.helpExplanation, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+                    Explanation(PrivacyZonesTexts.helpExplanation)
                 }
                 ZoneStrips(state, open, toggle)
                 HideEnds(state, open == HIDE_ENDS) { toggle(HIDE_ENDS) }
                 AddZone(state, requestPermission)
-                Explanation(PrivacyZonesTexts.othersExplanation, Modifier.padding(horizontal = 16.dp))
+                Explanation(PrivacyZonesTexts.othersExplanation)
             }
         }
     }
@@ -105,13 +109,12 @@ private fun ZoneStrips(state: PrivacyZonesState, open: String?, toggle: (String)
     if (zones.isEmpty()) {
         Text(
             stringResource(Res.string.privacy_zones_empty),
-            Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.bodyLarge,
         )
         return
     }
     val options = SettingsTexts.distanceOptions(state.choices, units).toImmutableList()
-    SettingsCard(stringResource(Res.string.privacy_zones_heading_zones)) {
+    SettingsGroup(stringResource(Res.string.privacy_zones_heading_zones)) {
         AppStripRows(zones) { index, zone ->
             val key = index.toString()
             ChoiceStrip(
@@ -141,7 +144,7 @@ private fun ZoneStrips(state: PrivacyZonesState, open: String?, toggle: (String)
 @Composable
 private fun HideEnds(state: PrivacyZonesState, isOpen: Boolean, onToggle: () -> Unit) {
     val units = LocalUnitSystem.current
-    SettingsCard(null) {
+    SettingsGroup(null) {
         ChoiceStrip(
             stringResource(Res.string.privacy_zones_hide_ends),
             PrivacyZonesTexts.distance(state.hideEndsMeters, units).string(),
@@ -159,7 +162,7 @@ private fun HideEnds(state: PrivacyZonesState, isOpen: Boolean, onToggle: () -> 
 /** Adding a zone: at the current location on a phone, named by its label; from an activity everywhere. */
 @Composable
 private fun AddZone(state: PrivacyZonesState, requestPermission: () -> Unit) {
-    SettingsCard(stringResource(Res.string.privacy_zones_heading_add)) {
+    SettingsGroup(stringResource(Res.string.privacy_zones_heading_add)) {
         Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.canUseLocation) {
                 AppTextField(
@@ -186,5 +189,7 @@ private fun AddZone(state: PrivacyZonesState, requestPermission: () -> Unit) {
         }
     }
 }
+
+private val MapShape = RoundedCornerShape(12.dp)
 
 private const val HIDE_ENDS = "hideEnds"

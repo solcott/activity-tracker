@@ -32,9 +32,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -93,8 +90,8 @@ fun TrainingZonesUi(state: TrainingZonesState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Who sees the zones, then the defaults and each sport folded to strips in one card with Add a sport as its last row, then the history. One
- * strip is open at a time.
+ * Who sees the zones, then the defaults and each sport folded to strips in one group with Add a sport as its last row, then the history.
+ * One strip is open at a time.
  */
 @Composable
 private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Modifier = Modifier) {
@@ -103,7 +100,7 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
     val toggle = { key: String -> open = if (open == key) null else key }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (zones.hasZones) {
-            AppStripCard {
+            SettingsGroup(null, first = true) {
                 AppSummaryStrip(
                     title = stringResource(Res.string.zones_visibility_heading),
                     summary = stringResource(Res.string.zones_visibility_strip_help),
@@ -133,32 +130,29 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                 }
             }
         }
-        Column {
-            AppSectionHeader(
-                stringResource(Res.string.zones_sets_heading),
-                help = stringResource(Res.string.zones_sets_help),
-                gap = AppSectionHeaderGap,
+        SettingsGroup(
+            stringResource(Res.string.zones_sets_heading),
+            first = !zones.hasZones,
+            help = stringResource(Res.string.zones_sets_help),
+        ) {
+            SetStrip(
+                zones.defaults,
+                open == DEFAULTS,
+                { toggle(DEFAULTS) },
+                onEdit = { state.eventSink(TrainingZonesEvent.EditDefaults) },
             )
-            AppStripCard {
-                SetStrip(
-                    zones.defaults,
-                    open == DEFAULTS,
-                    { toggle(DEFAULTS) },
-                    onEdit = { state.eventSink(TrainingZonesEvent.EditDefaults) },
-                )
-                zones.sports.forEach { summary ->
-                    val sport = summary.sport ?: return@forEach
-                    AppStripDivider()
-                    SetStrip(summary, open == sport, { toggle(sport) }, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
-                }
-                if (zones.addableSports.isNotEmpty()) {
-                    AppStripDivider()
-                    AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
-                }
+            zones.sports.forEach { summary ->
+                val sport = summary.sport ?: return@forEach
+                AppStripDivider()
+                SetStrip(summary, open == sport, { toggle(sport) }, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
+            }
+            if (zones.addableSports.isNotEmpty()) {
+                AppStripDivider()
+                AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
             }
         }
         if (zones.hasHistory) {
-            AppStripCard {
+            SettingsGroup(null) {
                 AppListRow(
                     stringResource(Res.string.zones_history),
                     onClick = { state.eventSink(TrainingZonesEvent.History) },
@@ -233,8 +227,8 @@ private fun ThresholdRow(line: ZoneThresholdLine, modifier: Modifier = Modifier)
 }
 
 /**
- * The zones card's last row: Add a sport over what giving a sport its own zones means, opening a menu of the sports that could get them.
- * The help is the row's own line, inside the card, since it explains this one action.
+ * The zones group's last row: Add a sport over what giving a sport its own zones means, opening a menu of the sports that could get them.
+ * The help is the row's own line, since it explains this one action.
  */
 @Composable
 private fun AddSportRow(addable: ImmutableList<String>, onAdd: (String) -> Unit, modifier: Modifier = Modifier) {

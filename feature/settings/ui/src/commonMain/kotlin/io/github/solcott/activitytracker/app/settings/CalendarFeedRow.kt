@@ -39,7 +39,7 @@ internal fun CalendarFeedRow(feeds: CalendarFeedFields, club: String) {
         placement = HighlightPlacement.Fill,
     )
     if (!open) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         feeds.error?.let { ErrorRetryRow(it, onRetry = { feeds.eventSink(CalendarFeedEvent.Retry) }) }
         feeds.url?.let { url ->
             SelectableText {

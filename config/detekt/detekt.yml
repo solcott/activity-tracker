@@ -100,21 +100,7 @@ activitytracker:
   # (OpenSpec change open-page-redesign).
   NoCardSurface:
     active: true
-    allowed:
-      - CreateAccountSheet
-      - HandleSuggestionsUi
-      - LoginUi
-      - ModerationUi
-      - OnboardingUi
-      - OrganizationSettingsUi
-      - PrivacyZonesUi
-      - ReportUi
-      - SensorsUi
-      - SettingsParts
-      - SportZonesUi
-      - ThresholdHistoryUi
-      - TrainingZonesUi
-      - ZonesUi
+    allowed: []
   # UIs (*Ui.kt) read LocalClock and LocalTimeZone, not the system clock or time zone, so previews and tests can fix them.
   NoSystemClockInUi:
     active: true

@@ -49,7 +49,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
         errorItem(state.error)
         item(key = "default") {
             // One More for both switches (ui/card-pages).
-            SettingsCard(null, Modifier.padding(bottom = 12.dp)) {
+            SettingsGroup(null, Modifier.padding(bottom = SettingsGap), first = true) {
                 AppExplanationGroup {
                     SettingSwitch(
                         ClubsSettingsTexts.defaultTitle.string(),
@@ -78,7 +78,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
         } else {
             item(key = "clubs") {
                 var open by rememberSaveable { mutableStateOf<String?>(null) }
-                SettingsCard(ClubsSettingsTexts.clubsHeading.string()) {
+                SettingsGroup(ClubsSettingsTexts.clubsHeading.string()) {
                     AppStripRows(clubs) { _, club ->
                         ClubStrip(state, club, open == club.did) { open = if (open == club.did) null else club.did }
                     }

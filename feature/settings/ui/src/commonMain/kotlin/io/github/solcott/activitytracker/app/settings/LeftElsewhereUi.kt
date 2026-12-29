@@ -42,14 +42,14 @@ fun LeftElsewhereUi(state: LeftElsewhereState, modifier: Modifier = Modifier) {
                 return@ReadableScrollColumn
             }
             val body = MaterialTheme.typography.bodyMedium
-            // What this device holds, in full, as a card of rows: discarding it can't be undone.
-            SettingsCard(null) {
+            // What this device holds, in full: discarding it can't be undone.
+            SettingsGroup(null, first = true) {
                 Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(LeftElsewhereTexts.intro(state).string(), style = body)
                     LeftElsewhereTexts.lines(state).forEach { Text(it.string(), style = body) }
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(Res.string.left_elsewhere_choice), style = body)
                 state.error?.let { ErrorText(it, style = body) }
                 if (state.busy) AppProgressIndicator(small = true)

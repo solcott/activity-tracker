@@ -53,17 +53,18 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import dev.zacsweers.metro.AppScope
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppExplanation
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -82,10 +83,10 @@ import io.github.solcott.activitytracker.data.auth.AuthStatus
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Sign-in (DESIGN.md "Sign-in"): the wordmark and headline, then one card, the three numbered promises or the one notice that says why the
- * athlete is here ([LoginState.notice]), then the handle field, a failure under it, Sign in (or the waiting line with Cancel) and Create an
- * account: pinned at the bottom above the keyboard on a phone, under the card in a centred column on a wider window. The card scrolls above
- * the controls, so a notice never moves the field.
+ * Sign-in (DESIGN.md "Sign-in"): the wordmark and headline, then the three numbered promises or the one notice that says why the athlete is
+ * here ([LoginState.notice]), then the handle field, a failure under it, Sign in (or the waiting line with Cancel) and Create an account:
+ * pinned at the bottom above the keyboard on a phone, under them in a centred column on a wider window. The promises scroll above the
+ * controls, so a notice never moves the field.
  */
 @CircuitInject(LoginScreen::class, AppScope::class)
 @Composable
@@ -101,7 +102,7 @@ fun LoginUi(state: LoginState, modifier: Modifier = Modifier) {
         return
     }
     WithWindowWidth(modifier.fillMaxSize()) { width ->
-        // At thumb height on a phone; a wider window has no thumb, so there the column sits centred with the controls under the card.
+        // At thumb height on a phone; a wider window has no thumb, so there the column sits centred with the controls under the promises.
         val pinned = width == WindowWidth.Compact
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().readableWidth(LOGIN_MAX_WIDTH).padding(horizontal = 24.dp, vertical = 16.dp),
@@ -143,9 +144,9 @@ internal fun LoginHeader(compact: Boolean, modifier: Modifier = Modifier) {
 
 /**
  * Sign-in as the web's front page (ui/web-shell), under the shell's header: the headline and what the app is as the page's heading in the
- * sky (what a waiting shared link opens, when one does: [LoginTexts.heading]), then the promises or the notice beside a sign-in card from
+ * sky (what a waiting shared link opens, when one does: [LoginTexts.heading]), then the promises or the notice beside a sign-in group from
  * 840dp, above it narrower (on a phone, above the bare field and buttons), and the site footer. The header's Sign in and Create an account
- * reach the card through [LoginShellActions].
+ * reach the group through [LoginShellActions].
  */
 @Composable
 private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
@@ -180,14 +181,14 @@ private fun WebLogin(state: LoginState, modifier: Modifier = Modifier) {
             ReadableScrollColumn(padding, state = actions?.scroll ?: rememberScrollState()) {
                 when (width) {
                     WindowWidth.Expanded ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PageRhythm.SectionGap)) {
                             Box(Modifier.weight(WEB_PROMISES_WEIGHT)) { NoticeOrPromises(state) }
-                            SignInCard(state, actions, Modifier.weight(1f))
+                            SignInGroup(state, actions, Modifier.weight(1f))
                         }
                     WindowWidth.Medium ->
-                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(PageRhythm.SectionGap)) {
                             NoticeOrPromises(state)
-                            SignInCard(state, actions, Modifier.fillMaxWidth())
+                            SignInGroup(state, actions, Modifier.fillMaxWidth())
                         }
                     // A phone: the field, Sign in and Create an account bare under the promises, as sign-in is on a phone.
                     WindowWidth.Compact ->
@@ -228,7 +229,7 @@ private fun WebSigningIn(actions: LoginShellActions?, modifier: Modifier = Modif
 internal fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) {
     val notice = state.notice
     when {
-        suggestionsInSlot(state) -> HandleSuggestionsCard(state.suggestions, modifier)
+        suggestionsInSlot(state) -> HandleSuggestionsTile(state.suggestions, modifier)
         notice == null -> Box(modifier) { Promises() }
         else ->
             AppNotice(title = LoginTexts.noticeTitle(notice).string(), line = LoginTexts.noticeLine(notice).string(), modifier = modifier)
@@ -240,45 +241,27 @@ internal fun NoticeOrPromises(state: LoginState, modifier: Modifier = Modifier) 
 @ReadOnlyComposable
 internal fun suggestionsInSlot(state: LoginState): Boolean = state.suggestions.shown && LocalUiPlatform.current.isMobile
 
-/** The web's sign-in card: Sign in, then the field, Sign in and Create an account, which the header's Sign in brings into view. */
+/** The web's sign-in group: Sign in, then the field, Sign in and Create an account, which the header's Sign in brings into view. */
 @Composable
-private fun SignInCard(state: LoginState, actions: LoginShellActions?, modifier: Modifier = Modifier) {
-    AppCard(modifier) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(
-                stringResource(Res.string.login_sign_in),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            SignInControls(state, actions)
-        }
-    }
+private fun SignInGroup(state: LoginState, actions: LoginShellActions?, modifier: Modifier = Modifier) {
+    AppGroup(modifier, title = stringResource(Res.string.login_sign_in), top = 0.dp, inset = 0.dp) { SignInControls(state, actions) }
 }
 
-/** The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has more. */
+/** The three numbered promises, rows on the page: a grey numeral disc, a semibold title and a muted line, with More where it has more. */
 @Composable
 private fun Promises() {
-    AppCard {
-        Column {
-            AppStripRows(LoginTexts.promises) { index, promise ->
-                // More's own touch target (48dp tall, its text at the top) already leaves the row's inset under its text, so a promise
-                // with More adds none of its own below, and all three end the same distance above the next.
-                val bottom = if (promise.more != null) 0.dp else 16.dp
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottom),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AppNumeral(index + 1)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(promise.title.string(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        AppExplanation(
-                            promise.line.string(),
-                            more = promise.more?.string(),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
+    AppRowGroup(LoginTexts.promises, top = 0.dp, inset = 0.dp) { index, promise ->
+        // More's own touch target (48dp tall, its text at the top) already leaves the row's inset under its text, so a promise with More
+        // adds none of its own below, and all three end the same distance above the next.
+        val bottom = if (promise.more != null) 0.dp else 16.dp
+        Row(
+            Modifier.fillMaxWidth().padding(top = if (index == 0) 0.dp else 16.dp, bottom = bottom),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AppNumeral(index + 1)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(promise.title.string(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                AppExplanation(promise.line.string(), more = promise.more?.string(), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -420,5 +403,5 @@ private fun suggestionKey(key: Key, lastIndex: Int, highlighted: Int?): Suggesti
 /** A phone-width form, centred, on desktop and web. */
 internal val LOGIN_MAX_WIDTH = 420.dp
 
-/** The web's promises card beside the sign-in card, a little the wider. */
+/** The web's promises beside the sign-in group, a little the wider. */
 private const val WEB_PROMISES_WEIGHT = 1.25f

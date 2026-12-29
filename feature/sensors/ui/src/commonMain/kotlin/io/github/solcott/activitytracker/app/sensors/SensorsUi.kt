@@ -21,19 +21,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import com.slack.circuit.subcircuit.SubCircuitInject
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
@@ -57,7 +56,7 @@ fun SensorsUi(state: SensorsState, modifier: Modifier = Modifier) {
             )
         },
     ) { padding ->
-        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) { SensorsBody(state) }
+        ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(BODY_GAP)) { SensorsBody(state) }
     }
 }
 
@@ -67,7 +66,7 @@ fun SensorsUi(state: SensorsState, modifier: Modifier = Modifier) {
 fun SensorsSheetUi(state: SensorsState, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 32.dp, end = 16.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(SensorsTexts.title.string(), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -75,7 +74,7 @@ fun SensorsSheetUi(state: SensorsState, modifier: Modifier = Modifier) {
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(BODY_GAP),
         ) {
             SensorsBody(state)
         }
@@ -97,36 +96,37 @@ private fun ColumnScope.SensorsBody(state: SensorsState) {
             action = open?.let { { AppSecondaryButton(it) { Text(SensorsTexts.openSettings.string()) } } },
         )
     }
-    state.groups.forEach { group -> Group(state, group) }
+    state.groups.forEachIndexed { index, group -> Group(state, group, first = index == 0 && state.notice == null) }
     AppSectionFooter(SensorsTexts.footer.string())
 }
 
 @Composable
-private fun Group(state: SensorsState, group: SensorGroup) {
+private fun Group(state: SensorsState, group: SensorGroup, first: Boolean) {
     val look = { state.eventSink(SensorsEvent.Look(group.kind)) }
     val ask = rememberBluetoothRequest(onAnswer = look)
     val start = if (state.asksAccess) ask else look
-    Column {
-        AppSectionHeader(SensorsTexts.kind(group.kind).string(), gap = AppSectionHeaderGap)
-        AppStripCard {
-            group.paired?.let { paired ->
-                AppListRow(
-                    SensorsTexts.pairedName(group.kind, paired).string(),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    summary = SensorsTexts.pairedLine(paired).string(),
-                    placement = HighlightPlacement.Fill,
-                    trailing = {
-                        AppSecondaryButton({ state.eventSink(SensorsEvent.Forget(group.kind)) }) { Text(SensorsTexts.forget.string()) }
-                    },
-                )
-                AppStripDivider()
-            }
-            Scan(state, group, start)
+    val top = if (first) 0.dp else PageRhythm.SectionGap - BODY_GAP
+    AppGroup(title = SensorsTexts.kind(group.kind).string(), top = top, inset = 0.dp) {
+        group.paired?.let { paired ->
+            AppListRow(
+                SensorsTexts.pairedName(group.kind, paired).string(),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                summary = SensorsTexts.pairedLine(paired).string(),
+                placement = HighlightPlacement.Fill,
+                trailing = {
+                    AppSecondaryButton({ state.eventSink(SensorsEvent.Forget(group.kind)) }) { Text(SensorsTexts.forget.string()) }
+                },
+            )
+            AppStripDivider()
         }
+        Scan(state, group, start)
     }
 }
 
-/** A kind's scan, inside its card: what it heard, nearest first, each pairing on a tap, and how it stands. */
+/** Between the blocks of the page's and the sheet's column. */
+private val BODY_GAP = 12.dp
+
+/** A kind's scan, in its group: what it heard, nearest first, each pairing on a tap, and how it stands. */
 @Composable
 private fun Scan(state: SensorsState, group: SensorGroup, start: () -> Unit) {
     group.found.forEach { found ->
@@ -140,7 +140,7 @@ private fun Scan(state: SensorsState, group: SensorGroup, start: () -> Unit) {
     when (group.scan) {
         SensorScan.Looking ->
             Row(
-                Modifier.fillMaxWidth().padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -151,7 +151,7 @@ private fun Scan(state: SensorsState, group: SensorGroup, start: () -> Unit) {
             if (group.found.isEmpty()) {
                 Text(
                     SensorsTexts.nothingFound(group.kind).string(),
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    Modifier.padding(top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

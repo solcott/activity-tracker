@@ -66,8 +66,10 @@ fun SegmentsAndGroupsUi(state: SegmentsAndGroupsState, modifier: Modifier = Modi
 @Composable
 private fun SegmentMatching(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
     val note = SettingsTexts.segmentsStatus(state)
-    // One More for the card's switches (ui/card-pages).
-    SettingsCard(stringResource(Res.string.settings_segments_heading), modifier) { AppExplanationGroup { SegmentSwitches(state, note) } }
+    // One More for the group's switches (ui/card-pages).
+    SettingsGroup(stringResource(Res.string.settings_segments_heading), modifier, first = true) {
+        AppExplanationGroup { SegmentSwitches(state, note) }
+    }
 }
 
 /** The Segments card's switches: matching, and while it's on the leaderboard and bracket-board choices it offers. */
@@ -112,7 +114,7 @@ private fun SegmentSwitches(state: SegmentsAndGroupsState, note: AppText?) {
 private fun GroupActivities(state: SegmentsAndGroupsState, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shown = state.groupOptions.first { it.choice == state.shownGroupChoice }
-    SettingsCard(null, modifier) {
+    SettingsGroup(null, modifier) {
         ChoiceStrip(
             stringResource(Res.string.settings_groups_heading),
             shown.label.string(),

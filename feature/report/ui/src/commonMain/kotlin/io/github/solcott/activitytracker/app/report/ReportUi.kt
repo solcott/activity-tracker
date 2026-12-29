@@ -12,22 +12,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.subcircuit.SubCircuitInject
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNumeral
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -37,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The report sheet's content: the reasons as a choice list, each with what it covers, the note (required for Other), and what moderators
- * may see, kept in view. Once sent: thanks, what happens next as numbered steps, then, when offered, a card naming the author and what
+ * may see, kept in view. Once sent: thanks, what happens next as numbered steps, then, when offered, a group naming the author and what
  * blocking does, with Block outlined in the error colour. Its words and conditions are Kotlin's (`ReportTexts`, `ReportState`), shared with
  * the native sheet.
  */
@@ -98,39 +97,38 @@ fun ReportUi(state: ReportState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The sent sheet: thanks, the numbered next steps, the Block offer as a card, and Done. */
+/** The sent sheet: thanks, the numbered next steps, the Block offer, and Done. */
 @Composable
 private fun Sent(state: ReportState, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(SENT_GAP)) {
         Text(ReportTexts.thanksTitle.string(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        AppSectionHeader(ReportTexts.nextTitle.string(), inset = 0.dp)
-        AppCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val steps = ReportTexts.nextSteps(state)
-                steps.forEachIndexed { index, step ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // A single step is a sentence, not a list.
-                        if (steps.size > 1) AppNumeral(index + 1)
-                        Text(step.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    }
+        AppGroup(
+            title = ReportTexts.nextTitle.string(),
+            top = PageRhythm.GroupGap - SENT_GAP,
+            inset = 0.dp,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val steps = ReportTexts.nextSteps(state)
+            steps.forEachIndexed { index, step ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // A single step is a sentence, not a list.
+                    if (steps.size > 1) AppNumeral(index + 1)
+                    Text(step.string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
         if (state.offerBlock) {
-            AppCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        ReportTexts.blockTitle(state.authorName).string(),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(ReportTexts.blockEffect.string(), style = MaterialTheme.typography.bodyMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                        AppSecondaryButton(onClick = { state.eventSink(ReportEvent.Close) }) { Text(ReportTexts.done.string()) }
-                        AppDestructiveButton(onClick = { state.eventSink(ReportEvent.Block) }) {
-                            Text(ReportTexts.blockOffer(state.authorName).string())
-                        }
+            AppGroup(
+                title = ReportTexts.blockTitle(state.authorName).string(),
+                top = PageRhythm.SectionGap - SENT_GAP,
+                inset = 0.dp,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(ReportTexts.blockEffect.string(), style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    AppSecondaryButton(onClick = { state.eventSink(ReportEvent.Close) }) { Text(ReportTexts.done.string()) }
+                    AppDestructiveButton(onClick = { state.eventSink(ReportEvent.Block) }) {
+                        Text(ReportTexts.blockOffer(state.authorName).string())
                     }
                 }
             }
@@ -141,3 +139,6 @@ private fun Sent(state: ReportState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Between the sent sheet's blocks, which each group's own gap above it counts. */
+private val SENT_GAP = 12.dp

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
@@ -45,7 +47,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -91,8 +92,8 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
         } else {
             // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names itself.
             item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp)) }
-            items(groups, key = { "group/${it.sport}" }) { group ->
-                GroupCard(group, state, Modifier.padding(bottom = 12.dp).animateContentSize(StripMotion.size))
+            itemsIndexed(groups, key = { _, group -> "group/${group.sport}" }) { index, group ->
+                Group(group, state, first = index == 0, Modifier.animateContentSize(StripMotion.size))
             }
             item { Spacer(Modifier.heightIn(min = 16.dp)) }
         }
@@ -105,8 +106,8 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
  * open them together.
  */
 @Composable
-private fun GroupCard(group: ThresholdHistoryGroup, state: ThresholdHistoryState, modifier: Modifier = Modifier) {
-    AppStripCard(modifier) {
+private fun Group(group: ThresholdHistoryGroup, state: ThresholdHistoryState, first: Boolean, modifier: Modifier = Modifier) {
+    AppGroupRow(first, modifier, inset = 0.dp) {
         AppSummaryStrip(
             ThresholdHistoryTexts.heading(group).string(),
             ThresholdHistoryTexts.help(group).string(),

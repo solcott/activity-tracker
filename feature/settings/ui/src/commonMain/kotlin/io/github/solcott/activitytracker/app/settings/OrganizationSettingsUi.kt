@@ -31,7 +31,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -44,9 +43,9 @@ import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings → Organization (clubs/organization-accounts): what an organization is, then Make this account an organization or its card of
- * kind and club strips, any club notices under it, About and Contact with the note that they're public, and Stop being an organization in a
- * card of its own at the end. Save is in [ChangesSaveBar] naming what changed (DESIGN.md "Save bar"); Back asks before dropping changes.
+ * Settings → Organization (clubs/organization-accounts): what an organization is, then Make this account an organization or its kind and
+ * club strips, any club notices under it, About and Contact with the note that they're public, and Stop being an organization by itself at
+ * the end. Save is in [ChangesSaveBar] naming what changed (DESIGN.md "Save bar"); Back asks before dropping changes.
  */
 @CircuitInject(OrganizationSettingsScreen::class, SessionScope::class)
 @Composable
@@ -151,7 +150,7 @@ private fun ClubNotice(notice: OrganizationClubNotice, busy: Boolean, onEvent: (
 
 /**
  * The kind and club strips, then the notices of clubs whose profiles didn't follow (beside the Club strip they're about), About and Contact
- * with the public note, and Stop being an organization in its own card while one is stored.
+ * with the public note, and Stop being an organization by itself while one is stored.
  */
 @Composable
 private fun OrganizationForm(state: OrganizationSettingsState) {
@@ -160,7 +159,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
     fun toggle(strip: String) {
         open = if (open == strip) null else strip
     }
-    SettingsCard(null) {
+    SettingsGroup(null) {
         ChoiceStrip(
             texts.kindLabel.string(),
             texts.kind(state.kind).string(),
@@ -197,7 +196,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
     }
     // The organizations this one verifies (clubs/delegated-verification), offered only while a trust lets it vouch.
     if (state.offersVerifiedOrganizations) {
-        AppStripCard {
+        SettingsGroup(null) {
             AppListRow(
                 VouchTexts.title.string(),
                 summary = state.verifiedOrganizationsLine?.string(),
@@ -207,7 +206,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
         }
     }
     if (state.stored) {
-        AppStripCard {
+        SettingsGroup(null) {
             AppListRow(
                 texts.undeclare.string(),
                 summary = texts.undeclareLine.string(),
