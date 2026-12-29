@@ -40,6 +40,7 @@ struct FormMentionsTests {
     @Test func theLineBeingWrittenStaysAboveTheList() async throws {
         #expect(await eventually { find(window) != nil })
         let view = try #require(find(window))
+        view.hidesKeyboard()
         #expect(
             await eventually {
                 window.makeKeyAndVisible()
@@ -57,6 +58,7 @@ struct FormMentionsTests {
     @Test func returnStartsANewLineInAFieldOfSeveral() async throws {
         #expect(await eventually { find(window) != nil })
         let view = try #require(find(window))
+        view.hidesKeyboard()
         let range = NSRange(location: view.text.utf16.count, length: 0)
         #expect(view.delegate?.textView?(view, shouldChangeTextIn: range, replacementText: "\n") == true)
     }

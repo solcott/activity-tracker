@@ -3,6 +3,13 @@ import Testing
 
 @testable import ActivityTracker
 
+extension UITextView {
+    /// Takes focus with no keyboard: it would come up over every window of the scene, and move the pages the other suites are measuring.
+    func hidesKeyboard() {
+        inputView = UIView()
+    }
+}
+
 /// The text view behind a field that reports its cursor (feed/mentions, dev/ios-swift-interop), in a window: it takes the focus a screen
 /// gives it, says where the cursor is, goes where the presenter puts it, and grows with its text.
 @MainActor
@@ -71,7 +78,9 @@ struct CursorTextFieldTests {
 
     private func textView() throws -> UITextView {
         func find(_ view: UIView) -> UITextView? { view as? UITextView ?? view.subviews.lazy.compactMap(find).first }
-        return try #require(find(window))
+        let view = try #require(find(window))
+        view.hidesKeyboard()
+        return view
     }
 
     /// Waits for what SwiftUI does on a later turn of the run loop, for at most two seconds.
