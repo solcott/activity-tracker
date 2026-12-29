@@ -110,3 +110,17 @@ Closed: "64 × 25 yd", "25 yd pool" or "None". Open: the pool as radios (25 m, 5
 With lengths, Distance is filled and locked, and the line under the figures adds "Distance is from your lengths." Clearing them gives back the distance typed before. iOS uses the inline picker, and a locked row with its value trailing.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/manual-pool-options.html`.
+
+## Figures of a recording (planned 2026-12-29, `correct-recordings`)
+
+Edit only. A recording gets the Figures strip manual entries have, with only the fields that can change. No When, no duration, and no strip when nothing can change.
+
+Direction, chosen from three: the strip. A row per figure with a sheet each cost two more taps a figure, and a page like Trim's needed its own save for what is usually one number.
+
+Closed: "8.5 km · 45:12 · 5:19 /km". Open: Distance when there is no GPS, with "Recorded 8.2 km" and Restore under it once changed; the figures the device left out, each "Optional"; then one quiet line, "Your device recorded the time and heart rate, so those stay as they are." The line also says others can see what was typed.
+
+On the activity page, one quiet line under the stats: "Distance edited, recorded as 8.2 km. Calories added by hand." No badge on the tiles, and nothing on feed cards.
+
+iOS uses rows with trailing values, and Restore as a button in the distance's section.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/correct-recordings-options.html`.
