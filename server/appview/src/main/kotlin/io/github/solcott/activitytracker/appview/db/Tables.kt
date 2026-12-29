@@ -603,6 +603,7 @@ object PathTerrain : Table("path_terrain") {
     /** Smoothed heights in decimeters, comma-separated, evenly spaced from the piece's start to its end. */
     val profileDm = text("profile_dm")
     val lengthM = long("length_m")
+    /** The piece's own climb and descent, counted alone; the path's are counted over its pieces joined up when served (`climbOf`). */
     val gainM = long("gain_m")
     val lossM = long("loss_m")
     /** The steepest absolute grade in tenths of a percent. */

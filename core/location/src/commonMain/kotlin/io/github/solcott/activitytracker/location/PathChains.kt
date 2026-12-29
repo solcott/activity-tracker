@@ -1,15 +1,13 @@
-package io.github.solcott.activitytracker.app.segment
-
-import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentGeometry
+package io.github.solcott.activitytracker.location
 
 /**
  * The order a trail's line pieces run in along its profile (segments/path-profile). A path's pieces are stored in no particular order or
  * direction, so they're chained end to end: the longest keeps its direction, and each piece whose end lies within [JOIN_M] of the chain's
  * last or first point runs on from it, turned round when its other end is the one that meets. A piece that meets a chained piece anywhere
- * else is a branch and is left out. What's left is another part of the trail, chained the same way after a break.
+ * else is a branch and is left out. What's left is another part of the trail, chained the same way after a break. The clients draw the
+ * profile and the AppView counts its climb by this one rule, so the two agree.
  */
-internal object PathChains {
+object PathChains {
     /** How near two pieces' ends must be for one to run on from the other, or a piece's end to another's line for it to branch off. */
     const val JOIN_M = 30.0
 

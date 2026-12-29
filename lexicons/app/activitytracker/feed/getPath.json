@@ -50,8 +50,8 @@
           "items": { "type": "ref", "ref": "#pieceProfile" },
           "description": "Each line piece the terrain covers, in the path's lines' order; a piece it doesn't cover is left out."
         },
-        "gain": { "type": "integer", "minimum": 0, "description": "Meters the covered pieces climb together." },
-        "loss": { "type": "integer", "minimum": 0, "description": "Meters the covered pieces descend together." },
+        "gain": { "type": "integer", "minimum": 0, "description": "Meters the path climbs along its covered pieces, those that meet counted as one line and branches left out." },
+        "loss": { "type": "integer", "minimum": 0, "description": "Meters the path descends along its covered pieces, counted as gain is." },
         "spans": {
           "type": "array",
           "items": { "type": "ref", "ref": "#segmentSpan" },

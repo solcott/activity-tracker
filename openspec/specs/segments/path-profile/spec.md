@@ -41,7 +41,7 @@ Once terrain tiles are configured, every path indexed before them, or whose piec
 - **THEN** each covered path already indexed gets its profile in the background
 
 ### Requirement: The path query serves the profile
-`feed.getPath` SHALL return the path's profile beside the path view whenever at least one of its pieces has one, and SHALL leave it out otherwise. The profile SHALL hold each covered piece's index in the path's lines, its heights, length and maximum grade, in the lines' order, and the climb and descent of the covered pieces together. No other query SHALL carry a path's profile, and the profile SHALL be optional so older clients keep working.
+`feed.getPath` SHALL return the path's profile beside the path view whenever at least one of its pieces has one, and SHALL leave it out otherwise. The profile SHALL hold each covered piece's index in the path's lines, its heights, length and maximum grade, in the lines' order, and the path's climb and descent. No other query SHALL carry a path's profile, and the profile SHALL be optional so older clients keep working.
 
 #### Scenario: Covered trail
 - **WHEN** a viewer asks `feed.getPath` for Ann's, whose one piece is covered
@@ -50,6 +50,25 @@ Once terrain tiles are configured, every path indexed before them, or whose piec
 #### Scenario: No terrain
 - **WHEN** no piece of a road is covered
 - **THEN** the output has no profile
+
+### Requirement: The climb and descent agree with the profile as drawn
+The profile's climb and descent SHALL be counted, as a segment's terrain are, over its served heights in the order and direction the chart draws them: pieces chained end to end, turned round where the chart turns them, and branches left out. Pieces that meet SHALL be counted as one line, so a climb that runs over several counts even when each rises less than counts alone. Parts with a break between them SHALL be counted apart and added up, the difference in height across the break counting as neither.
+
+#### Scenario: A gentle climb over several pieces
+- **WHEN** a trail's five pieces meet end to end and each rises 2.5 m
+- **THEN** the trail climbs about 12 m and descends 0 m
+
+#### Scenario: A piece stored the other way
+- **WHEN** one piece of a steadily climbing trail is stored from its top down
+- **THEN** its rise counts as climb, and the trail descends 0 m
+
+#### Scenario: A gap between two parts
+- **WHEN** a trail's two parts don't meet, and the second starts 100 m higher than the first ends
+- **THEN** the trail's climb is the two parts' own, without the 100 m between them
+
+#### Scenario: A stub off the trail
+- **WHEN** a steep piece branches off the middle of a trail
+- **THEN** its climb isn't in the trail's
 
 ### Requirement: The path query gives each segment's stretch
 The profile SHALL hold a stretch for each returned segment that lies along a covered piece: the segment's URI, the piece's index, and how far along the piece its ends are, nearer first. A segment SHALL lie along a piece when its start and its end are each within 30 m of it. When it lies along several, the first in the lines' order SHALL be used. A segment along none SHALL have no stretch. Stretches SHALL be given only for segments the query returns.

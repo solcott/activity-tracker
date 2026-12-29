@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.PathChains
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -25,9 +26,9 @@ data class PathProfilePiece(val index: Int, val profile: SegmentProfile, val lin
 @Immutable data class PathSpan(val uri: String, val piece: Int, val startMeters: Long, val endMeters: Long)
 
 /**
- * A trail's terrain profile as the Trail page draws it (segments/path-profile): its covered [pieces] one after another, the meters they
- * climb ([gainMeters]) and descend ([lossMeters]) together, and where each segment the AppView returned lies along one ([spans]). Both UIs
- * ask it, so the chart, its stretches and the map's marker follow one rule.
+ * A trail's terrain profile as the Trail page draws it (segments/path-profile): its covered [pieces] one after another, the meters it
+ * climbs ([gainMeters]) and descends ([lossMeters]) along them, and where each segment the AppView returned lies along one ([spans]). Both
+ * UIs ask it, so the chart, its stretches and the map's marker follow one rule.
  */
 @Immutable
 class PathProfile(

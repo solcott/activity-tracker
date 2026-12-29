@@ -74,6 +74,58 @@ class PathProfileTest : SegmentTestBase(SegmentElevationTest.terrainTiles()) {
         assertTrue(piece.heights.zipWithNext().all { (a, b) -> b >= a }, "rising north")
     }
 
+    /** Pieces 500 m long that meet end to end running east and a little north, each rising 2.5 m: less than counts as climbing alone. */
+    private fun gentle(count: Int) = List(count) { listOf(it * 500.0 to it * 25.0, (it + 1) * 500.0 to (it + 1) * 25.0) }
+
+    /** The climb and descent served for a path of [pieces]. */
+    private fun climb(vararg pieces: List<Pair<Double, Double>>): Pair<Int, Int> {
+        var served: Pair<Int, Int>? = null
+        testApplication {
+            application { appView(withImporter, db, verifier) }
+            path("anns", *pieces)
+            match()
+            served = client.profile()!!.let { it.gain to it.loss }
+        }
+        return served!!
+    }
+
+    private fun assertClimb(gain: Long, loss: Long, actual: Pair<Int, Int>) {
+        assertNear(gain, actual.first.toLong(), 1, "climb")
+        assertNear(loss, actual.second.toLong(), 1, "descent")
+    }
+
+    @Test
+    fun aGentleClimbOverSeveralJoinedPiecesCounts() {
+        // Stored in no particular order.
+        val (a, b, c, d, e) = gentle(5)
+        assertClimb(12, 0, climb(c, a, e, b, d))
+    }
+
+    @Test fun aGentleRiseAloneIsStillNoise() = assertClimb(0, 0, climb(gentle(1).single()))
+
+    @Test
+    fun aPieceStoredTheOtherWayClimbsWithTheTrail() {
+        val (a, b, c) = gentle(3)
+        // The long first piece sets the direction; the second is stored from its top down.
+        val approach = listOf(-1000.0 to -50.0, 0.0 to 0.0)
+        assertClimb(12, 0, climb(approach, a, b.reversed(), c))
+    }
+
+    @Test
+    fun theStepAcrossAGapIsNotClimbing() {
+        // Each part climbs 20 m; the second starts 100 m above where the first ends.
+        val low = listOf(0.0 to 0.0, 0.0 to 200.0)
+        val high = listOf(0.0 to 1200.0, 0.0 to 1400.0)
+        assertClimb(40, 0, climb(low, high))
+    }
+
+    @Test
+    fun aBranchLeftOffTheChartIsNotCounted() {
+        val trail = listOf(0.0 to 0.0, 2000.0 to 0.0)
+        val stub = listOf(1000.0 to 0.0, 1000.0 to 300.0)
+        assertClimb(0, 0, climb(trail, stub))
+    }
+
     @Test
     fun aPiecePastTheEdgeHasNoProfile() = testApplication {
         application { appView(withImporter, db, verifier) }

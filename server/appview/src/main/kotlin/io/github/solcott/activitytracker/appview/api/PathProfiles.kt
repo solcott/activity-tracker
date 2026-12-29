@@ -3,7 +3,10 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.PathTerrain
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
+import io.github.solcott.activitytracker.location.ElevationGain
+import io.github.solcott.activitytracker.location.GainLoss
 import io.github.solcott.activitytracker.location.GeoPoint
+import io.github.solcott.activitytracker.location.PathChains
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import kotlin.math.roundToLong
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -19,7 +22,8 @@ internal data class CoveredPiece(val index: Int, val line: List<GeoPoint>)
 
 /**
  * The terrain profile `feed.getPath` serves (segments/path-profile): the path at [pathUri]'s covered pieces of [lines] (its stored lines),
- * their climb and descent, and where each of [segments] (the returned segments) lies along one. Null when no piece is covered.
+ * the climb and descent along them ([climbOf]), and where each of [segments] (the returned segments) lies along one. Null when no piece is
+ * covered.
  */
 internal fun JdbcTransaction.pathProfile(pathUri: String, lines: String, segments: List<ListedLine>): GetPath.PathProfile? {
     val rows = PathTerrain.selectAll().where { PathTerrain.pathUri eq pathUri }.orderBy(PathTerrain.piece to SortOrder.ASC).toList()
@@ -36,13 +40,33 @@ internal fun JdbcTransaction.pathProfile(pathUri: String, lines: String, segment
     val covered = pieces.mapNotNull { piece ->
         encoded.getOrNull(piece.piece)?.let(SegmentGeometry::decodePolyline)?.let { CoveredPiece(piece.piece, it) }
     }
+    val climb = climbOf(pieces, covered)
     return GetPath.PathProfile(
         pieces = pieces,
-        gain = rows.sumOf { it[PathTerrain.gainM] }.toInt(),
-        loss = rows.sumOf { it[PathTerrain.lossM] }.toInt(),
+        gain = climb.gain.toInt(),
+        loss = climb.loss.toInt(),
         spans = segments.mapNotNull { listed -> SegmentGeometry.decodePolyline(listed.line)?.let { spanOf(listed.uri, it, covered) } },
     )
 }
+
+/**
+ * The climb and descent of [pieces], whose lines are [covered], along the profile as it is drawn (segments/path-profile): chained and
+ * turned round by [PathChains], branches left out. Pieces that meet are counted as one line, so a gentle climb over several isn't lost to
+ * the noise threshold piece by piece, and each part after a break is counted on its own, so the step across the gap isn't climbing.
+ */
+internal fun climbOf(pieces: List<GetPath.PieceProfile>, covered: List<CoveredPiece>): GainLoss {
+    val heights = pieces.associate { it.piece to it.heights }
+    val parts = mutableListOf<MutableList<Double>>()
+    for (placed in PathChains.order(covered.map { it.line })) {
+        val drawn = heights.getValue(covered[placed.index].index).let { if (placed.reversed) it.asReversed() else it }
+        if (!placed.joined) parts += mutableListOf<Double>()
+        parts.last() += drawn.map { it / DECIMETERS_PER_METER }
+    }
+    val counted = parts.mapNotNull { ElevationGain.of(it) }
+    return GainLoss(counted.sumOf { it.gain }, counted.sumOf { it.loss })
+}
+
+private const val DECIMETERS_PER_METER = 10.0
 
 /**
  * Where [line] lies along the first of [pieces] (in the lines' order) that both its ends are within [SPAN_REACH_M] of, nearer end first;
