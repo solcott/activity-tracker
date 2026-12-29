@@ -170,6 +170,16 @@ class VouchQueriesTest : VouchFixture() {
     }
 
     @Test
+    fun aHiddenOrganizationAccountIsNotListedInTheSearch() = testApplication {
+        start()
+        chain()
+        orgAccount(wasatch, "wasatchteam.org", "Wasatch Team", OrganizationKind.TEAM)
+        assertEquals(listOf(wasatch), client.searchVouchable("wasatch").organizations.map { it.organization.did.value })
+        label(wasatch, "!hide")
+        assertEquals(emptyList(), client.searchVouchable("wasatch").organizations)
+    }
+
+    @Test
     fun aVerifierSeesEachVouchsStatusAndItsScope() = testApplication {
         start()
         chain(region = utah)

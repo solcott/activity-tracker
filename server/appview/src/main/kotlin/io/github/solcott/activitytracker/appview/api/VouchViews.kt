@@ -131,7 +131,7 @@ class VouchViews(
         val graph = vouchGraphBy(listOf(author)) ?: return@tx SearchVouchable.Output(emptyList())
         val judged = judgeVouches(graph, reservedNames())
         val scope = graph.scopeOf(author) { judged.shownNames[it] } ?: return@tx SearchVouchable.Output(emptyList())
-        val matched = (organizationAccountsMatching(q, limit) + organizationClubsMatching(q, limit)).distinct()
+        val matched = (organizationAccountsMatching(viewer, q, limit) + organizationClubsMatching(q, limit)).distinct()
         val blocked = blockedAmong(viewer.value, matched)
         val found = matched.filter { it !in blocked }
         val facts = orgFactsOf(found)
@@ -185,8 +185,8 @@ class VouchViews(
                 )
             }
 
-    /** Organization accounts whose handle or profile name matches [q], at most a few pages of them. */
-    private fun JdbcTransaction.organizationAccountsMatching(q: String, limit: Int): List<String> {
+    /** Organization accounts [viewer] may be listed ([accountShownTo]) whose handle or profile name matches [q], at most a few pages. */
+    private fun JdbcTransaction.organizationAccountsMatching(viewer: Did, q: String, limit: Int): List<String> {
         val match = NameMatch(q)
         val name = Actors.displayName.lowerCase()
         return Organizations.join(Actors, JoinType.INNER, Organizations.did, Actors.did)
@@ -194,7 +194,7 @@ class VouchViews(
             .where {
                 (Actors.handle neq Handle.INVALID.value) and
                     ((Actors.handle like match.anywhere) or (name like match.anywhere)) and
-                    accountServed(Actors.did)
+                    accountShownTo(viewer, Actors.did)
             }
             .orderBy(Actors.handle to SortOrder.ASC)
             .limit(limit * CANDIDATES_PER_RESULT)
