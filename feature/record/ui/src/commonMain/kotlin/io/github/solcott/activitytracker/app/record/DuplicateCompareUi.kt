@@ -33,7 +33,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,19 +45,17 @@ import io.github.solcott.activitytracker.app.detail.ITEM_GAP
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.TopBarScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 
 /** Test tags on Compare (feed/duplicate-compare). */
@@ -78,16 +75,10 @@ object DuplicateCompareTags {
  */
 @Composable
 internal fun DuplicateComparePage(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.testTag(DuplicateCompareTags.PAGE).nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = DuplicateCompareTexts.title.string(),
-                onBack = { eventSink(ImportActivityEvent.CloseCompare) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
+    TopBarScreen(
+        DuplicateCompareTexts.title.string(),
+        { eventSink(ImportActivityEvent.CloseCompare) },
+        modifier.testTag(DuplicateCompareTags.PAGE),
         bottomBar = { ChoiceBar(compare, eventSink, Modifier.navigationBarsPadding()) },
     ) { padding ->
         ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) { CompareContent(compare, eventSink) }

@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -26,17 +25,15 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RoutePreview
+import io.github.solcott.activitytracker.app.ui.TopBarScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
-import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_sign_in_again
@@ -47,17 +44,11 @@ import org.jetbrains.compose.resources.stringResource
 @CircuitInject(AcceptInviteScreen::class, SessionScope::class)
 @Composable
 fun AcceptInviteUi(state: AcceptInviteState, modifier: Modifier = Modifier) {
-    val scrollBehavior = rememberAppTopBarScrollBehavior()
-    AppScaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = AcceptInviteTexts.title.string(),
-                onBack = { state.eventSink(AcceptInviteEvent.Back) },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-        // Join in the publish bar (DESIGN.md "Save bar"): "Adds your copy" over the activity and who will see the copy.
+    // Join in the publish bar (DESIGN.md "Save bar"): "Adds your copy" over the activity and who will see the copy.
+    TopBarScreen(
+        AcceptInviteTexts.title.string(),
+        { state.eventSink(AcceptInviteEvent.Back) },
+        modifier,
         bottomBar = {
             if (state.invite != null) PublishBar(state, onPublish = { state.eventSink(AcceptInviteEvent.Accept) })
         },

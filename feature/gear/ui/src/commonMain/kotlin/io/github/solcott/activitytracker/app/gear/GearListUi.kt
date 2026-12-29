@@ -22,6 +22,7 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.RowChevron
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAddRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -34,7 +35,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.gear_add
@@ -167,12 +167,6 @@ private fun MoreGroup(lists: GearLists, first: Boolean, eventSink: (GearListEven
             },
         )
     }
-}
-
-/** The ink-muted chevron of a row that opens a page. */
-@Composable
-internal fun RowChevron() {
-    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Test tags for the gear list's strips. */

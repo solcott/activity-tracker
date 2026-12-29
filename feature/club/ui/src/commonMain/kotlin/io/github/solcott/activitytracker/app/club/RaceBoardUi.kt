@@ -9,9 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
+import io.github.solcott.activitytracker.app.ui.BoardBracketChips
 import io.github.solcott.activitytracker.app.ui.BoardChipRow
-import io.github.solcott.activitytracker.app.ui.BoardChoiceChip
+import io.github.solcott.activitytracker.app.ui.BoardScopeChip
+import io.github.solcott.activitytracker.app.ui.BoardTypeChip
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RankBoardScreen
 import io.github.solcott.activitytracker.app.ui.RankRow
@@ -101,11 +102,9 @@ private fun NotShownNotice(state: RaceBoardState, line: String, modifier: Modifi
 private fun RaceBoardChipRow(fields: RaceBoardFilterFields) {
     val send = fields.eventSink
     BoardChipRow {
-        fields.typeChoice?.let { BoardChoiceChip(it, onSelect = { board -> board?.let { send(BoardFilterEvent.BoardChanged(it)) } }) }
-        BoardChoiceChip(fields.scopeChoice, onSelect = { it?.let { scope -> send(BoardFilterEvent.ScopeChanged(scope)) } })
-        BoardChoiceChip(fields.ageGroupChoice, onSelect = { send(BoardFilterEvent.AgeGroupChanged(it)) })
-        BoardChoiceChip(fields.weightClassChoice(LocalUnitSystem.current), onSelect = { send(BoardFilterEvent.WeightClassChanged(it)) })
-        BoardChoiceChip(fields.genderChoice, onSelect = { send(BoardFilterEvent.GenderChanged(it)) })
+        BoardTypeChip(fields.typeChoice, send)
+        BoardScopeChip(fields.scopeChoice, send)
+        BoardBracketChips(fields.ageGroupChoice, fields.weightClassChoice(LocalUnitSystem.current), fields.genderChoice, send)
     }
 }
 

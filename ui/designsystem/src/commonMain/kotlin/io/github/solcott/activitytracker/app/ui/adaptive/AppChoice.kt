@@ -62,5 +62,3 @@ fun AppChoiceList(
         }
     }
 }
-
-private const val DISABLED_ALPHA = 0.38f

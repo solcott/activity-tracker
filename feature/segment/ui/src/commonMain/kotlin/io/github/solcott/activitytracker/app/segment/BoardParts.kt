@@ -2,8 +2,11 @@ package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import io.github.solcott.activitytracker.app.ui.BoardBracketChips
 import io.github.solcott.activitytracker.app.ui.BoardChipRow
 import io.github.solcott.activitytracker.app.ui.BoardChoiceChip
+import io.github.solcott.activitytracker.app.ui.BoardScopeChip
+import io.github.solcott.activitytracker.app.ui.BoardTypeChip
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 
 /**
@@ -26,11 +29,9 @@ internal fun SegmentBoardChipRow(fields: BoardFilterFields) {
             // A raced segment's leaderboard only: first while it hides race efforts, last otherwise (segments/segment-leaderboards).
             if (raceEffortsLead) raceEffortsChip()
             BoardChoiceChip(fields.periodChoice, onSelect = { it?.let { period -> send(BoardFilterEvent.PeriodChanged(period)) } })
-            BoardChoiceChip(fields.scopeChoice, onSelect = { it?.let { scope -> send(BoardFilterEvent.ScopeChanged(scope)) } })
-            fields.typeChoice?.let { BoardChoiceChip(it, onSelect = { board -> board?.let { send(BoardFilterEvent.BoardChanged(it)) } }) }
-            BoardChoiceChip(fields.ageGroupChoice, onSelect = { send(BoardFilterEvent.AgeGroupChanged(it)) })
-            BoardChoiceChip(fields.weightClassChoice(LocalUnitSystem.current), onSelect = { send(BoardFilterEvent.WeightClassChanged(it)) })
-            BoardChoiceChip(fields.genderChoice, onSelect = { send(BoardFilterEvent.GenderChanged(it)) })
+            BoardScopeChip(fields.scopeChoice, send)
+            BoardTypeChip(fields.typeChoice, send)
+            BoardBracketChips(fields.ageGroupChoice, fields.weightClassChoice(LocalUnitSystem.current), fields.genderChoice, send)
             if (!raceEffortsLead) raceEffortsChip()
         }
     }

@@ -111,9 +111,6 @@ fun AppMoreMenu(
     }
 }
 
-/** Material's opacity for disabled text, which [AppMenuEntry] sets itself since its label's colour is its own. */
-private const val DISABLED_ALPHA = 0.38f
-
 /** A pop-up menu's corners: rounder than its items' [AppHighlight] shape, so an item's fill nests inside them. */
 val AppMenuShape: Shape
     @Composable @ReadOnlyComposable get() = MaterialTheme.shapes.large

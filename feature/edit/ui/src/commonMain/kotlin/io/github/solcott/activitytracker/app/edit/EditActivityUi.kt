@@ -50,12 +50,12 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RouteMapTile
+import io.github.solcott.activitytracker.app.ui.RowChevron
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.UnseenMentionsUnder
 import io.github.solcott.activitytracker.app.ui.WithPhotoReminder
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
@@ -68,7 +68,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
-import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -358,12 +357,6 @@ private fun recordingLinks(recording: EditRecording, units: UnitSystem): List<Re
     if (recording.offersPeople) {
         add(RecordingLink(EditActivityTexts.peopleTitle, EditActivityTags.PEOPLE, recording.peopleSummary(), EditActivityEvent.OpenPeople))
     }
-}
-
-/** A recording row's chevron: it opens a page. */
-@Composable
-private fun RowChevron() {
-    PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Whether segment leaderboards leave this activity out, for a group ride or a stretch in a car: a switch row. */

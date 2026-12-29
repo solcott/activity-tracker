@@ -139,5 +139,3 @@ private fun ListRowLayout(
 
 /** A row's content height at least: with the inset, Material's 56dp one-line list item, so a row with a switch is no taller. */
 private val ROW_MIN_HEIGHT = 40.dp
-
-private const val DISABLED_ALPHA = 0.38f

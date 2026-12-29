@@ -9,6 +9,8 @@ kotlin {
             api(projects.appCommonApi)
             // ReportingHost embeds ReportScreen by key.
             api(projects.featureReportApi)
+            // The events the board filter chips send (BoardFilterChips.kt).
+            api(projects.featureSegmentApi)
             api(projects.uiDesignsystem)
             api(libs.coil.compose)
 

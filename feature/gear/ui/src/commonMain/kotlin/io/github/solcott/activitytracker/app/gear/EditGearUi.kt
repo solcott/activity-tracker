@@ -55,6 +55,7 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.PastDateField
 import io.github.solcott.activitytracker.app.ui.PhotoAltChip
 import io.github.solcott.activitytracker.app.ui.PhotoDescriptionSheet
+import io.github.solcott.activitytracker.app.ui.RowChevron
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog

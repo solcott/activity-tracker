@@ -120,4 +120,3 @@ private fun Choice(
 private val RADIO_SIZE = 24.dp
 private val RADIO_GAP = 8.dp
 private val MIN_TARGET = 48.dp
-private const val DISABLED_ALPHA = 0.38f

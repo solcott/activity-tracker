@@ -48,9 +48,9 @@ import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.HeaderAndContentPanes
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
-import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
@@ -75,7 +75,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.clubAvatarShape
 import io.github.solcott.activitytracker.app.ui.string
@@ -101,7 +100,6 @@ import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ClubView
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -139,30 +137,23 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
                     val leave = { confirmingLeave = true }
                     val wide = width == WindowWidth.Expanded
                     if (wide) {
-                        // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
-                        PanesThenFooter(persistentListOf(identityList, contentList)) { panes ->
-                            // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
-                            Row(
-                                panes.readableWidth(SidePaneWidth + PANE_GAP + DETAILS_MAX_WIDTH, inset = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(PANE_GAP),
+                        HeaderAndContentPanes(identityList, contentList, DETAILS_MAX_WIDTH) {
+                            LazyColumn(
+                                Modifier.width(SidePaneWidth).fillMaxHeight(),
+                                state = identityList,
+                                contentPadding = padding + PAGE_PADDING,
                             ) {
-                                LazyColumn(
-                                    Modifier.width(SidePaneWidth).fillMaxHeight(),
-                                    state = identityList,
-                                    contentPadding = padding + PAGE_PADDING,
-                                ) {
-                                    identity(state, club, retry, leave)
-                                    visitorGoals(state)
-                                    week(state, wide = true)
-                                }
-                                LazyColumn(
-                                    Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
-                                    state = contentList,
-                                    contentPadding = padding + PAGE_PADDING,
-                                ) {
-                                    tabs(state)
-                                    tabContent(state)
-                                }
+                                identity(state, club, retry, leave)
+                                visitorGoals(state)
+                                week(state, wide = true)
+                            }
+                            LazyColumn(
+                                Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
+                                state = contentList,
+                                contentPadding = padding + PAGE_PADDING,
+                            ) {
+                                tabs(state)
+                                tabContent(state)
                             }
                         }
                     } else {
@@ -493,8 +484,6 @@ private val AVATAR_SIZE = 64.dp
 private val AVATAR_RING = 3.dp
 private val DETAILS_MAX_WIDTH = 640.dp
 
-/** The gap between the page's two panes. */
-private val PANE_GAP = 8.dp
 private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 
 /** Above a named group: less for the [first] of a view, which follows the tabs. */

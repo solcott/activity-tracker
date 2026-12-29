@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,8 +49,8 @@ import io.github.solcott.activitytracker.app.report.ReportingHost
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
+import io.github.solcott.activitytracker.app.ui.HeaderAndContentPanes
 import io.github.solcott.activitytracker.app.ui.HiddenCard
-import io.github.solcott.activitytracker.app.ui.PanesThenFooter
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
@@ -80,7 +79,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.outdent
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -94,7 +92,6 @@ import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -230,30 +227,23 @@ private fun PanedProfile(
 ) {
     LoadMoreOfTab(listState, state)
     val padding = contentPadding + PaddingValues(16.dp)
-    // On the web the site footer follows both columns, full width, once the page ends (ui/web-shell).
-    PanesThenFooter(persistentListOf(paneState, listState)) { panes ->
-        // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
-        Row(
-            panes.readableWidth(SidePaneWidth + PANE_GAP + LIST_MAX_WIDTH, inset = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(PANE_GAP),
-        ) {
-            Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
-                LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
-                    item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
-                }
-                AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+    HeaderAndContentPanes(paneState, listState, LIST_MAX_WIDTH) {
+        Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
+            LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
+                item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
             }
-            Box(Modifier.weight(1f, fill = false).widthIn(max = LIST_MAX_WIDTH).fillMaxHeight()) {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding = padding,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    profileLists(state, retry, motion)
-                }
-                AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+            AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
+        }
+        Box(Modifier.weight(1f, fill = false).widthIn(max = LIST_MAX_WIDTH).fillMaxHeight()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                profileLists(state, retry, motion)
             }
+            AppVerticalScrollbar(listState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
     }
 }
@@ -515,6 +505,3 @@ private const val NO_ACTIVITIES_KEY = "noActivities"
 private const val BRING_IN_ALL_KEY = "bringInAll"
 
 private val LIST_MAX_WIDTH = 720.dp
-
-/** The gap between the page's two panes. */
-private val PANE_GAP = 8.dp
