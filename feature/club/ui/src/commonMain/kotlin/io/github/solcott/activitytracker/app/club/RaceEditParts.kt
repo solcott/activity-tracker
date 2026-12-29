@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.ui.DomainBadge
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.FutureDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
@@ -29,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.MenuField
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
@@ -37,13 +39,13 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -52,21 +54,21 @@ import io.github.solcott.activitytracker.composeApp.resources.action_done
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-// Edit event's Race card (clubs/race-events, design 4A), with its Course closures row and sheet (segments/trail-updates).
+// Edit event's Race strips (clubs/race-events, design 4A), with its Course closures row and sheet (segments/trail-updates).
 
 /**
- * Edit event's Race card (clubs/race-events, design 4A), for organisers of a race organizer's club on a workout with a sport: "This is a
+ * Edit event's Race strips (clubs/race-events, design 4A), for organisers of a race organizer's club on a workout with a sport: "This is a
  * race", then, while it's on, Course (the segments in order, each moved or removed, and a search adding the event's sport's segments at the
  * end) and Window (when racing opens and closes, on the event's clock), each a strip opening in place.
  */
 @Composable
-internal fun RaceCard(state: ClubEventEditState, modifier: Modifier = Modifier) {
+internal fun RaceGroup(state: ClubEventEditState, modifier: Modifier = Modifier) {
     val send = state.eventSink
     // A course search under way (a sample, or the form shown again) opens the Course strip where it is.
     val searching = state.courseSearch.text.isNotBlank() || state.courseResults.isNotEmpty()
     var open by rememberSaveable { mutableStateOf<String?>(if (searching) COURSE else null) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
-    AppStripCard(modifier) {
+    AppGroup(modifier, top = PageRhythm.GroupGap - EditFormCardGap, inset = 0.dp) {
         AppSwitchRow(
             RaceTexts.thisIsARace.string(),
             state.race,

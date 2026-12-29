@@ -1,10 +1,12 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -16,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.LinkAnnotation
@@ -29,12 +32,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.club.ClubEventTexts
 import io.github.solcott.activitytracker.app.club.EventDateText
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
@@ -67,11 +71,12 @@ fun EventDateBlock(date: EventDateText, modifier: Modifier = Modifier, muted: Bo
 }
 
 /**
- * A club event in a list (the Events tab, Clubs home's Coming up; DESIGN.md "Event card"): its [EventDateBlock], the name (two lines at
+ * A club event in a list (the Events tab, Clubs home's Coming up; DESIGN.md "Event row"): its [EventDateBlock], the name (two lines at
  * most, dimmed when cancelled) with its badges, its time on its own clock and, muted, on the viewer's when their zone differs, the meeting
  * place (or, given [club], the club in its place), and for a series its repeat line with [onMoreDates] as "7 more dates"; trailing, the
  * Going count and the viewer's own answer. The card opens the event on [onClick] and holds no other action but the dates link. At large
- * text the date block stacks above the title instead of shrinking. iOS draws the same as `ClubEventCard`.
+ * text the date block stacks above the title instead of shrinking. It is a row on the page, which its list splits from the next by a
+ * hairline (`AppGroupRow`). iOS draws the same as `ClubEventCard`.
  */
 @Composable
 @Suppress("LongParameterList") // The event, its opens and where it's listed.
@@ -83,16 +88,25 @@ fun ClubEventCard(
     club: ClubViewBasic? = null,
     onMoreDates: (() -> Unit)? = null,
 ) {
-    AppCard(onClick, modifier) { ClubEventCardBody(event, past = past, club = club, onMoreDates = onMoreDates) }
+    ClubEventCardBody(
+        event,
+        modifier
+            .fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Fill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .highlightInset(placement = HighlightPlacement.Fill),
+        past = past,
+        club = club,
+        onMoreDates = onMoreDates,
+    )
 }
 
 /**
- * What a [ClubEventCard] holds, without the card: the date block, the name, time, place or club, series line, and the Going count with the
- * viewer's answer, padded 16dp. The This week card draws the next ride with it inside its own card.
+ * What a [ClubEventCard] holds: the date block, the name, time, place or club, series line, and the Going count with the viewer's answer.
  */
 @Composable
 @Suppress("LongMethod") // One card's parts, in reading order.
-fun ClubEventCardBody(
+private fun ClubEventCardBody(
     event: ClubEventView,
     modifier: Modifier = Modifier,
     past: Boolean = false,
@@ -145,13 +159,13 @@ fun ClubEventCardBody(
                 }
             }
         if (stacked) {
-            Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 block()
                 body(Modifier)
                 trailing()
             }
         } else {
-            Row(modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 block()
                 body(Modifier.weight(1f))
                 // End-aligned whatever its width, so a card with an answer badge keeps its count at the same edge as one without.

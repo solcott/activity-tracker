@@ -39,23 +39,23 @@ import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.mentions.MentionHost
 import io.github.solcott.activitytracker.app.mentions.MentionTextField
 import io.github.solcott.activitytracker.app.ui.ChoiceOptions
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.PublishBar
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.errorText
@@ -128,7 +128,7 @@ fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier, opened: Stri
             },
             bottomBar = { SubmitBar(state) },
         ) { padding ->
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(EditFormCardGap)) {
                 if (state.needsClubSignIn) {
                     ClubSignInNote(
                         state.signingIn,
@@ -137,7 +137,7 @@ fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier, opened: Stri
                     )
                 }
                 ClubPhotos(state)
-                AppStripCard {
+                AppGroup(top = 0.dp, inset = 0.dp) {
                     AppSummaryStrip(
                         stringResource(Res.string.create_club_name),
                         state.name.text.toString(),
@@ -208,22 +208,23 @@ fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier, opened: Stri
                 }
                 // Edit profile leaves the access choices to Manage club.
                 if (!state.editing) {
-                    Column {
-                        AppSectionHeader(stringResource(Res.string.create_club_access))
-                        AppStripCard {
-                            ClubAccessStrips(
-                                stringResource(Res.string.create_club_find),
-                                state.visibility,
-                                ClubSettingsTexts.visibilityOptions,
-                                state.joinPolicy,
-                                state.membersShown.takeIf { state.offersMembersShown },
-                                open,
-                                toggle,
-                                onVisibilityChange = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
-                                onJoinPolicyChange = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
-                                onMembersShownChange = { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
-                            )
-                        }
+                    AppGroup(
+                        title = stringResource(Res.string.create_club_access),
+                        top = PageRhythm.SectionGap - EditFormCardGap,
+                        inset = 0.dp,
+                    ) {
+                        ClubAccessStrips(
+                            stringResource(Res.string.create_club_find),
+                            state.visibility,
+                            ClubSettingsTexts.visibilityOptions,
+                            state.joinPolicy,
+                            state.membersShown.takeIf { state.offersMembersShown },
+                            open,
+                            toggle,
+                            onVisibilityChange = { state.eventSink(CreateClubEvent.VisibilityChanged(it)) },
+                            onJoinPolicyChange = { state.eventSink(CreateClubEvent.JoinPolicyChanged(it)) },
+                            onMembersShownChange = { state.eventSink(CreateClubEvent.MembersShownChanged(it)) },
+                        )
                     }
                 }
             }
@@ -342,39 +343,37 @@ const val CLUB_FORM_ABOUT = "about"
 private val PIN_MAP_HEIGHT = 240.dp
 
 /**
- * The cover and avatar picker at the top, as Edit profile's photo (design D5): the cover filling the card's width, then a row for it and a
+ * The cover and avatar picker at the top, as Edit profile's photo (design D5): the cover filling the form's width, then a row for it and a
  * row for the avatar beside its preview in the club's rounded square, each with Add or Change and, once there is one, Remove.
  */
 @Composable
 private fun ClubPhotos(state: CreateClubState) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.fillMaxWidth()
-                    .height(COVER_HEIGHT)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
-                PhotoImage(state.cover, state.shownSavedCover)
-            }
-            PhotoRow(
-                stringResource(Res.string.create_club_cover),
-                has = state.hasCover,
-                pixels = CreateClubLimits.coverPixels,
-                onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
-                onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
-            )
-            AppStripDivider()
-            PhotoRow(
-                stringResource(Res.string.create_club_avatar),
-                has = state.hasAvatar,
-                pixels = CreateClubLimits.avatarPixels,
-                onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
-                onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
-            ) {
-                Box(Modifier.size(AVATAR_SIZE).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                    PhotoImage(state.avatar, state.shownSavedAvatar)
-                }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(COVER_HEIGHT)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        ) {
+            PhotoImage(state.cover, state.shownSavedCover)
+        }
+        PhotoRow(
+            stringResource(Res.string.create_club_cover),
+            has = state.hasCover,
+            pixels = CreateClubLimits.coverPixels,
+            onPick = { state.eventSink(CreateClubEvent.CoverPicked(it)) },
+            onRemove = { state.eventSink(CreateClubEvent.RemoveCover) },
+        )
+        AppStripDivider()
+        PhotoRow(
+            stringResource(Res.string.create_club_avatar),
+            has = state.hasAvatar,
+            pixels = CreateClubLimits.avatarPixels,
+            onPick = { state.eventSink(CreateClubEvent.AvatarPicked(it)) },
+            onRemove = { state.eventSink(CreateClubEvent.RemoveAvatar) },
+        ) {
+            Box(Modifier.size(AVATAR_SIZE).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                PhotoImage(state.avatar, state.shownSavedAvatar)
             }
         }
     }

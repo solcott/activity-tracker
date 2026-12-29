@@ -84,8 +84,8 @@ fun AppGroupRow(
 
 /** A group heading's text button ("All goals", "Clear"), as [AppGroupHeader]'s `trailing`: its label ends where the page's text does. */
 @Composable
-fun AppGroupAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    AppTextButton(onClick = onClick, modifier.offset(x = AppHighlight.Horizontal)) { Text(label) }
+fun AppGroupAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    AppTextButton(onClick = onClick, modifier.offset(x = AppHighlight.Horizontal), enabled = enabled) { Text(label) }
 }
 
 /**

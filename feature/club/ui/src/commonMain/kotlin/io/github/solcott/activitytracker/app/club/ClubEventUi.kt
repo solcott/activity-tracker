@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -49,22 +50,26 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.StatusBadges
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
+import io.github.solcott.activitytracker.app.ui.adaptive.highlight
+import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -155,41 +160,36 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
         }
     }
     state.error?.let { error -> item(key = "error") { ErrorText(error, pad) } }
-    raceCourse(state, pad)
-    if (event.paceGroups.isNotEmpty()) item(key = "groups") { PaceGroupsCard(state, pad) }
+    raceCourse(state)
+    if (event.paceGroups.isNotEmpty()) item(key = "groups") { PaceGroups(state) }
     state.about?.let { about ->
         item(key = "about") {
-            AppCard(pad) { SelectableText(Modifier.padding(16.dp)) { Text(about, style = MaterialTheme.typography.bodyMedium) } }
+            AppGroup { SelectableText { Text(about, style = MaterialTheme.typography.bodyLarge) } }
         }
     }
-    raceResults(state, pad)
+    raceResults(state)
     if (state.routeLine != null && state.meetingCircle != null) {
         item(key = "route") {
-            Column(pad) {
-                AppSectionHeader(ClubEventTexts.routeTitle(event).string(), gap = AppSectionHeaderGap)
-                AppCard { ActivityMap(state.routeLine.orEmpty(), height = ROUTE_HEIGHT) }
+            AppGroup(title = ClubEventTexts.routeTitle(event).string()) {
+                Box(Modifier.fillMaxWidth().clip(TILE_SHAPE)) { ActivityMap(state.routeLine.orEmpty(), height = ROUTE_HEIGHT) }
             }
         }
     }
     val sections = state.attendeeSections
     if (sections.isNotEmpty() && !state.past) {
-        item(key = "coming-head") { ClubListHeading(stringResource(Res.string.club_event_whos_coming)) }
+        item(key = "coming-head") { AppGroupHeader(stringResource(Res.string.club_event_whos_coming)) }
         sections.forEachIndexed { index, section ->
             item(key = "coming-$index") {
-                Column(pad, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AppGroup(top = if (index == 0) 0.dp else 16.dp) {
                     section.title?.let {
                         Text(it.string(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    AppCard {
-                        Column {
-                            section.people.forEach { person ->
-                                PersonRow(
-                                    person.actor,
-                                    onClick = { state.eventSink(ClubEventEvent.OpenMember(person.actor.did.value)) },
-                                    badge = state.attendeeBadge(person),
-                                )
-                            }
-                        }
+                    AppStripRows(section.people) { _, person ->
+                        PersonRow(
+                            person.actor,
+                            onClick = { state.eventSink(ClubEventEvent.OpenMember(person.actor.did.value)) },
+                            badge = state.attendeeBadge(person),
+                        )
                     }
                 }
             }
@@ -198,12 +198,16 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
             ?.takeIf { !state.showingAll }
             ?.let { all ->
                 item(key = "coming-all") {
-                    Box(pad) { AppTextButton({ state.eventSink(ClubEventEvent.ShowAll) }) { Text(all.string()) } }
+                    Box(pad) {
+                        AppTextButton({ state.eventSink(ClubEventEvent.ShowAll) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
+                            Text(all.string())
+                        }
+                    }
                 }
             }
     }
     if (state.showsWhoWent) {
-        item(key = "went-head") { ClubListHeading(stringResource(Res.string.club_event_who_went)) }
+        item(key = "went-head") { AppGroupHeader(stringResource(Res.string.club_event_who_went)) }
         val retryActivities = { state.eventSink(ClubEventEvent.RetryActivities) }
         pagedRefreshStatus(state.activities, UiError.Kind.LoadEventActivities, retryActivities)
         itemsIndexed(state.activities.items, key = { _, item -> item.uri.value }) { i, activity ->
@@ -241,7 +245,7 @@ private fun Header(state: ClubEventState, page: ClubEventPage, modifier: Modifie
     val route = state.routeLine
     if (listOfNotNull(circle, cover, route, course).isEmpty()) return
     Row(modifier.fillMaxWidth().height(HEADER_HEIGHT), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        val tile = Modifier.fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+        val tile = Modifier.fillMaxHeight().clip(TILE_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)
         when {
             course != null ->
                 Box(Modifier.weight(if (cover != null) MAP_SHARE else 1f).then(tile)) {
@@ -309,47 +313,25 @@ private fun TitleBlock(state: ClubEventState, event: ClubEventView, modifier: Mo
 
 /** A row per pace group: its name, its pace and its Going count; the viewer's own group tinted. */
 @Composable
-private fun PaceGroupsCard(state: ClubEventState, modifier: Modifier = Modifier) {
+private fun PaceGroups(state: ClubEventState) {
     val units = LocalUnitSystem.current
-    // The heading owns its gap above the card (DESIGN.md "Section headings").
-    Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.club_event_pace_groups), gap = AppSectionHeaderGap)
-        AppCard {
-            Column {
-                state.paceGroups.forEach { group ->
-                    val own = state.isOwnGroup(group)
-                    AppItemRow(
-                        title = {
-                            Text(
-                                group.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (own) FontWeight.SemiBold else null,
-                            )
-                        },
-                        // The tint spans the card; the row keeps a card row's 16dp by 12dp inside it (DESIGN.md "Card rows").
-                        modifier =
-                            (if (own) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier).padding(
-                                horizontal = 16.dp,
-                                vertical = 12.dp,
-                            ),
-                        placement = null,
-                        trailing = {
-                            AppStat(
-                                ClubEventTexts.goingCount(group).string(),
-                                ClubEventTexts.going.string(),
-                                horizontalAlignment = Alignment.End,
-                            )
-                        },
-                    ) {
-                        state.pace(group, units)?.let {
-                            Text(
-                                it.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+    AppRowGroup(state.paceGroups, title = stringResource(Res.string.club_event_pace_groups)) { _, group ->
+        val own = state.isOwnGroup(group)
+        AppItemRow(
+            title = {
+                Text(group.name, style = MaterialTheme.typography.bodyLarge, fontWeight = if (own) FontWeight.SemiBold else null)
+            },
+            // The tint takes a row's highlight shape, reaching past the text as it does.
+            modifier =
+                Modifier.highlight(selected = own, placement = HighlightPlacement.Fill)
+                    .highlightInset(clickable = false, placement = HighlightPlacement.Fill),
+            placement = null,
+            trailing = {
+                AppStat(ClubEventTexts.goingCount(group).string(), ClubEventTexts.going.string(), horizontalAlignment = Alignment.End)
+            },
+        ) {
+            state.pace(group, units)?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -360,7 +342,8 @@ private fun AddToCalendar(state: ClubEventState, modifier: Modifier = Modifier) 
     val handOff = rememberFileHandOff()
     val clock = LocalClock.current
     Box(modifier) {
-        AppTextButton({ state.calendarFile(clock.now())?.let(handOff) }) {
+        // Its icon starts where the page's text does.
+        AppTextButton({ state.calendarFile(clock.now())?.let(handOff) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
             PlatformIcon(AppIcon.Calendar, null, size = 18.dp)
             Text(state.addToCalendar.string(), Modifier.padding(start = 8.dp))
         }
@@ -491,6 +474,7 @@ private fun GroupSheet(state: ClubEventState) {
     }
 }
 
+private val TILE_SHAPE = RoundedCornerShape(12.dp)
 private val HEADER_HEIGHT = 200.dp
 private val ROUTE_HEIGHT = 200.dp
 private const val MAP_SHARE = 2f

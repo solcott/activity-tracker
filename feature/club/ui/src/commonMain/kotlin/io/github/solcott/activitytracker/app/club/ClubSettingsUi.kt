@@ -16,10 +16,10 @@ import io.github.solcott.activitytracker.app.text.VouchTexts
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
@@ -54,7 +54,7 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubSettingsEvent.Retry) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
-    // Edge to edge: every item pads itself to the 16dp gutter, as the club page's do, so a card isn't inset twice.
+    // Edge to edge: every item pads itself to the 16dp gutter, as the club page's do, so a group isn't inset twice.
     ListScreen(
         title = ClubSettingsTexts.title(state.view).string(),
         onBack = { state.eventSink(ClubSettingsEvent.Back) },
@@ -118,17 +118,15 @@ internal const val RULES = "rules"
 private fun LazyListScope.profile(state: ClubSettingsState) {
     val club = state.view ?: return
     item(key = "profile") {
-        ClubSection(stringResource(Res.string.club_settings_profile)) {
-            AppStripCard {
-                AppListRow(
-                    club.basic.displayName,
-                    summary = ClubSettingsTexts.profileLine(club)?.string(),
-                    onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
-                    enabled = state.canAct,
-                    placement = HighlightPlacement.Fill,
-                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
-                )
-            }
+        AppGroup(title = stringResource(Res.string.club_settings_profile)) {
+            AppListRow(
+                club.basic.displayName,
+                summary = ClubSettingsTexts.profileLine(club)?.string(),
+                onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
+                enabled = state.canAct,
+                placement = HighlightPlacement.Fill,
+                trailing = { PlatformIcon(AppIcon.Chevron, null) },
+            )
         }
     }
 }
@@ -136,16 +134,14 @@ private fun LazyListScope.profile(state: ClubSettingsState) {
 /** The organizations the club verifies (clubs/delegated-verification): one row saying what its scope covers, for owners and admins. */
 private fun LazyListScope.verifiedOrganizations(state: ClubSettingsState) {
     item(key = "verified") {
-        ClubSection(VouchTexts.title.string()) {
-            AppStripCard {
-                // The section heading names the page, so the row says what the club verifies rather than repeating it.
-                AppListRow(
-                    state.verifiedOrganizationsLine?.string() ?: VouchTexts.title.string(),
-                    onClick = { state.eventSink(ClubSettingsEvent.OpenVerifiedOrganizations) },
-                    placement = HighlightPlacement.Fill,
-                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
-                )
-            }
+        AppGroup(title = VouchTexts.title.string()) {
+            // The section heading names the page, so the row says what the club verifies rather than repeating it.
+            AppListRow(
+                state.verifiedOrganizationsLine?.string() ?: VouchTexts.title.string(),
+                onClick = { state.eventSink(ClubSettingsEvent.OpenVerifiedOrganizations) },
+                placement = HighlightPlacement.Fill,
+                trailing = { PlatformIcon(AppIcon.Chevron, null) },
+            )
         }
     }
 }
@@ -157,31 +153,29 @@ private fun LazyListScope.verifiedOrganizations(state: ClubSettingsState) {
 private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "access") {
         val enabled = state.canAct && !state.saving
-        ClubSection(stringResource(Res.string.club_settings_access)) {
-            AppStripCard {
-                ClubAccessStrips(
-                    stringResource(Res.string.club_settings_visibility),
-                    state.visibility,
-                    state.visibilityOptions,
-                    state.joinPolicy,
-                    state.membersShown.takeIf { state.offersMembersShown },
-                    open,
-                    toggle,
-                    onVisibilityChange = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
-                    onJoinPolicyChange = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
-                    onMembersShownChange = { state.eventSink(ClubSettingsEvent.MembersShownChanged(it)) },
-                    enabled = enabled,
-                )
-                AppStripDivider()
-                AppSwitchRow(
-                    stringResource(Res.string.club_settings_app_access),
-                    state.appAccess,
-                    { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
-                    summary = stringResource(Res.string.club_settings_app_access_help),
-                    enabled = enabled,
-                    placement = HighlightPlacement.Fill,
-                )
-            }
+        AppGroup(title = stringResource(Res.string.club_settings_access)) {
+            ClubAccessStrips(
+                stringResource(Res.string.club_settings_visibility),
+                state.visibility,
+                state.visibilityOptions,
+                state.joinPolicy,
+                state.membersShown.takeIf { state.offersMembersShown },
+                open,
+                toggle,
+                onVisibilityChange = { state.eventSink(ClubSettingsEvent.VisibilityChanged(it)) },
+                onJoinPolicyChange = { state.eventSink(ClubSettingsEvent.JoinPolicyChanged(it)) },
+                onMembersShownChange = { state.eventSink(ClubSettingsEvent.MembersShownChanged(it)) },
+                enabled = enabled,
+            )
+            AppStripDivider()
+            AppSwitchRow(
+                stringResource(Res.string.club_settings_app_access),
+                state.appAccess,
+                { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
+                summary = stringResource(Res.string.club_settings_app_access_help),
+                enabled = enabled,
+                placement = HighlightPlacement.Fill,
+            )
             AreaError(state, ClubSettingsArea.Access)
         }
     }
@@ -190,16 +184,14 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
 /** Rules: a strip saying how many and where they show, opening to the rules, each opening its sheet, and Add rule (design D3). */
 private fun LazyListScope.rules(state: ClubSettingsState, open: String?, toggle: (String) -> Unit) {
     item(key = "rules") {
-        ClubSection(stringResource(Res.string.club_settings_rules)) {
-            AppStripCard {
-                AppSummaryStrip(
-                    ClubSettingsTexts.rulesTitle(state.rules.size).string(),
-                    ClubSettingsTexts.rulesLine.string(),
-                    open == RULES,
-                    { toggle(RULES) },
-                ) {
-                    RuleRows(state)
-                }
+        AppGroup(title = stringResource(Res.string.club_settings_rules)) {
+            AppSummaryStrip(
+                ClubSettingsTexts.rulesTitle(state.rules.size).string(),
+                ClubSettingsTexts.rulesLine.string(),
+                open == RULES,
+                { toggle(RULES) },
+            ) {
+                RuleRows(state)
             }
             AreaError(state, ClubSettingsArea.Rules)
         }
@@ -210,17 +202,15 @@ private fun LazyListScope.rules(state: ClubSettingsState, open: String?, toggle:
 private fun LazyListScope.features(state: ClubSettingsState) {
     val on = state.discussionsOn ?: return
     item(key = "features") {
-        ClubSection(stringResource(Res.string.club_settings_features)) {
-            AppStripCard {
-                AppSwitchRow(
-                    stringResource(Res.string.club_settings_discussions),
-                    on,
-                    { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
-                    summary = ClubSettingsTexts.discussionsLine(on)?.string(),
-                    enabled = state.canTurnOnDiscussions,
-                    placement = HighlightPlacement.Fill,
-                )
-            }
+        AppGroup(title = stringResource(Res.string.club_settings_features)) {
+            AppSwitchRow(
+                stringResource(Res.string.club_settings_discussions),
+                on,
+                { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
+                summary = ClubSettingsTexts.discussionsLine(on)?.string(),
+                enabled = state.canTurnOnDiscussions,
+                placement = HighlightPlacement.Fill,
+            )
             AreaError(state, ClubSettingsArea.Features)
         }
     }
@@ -229,26 +219,24 @@ private fun LazyListScope.features(state: ClubSettingsState) {
 /** Ownership, for owners: Hand over, opening its picker, and Delete club in the error colour, opening its confirmation (design D3). */
 private fun LazyListScope.ownership(state: ClubSettingsState) {
     item(key = "ownership") {
-        ClubSection(stringResource(Res.string.club_settings_ownership)) {
-            AppStripCard {
-                AppListRow(
-                    ClubSettingsTexts.handOver.string(),
-                    summary = ClubSettingsTexts.handOverLine.string(),
-                    onClick = { state.eventSink(ClubSettingsEvent.AskHandOver) },
-                    enabled = state.canHandOver,
-                    placement = HighlightPlacement.Fill,
-                    trailing = { PlatformIcon(AppIcon.Chevron, null) },
-                )
-                AppStripDivider()
-                AppListRow(
-                    stringResource(Res.string.club_delete),
-                    summary = ClubSettingsTexts.deleteLine.string(),
-                    onClick = { state.eventSink(ClubSettingsEvent.AskDelete) },
-                    enabled = state.canDelete && !state.saving,
-                    placement = HighlightPlacement.Fill,
-                    destructive = true,
-                )
-            }
+        AppGroup(title = stringResource(Res.string.club_settings_ownership)) {
+            AppListRow(
+                ClubSettingsTexts.handOver.string(),
+                summary = ClubSettingsTexts.handOverLine.string(),
+                onClick = { state.eventSink(ClubSettingsEvent.AskHandOver) },
+                enabled = state.canHandOver,
+                placement = HighlightPlacement.Fill,
+                trailing = { PlatformIcon(AppIcon.Chevron, null) },
+            )
+            AppStripDivider()
+            AppListRow(
+                stringResource(Res.string.club_delete),
+                summary = ClubSettingsTexts.deleteLine.string(),
+                onClick = { state.eventSink(ClubSettingsEvent.AskDelete) },
+                enabled = state.canDelete && !state.saving,
+                placement = HighlightPlacement.Fill,
+                destructive = true,
+            )
             AreaError(state, ClubSettingsArea.Ownership)
         }
     }
@@ -257,5 +245,5 @@ private fun LazyListScope.ownership(state: ClubSettingsState) {
 /** What failed under [area], when a save there did (design D4). */
 @Composable
 internal fun AreaError(state: ClubSettingsState, area: ClubSettingsArea) {
-    state.errorIn(area)?.let { ErrorText(it, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) }
+    state.errorIn(area)?.let { ErrorText(it, Modifier.padding(top = 8.dp)) }
 }

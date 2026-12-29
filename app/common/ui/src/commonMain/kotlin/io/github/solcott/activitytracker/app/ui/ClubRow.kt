@@ -34,9 +34,9 @@ import io.github.solcott.activitytracker.app.club.ClubRowKind
 import io.github.solcott.activitytracker.app.club.ClubRowTexts
 import io.github.solcott.activitytracker.app.identity.IdentityMarks
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 
 /**
@@ -198,15 +198,18 @@ private const val HALF = 0.5f
 private const val OPAQUE = 0xFF shl 24
 
 /**
- * [count] club rows in one card, split by hairlines, each filling it (DESIGN.md "Card rows"), under [title] when given ("Your clubs (4)",
- * "Near you (8)"), inset 16dp as a list's sections are. The row at each index is drawn by [row], a [ClubRow] at its default placement.
+ * [count] club rows on the page, split by hairlines, under [title] when given ("Your clubs (4)", "Near you (8)"), [top] under what comes
+ * before them. The row at each index is drawn by [row], a [ClubRow] at its default placement.
  */
 @Composable
-fun ClubRowsCard(title: String?, count: Int, modifier: Modifier = Modifier, row: @Composable (Int) -> Unit) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-        title?.let { AppSectionHeader(it) }
-        AppStripCard(0 until count) { index, _ -> row(index) }
-    }
+fun ClubRowsCard(
+    title: String?,
+    count: Int,
+    modifier: Modifier = Modifier,
+    top: Dp = PageRhythm.SectionGap,
+    row: @Composable (Int) -> Unit,
+) {
+    AppRowGroup(0 until count, modifier, title, top = top) { index, _ -> row(index) }
 }
 
 /**

@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.club
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -22,17 +21,19 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RankRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 
-// The club page's Stats (clubs/club-stats, design D9): the sport, period and ranking chips, the totals card, and the leaderboard.
+// The club page's Stats (clubs/club-stats, design D9): the sport, period and ranking chips, the totals, and the leaderboard.
 
 /** The club's totals and leaderboard; until the totals first load, a spinner or why they failed. */
 internal fun LazyListScope.stats(state: ClubState) {
@@ -74,35 +75,32 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
                 )
             }
         }
-        AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    ClubStatsTexts.span(state.statsPeriod, now, zone).string(),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ClubStatsTexts.figures(content.total, content.sport, units).forEach { figure ->
-                        AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
-                    }
+        AppGroup(
+            title = ClubStatsTexts.span(state.statsPeriod, now, zone).string(),
+            top = PageRhythm.HeadingGap,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClubStatsTexts.figures(content.total, content.sport, units).forEach { figure ->
+                    AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
                 }
-                Text(
-                    ClubStatsTexts.summary(content.total).string(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+            Text(
+                ClubStatsTexts.summary(content.total).string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 /**
- * The leaderboard under its heading as one card of rank rows split by hairlines (design D5), the viewer's own place pinned in a card of its
- * own under it or why they aren't listed, and what counts.
+ * The leaderboard under its heading as rank rows split by hairlines (design D5), the viewer's own place after them or why they aren't
+ * listed, and what counts.
  */
 private fun LazyListScope.board(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryBoard) }
-    item(key = "board-heading") { AppSectionHeader(ClubStatsTexts.leaderboard.string(), Modifier.padding(top = 16.dp)) }
+    item(key = "board-heading") { AppGroupHeader(ClubStatsTexts.leaderboard.string()) }
     pagedCard(
         state.board,
         UiError.Kind.LoadClubLeaderboard,
@@ -110,10 +108,10 @@ private fun LazyListScope.board(state: ClubState) {
         key = "board",
         empty = { EmptyListText(ClubStatsTexts.empty(state.statsPeriod).string(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
     ) { entries ->
-        AppStripCard(entries, Modifier.padding(horizontal = 16.dp)) { _, entry -> BoardRow(state, entry) }
+        AppRowGroup(entries, top = 0.dp) { _, entry -> BoardRow(state, entry) }
     }
     state.pinnedOwnEntry?.let { own ->
-        item(key = "board-own") { AppStripCard(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) { BoardRow(state, own) } }
+        item(key = "board-own") { AppGroupRow(first = false) { BoardRow(state, own) } }
     }
     if (state.notListed) {
         item(key = "board-not-listed") {

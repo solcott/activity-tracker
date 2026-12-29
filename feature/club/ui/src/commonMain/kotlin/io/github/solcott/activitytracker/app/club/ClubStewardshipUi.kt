@@ -19,13 +19,13 @@ import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -48,36 +48,34 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
     val section = state.stewardship ?: return
     item(key = "stewardship") {
         val send = state.eventSink
-        ClubSection(ClubStewardTexts.sectionTitle.string()) {
-            AppStripCard {
-                AppListRow(
-                    ClubStewardTexts.domainTitle.string(),
-                    summary = section.domainLine.string(),
-                    onClick = if (section.verified) null else ({ send(ClubSettingsEvent.OpenDomainSetup) }),
-                    placement = HighlightPlacement.Fill,
-                    trailing = {
-                        val domain = section.domain
-                        if (domain != null) DomainBadge(domain) else PlatformIcon(AppIcon.Chevron, null)
-                    },
-                )
-                AppStripDivider()
-                AppListRow(
-                    section.organizationTitle.string(),
-                    summary = section.organizationLine.string(),
-                    onClick = section.staffOf?.let { { send(ClubSettingsEvent.OpenOrganization) } },
-                    placement = HighlightPlacement.Fill,
-                    trailing = { if (section.staffOf != null) PlatformIcon(AppIcon.Chevron, null) },
-                )
-                AppStripDivider()
-                TrailsStrip(section, onApply = { send(ClubSettingsEvent.ApplyToSteward) })
-                AppStripDivider()
-                AppListRow(
-                    ClubStewardTexts.postersTitle.string(),
-                    summary = ClubStewardTexts.postersLine.string(),
-                    placement = HighlightPlacement.Fill,
-                )
-            }
-            AppSectionFooter(ClubStewardTexts.sectionNote.string(), Modifier.padding(top = 8.dp))
+        AppGroup(title = ClubStewardTexts.sectionTitle.string()) {
+            AppListRow(
+                ClubStewardTexts.domainTitle.string(),
+                summary = section.domainLine.string(),
+                onClick = if (section.verified) null else ({ send(ClubSettingsEvent.OpenDomainSetup) }),
+                placement = HighlightPlacement.Fill,
+                trailing = {
+                    val domain = section.domain
+                    if (domain != null) DomainBadge(domain) else PlatformIcon(AppIcon.Chevron, null)
+                },
+            )
+            AppStripDivider()
+            AppListRow(
+                section.organizationTitle.string(),
+                summary = section.organizationLine.string(),
+                onClick = section.staffOf?.let { { send(ClubSettingsEvent.OpenOrganization) } },
+                placement = HighlightPlacement.Fill,
+                trailing = { if (section.staffOf != null) PlatformIcon(AppIcon.Chevron, null) },
+            )
+            AppStripDivider()
+            TrailsStrip(section, onApply = { send(ClubSettingsEvent.ApplyToSteward) })
+            AppStripDivider()
+            AppListRow(
+                ClubStewardTexts.postersTitle.string(),
+                summary = ClubStewardTexts.postersLine.string(),
+                placement = HighlightPlacement.Fill,
+            )
+            AppSectionFooter(ClubStewardTexts.sectionNote.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
         }
     }
 }

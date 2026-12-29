@@ -50,14 +50,16 @@ import io.github.solcott.activitytracker.app.ui.PhotoTilesRow
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppUnreadDot
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -107,7 +109,7 @@ internal fun LazyListScope.discussions(state: ClubState) {
         }
     }
     val retry = { state.eventSink(ClubEvent.RetryThreads) }
-    // One card of rows under "Threads (6)", split by hairlines (DESIGN.md "Card rows").
+    // Rows on the page under "Threads (6)", split by hairlines.
     pagedCard(
         state.threads,
         UiError.Kind.LoadClubThreads,
@@ -115,25 +117,23 @@ internal fun LazyListScope.discussions(state: ClubState) {
         key = "threads",
         empty = { EmptyListText(ClubDiscussionTexts.empty.string()) },
     ) { threads ->
-        ClubSection(ClubPageTexts.threadsHeading(threads.size).string()) {
-            AppStripCard(threads) { _, thread ->
-                ClubThreadRow(
-                    thread,
-                    isNew = state.isNew(thread),
-                    onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
-                    shown = state.threadShown(thread),
-                    clubName = state.content.data?.basic?.displayName.orEmpty(),
-                )
-            }
+        AppRowGroup(threads, title = ClubPageTexts.threadsHeading(threads.size).string(), top = PageRhythm.GroupGap) { _, thread ->
+            ClubThreadRow(
+                thread,
+                isNew = state.isNew(thread),
+                onClick = { state.eventSink(ClubEvent.OpenThread(thread.uri.value)) },
+                shown = state.threadShown(thread),
+                clubName = state.content.data?.basic?.displayName.orEmpty(),
+            )
         }
     }
 }
 
 /**
- * A thread's row in its card of rows (design D5): the title over two lines at most, then, muted, the author and the start of the text; the
- * reply count and the last activity trailing as a small stat. A pinned thread leads with the Pin icon, an announcement carries its neutral
- * badge, and an unread one has its title in semibold after a 6px ink dot. The row reads as one element (design D9). [selected] marks the
- * open thread in the thread page's side pane.
+ * A thread's row (design D5): the title over two lines at most, then, muted, the author and the start of the text; the reply count and the
+ * last activity trailing as a small stat. A pinned thread leads with the Pin icon, an announcement carries its neutral badge, and an unread
+ * one has its title in semibold after a 6px ink dot. The row reads as one element (design D9). [selected] marks the open thread in the
+ * thread page's side pane.
  */
 @Composable
 @Suppress("LongMethod", "LongParameterList") // One row's parts in reading order; the thread, its marks and how it's listed.
@@ -264,7 +264,7 @@ private fun DraftStrips(draft: ClubThreadDraft) {
     // Open from the start only for a draft that already shares something (a sheet restored with its choice), so it shows where it is.
     var embedOpen by rememberSaveable { mutableStateOf(draft.embed != null) }
     val picks = rememberPhotoPicks(maxItems = draft.photosLeft.coerceAtLeast(1)) { send(ClubThreadDraftEvent.PhotosPicked(it)) }
-    AppStripCard {
+    AppGroup(top = 0.dp, inset = 0.dp) {
         AppSummaryStrip(
             title = stringResource(Res.string.club_thread_photos),
             summary = ClubDiscussionTexts.photosSummary(draft).string(),

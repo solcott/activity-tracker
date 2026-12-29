@@ -15,8 +15,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Who can find the club and who can join, each a strip naming the choice that opens to every choice and what it means, then, when offered
- * ([membersShown] not null), Show members to anyone (redesign-club-management D3): Create club's Access card and Manage club's. Strips open
- * one at a time, [open] naming the open one ([VISIBILITY] or [JOIN]); [enabled] false greys the choices while a save runs.
+ * ([membersShown] not null), Show members to anyone (redesign-club-management D3): Create club's Access group and Manage club's. Strips
+ * open one at a time, [open] naming the open one ([VISIBILITY] or [JOIN]); [enabled] false greys the choices while a save runs.
  */
 @Composable
 @Suppress("LongParameterList") // The three choices, each with its value and its change, and the strips' one open state.

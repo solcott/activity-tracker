@@ -28,12 +28,14 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.dragAndDrop
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -163,6 +165,8 @@ class TextSelectionConformanceTest {
         val state = ClubEventSamples.event.getValue(SampleKind.LOADED)
         show({ ClubEventUi(state) }) {
             assertCopies(text(state.page!!.event.name, heading))
+            // It may start under the answer bar, which the drag would land on.
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText(state.about!!))
             assertCopies(text(state.about!!))
         }
     }

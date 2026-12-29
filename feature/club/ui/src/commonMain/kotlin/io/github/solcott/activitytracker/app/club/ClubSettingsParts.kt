@@ -26,16 +26,21 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -78,7 +83,7 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
                 number = ClubModerationTexts.toReviewNumber(count).string(),
                 label = ClubModerationTexts.toReviewLabel(count).string(),
                 spoken = ClubModerationTexts.toReview(count).string(),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.padding(vertical = 6.dp),
                 action = {
                     AppSecondaryButton(onClick = { state.eventSink(ClubSettingsEvent.Review) }) {
                         Text(ClubModerationTexts.review.string())
@@ -96,11 +101,11 @@ internal fun LazyListScope.requests(state: ClubSettingsState) {
                 number = ClubSettingsTexts.waitingNumber(count).string(),
                 label = ClubSettingsTexts.waitingLabel(count).string(),
                 spoken = ClubSettingsTexts.waiting(count).string(),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.padding(vertical = 6.dp),
             )
         }
         item(key = "requestsHeader") {
-            AppSectionHeader(ClubSettingsTexts.requestsTitle(count).string(), Modifier.padding(horizontal = 16.dp).padding(top = 10.dp))
+            AppGroupHeader(ClubSettingsTexts.requestsTitle(count).string(), top = PageRhythm.GroupGap)
         }
         state.requests.forEachIndexed { index, request ->
             item(key = "request:${request.requester.did.value}") {
@@ -133,25 +138,23 @@ private fun JoinRequestCard(state: ClubSettingsState, request: ClubJoinRequest, 
 /** "Invites waiting (n)" with Invite people as its trailing link, then each invite as a person row with Revoke (design D2). */
 internal fun LazyListScope.invites(state: ClubSettingsState) {
     item(key = "invites") {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-            AppSectionHeader(
-                ClubSettingsTexts.invitesTitle(state.invites.size).string(),
-                trailing = {
-                    AppTextButton(onClick = { state.eventSink(ClubSettingsEvent.InvitePeople) }, enabled = state.canAct) {
-                        Text(ClubSettingsTexts.invitePeople.string())
-                    }
-                },
-            )
-            if (state.invites.isNotEmpty()) {
-                AppStripCard(state.invites) { _, invite ->
-                    PersonRow(invite.invitee, onClick = null) {
-                        AppSecondaryButton(
-                            onClick = { state.eventSink(ClubSettingsEvent.Revoke(invite.invitee.did.value)) },
-                            enabled = state.canRevoke(invite),
-                        ) {
-                            Text(ClubSettingsTexts.revoke.string())
-                        }
-                    }
+        AppRowGroup(
+            state.invites,
+            title = ClubSettingsTexts.invitesTitle(state.invites.size).string(),
+            trailing = {
+                AppGroupAction(
+                    ClubSettingsTexts.invitePeople.string(),
+                    onClick = { state.eventSink(ClubSettingsEvent.InvitePeople) },
+                    enabled = state.canAct,
+                )
+            },
+        ) { _, invite ->
+            PersonRow(invite.invitee, onClick = null) {
+                AppSecondaryButton(
+                    onClick = { state.eventSink(ClubSettingsEvent.Revoke(invite.invitee.did.value)) },
+                    enabled = state.canRevoke(invite),
+                ) {
+                    Text(ClubSettingsTexts.revoke.string())
                 }
             }
         }
@@ -160,18 +163,15 @@ internal fun LazyListScope.invites(state: ClubSettingsState) {
     errorItem(state.errorIn(ClubSettingsArea.Invites), key = "invitesError")
 }
 
-/** "Members (n)", a filter field once the club passes 20, then the members as person rows in one card (design D2). */
+/** "Members (n)", a filter field once the club passes 20, then the members as person rows (design D2). */
 internal fun LazyListScope.members(state: ClubSettingsState) {
     if (state.members.isEmpty()) return
     item(key = "members") {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
-            AppSectionHeader(ClubSettingsTexts.membersTitle(state.members.size).string())
+        AppGroup(title = ClubSettingsTexts.membersTitle(state.members.size).string()) {
             if (state.offersMemberFilter) {
                 SearchField(state.memberFilter, ClubSettingsTexts.memberFilterHint.string(), Modifier.fillMaxWidth().padding(bottom = 8.dp))
             }
-            val shown = state.shownMembers
-            // Person rows fill a strip card's width, split by hairlines (DESIGN.md "Person row").
-            if (shown.isNotEmpty()) AppStripCard(shown, Modifier.fillMaxWidth()) { _, member -> MemberRow(state, member) }
+            AppStripRows(state.shownMembers) { _, member -> MemberRow(state, member) }
         }
     }
     if (state.shownMembers.isEmpty()) item(key = "membersNone") { ListNote(ClubSettingsTexts.noMembersMatch.string()) }
@@ -274,11 +274,11 @@ private fun HandOverSheet(state: ClubSettingsState) {
     AppBottomSheet(onDismiss = { state.eventSink(ClubSettingsEvent.CancelHandOver) }, sheetState = rememberAppSheetState()) {
         AppSectionHeader(
             ClubSettingsTexts.handOver.string(),
-            Modifier.padding(horizontal = 16.dp),
+            inset = 16.dp,
             help = ClubSettingsTexts.handOverLine.string(),
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            AppStripCard(state.handOverCandidates, Modifier.fillMaxWidth()) { _, member ->
+            AppRowGroup(state.handOverCandidates, top = 0.dp, inset = 0.dp) { _, member ->
                 PersonRow(member.actor, onClick = { state.eventSink(ClubSettingsEvent.HandOverTo(member.actor.did.value)) })
             }
         }

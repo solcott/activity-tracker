@@ -1,12 +1,10 @@
 package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
@@ -17,19 +15,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.ui.EditFormCardGap
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.FormScaffold
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.SegmentsMap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.steward_apply_about
@@ -106,33 +106,32 @@ fun StewardshipApplicationUi(state: StewardshipApplicationState, modifier: Modif
     }
 }
 
-/** Trails: the search, its results ticked when added, and a card of the trails added. */
+/** Trails: the search, its results ticked when added, and the trails added. */
 @Composable
 private fun TrailsPart(state: StewardshipApplicationState) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.steward_apply_trails), inset = 0.dp)
+    AppGroup(
+        title = stringResource(Res.string.steward_apply_trails),
+        top = 0.dp,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         SearchField(state.search, stringResource(Res.string.steward_apply_search), Modifier.fillMaxWidth())
-        TrailCard(state.results, state)
-        TrailCard(state.picked, state)
+        TrailRows(state.results, state)
+        TrailRows(state.picked, state)
     }
 }
 
 @Composable
-private fun TrailCard(trails: ImmutableList<ApplicationTrail>, state: StewardshipApplicationState) {
+private fun TrailRows(trails: ImmutableList<ApplicationTrail>, state: StewardshipApplicationState) {
     if (trails.isEmpty()) return
-    AppCard {
-        // The card's side padding, which a Fill row's highlight reaches past.
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            trails.forEach { trail ->
-                AppListRow(
-                    title = trail.name,
-                    summary = trail.line?.string(),
-                    onClick = { state.eventSink(StewardshipApplicationEvent.TogglePick(trail)) },
-                    placement = HighlightPlacement.Fill,
-                    trailing = { AppCheckbox(checked = trail.picked, onCheckedChange = null) },
-                )
-            }
-        }
+    AppRowGroup(trails, top = 0.dp, inset = 0.dp) { _, trail ->
+        AppListRow(
+            title = trail.name,
+            summary = trail.line?.string(),
+            onClick = { state.eventSink(StewardshipApplicationEvent.TogglePick(trail)) },
+            placement = HighlightPlacement.Fill,
+            trailing = { AppCheckbox(checked = trail.picked, onCheckedChange = null) },
+        )
     }
 }
 
@@ -140,8 +139,12 @@ private fun TrailCard(trails: ImmutableList<ApplicationTrail>, state: Stewardshi
 @Composable
 private fun AreaPart(state: StewardshipApplicationState) {
     val send = state.eventSink
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(stringResource(Res.string.steward_apply_area), inset = 0.dp)
+    AppGroup(
+        title = stringResource(Res.string.steward_apply_area),
+        top = PageRhythm.SectionGap - EditFormCardGap,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         SegmentsMap(
             segments = persistentListOf(),
             selected = null,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -23,12 +24,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RankRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -38,7 +40,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RaceFinish
 
-// A race's parts of its event page (clubs/race-events, design 1A): the band under the title, the Course card and the Results card.
+// A race's parts of its event page (clubs/race-events, design 1A): the band under the title, Course and Results.
 
 /**
  * The band under a race's title: its state in the strong line ("Live · 3 h 12 min left") and what follows muted under it, on a tonal strip
@@ -79,85 +81,79 @@ internal fun RaceBandUi(band: RaceBand, modifier: Modifier = Modifier) {
 /** The test tag of a [RaceBandUi]. */
 const val RaceBandTag = "race-band"
 
-/** A race's Course card, first after the title block so the course shows in the first view (before pace groups and the description). */
-internal fun LazyListScope.raceCourse(state: ClubEventState, modifier: Modifier) {
-    if (state.race != null && state.course.isNotEmpty()) item(key = "course") { RaceCourseCard(state, modifier) }
+/** A race's Course, first after the title block so the course shows in the first view (before pace groups and the description). */
+internal fun LazyListScope.raceCourse(state: ClubEventState) {
+    if (state.race != null && state.course.isNotEmpty()) item(key = "course") { RaceCourse(state) }
 }
 
-/** A race's Results card, unless it was cancelled, after the event's description. */
-internal fun LazyListScope.raceResults(state: ClubEventState, modifier: Modifier) {
-    if (state.race != null && state.showsResults) item(key = "results") { RaceResultsCard(state, modifier) }
+/** A race's Results, unless it was cancelled, after the event's description. */
+internal fun LazyListScope.raceResults(state: ClubEventState) {
+    if (state.race != null && state.showsResults) item(key = "results") { RaceResults(state) }
 }
 
-/**
- * The Course card: each segment in race order, numbered, with its length, opening its segment; a card of rows (DESIGN.md "Card rows"), so
- * its dividers sit inside the card's 16dp side padding and each row's highlight fills the card.
- */
+/** The Course: each segment in race order, numbered, with its length, opening its segment. */
 @Composable
-internal fun RaceCourseCard(state: ClubEventState, modifier: Modifier = Modifier) {
+internal fun RaceCourse(state: ClubEventState, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier) {
-        AppSectionHeader(RaceTexts.course.string(), gap = AppSectionHeaderGap)
-        AppStripCard(state.course) { index, segment ->
-            AppItemRow(
-                title = { Text(segment.name, style = MaterialTheme.typography.bodyLarge) },
-                onClick = { state.eventSink(ClubEventEvent.OpenSegment(segment.uri.value)) },
-                leading = {
-                    Text(
-                        RaceTexts.position(index).string(),
-                        Modifier.widthIn(min = 20.dp),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = muted,
-                    )
-                },
-                trailing = { Text(RaceTexts.length(segment, units).string(), style = MaterialTheme.typography.bodyMedium, color = muted) },
-            )
-        }
+    AppRowGroup(state.course, modifier, title = RaceTexts.course.string()) { index, segment ->
+        AppItemRow(
+            title = { Text(segment.name, style = MaterialTheme.typography.bodyLarge) },
+            onClick = { state.eventSink(ClubEventEvent.OpenSegment(segment.uri.value)) },
+            placement = HighlightPlacement.Fill,
+            leading = {
+                Text(
+                    RaceTexts.position(index).string(),
+                    Modifier.widthIn(min = 20.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = muted,
+                )
+            },
+            trailing = { Text(RaceTexts.length(segment, units).string(), style = MaterialTheme.typography.bodyMedium, color = muted) },
+        )
     }
 }
 
 /**
- * The Results card: while the race is upcoming, that results open when it starts; then the first three as the board's rows, the viewer's
- * own place under them when it's lower, and All results opening the board.
+ * The Results: while the race is upcoming, that results open when it starts; then the first three as the board's rows, the viewer's own
+ * place under them when it's lower, and All results opening the board.
  */
 @Composable
-internal fun RaceResultsCard(state: ClubEventState, modifier: Modifier = Modifier) {
+internal fun RaceResults(state: ClubEventState, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier) {
-        AppSectionHeader(RaceTexts.results.string(), gap = AppSectionHeaderGap)
-        // A card of rows: the rows' Fill highlight reaches the card's edges from its 16dp side padding, which the divider keeps too.
-        AppStripCard {
-            state.resultsNote?.let {
-                Text(it.string(), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
-                return@AppStripCard
+    AppGroup(modifier, title = RaceTexts.results.string()) {
+        state.resultsNote?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
+            return@AppGroup
+        }
+        state.resultsEmpty?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        state.sharedResultsDay?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        AppStripRows(state.topResults) { _, entry ->
+            RankRow(
+                RankBoardTexts.rank(entry.rank).string(),
+                accented = RankBoardTexts.isPodium(entry.rank),
+                entry.athlete,
+                detail = state.resultDay(entry)?.string(),
+                value = RaceTexts.time(entry.finish).string(),
+                onClick = { state.eventSink(ClubEventEvent.OpenResult(entry.finish.activity.value)) },
+                own = state.isOwnResult(entry),
+                placement = HighlightPlacement.Fill,
+            )
+        }
+        state.ownResult?.let { own ->
+            val finish = own.finish ?: return@let
+            AppStripDivider()
+            OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, state.ownResultDay?.string(), gap = null) {
+                state.eventSink(ClubEventEvent.OpenResult(finish.activity.value))
             }
-            state.resultsEmpty?.let {
-                Text(it.string(), Modifier.padding(vertical = 16.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
-            }
-            state.sharedResultsDay?.let {
-                Text(it.string(), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
-            }
-            state.topResults.forEach { entry ->
-                RankRow(
-                    RankBoardTexts.rank(entry.rank).string(),
-                    accented = RankBoardTexts.isPodium(entry.rank),
-                    entry.athlete,
-                    detail = state.resultDay(entry)?.string(),
-                    value = RaceTexts.time(entry.finish).string(),
-                    onClick = { state.eventSink(ClubEventEvent.OpenResult(entry.finish.activity.value)) },
-                    own = state.isOwnResult(entry),
-                    placement = HighlightPlacement.Fill,
-                )
-            }
-            state.ownResult?.let { own ->
-                val finish = own.finish ?: return@let
-                AppStripDivider()
-                OwnFinishRow(state.viewerDid, own.rank ?: 0, finish, state.ownResultDay?.string(), gap = null) {
-                    state.eventSink(ClubEventEvent.OpenResult(finish.activity.value))
-                }
-            }
-            AppTextButton({ state.eventSink(ClubEventEvent.OpenRaceBoard) }) { Text(RaceTexts.allResults.string()) }
+        }
+        // Its label starts where the page's text does.
+        AppTextButton({ state.eventSink(ClubEventEvent.OpenRaceBoard) }, Modifier.offset(x = -AppHighlight.Horizontal)) {
+            Text(RaceTexts.allResults.string())
         }
     }
 }

@@ -37,12 +37,12 @@ import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppAlertDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
@@ -83,7 +83,7 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * New event and Edit event (clubs/club-events, design "Create and edit sheet"): one card of summary strips, as Create club's, each opening
+ * New event and Edit event (clubs/club-events, design "Create and edit sheet"): a column of summary strips, as Create club's, each opening
  * in place one at a time (Title, Kind and sport, When, Meeting point, Route, Pace groups, Cap), then Repeats weekly for a new event; the
  * Save bar naming what it posts, the scope question for a date of a series, and the sign-in-as-the-club note when the organiser's session
  * predates events. The meeting point is chosen from a place search, its pin shown on the map, with the time zone muted under it.
@@ -120,7 +120,7 @@ fun ClubEventEditUi(state: ClubEventEditState, modifier: Modifier = Modifier) {
         }
         state.error?.let { ErrorText(it) }
         EventStrips(state)
-        if (state.offersRace) RaceCard(state)
+        if (state.offersRace) RaceGroup(state)
     }
     if (state.askingScope) {
         AppAlertDialog(
@@ -148,7 +148,7 @@ private fun EventStrips(state: ClubEventEditState, modifier: Modifier = Modifier
     val searching = state.placeSearch.query.text.isNotBlank() || state.placeSearch.places.isNotEmpty()
     var open by rememberSaveable { mutableStateOf<String?>(if (searching) MEETING else TITLE) }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
-    AppStripCard(modifier) {
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
         AppSummaryStrip(
             stringResource(Res.string.club_event_field_title),
             state.title.text.toString(),

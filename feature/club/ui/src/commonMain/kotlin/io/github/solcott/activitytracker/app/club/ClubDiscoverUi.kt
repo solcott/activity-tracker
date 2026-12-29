@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.OpenNewResultsAtTop
 import io.github.solcott.activitytracker.app.ui.SearchField
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
@@ -38,9 +39,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Club search (clubs/club-search, design D5 of redesign-clubs-home), the Clubs tab's Discover view and the search page's content: the
- * field, choice chips (Near me first, then each sport group), then the results under "Near you (n)" or "Clubs (n)" as club rows in one
- * card, paged. Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each says how far away
- * its club is.
+ * field, choice chips (Near me first, then each sport group), then the results under "Near you (n)" or "Clubs (n)" as club rows, paged.
+ * Rows carry no Join, so joining happens on the club's page, after reading its rules; ranked Near me, each says how far away its club is.
  */
 @SubCircuitInject(ClubDiscoverSubScreen::class, SessionScope::class)
 @Composable
@@ -73,7 +73,7 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
             ClubSearchTexts.heading(state)?.let { heading ->
                 item(key = "results") {
                     val clubs = state.results.items
-                    ClubRowsCard(heading.string(), clubs.size) { index ->
+                    ClubRowsCard(heading.string(), clubs.size, top = PageRhythm.GroupGap) { index ->
                         val club = clubs[index]
                         ClubRow(
                             club,

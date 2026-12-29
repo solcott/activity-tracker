@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -54,15 +56,17 @@ import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
@@ -104,9 +108,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A club's page (clubs/club-page, clubs/club-feed, design D9): who it is and its one main action, then the Feed and About control and the
- * chosen tab. About holds About, Rules and Members as cards 12dp apart; Feed holds the members' activities the viewer may see. On Feed a
- * narrow window folds the header into one identity row so the feed starts high, and the control stays pinned under the bar as the list
- * scrolls. From 840dp the full header and the action stay in a 400dp side pane, and the control heads the content pane beside it.
+ * chosen tab. About holds About, Rules and Members as groups; Feed holds the members' activities the viewer may see. On Feed a narrow
+ * window folds the header into one identity row so the feed starts high, and the control stays pinned under the bar as the list scrolls.
+ * From 840dp the full header and the action stay in a 400dp side pane, and the control heads the content pane beside it.
  */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
@@ -123,13 +127,9 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
             // The name is the header's; the bar takes it only once the header has scrolled away.
             val name = state.view?.basic?.displayName
             AppTopBar(
-                title =
-                    when {
-                        name == null -> stringResource(Res.string.club_title)
-                        headerGone -> name
-                        else -> ""
-                    },
+                title = name ?: stringResource(Res.string.club_title),
                 onBack = { state.eventSink(ClubEvent.Back) },
+                titleShown = name == null || headerGone,
             )
         },
         modifier = modifier,
@@ -273,43 +273,48 @@ internal fun LazyListScope.identityItems(
 internal fun LazyListScope.details(state: ClubState) {
     state.about?.let { about ->
         item(key = "about") {
-            Section(stringResource(Res.string.club_about)) {
+            AppGroup(title = stringResource(Res.string.club_about), top = PageRhythm.GroupGap) {
                 LinkedText(about, onOpen = { state.eventSink(ClubEvent.OpenMention(it)) })
             }
         }
     }
     if (state.rules.isNotEmpty()) {
         item(key = "rules") {
-            ClubSection(stringResource(Res.string.club_rules)) {
-                AppStripCard(state.rules) { index, rule ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            ClubPageTexts.ruleHeading(index, rule.title).string(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            AppRowGroup(state.rules, title = stringResource(Res.string.club_rules), top = groupTop(first = state.about == null)) {
+                index,
+                rule ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        ClubPageTexts.ruleHeading(index, rule.title).string(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(rule.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     }
     if (state.members.isNotEmpty()) {
         item(key = "members") {
-            ClubSection(ClubPageTexts.membersHeading(state.memberCount).string()) {
-                AppStripCard {
-                    state.members.forEach { member ->
-                        PersonRow(
-                            member.actor,
-                            onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
-                            badge = state.memberRole(member),
-                        )
-                    }
-                    if (state.offersAllMembers) {
-                        AppStripDivider()
-                        AppTextButton(onClick = { state.eventSink(ClubEvent.ShowAllMembers) }, Modifier.padding(vertical = 4.dp)) {
-                            Text(ClubPageTexts.allMembers(state.memberCount).string())
-                        }
+            AppGroup(
+                title = ClubPageTexts.membersHeading(state.memberCount).string(),
+                top = groupTop(first = state.about == null && state.rules.isEmpty()),
+            ) {
+                AppStripRows(state.members) { _, member ->
+                    PersonRow(
+                        member.actor,
+                        onClick = { state.eventSink(ClubEvent.OpenMember(member.actor.did.value)) },
+                        badge = state.memberRole(member),
+                    )
+                }
+                if (state.offersAllMembers) {
+                    AppStripDivider()
+                    // Its label starts where the page's text does.
+                    AppTextButton(
+                        onClick = { state.eventSink(ClubEvent.ShowAllMembers) },
+                        Modifier.padding(vertical = 4.dp).offset(x = -AppHighlight.Horizontal),
+                    ) {
+                        Text(ClubPageTexts.allMembers(state.memberCount).string())
                     }
                 }
             }
@@ -493,8 +498,5 @@ private val DETAILS_MAX_WIDTH = 640.dp
 private val PANE_GAP = 8.dp
 private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
 
-/** A titled card: the heading 8dp above it, as DESIGN.md's card pages lay groups out. A card of rows lets its rows span it. */
-@Composable
-private fun Section(title: String, padded: Boolean = true, content: @Composable () -> Unit) {
-    ClubSection(title) { AppCard { Column(if (padded) Modifier.padding(16.dp) else Modifier) { content() } } }
-}
+/** Above a named group: less for the [first] of a view, which follows the tabs. */
+private fun groupTop(first: Boolean): Dp = if (first) PageRhythm.GroupGap else PageRhythm.SectionGap

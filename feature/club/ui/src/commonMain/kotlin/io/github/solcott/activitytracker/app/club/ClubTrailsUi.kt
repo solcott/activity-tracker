@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,16 +22,16 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.StatusBadge
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
-// The club page's Our trails (clubs/trail-stewards): the trails and segments a steward club looks after in a Closed card then an Open
-// card, then a race organizer's granted races' courses under each race's name (segments/trail-updates), each row opening the trail's page
+// The club page's Our trails (clubs/trail-stewards): the trails and segments a steward club looks after, the closed then the
+// open, then a race organizer's granted races' courses under each race's name (segments/trail-updates), each row opening the trail's page
 // and, for a member who may post, its status pill opening the status sheet on it.
 
 internal fun LazyListScope.trails(state: ClubState) {
@@ -58,40 +57,35 @@ internal fun LazyListScope.trails(state: ClubState) {
     groups.races.forEach { race -> item(key = "trails-race-${race.event}") { RaceGroup(state, race) } }
 }
 
-/** A race's course: its name and window as the heading, with Post for the course for posters, over its card of segment rows. */
+/** A race's course: its name and window as the heading, with Post for the course for posters, over its segment rows. */
 @Composable
 private fun RaceGroup(state: ClubState, race: ClubRaceTrails) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        AppSectionHeader(
-            race.name,
-            help = race.line.string(),
-            trailing =
-                if (state.canPostTrails) {
-                    {
-                        AppTextButton(onClick = { state.eventSink(ClubEvent.PostForRace(race.event)) }) { Text(race.post.string()) }
-                    }
-                } else null,
-        )
-        AppStripCard(race.rows) { _, row -> TrailRow(state, row) }
+    AppRowGroup(
+        race.rows,
+        title = race.name,
+        help = race.line.string(),
+        trailing =
+            if (state.canPostTrails) {
+                { AppGroupAction(race.post.string(), onClick = { state.eventSink(ClubEvent.PostForRace(race.event)) }) }
+            } else null,
+    ) { _, row ->
+        TrailRow(state, row)
     }
 }
 
-/** A group's heading, with Post to several trailing the first for posters, over its card of rows. */
+/** A group's heading, with Post to several trailing the first for posters, over its rows. */
 @Composable
 private fun TrailGroup(state: ClubState, heading: String, rows: ImmutableList<ClubTrailRow>, first: Boolean) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        AppSectionHeader(
-            heading,
-            trailing =
-                if (first && state.canPostTrails && state.trailGroups.hasStewardTrails) {
-                    {
-                        AppTextButton(onClick = { state.eventSink(ClubEvent.PostToSeveral) }) {
-                            Text(ClubStewardTexts.postToSeveral.string())
-                        }
-                    }
-                } else null,
-        )
-        AppStripCard(rows) { _, row -> TrailRow(state, row) }
+    AppRowGroup(
+        rows,
+        title = heading,
+        trailing =
+            if (first && state.canPostTrails && state.trailGroups.hasStewardTrails) {
+                { AppGroupAction(ClubStewardTexts.postToSeveral.string(), onClick = { state.eventSink(ClubEvent.PostToSeveral) }) }
+            } else null,
+        top = if (first) PageRhythm.GroupGap else PageRhythm.SectionGap,
+    ) { _, row ->
+        TrailRow(state, row)
     }
 }
 

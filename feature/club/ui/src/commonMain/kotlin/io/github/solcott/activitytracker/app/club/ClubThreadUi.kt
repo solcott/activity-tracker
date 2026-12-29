@@ -47,13 +47,13 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.MarkBadge
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -89,7 +89,7 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubThreadEvent.Retry) }
     WithWindowWidth(modifier) { width ->
         ListScreen(
-            // The bar says where the thread lives; its own title heads the post card (design D6).
+            // The bar says where the thread lives; its own title heads the post (design D6).
             title = stringResource(Res.string.club_tab_discussions),
             onBack = { state.eventSink(ClubThreadEvent.Back) },
             content = state.content,
@@ -149,9 +149,9 @@ private fun ThreadMenu(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
 }
 
 /**
- * The thread as a post card (design D6): the author's person line (avatar, name with their role's badge, when), the pin and announcement
- * marks, the title in title-large, the text, its photos, what it shares, and its action row ([CardActionRow]). A thread the club took down
- * or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
+ * The thread as a post on the page (design D6): the author's person line (avatar, name with their role's badge, when), the pin and
+ * announcement marks, the title in title-large, the text, its photos, what it shares, and its action row ([CardActionRow]). A thread the
+ * club took down or hid keeps its place as the moderation parts draw it, with the author's notice and Appeal over it.
  */
 private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
     item(key = "thread") {
@@ -164,7 +164,7 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
             page.notice?.let { ModerationNoticeCard(it, onAppeal = { send(ClubThreadEvent.Appeal) }) }
             when (page.shown) {
                 ClubThreadShown.TakenDown -> return@Column TakenDownPlaceholder(page.takenDownLine.string())
-                ClubThreadShown.Hidden -> return@Column AppCard { HiddenCollapse(onShow = { send(ClubThreadEvent.ShowHidden) }) }
+                ClubThreadShown.Hidden -> return@Column HiddenCollapse(onShow = { send(ClubThreadEvent.ShowHidden) })
                 ClubThreadShown.Whole -> Unit
             }
             if (page.pinNeedsClubSignIn) {
@@ -173,39 +173,35 @@ private fun LazyListScope.body(page: ClubThreadPage, send: (ClubThreadEvent) -> 
                     Text(ClubSettingsTexts.signIn(page.signingInAsClub).string())
                 }
             }
-            AppCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AuthorHeader(
-                            thread.author,
-                            Modifier.weight(1f),
-                            avatarSize = AUTHOR_AVATAR,
-                            beside = { page.authorRole?.let { MarkBadge(it.string()) } },
-                        ) {
-                            Text(
-                                CommentsTexts.posted(thread.createdAt, now, zone).string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = muted,
-                            )
-                        }
-                        if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
-                        ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
-                    }
-                    SelectableText {
-                        Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                    }
-                    page.text?.let {
-                        LinkedText(
-                            it,
-                            onOpen = { target -> send(ClubThreadEvent.OpenMention(target)) },
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                    Photos(page)
-                    thread.embed?.let { Embed(it, send) }
-                    Actions(page, send)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AuthorHeader(
+                    thread.author,
+                    Modifier.weight(1f),
+                    avatarSize = AUTHOR_AVATAR,
+                    beside = { page.authorRole?.let { MarkBadge(it.string()) } },
+                ) {
+                    Text(
+                        CommentsTexts.posted(thread.createdAt, now, zone).string(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = muted,
+                    )
                 }
+                if (thread.pin != null) PlatformIcon(AppIcon.Pin, ClubDiscussionTexts.pinned.string(), size = 18.dp, tint = muted)
+                ClubDiscussionTexts.badge(thread)?.let { MarkBadge(it.string()) }
             }
+            SelectableText {
+                Text(thread.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            }
+            page.text?.let {
+                LinkedText(
+                    it,
+                    onOpen = { target -> send(ClubThreadEvent.OpenMention(target)) },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            Photos(page)
+            thread.embed?.let { Embed(it, send) }
+            Actions(page, send)
         }
     }
 }
@@ -235,7 +231,7 @@ private fun Photos(page: ClubThreadPage) {
     }
 }
 
-/** What the thread shares, as a card that opens it; one the viewer may not see reads "Unavailable" and opens nothing. */
+/** What the thread shares, as a tile that opens it; one the viewer may not see reads "Unavailable" and opens nothing. */
 @Composable
 private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
     val kind = ClubDiscussionTexts.embedKind(embed)
@@ -251,7 +247,7 @@ private fun Embed(embed: ClubThreadEmbedView, send: (ClubThreadEvent) -> Unit) {
             )
         }
     }
-    if (kind == null) AppCard(content = content) else AppCard(onClick = { send(ClubThreadEvent.OpenEmbed) }, content = content)
+    AppTile(onClick = if (kind == null) null else ({ send(ClubThreadEvent.OpenEmbed) }), content = content)
 }
 
 /**
@@ -279,17 +275,15 @@ private fun Actions(page: ClubThreadPage, send: (ClubThreadEvent) -> Unit) {
 @Composable
 private fun ThreadsPane(state: ClubThreadState) {
     val threads = state.threads.items
-    ClubSection(stringResource(Res.string.club_threads_heading)) {
-        AppStripCard(threads) { _, thread ->
-            ClubThreadRow(
-                thread,
-                isNew = false,
-                onClick = { state.eventSink(ClubThreadEvent.OpenThread(thread.uri.value)) },
-                selected = state.isOpen(thread),
-                shown = ClubLabels.shown(thread, state.page?.viewerDid?.value.orEmpty()),
-                clubName = state.page?.clubName.orEmpty(),
-            )
-        }
+    AppRowGroup(threads, title = stringResource(Res.string.club_threads_heading), top = 0.dp) { _, thread ->
+        ClubThreadRow(
+            thread,
+            isNew = false,
+            onClick = { state.eventSink(ClubThreadEvent.OpenThread(thread.uri.value)) },
+            selected = state.isOpen(thread),
+            shown = ClubLabels.shown(thread, state.page?.viewerDid?.value.orEmpty()),
+            clubName = state.page?.clubName.orEmpty(),
+        )
     }
 }
 

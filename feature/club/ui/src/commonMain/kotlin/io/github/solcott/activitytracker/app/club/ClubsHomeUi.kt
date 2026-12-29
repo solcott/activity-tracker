@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,14 +39,16 @@ import io.github.solcott.activitytracker.app.ui.ClubRowsCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTintedRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -71,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Clubs tab (clubs/club-page, redesign-clubs-home design D1): the title with a search action, then tabs for Your clubs and Discover, in
  * one readable column at every width.
  * - **Your clubs:** the invite row while any invite waits, Coming up (the next events across the athlete's clubs), "Your clubs (n)" over
- *   one card of rows with the clubs asked to join last, marked Pending.
+ *   its rows with the clubs asked to join last, marked Pending.
  * - **Discover:** club search ([ClubDiscoverSubScreen]).
  *
  * Create club is the bar's add icon beside search, in both views.
@@ -147,28 +149,31 @@ private fun Yours(state: ClubsHomeState, padding: PaddingValues) {
     }
 }
 
-/** Coming up (add-club-events, design D4): the next events across the athlete's clubs, each card naming its club; nothing with none. */
+/** Coming up (add-club-events, design D4): the next events across the athlete's clubs, each row naming its club; nothing with none. */
 private fun LazyListScope.comingUp(state: ClubsHomeState) {
     if (state.comingUp.isEmpty()) return
-    item(key = "coming-up") { AppSectionHeader(ClubEventTexts.comingUp.string(), Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-    items(state.comingUp, key = { "coming-" + it.event.uri.value }) { upcoming ->
-        ClubEventCard(
-            upcoming.event,
-            onClick = { state.eventSink(ClubsHomeEvent.OpenEvent(upcoming.event.uri.value)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            club = upcoming.club,
-        )
+    item(key = "coming-up") { AppGroupHeader(ClubEventTexts.comingUp.string(), top = PageRhythm.GroupGap) }
+    itemsIndexed(state.comingUp, key = { _, upcoming -> "coming-" + upcoming.event.uri.value }) { index, upcoming ->
+        AppGroupRow(first = index == 0) {
+            ClubEventCard(
+                upcoming.event,
+                onClick = { state.eventSink(ClubsHomeEvent.OpenEvent(upcoming.event.uri.value)) },
+                club = upcoming.club,
+            )
+        }
     }
 }
 
-/** "Your clubs (n)" over one card: the athlete's clubs with their role, then those asked to join, marked Pending. */
+/** "Your clubs (n)" over its rows: the athlete's clubs with their role, then those asked to join, marked Pending. */
 private fun LazyListScope.yours(state: ClubsHomeState) {
     val heading = state.yoursHeading ?: return
     item(key = "yours") {
         val clubs = state.clubs
         val requested = state.requested
         val open = { club: ClubViewBasic -> state.eventSink(ClubsHomeEvent.Open(club.did.value)) }
-        ClubRowsCard(heading.string(), clubs.size + requested.size) { index ->
+        // The first thing on the page unless something is coming up.
+        val top = if (state.comingUp.isEmpty()) PageRhythm.GroupGap else PageRhythm.SectionGap
+        ClubRowsCard(heading.string(), clubs.size + requested.size, top = top) { index ->
             if (index < clubs.size) {
                 ClubRow(clubs[index], ClubRowKind.Member, onClick = { open(clubs[index]) })
             } else {

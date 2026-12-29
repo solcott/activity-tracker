@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +22,10 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -31,9 +35,9 @@ import io.github.solcott.uistate.hasAnswer
 // The club page's Events (clubs/club-events): New event, Upcoming with each series once, Past, and a series' dates in a sheet.
 
 /**
- * Events under the control: New event for organisers, the upcoming events as cards (a weekly series once, at its next date, its card
- * opening the series' dates), then Past with the same cards muted; or, for a club without events, what a member is told and what an owner
- * or admin may do.
+ * Events under the control: New event for organisers, the upcoming events as rows (a weekly series once, at its next date, its row opening
+ * the series' dates), then Past with the same rows muted; or, for a club without events, what a member is told and what an owner or admin
+ * may do.
  */
 internal fun LazyListScope.events(state: ClubState) {
     val note = state.eventsNote
@@ -56,26 +60,24 @@ internal fun LazyListScope.events(state: ClubState) {
         item(key = "new-event") { NewEvent(state) }
     }
     val retry = { state.eventSink(ClubEvent.RetryEvents) }
-    item(key = "events-upcoming") { ClubListHeading(ClubEventTexts.upcoming.string()) }
+    item(key = "events-upcoming") { AppGroupHeader(ClubEventTexts.upcoming.string(), top = PageRhythm.GroupGap) }
     pagedRefreshStatus(state.events, UiError.Kind.LoadClubEvents, retry)
-    items(state.events.items, key = { "up-" + it.uri.value }) { event ->
-        ClubEventCard(
-            event,
-            onClick = { state.eventSink(ClubEvent.OpenEvent(event.uri.value)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            onMoreDates = event.seriesId?.let { id -> { state.eventSink(ClubEvent.OpenSeries(id)) } },
-        )
+    itemsIndexed(state.events.items, key = { _, event -> "up-" + event.uri.value }) { index, event ->
+        AppGroupRow(first = index == 0) {
+            ClubEventCard(
+                event,
+                onClick = { state.eventSink(ClubEvent.OpenEvent(event.uri.value)) },
+                onMoreDates = event.seriesId?.let { id -> { state.eventSink(ClubEvent.OpenSeries(id)) } },
+            )
+        }
     }
     pagedFooter(state.events, UiError.Kind.LoadClubEvents, onRetry = retry) { EmptyListText(ClubEventTexts.empty.string()) }
     if (!state.events.endReached) return
-    item(key = "events-past") { ClubListHeading(ClubEventTexts.past.string()) }
-    items(state.pastEvents.items, key = { "past-" + it.uri.value }) { event ->
-        ClubEventCard(
-            event,
-            onClick = { state.eventSink(ClubEvent.OpenEvent(event.uri.value)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            past = true,
-        )
+    item(key = "events-past") { AppGroupHeader(ClubEventTexts.past.string()) }
+    itemsIndexed(state.pastEvents.items, key = { _, event -> "past-" + event.uri.value }) { index, event ->
+        AppGroupRow(first = index == 0) {
+            ClubEventCard(event, onClick = { state.eventSink(ClubEvent.OpenEvent(event.uri.value)) }, past = true)
+        }
     }
     val past = state.pastEvents
     pagedFooter(

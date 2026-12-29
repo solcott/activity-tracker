@@ -44,23 +44,25 @@ import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
@@ -79,7 +81,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A club's review (clubs/club-moderation): one open report at a time, the muted line saying where and how long ago, the reported thing as
- * the club draws it, its reasons with their counts and the rule reporters cited, and the subject's earlier answers in one card, then the
+ * the club draws it, its reasons with their counts and the rule reporters cited, and the subject's earlier answers as one group, then the
  * reporters' notes, over the answer bar pinned at the foot: Keep, Hide, Take down (outlined in the error colour), and ⋯ with Remove and Ban
  * for someone in the club; Skip is in the top bar beside the position. Answering moves straight to the next; after the last the page says
  * All reviewed. From 840dp the open reports sit in a 400dp side pane, the current one marked.
@@ -182,10 +184,10 @@ private fun LazyListScope.current(state: ClubReviewState, report: OpenReport) {
 
 private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
     val send = state.eventSink
-    item(key = "report") { ReportCard(state, detail, Modifier.padding(top = 8.dp)) }
+    item(key = "report") { Report(state, detail) }
     if (detail.notes.isNotEmpty()) {
         item(key = "notes") {
-            AppCard(Modifier.padding(top = 12.dp)) {
+            AppGroupRow(first = false, inset = 0.dp) {
                 StripRow(
                     ClubModerationTexts.notes(detail.notes.size).string(),
                     preview = ClubModerationTexts.quoted(detail.notes.first().text).string(),
@@ -197,40 +199,37 @@ private fun LazyListScope.detail(state: ClubReviewState, detail: ReviewDetail) {
 }
 
 /**
- * The report in one card: the subject as the club shows it, then why it was reported with the rule the reporters cite, then the earlier
+ * The report on the page: the subject as the club shows it, then why it was reported with the rule the reporters cite, then the earlier
  * answers, in brief and all of them once opened in place.
  */
 @Composable
-private fun ReportCard(state: ClubReviewState, detail: ReviewDetail, modifier: Modifier = Modifier) {
+private fun Report(state: ClubReviewState, detail: ReviewDetail) {
     val zone = LocalTimeZone.current
-    AppCard(modifier) {
-        Column {
-            Subject(detail.subject)
-            detail.appeal?.let { appeal ->
-                AppStripDivider()
-                Appeal(appeal)
-            }
-            if (detail.reasons.isNotEmpty() || detail.citedRule != null) {
-                AppStripDivider()
-                Reasons(detail)
-            }
-            ClubModerationTexts.historySummary(detail.history, zone)?.string()?.let { summary ->
-                AppStripDivider()
-                AppSummaryStrip(
-                    title = summary,
-                    summary = null,
-                    isOpen = state.historyOpen,
-                    onToggle = { state.eventSink(ClubReviewEvent.ToggleHistory) },
-                    modifier = Modifier.padding(horizontal = AppHighlight.CardHorizontal),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        detail.history.forEach { entry ->
-                            Text(
-                                ClubModerationTexts.historyLine(entry, zone).string(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+    AppGroup(top = 16.dp, inset = 0.dp) {
+        Subject(detail.subject)
+        detail.appeal?.let { appeal ->
+            AppStripDivider()
+            Appeal(appeal)
+        }
+        if (detail.reasons.isNotEmpty() || detail.citedRule != null) {
+            AppStripDivider()
+            Reasons(detail)
+        }
+        ClubModerationTexts.historySummary(detail.history, zone)?.string()?.let { summary ->
+            AppStripDivider()
+            AppSummaryStrip(
+                title = summary,
+                summary = null,
+                isOpen = state.historyOpen,
+                onToggle = { state.eventSink(ClubReviewEvent.ToggleHistory) },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    detail.history.forEach { entry ->
+                        Text(
+                            ClubModerationTexts.historyLine(entry, zone).string(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -246,7 +245,6 @@ private fun Appeal(appeal: ReviewAppeal) {
         summary = ClubModerationTexts.appealQuote(appeal)?.string(),
         isOpen = false,
         onToggle = {},
-        modifier = Modifier.padding(horizontal = AppHighlight.CardHorizontal),
         opens = false,
         summaryMaxLines = Int.MAX_VALUE,
     )
@@ -256,7 +254,7 @@ private fun Appeal(appeal: ReviewAppeal) {
 @Composable
 private fun Reasons(detail: ReviewDetail) {
     val spoken = ClubModerationTexts.reasonsSpoken(detail.reasons)?.string().orEmpty()
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(vertical = 12.dp)) {
         Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
             detail.reasons.forEach { reason ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -284,11 +282,14 @@ private fun Reasons(detail: ReviewDetail) {
     }
 }
 
-/** A row of a card that opens a sheet: [text], the start of what it opens under it ([preview]), and a chevron. */
+/** A row that opens a sheet: [text], the start of what it opens under it ([preview]), and a chevron. */
 @Composable
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
-        Modifier.fillMaxWidth().highlight().clickable(role = Role.Button, onClick = onClick).highlightInset(),
+        Modifier.fillMaxWidth()
+            .highlight(placement = HighlightPlacement.Fill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .highlightInset(placement = HighlightPlacement.Fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -310,7 +311,7 @@ private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null)
 /** The reported thing as it shows in the club: a post under its author's small avatar and name, a member as a person row. */
 @Composable
 private fun Subject(subject: ReviewSubject) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (subject) {
             is ReviewSubject.Thread -> {
                 subject.author?.let { AuthorHeader(it, avatarSize = BYLINE_AVATAR) }
@@ -491,27 +492,28 @@ private fun Done(state: ClubReviewState) {
  */
 @Composable
 private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenReport>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(ClubModerationTexts.toReview(state.waitingCount).string())
-        reports.forEach { report ->
-            AppCard(onClick = { state.eventSink(ClubReviewEvent.Select(report.subject)) }) {
-                Column(
-                    Modifier.fillMaxWidth().highlight(selected = state.isCurrent(report)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(ClubModerationTexts.kindLabel(report.kind).string(), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        state.paneLine(report).string(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+    AppRowGroup(reports, title = ClubModerationTexts.toReview(state.waitingCount).string(), top = 0.dp, inset = PANE_INSET) { _, report ->
+        Column(
+            Modifier.fillMaxWidth()
+                .highlight(selected = state.isCurrent(report), placement = HighlightPlacement.Fill)
+                .clickable(role = Role.Button) { state.eventSink(ClubReviewEvent.Select(report.subject)) }
+                .highlightInset(placement = HighlightPlacement.Fill),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(ClubModerationTexts.kindLabel(report.kind).string(), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                state.paneLine(report).string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 private const val NO_RULE = "none"
+
+/** Room in the pane for its rows' highlight past their text. */
+private val PANE_INSET = AppHighlight.Horizontal
 private val BYLINE_AVATAR = 24.dp
 
 /** The side pane's width (DESIGN.md "Wide windows"), which the answer bar stays clear of. */
