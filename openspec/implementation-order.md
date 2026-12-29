@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into six tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** `ios-shell-dock` and `desktop-shell-dock` (track A, A3). `athlete-week-summary`, `app-shell-foundation`, `android-shell-bar`, `cave-dive-sites`, `noaa-wrecks`, `club-goals` and `peaks-and-passes` are archived. Planned in full and queued after A3: `feed-side-column`, `settings-split-heading`, `web-live-ranges`, `web-footer-everywhere`, then `web-signed-out-site`, then `web-shared-pages-signed-out`.
+**In progress:** none. **Ready to build:** `bold-club-page` (track D, D7), `manual-dive-details` (track F, F3), `manual-pool-swims` (F4) and `correct-recordings` (F5), all planned in full.
 
 ## Track A: shells and the week
 
@@ -60,6 +60,7 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 | D4 | `add-brand-accounts` | archived | Brands are the most impersonated accounts, so name reservations come first: approving a brand reserves its name. Planned in full: a reviewed organization kind with a posts-only page; gear models left to a later change. It touches the organization header and Organization settings like D3, so run it before or after D3, not beside it. |
 | D5 | `add-race-organizers` | D1, D3 | Races are club events, and D1 is editing club pages now. Planned in full (Dec 13, 2026): races, the race page, the race board and the per-race opt-in; the NICA question is answered by the opt-in being off for everyone. |
 | D6 | `add-race-course-grants` | D5 | Split from D5 in its design round (Dec 13, 2026): course grants per race, closures in the window plus 6 hours, windowed trail updates, race efforts off everyday boards, the admin review. Proposal only; its surfaces were chosen in D5's round. |
+| D7 | `bold-club-page` | nothing open | One full header in the club's own colour, with its photo or a ridge. Planned in full. UI only, so it can run beside a track F change. |
 
 ## Track E: mentions
 
@@ -74,15 +75,15 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 
 ## Track F: typing and correcting activities
 
-What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 and F2 are built and archived. The others are proposals only: each gets its design round, design, specs and tasks when its turn comes.
+What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 and F2 are built and archived, and F3, F4 and F5 are planned in full. The others are proposals only: each gets its design round, design, specs and tasks when its turn comes.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
 | F1 | `edit-manual-entries` | archived | The date, start time and basic figures, when adding and later, and no trim for an activity with nothing recorded. It decides what a manual entry is and builds the figures form the rest use. |
 | F2 | `manual-entry-sport-details` | archived | Crag, routes, venue and dive site in Add activity, which only Edit had. Moved Sport up in the shared form and added a private list of the athlete's crags. |
-| F3 | `manual-dive-details` | F1, F2 | Depth, gas and tanks, beside F2's dive site. |
-| F4 | `manual-pool-swims` | F1 | Pool length and number of lengths. |
-| F5 | `correct-recordings` | F1 | Fills in what a device didn't record, and corrects distance without GPS. It settles how a correction is marked and undone, which F6 to F8 reuse. |
+| F3 | `manual-dive-details` | F1, F2 | Depth, gas and tanks, beside F2's dive site. Planned in full. |
+| F4 | `manual-pool-swims` | F1 | Pool length and number of lengths. Planned in full. |
+| F5 | `correct-recordings` | F1 | Fills in what a device didn't record, and corrects distance without GPS. It settles how a correction is marked and undone, which F6 to F8 reuse. Planned in full. |
 | F6 | `shift-recording-time` | F1, F5 | Moves a recording whose device had the wrong clock. Race results and dated leaderboards need a rule first. |
 | F7 | `correct-pool-lengths` | F4, F5 | Missed turns, wrong strokes and a wrong pool length on a recorded swim. |
 | F8 | `complete-recorded-dives` | F3, F5 | Adds what a dive computer doesn't log, with F3's Dive strip. |
@@ -91,8 +92,8 @@ All eight edit the Add or Edit activity forms, so run them one at a time. F6, F7
 
 ## Suggested next starts
 
-Can start now or once the two changes in progress land:
-1. `athlete-week-summary` (A1, can start now), then `app-shell-foundation`.
-2. `cave-dive-sites` (B2, after `peaks-and-passes`).
-3. `add-outside-verifications-and-reserved-names` (D2, now or after `club-goals`).
-4. `noaa-wrecks` and `winter-trails` are small, with nothing to wait for. Good gap fillers.
+1. `bold-club-page` (D7): planned in full, with a look together after the iPhone version.
+2. `manual-dive-details` (F3): planned in full.
+3. `manual-pool-swims` (F4): planned in full. Before or after F3, not beside it.
+4. `correct-recordings` (F5): planned in full. It needs neither F3 nor F4, and opens the way to F6.
+5. `shift-recording-time` (F6): needs its design round, and a rule for races and dated leaderboards, first.
