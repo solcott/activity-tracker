@@ -25,9 +25,9 @@ import coil3.compose.AsyncImage
 import com.slack.circuit.subcircuit.SubCircuitInject
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -90,7 +90,7 @@ fun BlueskyComposeUi(state: BlueskyComposeState, modifier: Modifier = Modifier) 
 /** The link card as Bluesky draws it: the image across the top when there is one, then the title, two lines of description and the host. */
 @Composable
 private fun CardPreview(card: BlueskyCardPreview?) {
-    AppCard {
+    AppTile {
         Column {
             card?.imageUrl?.let { url ->
                 AsyncImage(

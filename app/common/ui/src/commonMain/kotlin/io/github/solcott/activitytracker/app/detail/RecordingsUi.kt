@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
@@ -38,7 +38,7 @@ fun Recordings(activity: ActivityView, onOpen: (AtUri) -> Unit, modifier: Modifi
             Text(RecordingTexts.recordingOf.string(), style = MaterialTheme.typography.bodyMedium)
             Link(RecordingTexts.openRecorded.string()) { onOpen(recordingOf) }
         } else {
-            AppSectionHeader(RecordingTexts.recordings.string(), inset = 0.dp)
+            AppGroupHeader(RecordingTexts.recordings.string(), top = 0.dp, inset = 0.dp)
             recordings.forEach { recording -> Link(recordingName(recording, activity.record.startedAt)) { onOpen(recording.uri) } }
         }
     }
@@ -62,8 +62,9 @@ fun Members(activity: ActivityView, onOpen: (AtUri) -> Unit, onEdit: (() -> Unit
             Text(RecordingTexts.memberOf.string(), style = MaterialTheme.typography.bodyMedium)
             Link(RecordingTexts.openCombined.string()) { onOpen(combinedInto) }
         } else {
-            AppSectionHeader(
+            AppGroupHeader(
                 RecordingTexts.members.string(),
+                top = 0.dp,
                 inset = 0.dp,
                 trailing =
                     onEdit?.let { edit ->

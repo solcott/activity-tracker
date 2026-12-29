@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +34,7 @@ import io.github.solcott.activitytracker.app.segment.EffortRow
 import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentKindIcon
 import io.github.solcott.activitytracker.app.ui.TrackSwatch
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -75,36 +73,28 @@ internal fun LiftRides(state: ActivityDetailPage) {
     LiftRidesCard(state.lifts, onOpen = { state.eventSink(ActivityDetailEvent.SegmentOpened(it.segment)) })
 }
 
-/** [lifts] in a card (segments/segment-lifts): each lift's name, how many times it was ridden and the time on it, with no PR or rank. */
+/** [lifts] in rows (segments/segment-lifts): each lift's name, how many times it was ridden and the time on it, with no PR or rank. */
 @Composable
 fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.detail_section_lifts))
-        AppCard {
-            // Each lift's row fills the card on hover (DESIGN.md "Card rows").
-            Column(Modifier.padding(horizontal = CARD_PADDING)) {
-                lifts.forEach { lift ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .highlight(placement = HighlightPlacement.Fill)
-                            .clickable { onOpen(lift) }
-                            .highlightInset(placement = HighlightPlacement.Fill),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SegmentKindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT)
-                        Column(Modifier.weight(1f)) {
-                            Text(lift.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                ActivityPageTexts.liftRides(lift).string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(ActivityPageTexts.liftTime(lift), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    }
-                }
+    AppRowGroup(lifts, modifier, title = stringResource(Res.string.detail_section_lifts), inset = 0.dp) { _, lift ->
+        Row(
+            Modifier.fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Fill)
+                .clickable { onOpen(lift) }
+                .highlightInset(placement = HighlightPlacement.Fill),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SegmentKindIcon(SegmentSportGroup.ALPINE, SegmentKind.LIFT)
+            Column(Modifier.weight(1f)) {
+                Text(lift.name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    ActivityPageTexts.liftRides(lift).string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            Text(ActivityPageTexts.liftTime(lift), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -118,76 +108,61 @@ internal fun LazyListScope.tracks(state: ActivityDetailPage) {
 internal const val TRACKS_KEY = "tracks"
 
 /**
- * [tracks] in a card (segments/lap-tracks), as the lifts' card: each track's swatch, name and line ("Circuit · 15 laps · 14:31 on track"),
- * and trailing its best lap or time on the track over the muted word saying which, with its marks under its line as an effort row shows
- * them. Tapping a row calls [onOpen].
+ * [tracks] in rows (segments/lap-tracks), as the lifts are: each track's swatch, name and line ("Circuit · 15 laps · 14:31 on track"), and
+ * trailing its best lap or time on the track over the muted word saying which, with its marks under its line as an effort row shows them.
+ * Tapping a row calls [onOpen].
  */
 @Composable
 fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        AppSectionHeader(ActivityPageTexts.tracksHeading.string())
-        AppCard {
-            // Each track's row fills the card on hover (DESIGN.md "Card rows").
-            Column(Modifier.padding(horizontal = CARD_PADDING)) {
-                tracks.forEach { track ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .highlight(placement = HighlightPlacement.Fill)
-                            .clickable { onOpen(track) }
-                            .highlightInset(placement = HighlightPlacement.Fill),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TrackSwatch(track.look)
-                        Column(Modifier.weight(1f)) {
-                            Text(track.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                track.line.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            EffortMarks(track.marks)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(track.value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text(
-                                track.valueLabel.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+    AppRowGroup(tracks, modifier, title = ActivityPageTexts.tracksHeading.string(), inset = 0.dp) { _, track ->
+        Row(
+            Modifier.fillMaxWidth()
+                .highlight(placement = HighlightPlacement.Fill)
+                .clickable { onOpen(track) }
+                .highlightInset(placement = HighlightPlacement.Fill),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TrackSwatch(track.look)
+            Column(Modifier.weight(1f)) {
+                Text(track.name, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    track.line.string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                EffortMarks(track.marks)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(track.value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                Text(
+                    track.valueLabel.string(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
 }
 
 /**
- * [groups] of an activity's efforts (segments/segment-efforts) in a card, set apart by dividers: each effort indented under the one it's
- * nested in, joined to it by guide lines, with a bar marking its span within its group when the group has more than one. Tapping an effort
- * calls [onOpen].
+ * [groups] of an activity's efforts (segments/segment-efforts), set apart by hairlines: each effort indented under the one it's nested in,
+ * joined to it by guide lines, with a bar marking its span within its group when the group has more than one. Tapping an effort calls
+ * [onOpen].
  */
 @Composable
 fun SegmentEffortsCard(groups: ImmutableList<SegmentEffortGroup>, onOpen: (EffortView) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        val summary = ActivityPageTexts.segmentsSummary(groups)
-        AppSectionHeader(
-            ActivityPageTexts.segmentsHeading.string(),
-            trailing =
-                summary?.let {
-                    { Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                },
-        )
-        AppCard {
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
-                groups.forEachIndexed { i, group ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    // Every bar in a group starts past its deepest indent, so the bars share one axis and their spans line up.
-                    val barIndent = INDENT * group.rows.maxOf { it.depth }
-                    group.rows.forEach { row -> SegmentEffortRowItem(row, barIndent, onOpen) }
-                }
-            }
+    AppRowGroup(
+        groups,
+        modifier,
+        title = ActivityPageTexts.segmentsHeading.string(),
+        detail = ActivityPageTexts.segmentsSummary(groups)?.string(),
+        inset = 0.dp,
+    ) { _, group ->
+        Column(Modifier.padding(vertical = 4.dp)) {
+            // Every bar in a group starts past its deepest indent, so the bars share one axis and their spans line up.
+            val barIndent = INDENT * group.rows.maxOf { it.depth }
+            group.rows.forEach { row -> SegmentEffortRowItem(row, barIndent, onOpen) }
         }
     }
 }

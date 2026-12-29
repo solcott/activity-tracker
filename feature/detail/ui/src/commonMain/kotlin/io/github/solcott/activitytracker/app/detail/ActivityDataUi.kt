@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -25,16 +22,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.bringToTop
@@ -96,10 +96,12 @@ internal fun ActivityDataList(
     // A table's section only shows once the streams load, after the activity, so this waits for the start section to be there, then
     // scrolls to it once.
     var startedAt by rememberSaveable { mutableStateOf(false) }
+    val jumpInset = jumpInset()
+    val sectionOffset = { i: Int -> if (i == 0) 0 else jumpInset }
     val startIndex = sections.indexOfFirst { it.section == data.start }
     LaunchedEffect(startIndex) {
         if (startIndex >= 0 && !startedAt) {
-            listState.scrollToItem(startIndex)
+            listState.scrollToItem(startIndex, sectionOffset(startIndex))
             startedAt = true
         }
     }
@@ -120,7 +122,7 @@ internal fun ActivityDataList(
             SectionBar(
                 sections.map { it.label }.toImmutableList(),
                 current = chosen.index ?: sections.indexOfFirst { it.section == current }.coerceAtLeast(0),
-                onChoose = { i -> scope.launch { chosen.jump(i) { listState.bringToTop(i, reduced = reduced) } } },
+                onChoose = { i -> scope.launch { chosen.jump(i) { listState.bringToTop(i, sectionOffset(i), reduced = reduced) } } },
                 scrolledUnder = scrolled,
             )
         }
@@ -128,50 +130,39 @@ internal fun ActivityDataList(
             Modifier.fillMaxWidth().weight(1f),
             state = listState,
             contentPadding = sides + PaddingValues(top = 4.dp, bottom = contentPadding.calculateBottomPadding() + CARD_PADDING),
-            verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
         ) {
-            sections.forEach { option -> item(key = option.section.name) { DataSectionUi(data, option.section, onOpenGear) } }
+            sections.forEachIndexed { i, option ->
+                item(key = option.section.name) {
+                    DataSectionUi(data, option.section, onOpenGear, top = if (i == 0) FIRST_SECTION_TOP else PageRhythm.SectionGap)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun DataSectionUi(data: ActivityData, section: DataSection, onOpenGear: (String) -> Unit) {
+private fun DataSectionUi(data: ActivityData, section: DataSection, onOpenGear: (String) -> Unit, top: Dp) {
     when (section) {
-        // The section bar names the stats list, and each group names itself.
-        DataSection.Stats -> StatsList(data.stats, onOpenGear = onOpenGear, titled = false)
-        DataSection.AvgMax -> AvgMaxTable(data.avgMax, titleInside = true)
+        DataSection.Stats -> StatsList(data.stats, onOpenGear = onOpenGear, top = top)
+        DataSection.AvgMax -> AvgMaxTable(data.avgMax, top = top)
         DataSection.Laps,
         DataSection.Legs,
         DataSection.Lengths,
         DataSection.Sets -> {
             val charts = data.charts ?: return
             val table = DetailSection.entries.first { DataSection.of(it) == section }
-            TitledCard(ActivityDataTexts.heading(section)) { DetailTableUi(table, charts) }
+            AppGroup(title = ActivityDataTexts.heading(section).string(), top = top, inset = 0.dp) { DetailTableUi(table, charts) }
         }
         DataSection.Sources ->
-            TitledCard(ActivityDataTexts.heading(section)) {
-                data.sources.forEachIndexed { i, source ->
-                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    LabelValueRow(
-                        ActivityDataTexts.sourceLabel(source).string(),
-                        ActivityDataTexts.sourceValue(source)?.string().orEmpty(),
-                    )
-                }
+            AppRowGroup(data.sources, title = ActivityDataTexts.heading(section).string(), top = top, inset = 0.dp) { _, source ->
+                LabelValueRow(
+                    ActivityDataTexts.sourceLabel(source).string(),
+                    ActivityDataTexts.sourceValue(source)?.string().orEmpty(),
+                    Modifier.padding(vertical = AppHighlight.CompactVertical),
+                )
             }
     }
 }
 
-/**
- * A section as a card titled inside with its [title], as the activity page's table cards are: the section bar names the section in view, so
- * a heading over the card would only say it again.
- */
-@Composable
-private fun TitledCard(title: AppText, content: @Composable () -> Unit) {
-    AppCard {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CardTitle(title.string(), mark = null)
-            content()
-        }
-    }
-}
+/** Between the section bar and the first section's heading. */
+private val FIRST_SECTION_TOP = 12.dp

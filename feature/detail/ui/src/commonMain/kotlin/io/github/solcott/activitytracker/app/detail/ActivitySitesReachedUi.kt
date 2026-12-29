@@ -2,9 +2,6 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,17 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -55,33 +49,25 @@ internal fun LazyListScope.sitesReached(state: ActivityDetailPage) {
 }
 
 /**
- * The Summits and passes card under its heading, as the segments' and lifts' cards are: a place row per summit or pass in the order they
- * were reached, each with its granite mark, its name, what it is and how far in ("Summit · 1 h 52 min in"), and its elevation trailing; a
- * row opens the site's page.
+ * The Summits and passes under their heading, as the segments and lifts are: a place row per summit or pass in the order they were reached,
+ * each with its granite mark, its name, what it is and how far in ("Summit · 1 h 52 min in"), and its elevation trailing; a row opens the
+ * site's page.
  */
 @Composable
 internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val rows = remember(state.activity.sitesReached, units) { SitesReachedTexts.rows(state.activity, units) }
-    Column(modifier.fillMaxWidth().testTag(SITES_REACHED_KEY)) {
-        AppSectionHeader(SitesReachedTexts.title.string())
-        AppCard {
-            // The card's side padding, which each row's Fill highlight reaches past to the card's edges.
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
-                rows.forEach { row ->
-                    PlaceRow(
-                        row.name,
-                        row.line,
-                        Modifier.highlight(placement = HighlightPlacement.Fill)
-                            .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                            .highlightInset(placement = HighlightPlacement.Fill),
-                        mark = BrowseMark.Summit(pass = row.pass),
-                        value = row.elevation,
-                        note = row.note,
-                    )
-                }
-            }
-        }
+    AppRowGroup(rows, modifier.testTag(SITES_REACHED_KEY), title = SitesReachedTexts.title.string(), inset = 0.dp) { _, row ->
+        PlaceRow(
+            row.name,
+            row.line,
+            Modifier.highlight(placement = HighlightPlacement.Fill)
+                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                .highlightInset(placement = HighlightPlacement.Fill),
+            mark = BrowseMark.Summit(pass = row.pass),
+            value = row.elevation,
+            note = row.note,
+        )
     }
 }
 
@@ -122,17 +108,14 @@ internal fun SpotCard(state: ActivityDetailPage, modifier: Modifier = Modifier) 
  */
 @Composable
 internal fun SpotPromptCard(state: ActivityDetailPage, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth().testTag(SPOT_PROMPT_KEY)) {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                ActivityPageTexts.spotPromptTitle.string(),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(ActivityPageTexts.spotPromptLine(state.activity).string(), style = MaterialTheme.typography.bodyMedium)
-            AppSecondaryButton(onClick = { state.eventSink(ActivityDetailEvent.CreateSpot) }) { Text(ActivityPageTexts.addSpot.string()) }
-        }
+    AppGroup(
+        modifier.testTag(SPOT_PROMPT_KEY),
+        title = ActivityPageTexts.spotPromptTitle.string(),
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(ActivityPageTexts.spotPromptLine(state.activity).string(), style = MaterialTheme.typography.bodyMedium)
+        AppSecondaryButton(onClick = { state.eventSink(ActivityDetailEvent.CreateSpot) }) { Text(ActivityPageTexts.addSpot.string()) }
     }
 }
 
@@ -166,21 +149,16 @@ private fun SiteReachedCard(
     mark: BrowseMark,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth().testTag(tag)) {
-        AppSectionHeader(title.string())
-        AppCard {
-            Column(Modifier.padding(horizontal = CARD_PADDING, vertical = 8.dp)) {
-                PlaceRow(
-                    row.name,
-                    row.line,
-                    Modifier.highlight(placement = HighlightPlacement.Fill)
-                        .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                        .highlightInset(placement = HighlightPlacement.Fill),
-                    mark = mark,
-                    value = row.elevation,
-                )
-            }
-        }
+    AppGroup(modifier.testTag(tag), title = title.string(), inset = 0.dp) {
+        PlaceRow(
+            row.name,
+            row.line,
+            Modifier.highlight(placement = HighlightPlacement.Fill)
+                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
+                .highlightInset(placement = HighlightPlacement.Fill),
+            mark = mark,
+            value = row.elevation,
+        )
     }
 }
 

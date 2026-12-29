@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.chart.ZoneBar
@@ -48,7 +49,7 @@ internal fun CardCharts(
 private fun CardLineChart(line: CardLine) {
     Column(verticalArrangement = Arrangement.spacedBy(HEADER_GAP)) {
         if (line.title != null || line.detail != null) ChartHeader(line.title?.string(), line.detail?.string())
-        LineChartUi(line.chart)
+        AppChartPanel { LineChartUi(line.chart) }
     }
 }
 

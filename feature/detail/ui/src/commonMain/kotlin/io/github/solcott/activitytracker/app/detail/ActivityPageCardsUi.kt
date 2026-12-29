@@ -31,13 +31,17 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.bringToTop
@@ -54,7 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The section bar ([SectionBar]), shown under the top bar once the logbook panel has scrolled out of view ([shown]). Choosing a section
+ * The section bar ([SectionBar]), shown under the top bar once the header's title has scrolled out of view ([shown]). Choosing a section
  * scrolls to its item, opening the strip it names; the bar names the section at the top.
  */
 @Composable
@@ -149,13 +153,17 @@ internal fun PaneDataHeader(state: ActivityDetailPage) {
     }
 }
 
-/** The page's last row, opening All data: in the side pane on a wide window ([inPane]), else as its own page. */
+/**
+ * The page's last row, opening All data: beside the cards on a wide window ([inPane]), where it follows the training load's rows as one
+ * more of them, else as its own page.
+ */
 @Composable
 internal fun AllDataRow(state: ActivityDetailPage, inPane: Boolean) {
-    AppCard {
+    val joins = inPane && state.page.trainingLoad.isNotEmpty()
+    AppGroup(top = if (joins) 0.dp else PageRhythm.GroupGap, inset = 0.dp) {
+        if (joins) AppStripDivider()
         AppListRow(
             ActivityDataTexts.rowTitle.string(),
-            Modifier.padding(horizontal = CARD_PADDING),
             summary = ActivityDataTexts.rowSummary(state.data).string(),
             onClick = { state.eventSink(ActivityDetailEvent.OpenAllData(null, inPane)) },
             placement = HighlightPlacement.Fill,
@@ -185,7 +193,8 @@ internal class CardTops {
  * The page's cards as [rows] in one layout, each card keyed by its section so it keeps its state when it changes rows
  * (feed/activity-page-layout): opening or closing one grows or folds its body under its first row, which stays put, and the cards after it
  * follow its height. A card whose place or width changes (a strip opening to a row of its own, its neighbours widening to fill theirs)
- * moves and resizes there rather than jumping. "More charts" fades in over the first strips after an open card.
+ * moves and resizes there rather than jumping. "More charts" fades in over the first strips after an open card. The grid owns the space
+ * between its rows and over the first ([top]): a hairline between a strip and the row before or after it, and a group's gap between others.
  */
 @Composable
 internal fun CardGrid(
@@ -194,17 +203,19 @@ internal fun CardGrid(
     inPane: Boolean,
     tops: CardTops,
     modifier: Modifier = Modifier,
+    top: Dp = CARD_GAP,
 ) {
     val charts = state.page.charts ?: return
     val scope = rememberCoroutineScope()
     val motions = remember { mutableMapOf<DetailSection, CellMotion>() }
     Layout(
         content = {
-            rows.forEach { row ->
+            rows.forEachIndexed { i, row ->
+                if (rows.splitAt(i)) key(DIVIDER, row.key) { AppStripDivider() }
                 if (row.heading) {
                     key(MORE_CHARTS) {
                         AnimatedVisibility(visibleState = remember { MutableTransitionState(false) }.apply { targetState = true }) {
-                            AppSectionHeader(ActivityPageTexts.moreCharts.string(), Modifier.padding(top = 4.dp))
+                            AppGroupHeader(ActivityPageTexts.moreCharts.string(), top = OPEN_GAP, inset = 0.dp, gap = 0.dp)
                         }
                     }
                 }
@@ -214,16 +225,23 @@ internal fun CardGrid(
         modifier.fillMaxWidth(),
     ) { measurables, constraints ->
         val width = constraints.maxWidth
-        val gap = ITEM_GAP.roundToPx()
+        val gap = COLUMN_GAP.roundToPx()
         val placed = mutableListOf<Placed>()
         var next = 0
         var y = 0
         motions.keys.retainAll(rows.flatMap { row -> row.cards.map { it.section } }.toSet())
-        rows.forEach { row ->
+        rows.forEachIndexed { index, row ->
+            if (rows.splitAt(index)) {
+                val divider = measurables[next++].measure(Constraints.fixedWidth(width))
+                placed += Placed(divider, 0, y)
+                y += divider.height
+            } else if (!row.heading) {
+                y += (if (index == 0) top else OPEN_GAP - AppHighlight.CardVertical).roundToPx()
+            }
             if (row.heading) {
                 val heading = measurables[next++].measure(Constraints.fixedWidth(width))
                 placed += Placed(heading, 0, y)
-                if (heading.height > 0) y += heading.height + gap
+                y += heading.height
             }
             val count = row.cards.size
             val cell = (width - gap * (count - 1)) / count
@@ -240,11 +258,26 @@ internal fun CardGrid(
                 height = maxOf(height, placeable.height)
                 x += w + gap
             }
-            y += height + gap
+            y += height
         }
-        layout(width, (y - gap).coerceAtLeast(0)) { placed.forEach { it.placeable.place(it.x, it.y) } }
+        layout(width, y) { placed.forEach { it.placeable.place(it.x, it.y) } }
     }
 }
+
+/** Whether a hairline, rather than a group's gap or a heading, comes over the row at [index]: a strip is on either side of it. */
+private fun List<CardRow>.splitAt(index: Int): Boolean {
+    if (index == 0 || this[index].heading) return false
+    val row = this[index]
+    val before = this[index - 1]
+    // A table is a group of its own, whatever comes before it.
+    return !row.cards.first().section.isTable && !before.cards.first().section.isTable && (!row.open || !before.open)
+}
+
+/** A group's gap over a card, less what its first row's highlight already keeps above its title. */
+private val CARD_GAP = PageRhythm.SectionGap - AppHighlight.CardVertical
+
+/** A group's gap after an open card, less the space the card keeps at its foot. */
+private val OPEN_GAP = PageRhythm.SectionGap - CARD_PADDING
 
 private class Placed(val placeable: Placeable, val x: Int, val y: Int)
 
@@ -318,14 +351,14 @@ private fun GridCard(state: ActivityDetailPage, card: MetricCard, charts: Activi
 }
 
 private const val MORE_CHARTS = "moreCharts"
+private const val DIVIDER = "divider"
 
 /** The cards' item in a page's list. */
 internal const val CARDS_KEY = "cards"
 
 /** The keys of a one-column page's items, in order, as its list lays them out. */
-internal fun pageKeys(state: ActivityDetailPage, rows: List<CardRow>, medium: Boolean, offersData: Boolean): List<String> = buildList {
+internal fun pageKeys(state: ActivityDetailPage, rows: List<CardRow>, offersData: Boolean): List<String> = buildList {
     add(PageJump.OVERVIEW)
-    if (!medium) add(PANEL_KEY)
     addAll(afterPanelKeys(state))
     if (rows.isNotEmpty()) add(CARDS_KEY)
     if (state.segments.isNotEmpty()) add(PageJump.SEGMENTS)

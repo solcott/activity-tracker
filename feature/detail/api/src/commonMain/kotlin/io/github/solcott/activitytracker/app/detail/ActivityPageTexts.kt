@@ -172,17 +172,8 @@ object ActivityPageTexts {
         if (activity.record.title != null) LabelText.activityType(activity.record.activityType) else null
 
     /**
-     * What recorded it, beside the [typeLine] ("· Garmin Edge 840"), or on its own when there's no type line; null when the record names no
-     * device. A combined activity's is a watch or bike computer's over the app's.
-     */
-    fun deviceLine(activity: ActivityView): AppText? {
-        val device = activity.record.device?.let(AppText::written) ?: return null
-        return if (typeLine(activity) != null) AppText.named("detail_device_after_type", device) else device
-    }
-
-    /**
-     * Whether the page has lines about managing the recording after its logbook panel (feed/activity-page-layout): its other recordings or
-     * the activity it's one of, its members or the combined activity it's in, the combine suggestion's banner, an error or a notice.
+     * Whether the page has lines about managing the recording after its header (feed/activity-page-layout): its other recordings or the
+     * activity it's one of, its members or the combined activity it's in, the combine suggestion's banner, an error or a notice.
      */
     fun showsManageLines(page: ActivityDetailPage): Boolean {
         val activity = page.activity
@@ -199,10 +190,6 @@ object ActivityPageTexts {
 
     /** The author, by the name the app shows them. */
     fun author(activity: ActivityView): AppText = LabelText.name(activity.author)
-
-    /** Whose activity it is, for a page shown signed out (feed/signed-out-pages): "Alice Reyes · @alice.test". */
-    fun byline(activity: ActivityView): AppText =
-        FigureTexts.joined(listOfNotNull(author(activity), LabelText.handleLine(activity.author.handle.value))) ?: author(activity)
 
     /** Whether the page waits behind the hidden warning: the labels hide it and the viewer hasn't chosen to see it here. */
     fun waitsHidden(page: ActivityDetailPage): Boolean =
@@ -489,14 +476,14 @@ class PageJump(val key: String, val label: AppText, val card: DetailSection? = n
         const val OVERVIEW = "overview"
         const val SEGMENTS = "segments"
 
-        /** Together with, which the logbook panel's "with Bob" scrolls to. */
+        /** Together with, which the header's "with Bob" scrolls to. */
         const val GROUP = "group"
         const val ALL_DATA = "allData"
 
         /** A climb's Routes card. */
         const val ROUTES = "routes"
 
-        /** The Summits and passes card, which the logbook panel's first visits scroll to. */
+        /** The Summits and passes card, which the header's first visits scroll to. */
         const val SITES = "sites-reached"
 
         /** The key of [section]'s card in the page's list. */

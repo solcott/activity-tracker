@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.app.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,9 +16,9 @@ import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.string
 
 @Composable
@@ -51,7 +50,7 @@ internal fun CombineSuggestionBanner(
     eventSink: (ActivityDetailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AppCard(modifier.fillMaxWidth().padding(top = 8.dp)) {
+    AppTile(modifier.padding(top = 8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(ActivityPageTexts.combineCue(suggestion.cue).string(), style = MaterialTheme.typography.titleSmall)
             Text(suggestionMessage(suggestion), style = MaterialTheme.typography.bodyMedium)

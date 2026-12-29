@@ -2,41 +2,48 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
+import io.github.solcott.activitytracker.app.ui.PanesScroll
 
 /**
  * Carries the reading position between the one column and the paned page when the window crosses 840dp (feed/activity-page-layout), by the
- * item at the top: each layout notes its lists here as it composes, and the layout that replaces it starts its own lists where the leaving
- * one's top item is. The column's overview (the mosaic) is the pane's media; an item the other layout lacks (the medium column has no panel
- * of its own) gives way to the next one it has.
+ * item at the top: each layout notes its scrolls here as it composes, and the layout that replaces it starts its own where the leaving
+ * one's top item is. The column's header is an item of its list, and the paned page's stands over its two.
  */
 @Stable
 internal class PageScrollCarry {
     private var column: Placed? = null
-    private var pane: Placed? = null
+    private var side: Placed? = null
     private var cards: Placed? = null
+    private var page: PanesScroll? = null
 
     /** Notes the column's list, its items keyed by [keys] in order. */
     fun column(list: LazyListState, keys: List<String>) {
         column = Placed(list, keys)
     }
 
-    /** Notes the paned page's two lists. */
-    fun paned(paneList: LazyListState, paneKeys: List<String>, cardsList: LazyListState, cardsKeys: List<String>) {
-        pane = Placed(paneList, paneKeys)
+    /** Notes the paned page's two lists, and the [page] they and the header scroll in. */
+    fun paned(sideList: LazyListState, sideKeys: List<String>, cardsList: LazyListState, cardsKeys: List<String>, page: PanesScroll) {
+        side = Placed(sideList, sideKeys)
         cards = Placed(cardsList, cardsKeys)
+        this.page = page
     }
 
-    /** The side pane's list, started where the column was when its top item belongs in the pane. */
-    fun intoPane(paneKeys: List<String>, cardsKeys: List<String>): LazyListState =
-        column?.takeUnless { it.topKey in cardsKeys }?.startIn(paneKeys) ?: LazyListState()
+    /** Whether the column had scrolled past its header, so the paned page starts under its own. */
+    val pastHeader: Boolean
+        get() = column?.let { it.list.firstVisibleItemIndex > 0 } ?: false
+
+    /** The trailing column's list, started where the one column was when its top item belongs there. */
+    fun intoSide(sideKeys: List<String>, cardsKeys: List<String>): LazyListState =
+        column?.takeUnless { it.topKey in cardsKeys }?.startIn(sideKeys) ?: LazyListState()
 
     /** The cards' list, started where the column was when its top item is a card, the segments or the lifts. */
     fun intoCards(cardsKeys: List<String>): LazyListState = column?.takeIf { it.topKey in cardsKeys }?.startIn(cardsKeys) ?: LazyListState()
 
-    /** The column's list, started where the cards were, or the pane while the cards are at their top. */
+    /** The column's list, started where the cards were, or the trailing column while the cards are at their top, or the header. */
     fun intoColumn(columnKeys: List<String>): LazyListState {
-        val from = cards?.takeIf { it.scrolled } ?: pane ?: return LazyListState()
-        return from.startIn(columnKeys) ?: LazyListState()
+        val page = page ?: return LazyListState()
+        val from = cards?.takeIf { it.scrolled } ?: side
+        return if (page.pastHead) from?.startIn(columnKeys) ?: LazyListState() else LazyListState(0, page.state.value)
     }
 
     private class Placed(val list: LazyListState, val keys: List<String>) {
@@ -46,29 +53,17 @@ internal class PageScrollCarry {
         val topKey: String?
             get() = keys.getOrNull(list.firstVisibleItemIndex)
 
-        /** A list over [to] starting at this one's top item, or the next it has; null at the top or when it has none of them. */
+        /** A list over [to] starting at this one's top item, or the next it has; null when it has none of them. */
         fun startIn(to: List<String>): LazyListState? {
             val first = list.firstVisibleItemIndex
-            val i = (first until keys.size).firstOrNull { sameItem(keys[it], to) in to }?.takeIf { scrolled } ?: return null
-            return LazyListState(to.indexOf(sameItem(keys[i], to)), if (i == first) list.firstVisibleItemScrollOffset else 0)
+            val i = (first until keys.size).firstOrNull { keys[it] in to } ?: return null
+            return LazyListState(to.indexOf(keys[i]), if (i == first) list.firstVisibleItemScrollOffset else 0)
         }
-
-        /** [key] as [to] names it: the column's overview is the pane's media. */
-        private fun sameItem(key: String, to: List<String>): String =
-            when {
-                key == PageJump.OVERVIEW && MEDIA_KEY in to -> MEDIA_KEY
-                key == MEDIA_KEY && PageJump.OVERVIEW in to -> PageJump.OVERVIEW
-                else -> key
-            }
     }
 }
 
-internal const val MEDIA_KEY = "media"
-
-/** The side pane's items in order, while All data isn't open in it. */
-internal fun paneKeys(state: ActivityDetailPage, offersData: Boolean): List<String> = buildList {
-    if (hasMedia(state)) add(MEDIA_KEY)
-    add(PANEL_KEY)
+/** The trailing column's items in order, while All data isn't open in it. */
+internal fun sideKeys(state: ActivityDetailPage, offersData: Boolean): List<String> = buildList {
     addAll(afterPanelKeys(state))
     if (offersData) add(PageJump.ALL_DATA)
 }

@@ -17,10 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSegmentedControl
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
@@ -51,7 +51,7 @@ internal fun ExportSheet(export: ActivityExportState, eventSink: (ActivityDetail
                 if (original != null) AppSectionHeader(ActivityPageTexts.exportRebuilt.string(), inset = 0.dp)
                 if (export.formats.size > 1) {
                     val labels = export.formats.map { ActivityPageTexts.formatName(it).string() }.toImmutableList()
-                    AppSegmentedControl(labels, selected, onSelect = { selected = it }, enabled = !export.busy)
+                    AppChoiceRow(labels, selected, onSelect = { selected = it }, enabled = !export.busy)
                 } else {
                     Text(ActivityPageTexts.formatName(export.formats.single()).string(), style = MaterialTheme.typography.titleMedium)
                 }

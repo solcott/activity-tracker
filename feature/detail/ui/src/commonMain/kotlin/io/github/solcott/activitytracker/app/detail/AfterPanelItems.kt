@@ -1,7 +1,10 @@
 package io.github.solcott.activitytracker.app.detail
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.SignedOutTexts
 import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.login.SignedOutViewer
@@ -13,9 +16,9 @@ internal const val SIGN_IN_KEY = "signIn"
 internal const val RACES_KEY = "races"
 
 /**
- * The items after the logbook panel, in both layouts' first list: on the athlete's own activity the races it finished, right under the
- * panel and its club event line (segments/race-boards), the owner's lines about the recording, likes and comments (or where it was shared
- * from), the sign-in card when no one is signed in, who it was done with, and the training load. [afterPanelKeys] lists their keys.
+ * The items after the header, in both layouts' first list: on the athlete's own activity the races it finished, right under the panel and
+ * its club event line (segments/race-boards), the owner's lines about the recording, likes and comments (or where it was shared from), the
+ * sign-in card when no one is signed in, who it was done with, and the training load. [afterPanelKeys] lists their keys.
  */
 internal fun LazyListScope.afterPanel(state: ActivityDetailPage, editMembers: (() -> Unit)?, compact: Boolean = false) {
     if (state.shownRaces.isNotEmpty()) item(key = RACES_KEY) { RaceCards(state) }
@@ -47,6 +50,7 @@ private fun SignedOutActivityCard(state: ActivityDetailPage, viewer: SignedOutVi
         onCreateAccount = {
             state.eventSink(ActivityDetailEvent.AskSignIn(SignInReason.MoreFrom(viewer.authorName), createAccount = true))
         },
+        modifier = Modifier.padding(top = 16.dp),
         compact = compact,
     )
 }

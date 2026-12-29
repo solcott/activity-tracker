@@ -86,7 +86,7 @@ object ActivityDetailSamples {
                             ),
                     ),
                 route = activity.record.polyline?.let { ShownRoute(it, gaps = null, ends = null) },
-                // A PR on one of two segments and a partner, so the logbook panel tells the ride's story.
+                // A PR on one of two segments and a partner, so the activity header tells the ride's story.
                 segments =
                     groupEfforts(
                         listOf(

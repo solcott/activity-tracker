@@ -11,7 +11,6 @@ import io.github.solcott.activitytracker.app.text.GoalMetText
 import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StartText
-import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -39,73 +38,60 @@ enum class LogbookStoryKind {
 }
 
 /**
- * An item of the logbook panel's story line (feed/activity-page-layout): its [kind], its [text] ("2 segment PRs") and the [jump] key of the
- * page's item it scrolls to ([PageJump.SEGMENTS], [PageJump.ROUTES], [PageJump.SITES], [PageJump.GROUP]), or none for an item that only
+ * An item of the activity header's story line (feed/activity-page-layout): its [kind], its [text] ("2 segment PRs") and the [jump] key of
+ * the page's item it scrolls to ([PageJump.SEGMENTS], [PageJump.ROUTES], [PageJump.SITES], [PageJump.GROUP]), or none for an item that only
  * says something (a PR over a distance, a met goal, the venue). A venue's item draws its steel swatch with [venueGlyph], its lead
  * facility's. A class so Swift can read a list of them.
  */
 @Immutable class LogbookStory(val kind: LogbookStoryKind, val text: AppText, val jump: String?, val venueGlyph: VenueGlyph? = null)
 
 /**
- * The activity page's logbook panel (feed/activity-page-layout, DESIGN.md "Logbook panel"), chosen once for both UIs: the kicker naming the
- * sport and start, the visibility (a `Visibility` token) at its end, the title (the page's heading), the author and the device, the hero
- * figures and the story.
+ * The activity page's header (feed/activity-page-layout, DESIGN.md "Activity header"), chosen once for both UIs: the title (the page's
+ * heading) after the sport's icon, the author with the start and the device, the visibility (a `Visibility` token), the hero figures and
+ * the story.
  *
  * @property sportIcon the sport's icon, by its image's name ([SportIconNames]).
- * @property kicker "Ride · Yesterday at 7:12 AM", or the sport alone with no start the viewer may see.
+ * @property sport what the icon is read as ("Ride").
+ * @property line when and with what, under the author ("Yesterday at 7:12 AM · Garmin Edge 840"): what of them the viewer may see and the
+ *   record names; null for neither.
  * @property startMark the start's visibility on the owner's page when its category is narrower than the activity; null otherwise.
- * @property device what recorded it, after the author ("· Garmin Edge 840"); null when the record names none.
  */
 @Immutable
-@Suppress("LongParameterList") // One value per line of the panel, which both UIs read by name.
+@Suppress("LongParameterList") // One value per line of the header, which both UIs read by name.
 class ActivityLogbook(
     val sportIcon: String,
-    val kicker: AppText,
+    val sport: AppText,
+    val line: AppText?,
     val startMark: String?,
     val visibility: String,
     val title: AppText,
     val author: AppText,
     val authorDid: Did,
-    val device: AppText?,
     val figures: ImmutableList<Figure>,
     val story: ImmutableList<LogbookStory>,
 ) {
-    /** Whether the panel has a story line. */
+    /** Whether the header has a story line. */
     val hasStory: Boolean
         get() = story.isNotEmpty()
 }
 
-/** The logbook panel's lines, chosen from the page. */
+/** The activity header's lines, chosen from the page. */
 object LogbookTexts {
-    /**
-     * The kicker as a screen reader says it, read as written rather than in small caps, with the start's narrower visibility and the
-     * activity's: "Ride · Yesterday at 7:12 AM, Followers".
-     */
-    fun kickerSpoken(logbook: ActivityLogbook): AppText =
-        AppText.joined(
-            listOfNotNull(
-                logbook.kicker,
-                ActivityPageTexts.markDescription(logbook.startMark),
-                VisibilityTexts.badgeDescription(logbook.visibility),
-            ),
-        ) ?: logbook.kicker
-
-    /** [page]'s panel, its start read beside [now] in [zone]. */
+    /** [page]'s header, its start read beside [now] in [zone]. */
     fun of(page: ActivityDetailPage, now: Instant, zone: TimeZone): ActivityLogbook {
         val activity = page.activity
         val record = activity.record
-        val type = LabelText.activityType(record.activityType)
         val start = page.page.start
         val startText = (start?.value as? FigureValue.StartTime)?.let { StartText.of(it, now, zone) }
         return ActivityLogbook(
             sportIcon = SportIconNames.of(record.activityType),
-            kicker = startText?.let { AppText.dotted(type, it) } ?: type,
+            sport = LabelText.activityType(record.activityType),
+            line = AppText.dotted(listOfNotNull(startText, record.device?.let(AppText::written))),
             startMark = start?.mark,
             visibility = activity.visibilityOrPublic,
             title = ActivityPageTexts.heading(activity),
             author = LabelText.name(activity.author),
             authorDid = activity.author.did,
-            device = record.device?.let { AppText.named("detail_device_after_type", AppText.written(it)) },
             figures = page.page.hero,
             story = story(page),
         )

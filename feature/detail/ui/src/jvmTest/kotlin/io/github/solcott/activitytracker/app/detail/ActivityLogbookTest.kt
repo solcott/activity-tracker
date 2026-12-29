@@ -25,7 +25,7 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.TimeZone
 
-/** The activity page's logbook panel (feed/activity-page-layout), which both UIs draw as Kotlin chose it. */
+/** The activity page's header (feed/activity-page-layout), which both UIs draw as Kotlin chose it. */
 class ActivityLogbookTest {
     private val now = Instant.parse("2026-06-01T12:00:00Z")
     private val zone = TimeZone.UTC
@@ -38,11 +38,11 @@ class ActivityLogbookTest {
         val logbook = LogbookTexts.of(page, now, zone)
         val record = page.activity.record
         val start = page.page.start?.value as FigureValue.StartTime
-        assertEquals(AppText.dotted(LabelText.activityType(record.activityType), StartText.of(start, now, zone)), logbook.kicker)
+        assertEquals(LabelText.activityType(record.activityType), logbook.sport)
+        assertEquals(AppText.dotted(StartText.of(start, now, zone), AppText.written("Garmin Edge 840")), logbook.line)
         assertEquals(ActivityPageTexts.heading(page.activity), logbook.title)
         assertEquals(AppText.written(page.activity.author.shownName), logbook.author)
         assertEquals(page.activity.author.did, logbook.authorDid)
-        assertEquals(AppText.named("detail_device_after_type", AppText.written("Garmin Edge 840")), logbook.device)
         assertEquals(Visibility.PUBLIC, logbook.visibility)
         assertNull(logbook.startMark)
     }

@@ -27,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The activity page's heading in the web shell, which holds its title in place of the logbook panel (ui/web-shell, ui/card-pages). */
+/** The activity page's heading in the web shell, whose sky the header goes on with (ui/web-shell, feed/activity-page-layout). */
 @OptIn(ExperimentalTestApi::class)
 class ActivityPageWebHeadingUiTest {
     /**
@@ -66,13 +66,13 @@ class ActivityPageWebHeadingUiTest {
                 }
             assertEquals(1, frames.toSet().size, "the heading's height and the section bar, frame by frame after scroll $step: $frames")
         }
-        onNodeWithTag(SectionBarTags.BAR).assertExists("the page scrolled past the panel")
+        onNodeWithTag(SectionBarTags.BAR).assertExists("the page scrolled past the header")
         assertEquals(full, bar.heightOffsetLimit, "the title isn't added to the heading")
     }
 
-    /** The heading names the page and the panel doesn't say it again; both panes stand in the shell's row, under the heading. */
+    /** The header names the page and the heading over it doesn't; its words stand on the shell's row, as the columns under it do. */
     @Test
-    fun theHeadingNamesTheRideOverPanesInsideTheShellsRow() = runComposeUiTest {
+    fun theHeaderAloneNamesTheRideOnTheShellsRow() = runComposeUiTest {
         val page = ActivityDetailSamples.variants.getValue("ownRide")
         setContent {
             AppPreview(platform = UiPlatform.Web, width = null) {
@@ -86,11 +86,30 @@ class ActivityPageWebHeadingUiTest {
         }
         val title = checkNotNull(page.content.data).activity.record.title
         onAllNodesWithText(checkNotNull(title)).assertCountEquals(1)
-        onNodeWithTag(LogbookTags.TITLE).assertDoesNotExist()
         // The row starts (1600 - 1104) / 2 + 32 = 280dp in.
         val left = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().left + 280.dp
-        val panel = onNodeWithTag(LogbookTags.PANEL).getUnclippedBoundsInRoot()
-        assertTrue(abs((panel.left - left).value) < 1.5f, "the panel starts at the heading's edge ($left), was ${panel.left}")
+        val panel = onNodeWithTag(HeaderTags.FIGURES).getUnclippedBoundsInRoot()
+        assertTrue(abs((panel.left - left).value) < 1.5f, "the figures start at the heading's edge ($left), was ${panel.left}")
+    }
+
+    /** From 600dp to 840dp too, where other web pages centre their column: the title over this one is the header's own. */
+    @Test
+    fun aMediumPageKeepsTheHeadingsMargins() = runComposeUiTest {
+        setContent {
+            AppPreview(platform = UiPlatform.Web, width = null) {
+                CompositionLocalProvider(
+                    LocalWebChrome provides WebChrome(),
+                    LocalContentAlignment provides ContentAlignment.Start(32.dp),
+                ) {
+                    Box(Modifier.requiredSize(820.dp, 900.dp).testTag(WINDOW)) {
+                        ActivityDetailUi(ActivityDetailSamples.variants.getValue("ownRide"))
+                    }
+                }
+            }
+        }
+        val left = onNodeWithTag(WINDOW).getUnclippedBoundsInRoot().left + 32.dp
+        val figures = onNodeWithTag(HeaderTags.FIGURES).getUnclippedBoundsInRoot()
+        assertTrue(abs((figures.left - left).value) < 1.5f, "the figures start at the heading's edge ($left), was ${figures.left}")
     }
 
     private companion object {

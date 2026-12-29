@@ -24,9 +24,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 
-/** The activity page's logbook panel (feed/activity-page-layout). */
+/** The activity page's header (feed/activity-page-layout). */
 @OptIn(ExperimentalTestApi::class)
-class LogbookPanelUiTest {
+class ActivityHeaderUiTest {
     private fun stateOf(page: ActivityDetailPage) = ActivityDetailState(ContentStates.loaded(page), eventSink = {})
 
     @Test
@@ -34,22 +34,22 @@ class LogbookPanelUiTest {
         val events = mutableListOf<ActivityDetailEvent>()
         val page = ActivityDetailSamples.page.copy(eventSink = { events += it })
         setContent { AppPreview { ActivityDetailUi(stateOf(page)) } }
-        onNodeWithTag(LogbookTags.AUTHOR).performClick()
+        onNodeWithTag(HeaderTags.AUTHOR).performClick()
         assertEquals(listOf<ActivityDetailEvent>(ActivityDetailEvent.OpenAuthor), events)
     }
 
     @Test
     fun theTitleIsThePagesHeading() = runComposeUiTest {
         setContent { AppPreview { ActivityDetailUi(stateOf(ActivityDetailSamples.page)) } }
-        onNodeWithTag(LogbookTags.TITLE).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        onNodeWithTag(HeaderTags.TITLE).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     }
 
     @Test
     fun nothingToTellLeavesNoStoryLine() = runComposeUiTest {
         val solo = ActivityDetailSamples.page.copy(segments = persistentListOf(), partners = persistentListOf())
         setContent { AppPreview { ActivityDetailUi(stateOf(solo)) } }
-        onNodeWithTag(LogbookTags.PANEL).assertExists()
-        onNodeWithTag(LogbookTags.STORY).assertDoesNotExist()
+        onNodeWithTag(HeaderTags.HEADER).assertExists()
+        onNodeWithTag(HeaderTags.STORY).assertDoesNotExist()
     }
 
     @Test
@@ -60,7 +60,7 @@ class LogbookPanelUiTest {
         waitForIdle()
         // The panel has scrolled away and the effort's row is in view.
         onNodeWithText("Ridge Trail").assertIsDisplayed()
-        onNodeWithTag(LogbookTags.TITLE).assertIsNotDisplayed()
+        onNodeWithTag(HeaderTags.TITLE).assertIsNotDisplayed()
     }
 
     @Test
@@ -73,7 +73,7 @@ class LogbookPanelUiTest {
     @Test
     fun aHardestSendIsMarkedOnItsRouteAndScrollsToIt() = runComposeUiTest {
         setContent { AppPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("hardestSend")) } }
-        onNode(hasText("New hardest send") and hasClickAction()).performClick()
+        onNode(hasText("New hardest send") and hasClickAction() and hasAnyAncestor(hasTestTag(HeaderTags.STORY))).performClick()
         waitForIdle()
         onNodeWithTag(ROUTES_KEY).assertIsDisplayed()
         onNode(hasText("New hardest send") and hasAnyAncestor(hasTestTag(ROUTES_KEY)), useUnmergedTree = true).assertExists()

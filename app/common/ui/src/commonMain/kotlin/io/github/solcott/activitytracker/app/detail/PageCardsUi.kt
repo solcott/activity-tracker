@@ -5,10 +5,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -24,18 +26,21 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripChevron
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -46,7 +51,6 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.detail_avg
 import io.github.solcott.activitytracker.composeApp.resources.detail_max
 import io.github.solcott.activitytracker.composeApp.resources.detail_min
-import io.github.solcott.activitytracker.composeApp.resources.page_all_stats
 import io.github.solcott.activitytracker.composeApp.resources.page_avg_max_heading
 import io.github.solcott.activitytracker.composeApp.resources.page_training_load
 import io.github.solcott.activitytracker.lexicon.app.MemberView
@@ -54,7 +58,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One metric's card, open: its title, its headline figures, its chart with the average dashed and the elevation behind it, its other
+ * One metric's group, open: its title, its headline figures, its chart with the average dashed and the elevation behind it, its other
  * figures as rows, then its zones, power curve, gears or table. [onSetThresholds] offers the owner the zones screen when they have none.
  */
 @Composable
@@ -67,20 +71,23 @@ fun MetricCardUi(
     /** On a combined activity, the members the card's data came from, named in its caption. */
     sources: ImmutableList<MemberView>? = null,
 ) {
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-            CardTitle(FigureTexts.cardTitle(card).string(), card.mark)
-            CardBody(card, charts, missingZones, onSetThresholds, sources, shownHeadline = 0)
-        }
+    AppGroup(
+        modifier,
+        title = FigureTexts.cardTitle(card).string(),
+        trailing = card.mark?.let { { VisibilityBadge(it) } },
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
+    ) {
+        CardBody(card, charts, missingZones, onSetThresholds, sources, shownHeadline = 0)
     }
 }
 
 /**
- * A card on the activity page (feed/activity-page-layout), open or closed to its strip. Its first row stays as it opens and closes: its
- * title, its first headline figure with the second muted after it, and a chevron that turns, with its sparkline and zones as a thin bar
- * while closed, which fade. Opening grows the rest of it out from under that row (any more headline figures, its charts, zones, rows and
- * table), and closing folds it back up. With [onToggle] the row opens or closes it; a table, always open, has none, and shows its first
- * [maxRows], then [showAll] when it has more.
+ * A card on the activity page (feed/activity-page-layout), open or closed to its strip, on the page itself with no space of its own above
+ * it. Its first row stays as it opens and closes: its title, which grows to a group's heading while open, its first headline figure with
+ * the second muted after it, and a chevron that turns, with its sparkline and zones as a thin bar while closed, which fade. Opening grows
+ * the rest of it out from under that row (any more headline figures, its charts, zones, rows and table), and closing folds it back up. With
+ * [onToggle] the row opens or closes it; a table, always open, has none, and shows its first [maxRows], then [showAll] when it has more.
  */
 @Composable
 @Suppress("LongParameterList") // The card, and how the page it's on opens it and continues its table.
@@ -97,21 +104,16 @@ fun PageCardUi(
     showAll: AppText? = null,
     onShowAll: () -> Unit = {},
 ) {
-    AppCard(modifier) {
-        Column {
-            CardHeader(card, charts, open, onToggle)
-            AnimatedVisibility(
-                visible = open,
-                enter = StripMotion.enter,
-                exit = StripMotion.exit,
-            ) {
-                Column(
-                    Modifier.padding(start = CARD_PADDING, end = CARD_PADDING, bottom = CARD_PADDING),
-                    verticalArrangement = Arrangement.spacedBy(ITEM_GAP),
-                ) {
-                    CardBody(card, charts, missingZones, onSetThresholds, sources, shownHeadline = 2, maxRows = maxRows)
-                    showAll?.let { AppTextButton(onClick = onShowAll) { Text(it.string()) } }
-                }
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
+        CardHeader(card, charts, open, onToggle)
+        AnimatedVisibility(
+            visible = open,
+            enter = StripMotion.enter,
+            exit = StripMotion.exit,
+        ) {
+            Column(Modifier.padding(bottom = CARD_PADDING), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
+                CardBody(card, charts, missingZones, onSetThresholds, sources, shownHeadline = 2, maxRows = maxRows)
+                showAll?.let { AppTextButton(onClick = onShowAll, Modifier.offset(x = -AppHighlight.Horizontal)) { Text(it.string()) } }
             }
         }
     }
@@ -145,8 +147,8 @@ private fun CardBody(
 private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, onToggle: (() -> Unit)?) {
     val units = LocalUnitSystem.current
     val spark = remember(card, charts, units) { CardLines.spark(card, charts, units) }
-    val sparkAlpha by animateFloatAsState(if (open) 0f else 1f)
-    // A card's toggle row fills the card on hover, its corners rounded by the card's own clip (DESIGN.md "Card rows").
+    val opened by animateFloatAsState(if (open) 1f else 0f)
+    // The toggle row's highlight reaches past the page's text, rounded (DESIGN.md "Card rows").
     val toggle =
         onToggle?.let {
             Modifier.highlight(placement = HighlightPlacement.Fill)
@@ -154,13 +156,16 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
                 .highlightInset(placement = HighlightPlacement.Fill)
         } ?: Modifier.padding(vertical = AppHighlight.CardVertical)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = AppHighlight.CardHorizontal).then(toggle),
+        Modifier.fillMaxWidth().then(toggle),
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(FigureTexts.cardTitle(card).string(), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    FigureTexts.cardTitle(card).string(),
+                    style = lerp(MaterialTheme.typography.titleMedium, PageRhythm.heading, opened),
+                )
                 card.mark?.let { VisibilityBadge(it) }
             }
             StripFigures(card)
@@ -169,7 +174,7 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
             // Kept in the row while it fades, so the title and figures never move.
             Column(
                 Modifier.width(SPARK_WIDTH)
-                    .graphicsLayer { alpha = sparkAlpha }
+                    .graphicsLayer { alpha = 1f - opened }
                     .then(if (open) Modifier.clearAndSetSemantics {} else Modifier),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -189,9 +194,12 @@ private fun StripFigures(card: MetricCard) {
     val first = card.headline.firstOrNull() ?: return
     val second = card.headline.getOrNull(1)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-        FigureValueText(first, MaterialTheme.typography.titleLarge)
-        Text(figureLabel(first), style = MaterialTheme.typography.labelMedium, color = muted)
+    // The second goes under the first where it doesn't fit beside it, rather than losing its value.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.Bottom) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            FigureValueText(first, MaterialTheme.typography.titleLarge)
+            Text(figureLabel(first), style = MaterialTheme.typography.labelMedium, color = muted)
+        }
         second?.let {
             Text("${figureLabel(it)} ${figureText(it.value)}", style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1)
         }
@@ -201,16 +209,11 @@ private fun StripFigures(card: MetricCard) {
 private val SPARK_WIDTH = 104.dp
 private val SPARK_HEIGHT = 28.dp
 
-/**
- * [rows], a gear item's opening its page with [onOpenGear] when given: a gear row's highlight fills the card (DESIGN.md "Card rows"). In a
- * card of rows padded only at its sides ([edges]), the first and last plain rows keep the same space from the card's edges as a gear row's
- * inset gives it; in a padded card body they take none.
- */
+/** [rows] split by hairlines, a gear item's opening its page with [onOpenGear] when given. */
 @Composable
-private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = null, edges: Boolean = false) {
+private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = null) {
     Column {
-        rows.forEachIndexed { i, figure ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        AppStripRows(rows) { _, figure ->
             val gear = (figure.value as? FigureValue.GearItem)?.uri
             if (gear != null && onOpenGear != null) {
                 FigureRow(
@@ -220,8 +223,7 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
                         .highlightInset(compact = true, placement = HighlightPlacement.Fill),
                 )
             } else {
-                val edge = if (edges) AppHighlight.CompactVertical else 0.dp
-                FigureRow(figure, Modifier.padding(top = if (i == 0) edge else 0.dp, bottom = if (i == rows.lastIndex) edge else 0.dp))
+                FigureRow(figure, Modifier.padding(vertical = AppHighlight.CompactVertical))
             }
         }
     }
@@ -231,15 +233,12 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
 @Composable
 fun TrainingLoadCard(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
     if (figures.isEmpty()) return
-    Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.page_training_load))
-        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(figures, edges = true) } }
-    }
+    AppGroup(modifier, title = stringResource(Res.string.page_training_load), inset = 0.dp) { Rows(figures) }
 }
 
 /**
- * Every figure, a group at a time under its name, in a grid of [columns]. A gear item's row opens its page with [onOpenGear]. [titled]
- * false leaves out the list's own heading, for a page whose section bar already names it (All data).
+ * Every figure, a group at a time under its name, [columns] groups side by side. A gear item's row opens its page with [onOpenGear]. [top]
+ * is the space over the first of them, for a page whose list starts with it.
  */
 @Composable
 fun StatsList(
@@ -247,77 +246,71 @@ fun StatsList(
     modifier: Modifier = Modifier,
     columns: Int = 1,
     onOpenGear: ((String) -> Unit)? = null,
-    titled: Boolean = true,
+    top: Dp = PageRhythm.SectionGap,
 ) {
     if (groups.isEmpty()) return
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ITEM_GAP)) {
-        if (titled) AppSectionHeader(stringResource(Res.string.page_all_stats))
-        Grid(
-            config = {
-                repeat(columns) { column(1.fr) }
-                gap(ITEM_GAP)
-            },
-            Modifier.fillMaxWidth(),
-        ) {
-            groups.forEach { StatsGroupCard(it, Modifier.fillMaxWidth(), onOpenGear) }
+    Grid(
+        config = {
+            repeat(columns) { column(1.fr) }
+            columnGap(COLUMN_GAP)
+        },
+        modifier.fillMaxWidth(),
+    ) {
+        groups.forEachIndexed { i, group ->
+            AppGroup(
+                Modifier.fillMaxWidth(),
+                title = groupTitle(group.kind),
+                top = if (i < columns) top else PageRhythm.SectionGap,
+                inset = 0.dp,
+            ) {
+                Rows(group.rows, onOpenGear)
+            }
         }
-    }
-}
-
-@Composable
-private fun StatsGroupCard(group: StatsGroup, modifier: Modifier = Modifier, onOpenGear: ((String) -> Unit)? = null) {
-    Column(modifier) {
-        AppSectionHeader(groupTitle(group.kind))
-        AppCard { Column(Modifier.padding(horizontal = CARD_PADDING)) { Rows(group.rows, onOpenGear, edges = true) } }
     }
 }
 
 /**
  * A row per metric with an average or maximum, and columns for each. A Min column joins them when a row has a minimum (temperature); the
- * other rows leave it empty, as their minimum is a stop rather than missing. [titleInside] puts its title in the card, as All data's
- * sections have it, rather than over it.
+ * other rows leave it empty, as their minimum is a stop rather than missing.
  */
 @Composable
-fun AvgMaxTable(rows: ImmutableList<AvgMaxRow>, modifier: Modifier = Modifier, titleInside: Boolean = false) {
+fun AvgMaxTable(rows: ImmutableList<AvgMaxRow>, modifier: Modifier = Modifier, top: Dp = PageRhythm.SectionGap) {
     if (rows.isEmpty()) return
     val showsMin = FigureTexts.showsMin(rows)
-    val title = stringResource(Res.string.page_avg_max_heading)
-    Column(modifier) {
-        if (!titleInside) AppSectionHeader(title)
-        AppCard {
-            if (titleInside) CardTitle(title, mark = null, Modifier.padding(start = CARD_PADDING, end = CARD_PADDING, top = CARD_PADDING))
-            val valueColumns = if (showsMin) 3 else 2
-            // The metric's name takes the free width and wraps; each value column is as wide as its widest value, so every row lines up.
-            Grid(
-                config = {
-                    column(1.fr)
-                    repeat(valueColumns) { column(GridTrackSize.Auto) }
-                    columnGap(12.dp)
-                    rowGap(6.dp)
-                },
-                Modifier.fillMaxWidth().padding(horizontal = CARD_PADDING, vertical = 8.dp),
-            ) {
-                // Three value columns share the width, so each narrows and the metric's name keeps room for "Temperature".
-                val value =
-                    Modifier.widthIn(min = if (showsMin) NARROW_TABLE_COLUMN else TABLE_COLUMN).gridItem(alignment = Alignment.TopEnd)
-                val heading = MaterialTheme.typography.labelMedium
-                Text("", style = heading)
-                Text(stringResource(Res.string.detail_avg), value, style = heading, textAlign = TextAlign.End)
-                if (showsMin) Text(stringResource(Res.string.detail_min), value, style = heading, textAlign = TextAlign.End)
-                Text(stringResource(Res.string.detail_max), value, style = heading, textAlign = TextAlign.End)
-                val missing = StatText.missing.string()
-                val body = MaterialTheme.typography.bodyMedium
-                rows.forEach { row ->
-                    HorizontalDivider(Modifier.gridItem(columnSpan = valueColumns + 1), color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(avgMaxLabel(row.metric), style = body)
-                    Text(row.avg?.let { figureText(it) } ?: missing, value, style = body, textAlign = TextAlign.End)
-                    if (showsMin) Text(row.min?.let { figureText(it) }.orEmpty(), value, style = body, textAlign = TextAlign.End)
-                    Text(row.max?.let { figureText(it) } ?: missing, value, style = body, textAlign = TextAlign.End)
-                }
+    AppGroup(modifier, title = stringResource(Res.string.page_avg_max_heading), top = top, inset = 0.dp) {
+        val valueColumns = if (showsMin) 3 else 2
+        // The metric's name takes the free width and wraps; each value column is as wide as its widest value, so every row lines up.
+        Grid(
+            config = {
+                column(1.fr)
+                repeat(valueColumns) { column(GridTrackSize.Auto) }
+                columnGap(12.dp)
+                rowGap(6.dp)
+            },
+            Modifier.fillMaxWidth(),
+        ) {
+            // Three value columns share the width, so each narrows and the metric's name keeps room for "Temperature".
+            val value = Modifier.widthIn(min = if (showsMin) NARROW_TABLE_COLUMN else TABLE_COLUMN).gridItem(alignment = Alignment.TopEnd)
+            val heading = MaterialTheme.typography.labelMedium
+            Text("", style = heading)
+            Text(stringResource(Res.string.detail_avg), value, style = heading, textAlign = TextAlign.End)
+            if (showsMin) Text(stringResource(Res.string.detail_min), value, style = heading, textAlign = TextAlign.End)
+            Text(stringResource(Res.string.detail_max), value, style = heading, textAlign = TextAlign.End)
+            val missing = StatText.missing.string()
+            val body = MaterialTheme.typography.bodyMedium
+            rows.forEach { row ->
+                HorizontalDivider(Modifier.gridItem(columnSpan = valueColumns + 1), color = MaterialTheme.colorScheme.outlineVariant)
+                Text(avgMaxLabel(row.metric), style = body)
+                Text(row.avg?.let { figureText(it) } ?: missing, value, style = body, textAlign = TextAlign.End)
+                if (showsMin) Text(row.min?.let { figureText(it) }.orEmpty(), value, style = body, textAlign = TextAlign.End)
+                Text(row.max?.let { figureText(it) } ?: missing, value, style = body, textAlign = TextAlign.End)
             }
         }
     }
 }
+
+/** Between two groups or strips side by side: room for each one's highlight to reach past its text. */
+val COLUMN_GAP = 32.dp
 
 private val TABLE_COLUMN = 72.dp
 private val NARROW_TABLE_COLUMN = 64.dp

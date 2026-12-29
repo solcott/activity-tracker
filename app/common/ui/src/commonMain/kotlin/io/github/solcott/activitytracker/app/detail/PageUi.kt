@@ -52,7 +52,7 @@ fun HeroRow(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
 
 /**
  * The size hero figures take in columns [column] wide: three or fewer set larger while every value fits its column on one line, else the
- * usual size, so a unit never wraps under a line sized for the larger figures. The logbook panel's grid asks it too.
+ * usual size, so a unit never wraps under a line sized for the larger figures. The activity header's grid asks it too.
  */
 @Composable
 fun heroFigureStyle(figures: ImmutableList<Figure>, column: Dp): TextStyle {

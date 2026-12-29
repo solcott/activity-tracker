@@ -1,8 +1,7 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,7 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
 
@@ -22,18 +22,17 @@ import io.github.solcott.activitytracker.app.ui.string
 @Composable
 internal fun SharedFrom(state: ActivityDetailPage, onBringIn: () -> Unit, modifier: Modifier = Modifier) {
     val uris = LocalUriHandler.current
-    AppCard(modifier) {
-        Column(Modifier.padding(CARD_PADDING), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            state.sharedFrom?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-            if (state.canBringIn) {
-                Text(ActivityPageTexts.bringInExplained.string(), style = MaterialTheme.typography.bodySmall)
-                AppButton(onClick = onBringIn) {
-                    Text(ActivityPageTexts.bringIn.string())
-                }
+    AppGroup(modifier, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        state.sharedFrom?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+        if (state.canBringIn) {
+            Text(ActivityPageTexts.bringInExplained.string(), style = MaterialTheme.typography.bodySmall)
+            AppButton(onClick = onBringIn) {
+                Text(ActivityPageTexts.bringIn.string())
             }
-            val link = state.sharedLink
-            val label = state.openShared
-            if (link != null && label != null) AppTextButton(onClick = { uris.openUri(link) }) { Text(label.string()) }
         }
+        val link = state.sharedLink
+        val label = state.openShared
+        if (link != null && label != null)
+            AppTextButton(onClick = { uris.openUri(link) }, Modifier.offset(x = -AppHighlight.Horizontal)) { Text(label.string()) }
     }
 }

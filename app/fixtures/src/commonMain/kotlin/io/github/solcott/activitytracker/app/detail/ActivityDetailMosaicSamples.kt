@@ -113,6 +113,27 @@ object ActivityDetailMosaicSamples {
                             partners = persistentListOf(),
                         ),
                     ),
+                "uprightPhoto" to
+                    state(
+                        ActivityDetailSamples.page.copy(
+                            activity = ActivityDetailSamples.activity.copy(media = listOf(photo(2, 3, 4))),
+                            page = orderedRidePage,
+                            charts = orderedRidePage.charts,
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                "uprightPhotoAlone" to
+                    state(
+                        noMedia.copy(
+                            activity =
+                                fakeActivity(
+                                        "3kupright",
+                                        record = fakeActivityRecord(sport = Sport.DIVE, title = "Shark Reef", polyline = null),
+                                    )
+                                    .copy(media = listOf(photo(5, 3, 4))),
+                            page = ActivityDetailSamples.divePage,
+                        ),
+                    ),
                 "diveWithPhoto" to
                     state(
                         noMedia.copy(

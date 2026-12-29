@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
@@ -47,9 +48,9 @@ class WideLayoutUiTest {
     }
 
     @Test
-    fun aWideWindowWithCardsKeepsThePaneBesideThem() = runComposeUiTest {
+    fun aWideWindowWithCardsKeepsTheTrailingColumnBesideThem() = runComposeUiTest {
         val ride = ActivityDetailSamples.variants.getValue("ownRide")
         setContent { AppPreview(width = WindowWidth.Expanded) { ActivityDetailUi(ride) } }
-        assertEquals(2, onAllNodes(hasScrollAction()).fetchSemanticsNodes().size, "the pane and the cards")
+        assertEquals(2, onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size, "the cards and the trailing column")
     }
 }
