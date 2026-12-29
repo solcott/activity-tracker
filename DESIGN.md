@@ -108,14 +108,10 @@ components:
     rounded: "{rounded.full}"
     padding: "10px 24px"
     height: "40px"
-  card:
-    backgroundColor: "{colors.card-white}"
-    rounded: "{rounded.xl}"
-    padding: "16px"
-  card-ios:
-    backgroundColor: "{colors.card-white}"
+  tile:
+    backgroundColor: "{colors.surface-container}"
     rounded: "{rounded.lg}"
-    padding: "16px"
+    padding: "12px"
   notice:
     backgroundColor: "{colors.paper-grey}"
     textColor: "{colors.ink}"
@@ -188,7 +184,7 @@ Don't:
 - Don't use colour literals in iOS screens.
 - Don't use orange as the brand primary, now or in any replacement palette.
 - Don't use trail-sign green, blue or black for anything but difficulty ratings.
-- Don't add custom drop shadows to cards or rows.
+- Don't add custom drop shadows to tiles or rows.
 - Don't make iOS look like Material, or Android look like iOS.
 - Don't let the violet drift toward blue, or use a purple for a chart's other lines: either would read as the brand or as a trail rating.
 - Don't tint the light neutrals violet; they're plain grey by design.

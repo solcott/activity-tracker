@@ -108,14 +108,10 @@ components:
     rounded: "{rounded.full}"
     padding: "10px 24px"
     height: "40px"
-  card:
-    backgroundColor: "{colors.card-white}"
-    rounded: "{rounded.xl}"
-    padding: "16px"
-  card-ios:
-    backgroundColor: "{colors.card-white}"
+  tile:
+    backgroundColor: "{colors.surface-container}"
     rounded: "{rounded.lg}"
-    padding: "16px"
+    padding: "12px"
   notice:
     backgroundColor: "{colors.paper-grey}"
     textColor: "{colors.ink}"
@@ -215,7 +211,7 @@ Amber goes only where something was given or stands out: a given like or repost,
 - **Card White** (`card-white`): the lowest surface container, and iOS grouped cards on light.
 - **Surface Container** (`surface-container`): the middle of the tonal ladder for sheets, bars and wells (`#F4F4F4` low to `#E2E2E2` highest, `surface-container-highest`, which a numeral disc takes).
 - **Ink** (`ink`) and **Ink Muted** (`ink-muted`): primary and secondary text.
-- **Outline** (`outline`) and **Outline Variant** (`outline-variant`): field strokes and the hairline on cards and dividers.
+- **Outline** (`outline`) and **Outline Variant** (`outline-variant`): field strokes and the hairline between rows.
 - **Night Ground** (`night-ground`), **Night Container** (`night-container`), **Night Ink** (`night-ink`), **Night Outline Variant** (`night-outline-variant`): the dark scheme's ground, cards, text and hairlines. Dark neutrals keep a faint violet cast, unlike the plain light greys.
 - **Error** (`error`, `error-dark`): validation and failure only.
 
@@ -311,9 +307,9 @@ A page is open: its groups sit on the page's own background, told apart by space
 - **The rhythm** (`PageRhythm`; `AppGroup` and `AppRowGroup` in Compose, the plain list page and `SectionHeader` on iOS): text starts on the 16px gutter; a named group has 40px above its heading and 10px below it; a group with no heading sits 24px from the one before. The group owns the space above it, so a page adds none.
 - **Rows:** rows of one group are split by hairlines. Groups never are, and nothing else on a page draws a line but a page's tabs. Items that open pages (activities, posts) are split by a grey band instead.
 - **What keeps a surface:** something floating over a map or a page (a sheet, menu, dialog, map selection), tiles in a row that scrolls sideways, an item quoted or embedded in another, a chart's plot, and a notice. It is a fill, never an outline, and never holds another tile.
-- **Tiles** (`AppTile`; `AppCardColors.tile`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`): a 12px corner, no border, 12px padding.
+- **Tiles** (`AppTile`; `AppTileDefaults.color`: Surface Container on light, Surface Container High on dark; iOS `tertiarySystemFill`): a 12px corner, no border, 12px padding.
 - **iOS Settings and forms** keep the system's grouped lists and their spacing.
-- **While screens move over** (`open-page-redesign`): a file that still draws `AppCard` is on `NoCardSurface`'s `allowed` list in `config/detekt/detekt.yml`. The list only shrinks.
+- **Kept by a check:** detekt's `NoCardSurface` fails an outlined surface in a screen.
 
 ### Wide windows
 Pages that gain a side pane share its measures: a 400dp (400pt on iOS) pane from Expanded (840pt at a regular width on iOS), beside a content area capped at 1040dp for cards and 720dp for a list. Strips go two to a row once their area is 640dp wide. A page with only a list stays one readable column. A pane is never set beside an empty area: once a page knows nothing will fill its content side (an activity with no charts, segments or lifts), it lays out as one readable column instead, deciding only after its loads end so a full page never flips. Explore's map fills its page instead, its 400dp panel floating over it (under Components). In the web shell the same content measures hold under the shell's rows, which are 1104dp at most (the 1040dp content plus 32dp margins each side, 16dp under 600dp), so the bar's wordmark and a heading's title line up with the widest card's edge. From 840dp the web's content starts under the heading rather than centring (`LocalContentAlignment` `Start`, `readableSpan`): a reading list or form stands at the row's start, its cards' left edge the heading's (a column whose content pads its cards in reaches out by that padding, `readableSpan`'s inset), and a form's save bar stands in the same column, while the apps keep centring. Side panes stay inside that row on the web: a list's pane (`ListScreen`'s `sidePane`) is the feed's 296dp column 24dp right of the list (`WebSideColumn`), and a page of two panes (the activity page, a profile, a club) lays both within the row's 1040dp; an edit form's pane (`EditFormScaffold`) is the same 296dp column, Save at its top, staying in view until the form ends. The feed lays a side column beside its cards (feed/feed-cards): on Android and desktop at Expanded, the shared 400dp pane (`WithSidePane`), scrolling on its own and leaving room under its foot for a floating Record; on iOS the same 400pt pane on the trailing side (`FeedSideView`); on the web a 296dp column 24dp right of the cards inside the 1104dp row (the cards giving way to `page − 320` in a narrower window), which rises with the sky, stays under the bar once it has scrolled away, and moves up with the footer. Its cards are 12dp apart, each titled inside: Coming up (the next three events across the athlete's clubs, gone when they have no clubs, "No events coming up" when none is) and Find athletes (a search field that opens Find athletes with the query); on the web Your week (the figures alone, since the sky draws the days, opening Goals) and Your clubs head it.
@@ -375,12 +371,12 @@ Every background that changes on hover, press or selection, other than buttons a
 - **Placement:** a row in a padded column or card keeps its text aligned with the heading above it, and its highlight bleeds 12px past the column on each side. A row spanning a list's full width floats its highlight 4px inside the list's edges, so its text sits 16px in, at the screen gutter.
 - **Card rows:** see Card rows, below.
 - **Fills:** selected is Dusk Slate Container, as a selected chip. A row whose line on a map is under the pointer takes Surface Container High. The athlete's own place on a board keeps its faint violet tint, a "you" marker rather than a selection.
-- **Chips** take the shape but keep Material's 8px label inset, since they're 32px compact controls. **Menus** inset each item's highlight 4px from the menu's sides, inside the large shape. **Cards** that open something keep their 16px card shape and clip their press layer to it.
+- **Chips** take the shape but keep Material's 8px label inset, since they're 32px compact controls. **Menus** inset each item's highlight 4px from the menu's sides, inside the large shape.
 - **Landing:** a page opened at one of its rows (a comment from the Inbox) scrolls it into view a quarter of the way down, already lit in the selected fill as the page appears, and lets the light go after a moment (at once, not faded, with reduced motion). The page never shows its top first: while the rows on the way are laid out it keeps its spinner. A screen reader starts from that row.
 - **iOS:** the system list's rows and capsule chips. A selected row in any list has one fill, the system's selected-cell grey (`Color.selectedRow`).
 
 #### Card rows
-A row on the page (a toggle or header row, a strip, a gear row, a comment thread's rows) keeps its text on the gutter, and its highlight is the rounded one, reaching 12px past the text on each side. `AppGroup` tells its rows they are on the page, so `HighlightPlacement.Fill` draws that way there. Inside an `AppCard`, on screens not yet moved, `Fill` still runs square to the card's edges. A link in text or a half-width readout keeps the same rounded highlight round itself.
+A row on the page (a toggle or header row, a strip, a gear row, a comment thread's rows) keeps its text on the gutter, and its highlight is the rounded one, reaching 12px past the text on each side. `HighlightPlacement.Row` draws it, with 12px above and below the content. A link in text or a half-width readout keeps the same rounded highlight round itself.
 
 ### Cards / Containers
 - **A group** has no container (Card pages, under Layout).
