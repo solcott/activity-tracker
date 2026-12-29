@@ -104,7 +104,8 @@ struct RouteSnapshotTests {
     /// The profile's Climbing card on its own, since the page's lists push it below a phone's screen.
     @Test func climbingCard() throws {
         let state = try #require(Samples.profileVariants["climbing"])
-        assertAppSnapshot(of: List { ProfileClimbingCard(state: state) {} }, size: CGSize(width: 393, height: 300), named: "card")
+        assertAppSnapshot(
+            of: List { ProfileClimbingCard(state: state) {} }.openPage(), size: CGSize(width: 393, height: 300), named: "card")
     }
 
     @Test func everySampleHasASnapshot() {

@@ -45,6 +45,24 @@ struct ProfileSnapshotTests {
             size: CGSize(width: 1_032, height: 800), named: "wide", pad: true)
     }
 
+    /// The whole of the athlete's own page, its groups, tabs and activities, at an 11-inch iPad's width, upright, and in large text.
+    @Test(arguments: [("upright", 834, 1_900, DynamicTypeSize.large), ("largeText", 393, 2_400, .accessibility2)])
+    func ownPage(name: String, width: Int, height: Int, text: DynamicTypeSize) throws {
+        let state = try #require(Samples.profileVariants["ownDetails"])
+        assertAppSnapshot(
+            of: NavigationStack { ProfilePage(state: state) }.environment(\.clock, Samples.clock).environment(\.dynamicTypeSize, text),
+            size: CGSize(width: width, height: height), named: name)
+    }
+
+    /// The page below what a phone's screen shows: its groups, and its activities, posts, updates or races.
+    @Test(arguments: ["loaded", "posts", "ownGoals", "climbing", "organization", "raceOrganizer"])
+    func wholePage(sample: String) throws {
+        let state = try #require(Samples.profile[sample] ?? Samples.profileVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ProfilePage(state: state) }.environment(\.clock, Samples.clock),
+            size: CGSize(width: Snapshots.screen.width, height: 1_900), named: sample)
+    }
+
     /// Each identity chip's sheet on its own (identity/outside-verifications, identity/reserved-names), since a sheet doesn't render in a
     /// snapshot of the page that opens it.
     @Test(arguments: ["verified", "vouched", "paused", "reservedName", "reservedHandle"])

@@ -33,6 +33,30 @@ struct FollowListsSnapshotTests {
             of: NavigationStack { InboxView(state: state) }, size: CGSize(width: Snapshots.screen.width, height: 2_500), named: sample)
     }
 
+    /// The Declined fold open, its notes and rows on the page.
+    @Test func inboxDeclinedOpen() throws {
+        let state = try #require(Samples.inbox["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state, declinedOpen: true) },
+            size: CGSize(width: Snapshots.screen.width, height: 2_400), named: "loaded")
+    }
+
+    /// The decisions themselves in large text: the person, what they ask and the answers of each.
+    @Test func inboxDecisionsInLargeText() throws {
+        let state = try #require(Samples.inbox["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack { InboxView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: Snapshots.screen.width, height: 2_400), named: "loaded")
+    }
+
+    /// Each row's button under its person.
+    @Test func followListInLargeText() throws {
+        let state = try #require(Samples.followListVariants["removable"])
+        assertAppSnapshot(
+            of: NavigationStack { FollowListView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), named: "removable")
+    }
+
     /// A row's sentence wraps here, its dot staying by the first line.
     @Test func inboxCommentsInLargeText() throws {
         let state = try #require(Samples.inboxVariants["onlyNew"])
