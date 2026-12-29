@@ -91,6 +91,10 @@ data class PlaceRecords(
     val activity: ActivityRecord? = null,
     val details: ActivityDetailsRecord? = null,
     val streams: ActivityStreamData? = null,
+    /** The CID of the blob [streams] were read from; null for ones not read from a place. */
+    val streamsBlob: String? = null,
+    /** A record is here that this version can't decode, so what it holds of the activity is unknown rather than missing. */
+    val unreadable: Boolean = false,
 ) {
     val isEmpty: Boolean
         get() = activity == null && details == null && streams == null
@@ -165,6 +169,10 @@ class StoredActivity(val uri: AtUri, val places: Map<String, PlaceRecords>) {
 
     /** Its streams from every place, merged, a narrower place's winning. */
     val data: ActivityStreamData? = mergeStreams(Visibility.all.mapNotNull { places[it]?.streams })
+
+    /** Some place holds a record of it that can't be decoded: a figure absent from [full] may be there. */
+    val unreadable: Boolean
+        get() = places.values.any { it.unreadable }
 
     /** The tiers holding its record. */
     val recordTiers: List<String>
@@ -285,12 +293,19 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
                         val activity = clients.readOwn(Nsid.FEED_ACTIVITY, rkey, place)
                         val details = if (place == null) null else clients.readOwn(Nsid.FEED_ACTIVITY_DETAILS, rkey, place)
                         val streams = clients.readOwn(Nsid.FEED_ACTIVITY_STREAMS, rkey, place)
-                        tier to
+                        val blob = streams?.let(::streamsBlob)
+                        val held =
                             PlaceRecords(
                                 activity = activity?.let { AtJson.decodeOrNull(ActivityRecord.serializer(), it) },
                                 details = details?.let { AtJson.decodeOrNull(ActivityDetailsRecord.serializer(), it) },
-                                streams = streams?.let { streamData(it, tier) },
+                                streams = blob?.let { streamData(it, tier) },
+                                streamsBlob = blob?.value,
                             )
+                        val lost =
+                            (activity != null && held.activity == null) ||
+                                (details != null && held.details == null) ||
+                                (streams != null && held.streams == null)
+                        tier to held.copy(unreadable = lost)
                     }
                 }
                 .awaitAll()
@@ -303,7 +318,8 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
      * and what it will hold; then, widest first, each place is cut down to what it will hold and the records it won't hold are deleted. So
      * a failure part way leaves every field and channel stored in at least one place, never wider than [desired] or where it was, and
      * saving again (read afresh) finishes it. [full] replaces the activity's whole record when given (an edit of its gear), and [data] its
-     * streams (an edit of its sets): a place about to lose the sets never holds the edited ones meanwhile. Throws on failure.
+     * streams (an edit of its sets, or a corrected distance): a place about to lose the sets never holds the edited ones meanwhile. Throws
+     * on failure.
      */
     internal suspend fun save(
         stored: StoredActivity,
@@ -317,7 +333,11 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
         for (tier in Visibility.all.reversed()) {
             val keepsSets = DetailCategory.SETS in desired[tier].channels
             val records =
-                union[tier].records(if (keepsSets) full else full.withSetsOf(stored.full), if (keepsSets) data else stored.data, stored.uri)
+                union[tier].records(
+                    if (keepsSets) full else full.withSetsOf(stored.full),
+                    if (keepsSets) data else stored.data?.let { (data ?: it).copy(sets = it.sets, setsEdited = it.setsEdited) },
+                    stored.uri,
+                )
             write(stored.uri, tier, records, state, prune = false)
         }
         for (tier in Visibility.all) write(stored.uri, tier, desired[tier].records(full, data, stored.uri), state, prune = true)
@@ -397,14 +417,17 @@ class ActivityPlaces(private val clients: SessionClients, private val clock: Clo
         )
     }
 
+    /** The CID of the data a stored streams record names; null when the record doesn't decode. */
+    private fun streamsBlob(value: JsonObject): Cid? =
+        AtJson.decodeOrNull(ActivityStreamsRecord.serializer(), value)?.data?.ref?.link?.let(::Cid)
+
     /**
-     * The data a stored streams record names, from the repo's blobs or the tier space's; null when the record or its data doesn't decode.
-     * Throws when the blob can't be had: read as no streams, a save would write this tier's streams without the channels it holds.
+     * The data at [cid] a stored streams record names, from the repo's blobs or the tier space's; null when it doesn't decode. Throws when
+     * the blob can't be had: read as no streams, a save would write this tier's streams without the channels it holds.
      */
-    private suspend fun streamData(value: JsonObject, tier: String): ActivityStreamData? {
-        val cid = AtJson.decodeOrNull(ActivityStreamsRecord.serializer(), value)?.data?.ref?.link?.let(::Cid)
-        val bytes = cid?.let { clients.ownBlob(it, clients.placeOf(tier)) ?: throw StreamsUnreadableException(tier) }
-        return bytes?.let { AtJson.decodeOrNull(ActivityStreamData.serializer(), it.decodeToString()) }
+    private suspend fun streamData(cid: Cid, tier: String): ActivityStreamData? {
+        val bytes = clients.ownBlob(cid, clients.placeOf(tier)) ?: throw StreamsUnreadableException(tier)
+        return AtJson.decodeOrNull(ActivityStreamData.serializer(), bytes.decodeToString())
     }
 }
 
@@ -414,6 +437,9 @@ private fun ActivityRecord.withSetsOf(other: ActivityRecord?): ActivityRecord =
 
 /** A streams record at [tier] names data its space doesn't have, so the activity can't be rewritten without losing channels. */
 class StreamsUnreadableException(tier: String) : IllegalStateException("The streams data at $tier can't be read")
+
+/** Something stored of the activity can't be decoded, so which figures its device recorded isn't known and none may be typed over. */
+class FiguresUnreadableException : IllegalStateException("The activity's stored figures can't be read")
 
 private fun JsonElement.asObject() = this as JsonObject
 

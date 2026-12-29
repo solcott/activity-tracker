@@ -58,5 +58,8 @@ class OutboxPayloads<P>(
         if (blob != null) db.outbox().insert(row, blob) else db.outbox().insert(row)
     }
 
+    /** Replaces [row]'s payload with [payload]: what an attempt worked out that a later one, after it's cut short, must know. */
+    suspend fun update(row: OutboxEntity, payload: P) = db.outbox().setPayload(row.id, AtJson.encodeToString(serializer, payload))
+
     private fun decode(payload: String): P = AtJson.decodeFromString(serializer, payload)
 }

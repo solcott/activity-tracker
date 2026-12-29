@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,6 +36,17 @@ class ManualEntryRule(private val sources: ActivitySourceStore, private val trac
         val record = activity.effectiveRecord()
         if (!ManualEntries.isManual(record, hasSource = false, hasTrack = false, streams)) return false
         return answers.value[activity.uri] ?: read(activity.uri).also { manual -> answers.update { it + (activity.uri to manual) } }
+    }
+
+    /**
+     * The figures of [activity], a recording of the athlete's with its [streams] as read, that they may type (feed/figure-corrections).
+     * Whether it has a track is read only where that decides anything. Throws when it can't be, which is never taken for having none.
+     */
+    suspend fun correctable(activity: ActivityView, streams: ActivityStreamData?): Set<String> {
+        val record = activity.effectiveRecord()
+        val offered = FigureCorrections.offered(record, hasTrack = false, streams)
+        val distance = TypedFigure.DISTANCE in offered && !record.isTyped(TypedFigure.DISTANCE)
+        return if (distance && tracks.has(activity.uri)) offered - TypedFigure.DISTANCE else offered
     }
 
     private suspend fun read(uri: AtUri): Boolean = sources.info(uri) == null && !tracks.has(uri)

@@ -196,7 +196,10 @@ class ActivityManager(
         drainBeforeReading(combined.members)
         val members = combined.members.map { read(it) }
         val own = members.first { it.member.uri == entry.uri }.member
-        require(ManualEntries.isManual(own.record, sources.info(own.uri) != null, own.track != null, own.streams)) { "Not a manual entry" }
+        // Anything recorded can only have figures typed into it that its device left out, so what it holds must be known.
+        if (!ManualEntries.isManual(own.record, sources.info(own.uri) != null, own.track != null, own.streams)) {
+            if (places.read(own.uri).unreadable || (own.track == null && tracks.has(own.uri))) throw FiguresUnreadableException()
+        }
         val built = ActivityCombiner.combine(combined.members.first(), members.map { it.member }, clock.now(), combined.sources)
         return CombinedRebuild(entry.uri, uri, members, BuildReads(current, privacy.forPublish(), zonesOf(built.record, members)))
     }
@@ -209,8 +212,9 @@ class ActivityManager(
      * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks),
      * and [venue], when given, its venue pick, placed by its Map category (sites/venues), and [sets], when given, its sets, placed by its
      * Sets category (feed/set-editor), and [figures], when given, those of a manual entry, each placed by its own category
-     * (record/manual-entry), with the combined activity it's in rebuilt from [rebuild] ([readForRebuild]). Without [widenCoreCharts] (the
-     * athlete couldn't be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
+     * (record/manual-entry), or, with [recording], those typed into a recording (feed/figure-corrections), with the combined activity it's
+     * in rebuilt from [rebuild] ([readForRebuild]). Without [widenCoreCharts] (the athlete couldn't be asked, [coreChartsWiden]), core
+     * charts stored narrower than the activity stay where they are rather than widen.
      */
     suspend fun setVisibility(
         activity: ActivityView,
@@ -223,8 +227,9 @@ class ActivityManager(
         sets: SetsChange? = null,
         figures: FiguresChange? = null,
         rebuild: CombinedRebuild? = null,
+        recording: RecordingCharts? = null,
     ) {
-        val queue = suspend { moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets, figures) }
+        val queue = suspend { moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets, figures, recording) }
         if (figures == null || rebuild == null) return queue()
         val shown = feed.rewrites.current(activity.uri)
         val members =
@@ -232,13 +237,13 @@ class ActivityManager(
                 if (data.member.uri != rebuild.entry) return@map data
                 val stored = data.member.record
                 // The sport may have changed in the same save.
-                val record =
-                    stored
-                        .copy(sport = shown?.sport ?: stored.sport, subSport = if (shown != null) shown.subSport else stored.subSport)
-                        .withFigures(figures)
-                        .withGear(gear)
-                        .withSetsChange(sets)
-                val streams = if (sets == null) data.member.streams else sets.over(data.member.streams, combined = false)
+                val typed =
+                    stored.copy(sport = shown?.sport ?: stored.sport, subSport = if (shown != null) shown.subSport else stored.subSport)
+                val corrected =
+                    if (recording == null) null else typed.corrected(figures, hasTrack = data.member.track != null, data.member.streams)
+                val record = (corrected?.record ?: typed.withFigures(figures)).withGear(gear).withSetsChange(sets)
+                val charts = if (corrected != null) corrected.data else data.member.streams
+                val streams = if (sets == null) charts else sets.over(charts, combined = false)
                 MemberData(data.member.copy(record = record, streams = streams), choice.capped().tiers)
             }
         val visibility = rebuild.reads.current?.recordTiers?.lastOrNull() ?: activity.visibilityOrPublic

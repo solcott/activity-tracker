@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
+import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.RouteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.VenuePick
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.app.narrower
 import io.github.solcott.activitytracker.lexicon.app.rank
 import kotlin.time.Clock
@@ -58,9 +60,18 @@ internal data class MovePayload(
     val venue: VenueChange? = null,
     /** The sets the edit left (feed/set-editor), a Sets category channel with its summaries; null when it didn't change them. */
     val sets: SetsChange? = null,
-    /** The figures the edit changed on a manual entry (record/manual-entry), each in its own category; null when it changed none. */
+    /**
+     * The figures the edit changed on a manual entry (record/manual-entry), or typed into a recording when it [corrects] one
+     * (feed/figure-corrections), each in its own category; null when it changed none.
+     */
     val figures: FiguresChange? = null,
-    /** With [figures], the entry as the edit leaves it, for the athlete's own week until it's sent ([AthleteWeek]); never written. */
+    val corrects: Boolean = false,
+    /** Set by the first attempt at sending a corrected distance, for one after it was cut short. */
+    val rescale: RescalePlan? = null,
+    /**
+     * With [figures], the entry as the edit leaves it, for the athlete's own week until it's sent ([AthleteWeek]); never written itself,
+     * though a rewrite of the record queued behind a correction takes the corrected figures from it.
+     */
     val edited: EditedEntry? = null,
     /** Set on a new activity's [ticks] queued to wait for a route ([queueNewTicks]), which stay behind the athlete's later changes. */
     val newTicks: Boolean = false,
@@ -145,7 +156,8 @@ class ActivityMoves(
     /**
      * Queues moving [activity] to [choice], with [gear] in place of its gear when given, and its recordings and combined members with it,
      * keeping their categories. Refuses, queueing nothing, what the session can't write: a non-public visibility without spaces, a narrower
-     * category without details, zones it would have to hide without the grant. The athlete's views show the change at once.
+     * category without details, zones it would have to hide without the grant. The athlete's views show the change at once. With
+     * [recording], [figures] are typed into a recording (feed/figure-corrections) rather than a manual entry's own.
      */
     @Suppress("CyclomaticComplexMethod") // One optional change per field the edit places.
     suspend fun queue(
@@ -158,26 +170,27 @@ class ActivityMoves(
         venue: VenueChange? = null,
         sets: SetsChange? = null,
         figures: FiguresChange? = null,
+        recording: RecordingCharts? = null,
     ) {
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
         // One save may have rewritten the record just before (its text, say): [activity] is as it was then, and what's shown mustn't be.
         val current = feed.rewrites.current(activity.uri) ?: activity.record
+        val shown = activity.copy(record = current).effectiveRecord()
+        // An edit still waiting may have put figures where [activity]'s details don't have them yet.
+        val queued = heldMoves(activity.uri)
+        val changed = listOfNotNull(queued.figures(), figures).reduceOrNull(FiguresChange::then)
+        val corrects = recording != null || queued.any { it.corrects }
+        // The form asked which figures can be typed as it opened, and it's asked again of what's stored when this is sent.
+        val corrected = changed?.takeIf { corrects }?.let { shown.corrected(it, hasTrack = false, recording?.streams?.data) }
         val full =
-            activity
-                .copy(record = current)
-                .effectiveRecord()
-                // An edit still waiting may have put figures where [activity]'s details don't have them yet.
-                .withFigures(queuedFigures(activity.uri))
-                .withFigures(figures)
+            (corrected?.record ?: shown.withFigures(changed))
                 .withGear(gear)
                 .withCrag(crag)
                 .withTicks(ticks)
                 .withVenue(venue)
                 .withSetsChange(sets)
-        clients.requireSpacesFor(to)
-        clients.requireDetailsGrant(full, capped.tiers, to)
-        zones.requireCanWrite(zonesTier(capped.tiers))
+        requireCanWrite(full, capped.tiers, to)
         // An athlete shown no ticks chose no tier for them: ones still waiting for a route, or that [activity] is too old to have, keep
         // the tier they were saved with.
         val showedTicks = ticks != null || full.ticks != null || activity.ticks != null
@@ -195,7 +208,8 @@ class ActivityMoves(
                 venue,
                 sets,
                 figures,
-                figures?.let { EditedEntry(full, activity.combinedInto) },
+                corrects = figures != null && recording != null,
+                edited = figures?.let { EditedEntry(full, activity.combinedInto) },
             ),
             label = current.title,
         )
@@ -218,7 +232,17 @@ class ActivityMoves(
             shownTicks?.let { moved.copy(ticks = it.views.ifEmpty { null }, tickSummary = it.summary.takeIf { s -> s.count > 0 }) } ?: moved
         }
         for (uri in followers) feed.updateCached(uri) { it.copy(visibility = to) }
-        if (sets != null) showSets(activity, sets, to, capped.tiers)
+        val read = recording?.streams
+        val charts = corrected?.takeIf { it.rescaled != null }?.data?.let { read?.copy(data = it) }
+        if (sets != null) showSets(activity, if (charts == null) sets else sets.copy(shown = charts), to, capped.tiers)
+        else if (charts != null) showStreams(activity.uri, charts, charts.data, to, capped.tiers)
+    }
+
+    /** Refuses a session that can't write [record] at [to] with each category at [tiers]. */
+    private fun requireCanWrite(record: ActivityRecord, tiers: Map<String, String>, to: String) {
+        clients.requireSpacesFor(to)
+        clients.requireDetailsGrant(record, tiers, to)
+        zones.requireCanWrite(zonesTier(tiers))
     }
 
     /** Shows [activity]'s charts with the sets [change] leaves it until the AppView serves them, each category at [tiers]. */
@@ -227,11 +251,21 @@ class ActivityMoves(
         // AppView, rather than hide the recording's other charts.
         if (!change.streamsRead && !feed.localStreams.holds(activity.uri)) return
         val shown = if (change.streamsRead) change.shown else feed.localStreams.held(activity.uri)
-        val data = change.over(shown?.data, combined = activity.record.combined != null)
+        showStreams(activity.uri, shown, change.over(shown?.data, combined = activity.record.combined != null), to, tiers)
+    }
+
+    /** Shows [uri]'s charts as [data] until the AppView serves it, each category at [tiers], with the zones of what it [shown] before. */
+    private fun showStreams(
+        uri: AtUri,
+        shown: GetActivityStreams.Output?,
+        data: ActivityStreamData?,
+        to: String,
+        tiers: Map<String, String>,
+    ) {
         val output = data?.let {
-            ActivityStreams(it, to, tiers, shown?.heartRateZones, shown?.powerZones, shown?.trainingLoad).servedAs(activity.uri)
+            ActivityStreams(it, to, tiers, shown?.heartRateZones, shown?.powerZones, shown?.trainingLoad).servedAs(uri)
         }
-        if (output != null) feed.localStreams.set(activity.uri, output) else feed.localStreams.remove(activity.uri)
+        if (output != null) feed.localStreams.set(uri, output) else feed.localStreams.remove(uri)
     }
 
     /**
@@ -286,6 +320,8 @@ class ActivityMoves(
         val stored = places.read(uri)
         // Nowhere at all: deleted since, so there's nothing to move.
         val from = stored.recordTiers.lastOrNull() ?: return
+        // Read before anything is written: a correction that can't be judged stops here.
+        val corrected = payload.figures?.takeIf { payload.corrects }?.let { corrected(row, payload, it, stored) }
         val (summary, channels) = stored.narrowestTiers()
         val desired = desiredShares(stored, payload)
         val before = zonesTier(DetailCategory.tiers(from, summary + channels))
@@ -298,15 +334,60 @@ class ActivityMoves(
         // Lengths left narrower than the activity take their summaries off its record, which would show them more widely; at its own tier
         // again, they give back the ones an earlier move took.
         val keepsCoreNarrower = Visibility.all.any { desired[it].core && Visibility.rank(it) > Visibility.rank(to) }
-        val data = if (payload.sets == null) stored.data else payload.sets.over(stored.data, combined = stored.full?.combined != null)
-        val figures = payload.figures?.takeIf { isManual(uri, stored) }
-        val full = stored.full?.let { withSetSummaries(moved(it.withFigures(figures), payload), data, desired, payload) }
+        val data = chartsAfter(payload, stored, corrected)
+        val figures = payload.figures?.takeIf { !payload.corrects && isManual(uri, stored) }
+        val record = corrected?.record ?: stored.full?.withFigures(figures)
+        val full = record?.let { withSetSummaries(moved(it, payload), data, desired, payload) }
         places.save(
             stored,
             desired,
             full?.let { if (keepsCoreNarrower) CardPreviewData.withoutCore(it) else CardPreviewData.withCore(it, data) },
             data,
         )
+    }
+
+    /** The charts [payload] leaves [stored]: rescaled when it [corrected] the distance, with the sets it changed. */
+    private fun chartsAfter(payload: MovePayload, stored: StoredActivity, corrected: CorrectedActivity?): ActivityStreamData? {
+        val charts = if (corrected != null) corrected.data else stored.data
+        return if (payload.sets == null) charts else payload.sets.over(charts, combined = stored.full?.combined != null)
+    }
+
+    /**
+     * [stored], a recording, with [change] typed into it as far as what's stored now allows (feed/figure-corrections). A corrected distance
+     * is rescaled from the total stored now; how is kept in [row] before anything is written, so an attempt after one cut short finishes
+     * it. Throws when anything stored can't be read, as a figure there would be taken for one the device didn't record.
+     */
+    @Suppress("ReturnCount") // An activity that's gone, and an attempt that finishes another's.
+    private suspend fun corrected(
+        row: OutboxEntity,
+        payload: MovePayload,
+        change: FiguresChange,
+        stored: StoredActivity,
+    ): CorrectedActivity? {
+        val full = stored.full ?: return null
+        if (stored.unreadable) throw FiguresUnreadableException()
+        val hasTrack = tracks.has(stored.uri)
+        payload.rescale?.let { plan ->
+            val rescale = plan.rescale()
+            val parts =
+                Visibility.all.mapNotNull { tier ->
+                    val place = stored.places[tier]
+                    place?.streams?.let { if (place.streamsBlob in plan.blobs) rescale.streams(it) else it }
+                }
+            val data = mergeStreams(parts)
+            full.finishing(plan, change, hasTrack, data)?.let {
+                return CorrectedActivity(it, data, rescale)
+            }
+        }
+        val corrected = full.corrected(change, hasTrack, stored.data)
+        corrected.rescaled?.let { rescale ->
+            val blobs = stored.places.values.mapNotNullTo(mutableSetOf()) { it.streamsBlob }
+            payloads.update(
+                row,
+                payload.copy(rescale = RescalePlan(rescale.from, rescale.to, rescale.recorded, blobs, corrected.record.maxSpeed)),
+            )
+        }
+        return corrected
     }
 
     /**
@@ -361,15 +442,16 @@ class ActivityMoves(
      * no such move is queued.
      */
     internal suspend fun laidOver(uri: AtUri, record: ActivityRecord): ActivityRecord {
-        val held = payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }
+        val held = heldMoves(uri)
         // A new activity's waiting ticks are always sent after [record], and change nothing else.
         val payload = held.lastOrNull { it.tiers != null && !it.newTicks } ?: return record
         // A later move that only changed who sees the activity leaves an earlier one's sets.
         val sets = held.lastOrNull { it.sets != null }?.sets
         val ticks = payload.ticks?.let { change -> runSuspendCatching { TicksChange(clients.withRouteCids(change.ticks, db)) } }
+        val figures = held.figures()
+        val corrected = held.lastOrNull { it.corrects }?.edited?.record
         val full =
-            record
-                .withFigures(held.figures())
+            (if (corrected != null && figures != null) record.withCorrectionsOf(corrected, figures) else record.withFigures(figures))
                 .withGear(payload.gear?.map(::AtUri))
                 .withCrag(payload.crag)
                 .withTicks(ticks?.getOrNull())
@@ -396,8 +478,10 @@ class ActivityMoves(
             ?.sets
 
     /** The figures the queued moves of [uri] change, a later one's over an earlier one's, or null when none does (record/manual-entry). */
-    suspend fun queuedFigures(uri: AtUri): FiguresChange? =
-        payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }.figures()
+    suspend fun queuedFigures(uri: AtUri): FiguresChange? = heldMoves(uri).figures()
+
+    private suspend fun heldMoves(uri: AtUri): List<MovePayload> =
+        payloads.held(OutboxHold.of(Nsid.FEED_ACTIVITY, requireNotNull(uri.rkey))).filter { it.uri == uri.value }
 
     private fun List<MovePayload>.figures(): FiguresChange? = mapNotNull { it.figures }.reduceOrNull(FiguresChange::then)
 

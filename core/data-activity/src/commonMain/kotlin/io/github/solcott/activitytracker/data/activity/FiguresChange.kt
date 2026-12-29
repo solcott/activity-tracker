@@ -10,8 +10,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class FigureEdit(val value: Long? = null)
 
 /**
- * The figures of a manual entry an edit changed (record/manual-entry), each null when it didn't, so two devices' changes to different
- * figures both last. Units are the record's: seconds, meters, tenths of a degree, beats per minute, watts and kilocalories.
+ * The figures of a manual entry an edit changed (record/manual-entry), or those typed into a recording (feed/figure-corrections), each null
+ * when it didn't, so two devices' changes to different figures both last. Units are the record's: seconds, meters, tenths of a degree,
+ * beats per minute, watts and kilocalories.
  */
 @Serializable
 data class FiguresChange(
@@ -83,6 +84,6 @@ fun ActivityRecord.withFigures(change: FiguresChange?): ActivityRecord {
         )
 }
 
-private fun FigureEdit?.over(stored: Long?): Long? = if (this == null) stored else value
+internal fun FigureEdit?.over(stored: Long?): Long? = if (this == null) stored else value
 
-private fun FigureEdit?.over(stored: Int?): Int? = if (this == null) stored else value?.toInt()
+internal fun FigureEdit?.over(stored: Int?): Int? = if (this == null) stored else value?.toInt()

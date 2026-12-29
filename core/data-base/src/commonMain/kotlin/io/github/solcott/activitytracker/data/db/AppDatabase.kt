@@ -669,6 +669,9 @@ interface OutboxDao {
     /** The account's queue at a glance: changes whenever a write is queued or leaves it. */
     @Query("SELECT COUNT(*) AS size, MAX(id) AS latest FROM outbox WHERE did = :did") fun queueState(did: String): Flow<OutboxQueueState>
 
+    /** Replaces an operation's payload, with what an attempt worked out for the ones after it. */
+    @Query("UPDATE outbox SET payload = :payload WHERE id = :id") suspend fun setPayload(id: Long, payload: String)
+
     @Query("UPDATE outbox SET attempts = attempts + 1, lastError = :error WHERE id = :id") suspend fun markFailed(id: Long, error: String)
 
     @Query("UPDATE outbox SET attempts = attempts + 1, lastError = :error, rejectedAt = :at WHERE id = :id")
