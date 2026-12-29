@@ -17,9 +17,9 @@ class UseAdaptiveComponents(config: Config) :
     Rule(config, "Screens use the adaptive components in app.ui.adaptive, not the Material 3 widgets they wrap.") {
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        val name = expression.calleeExpression?.text
+        val name = expression.calleeName
         val replacement = REPLACEMENTS[name]
-        if (replacement == null || expression.containingKtFile.packageFqName.asString().endsWith(ADAPTIVE_PACKAGE)) return
+        if (replacement == null || expression.containingKtFile.isAdaptive) return
         report(
             Finding(
                 Entity.from(expression),
@@ -30,7 +30,6 @@ class UseAdaptiveComponents(config: Config) :
     }
 
     private companion object {
-        const val ADAPTIVE_PACKAGE = ".ui.adaptive"
         val REPLACEMENTS =
             mapOf(
                 "Scaffold" to "AppScaffold",

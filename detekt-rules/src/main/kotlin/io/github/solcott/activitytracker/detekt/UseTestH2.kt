@@ -19,7 +19,7 @@ class UseTestH2(config: Config) :
     Rule(config, "Tests hold their H2 database as `@get:Rule val h2 = TestH2()`, which drops it after each test.") {
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        when (expression.calleeExpression?.text) {
+        when (expression.calleeName) {
             "JdbcDataSource" -> report(expression, "JdbcDataSource opens an H2 database that nothing drops.")
             "TestH2" -> if (!expression.isRule()) report(expression, "This TestH2 isn't a JUnit rule, so nothing drops its database.")
         }

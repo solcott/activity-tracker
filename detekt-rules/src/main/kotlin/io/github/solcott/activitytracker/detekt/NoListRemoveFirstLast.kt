@@ -37,7 +37,7 @@ class NoListRemoveFirstLast(config: Config) :
     /** `removeFirst` or `removeLast` when [expression] calls one, with no arguments, on a receiver not known to be an `ArrayDeque`. */
     private fun listEndRemoval(expression: KtDotQualifiedExpression): String? {
         val call = expression.selectorExpression as? KtCallExpression
-        val name = call?.calleeExpression?.text?.takeIf { it == "removeFirst" || it == "removeLast" }
+        val name = call?.calleeName?.takeIf { it == "removeFirst" || it == "removeLast" }
         val receiver = (expression.receiverExpression as? KtNameReferenceExpression)?.getReferencedName()
         val noArguments = call != null && call.valueArguments.isEmpty() && call.lambdaArguments.isEmpty()
         return name?.takeIf { noArguments && (receiver == null || receiver !in arrayDequesIn(expression)) }

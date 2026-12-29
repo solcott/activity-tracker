@@ -22,9 +22,9 @@ class NoCardSurface(config: Config) : Rule(config, "Content sits on the page in 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
         val file = expression.containingKtFile
-        if (file.name.removeSuffix(".kt") in allowed || file.packageFqName.asString().endsWith(ADAPTIVE_PACKAGE)) return
-        val name = expression.calleeExpression?.text
-        val bordered = name == "Surface" && expression.valueArguments.any { it.getArgumentName()?.asName?.asString() == "border" }
+        if (file.baseName in allowed || file.isAdaptive) return
+        val name = expression.calleeName
+        val bordered = name == "Surface" && expression.valueArguments.any { it.parameterName == "border" }
         if (name !in CARDS && !bordered) return
         report(
             Finding(
@@ -35,7 +35,6 @@ class NoCardSurface(config: Config) : Rule(config, "Content sits on the page in 
     }
 
     private companion object {
-        const val ADAPTIVE_PACKAGE = ".ui.adaptive"
         val CARDS = setOf("AppCard", "AppStripCard")
     }
 }

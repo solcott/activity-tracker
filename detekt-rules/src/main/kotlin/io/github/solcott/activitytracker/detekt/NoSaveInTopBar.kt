@@ -27,7 +27,7 @@ class NoSaveInTopBar(config: Config) :
             val selector = dot.selectorExpression
             val commits =
                 when {
-                    receiver == "LabelText" && (selector as? KtCallExpression)?.calleeExpression?.text == "save" -> true
+                    receiver == "LabelText" && (selector as? KtCallExpression)?.calleeName == "save" -> true
                     dot.receiverExpression.text.endsWith("Res.string") && COMMIT_SUFFIXES.any { selector?.text.orEmpty().endsWith(it) } ->
                         true
                     else -> false
@@ -45,9 +45,9 @@ class NoSaveInTopBar(config: Config) :
 
     /** The `actions` lambda of an `AppTopBar` call in a UI file, named or trailing; null for anything else. */
     private fun topBarActions(expression: KtCallExpression): KtLambdaExpression? {
-        val isTopBar = expression.containingKtFile.name.endsWith("Ui.kt") && expression.calleeExpression?.text == "AppTopBar"
+        val isTopBar = expression.containingKtFile.name.endsWith("Ui.kt") && expression.calleeName == "AppTopBar"
         val actions =
-            expression.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "actions" }?.getArgumentExpression()
+            expression.valueArguments.firstOrNull { it.parameterName == "actions" }?.getArgumentExpression()
                 ?: expression.lambdaArguments.firstOrNull()?.getLambdaExpression()
         return (actions as? KtLambdaExpression).takeIf { isTopBar }
     }

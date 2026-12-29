@@ -18,7 +18,7 @@ class UseSingleFlight(config: Config) :
     Rule(config, "Presenters launch event work through rememberSingleFlight(), which drops a repeat while the first runs.") {
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        if (expression.calleeExpression?.text != "rememberCoroutineScope") return
+        if (expression.calleeName != "rememberCoroutineScope") return
         if (!expression.containingKtFile.name.endsWith("Presenter.kt")) return
         report(
             Finding(

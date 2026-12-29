@@ -33,9 +33,9 @@ class ShowHandlesNotDids(config: Config) : Rule(config, "People are shown by nam
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
         val file = expression.containingKtFile
-        val name = file.name.removeSuffix(".kt")
+        val name = file.baseName
         if (name in allowed || name.endsWith("Test") || file.packageFqName.asString().startsWith(SERVER_PACKAGE)) return
-        val callee = expression.calleeExpression?.text
+        val callee = expression.calleeName
         val arguments = expression.valueArguments.filterIsInstance<KtValueArgument>()
         if (callee == "Handle") {
             arguments.singleOrNull()?.getArgumentExpression()?.takeIf(::isValueOfAnotherId)?.let {
@@ -51,7 +51,7 @@ class ShowHandlesNotDids(config: Config) : Rule(config, "People are shown by nam
     }
 
     private fun isShown(callee: String?, index: Int, argument: KtValueArgument): Boolean {
-        val named = argument.getArgumentName()?.asName?.asString()
+        val named = argument.parameterName
         return if (named != null) named in TEXT_PARAMETERS else index == 0 && callee in TEXT_CALLS
     }
 
@@ -66,14 +66,14 @@ class ShowHandlesNotDids(config: Config) : Rule(config, "People are shown by nam
                 if (expression.operationToken == KtTokens.ELVIS) shownBy(expression.left) + shownBy(expression.right) else emptyList()
             is KtStringTemplateExpression -> expression.entries.flatMap { shownBy(it.expression) }
             is KtCallExpression ->
-                if (expression.calleeExpression?.text == "AnnotatedString") {
+                if (expression.calleeName == "AnnotatedString") {
                     shownBy(expression.valueArguments.firstOrNull()?.getArgumentExpression())
                 } else {
                     emptyList()
                 }
             is KtQualifiedExpression -> {
                 val call = expression.selectorExpression as? KtCallExpression
-                if (call?.calleeExpression?.text in FALLBACKS) {
+                if (call?.calleeName in FALLBACKS) {
                     val fallback = call?.lambdaArguments?.firstOrNull()?.getLambdaExpression()?.bodyExpression
                     shownBy(expression.receiverExpression) + shownBy(fallback)
                 } else {

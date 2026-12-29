@@ -34,7 +34,7 @@ class NoDirectPdsWrites(config: Config) :
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        val name = expression.calleeExpression?.text
+        val name = expression.calleeName
         if (name !in WRITES || !isCheckedWrite(expression)) return
         val where = placesOf(expression)
         if (where.any { it in executors || it in allowed }) return
@@ -62,7 +62,7 @@ class NoDirectPdsWrites(config: Config) :
         val classes = expression.parents.filterIsInstance<KtClassOrObject>().mapNotNull { it.name }.toList()
         val owner = function?.getParentOfType<KtClassOrObject>(true)?.name
         val functionName = function?.name?.let { if (owner != null) "$owner.$it" else it }
-        return listOfNotNull(functionName) + classes + expression.containingKtFile.name.removeSuffix(".kt")
+        return listOfNotNull(functionName) + classes + expression.containingKtFile.baseName
     }
 
     private companion object {

@@ -18,9 +18,9 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 class UseTextFieldState(config: Config) : Rule(config, "Text fields take a TextFieldState, not value and onValueChange.") {
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
-        if (expression.calleeExpression?.text !in TEXT_FIELDS) return
+        if (expression.calleeName !in TEXT_FIELDS) return
         val args = expression.valueArgumentList?.arguments.orEmpty()
-        val named = args.mapNotNull { it.getArgumentName()?.asName?.asString() }
+        val named = args.mapNotNull { it.parameterName }
         val positional = args.filterNot { it.isNamed() }
         val secondPositional = positional.getOrNull(1)?.getArgumentExpression()?.text
         val valueOverload =
@@ -29,7 +29,7 @@ class UseTextFieldState(config: Config) : Rule(config, "Text fields take a TextF
             report(
                 Finding(
                     Entity.from(expression),
-                    "${expression.calleeExpression?.text} takes a value and onValueChange. Pass the app's TextFieldState instead " +
+                    "${expression.calleeName} takes a value and onValueChange. Pass the app's TextFieldState instead " +
                         "(rememberTextFieldState() from :core-textfield, in the presenter's State if it reads the text), and name " +
                         "every argument after it.",
                 ),

@@ -24,8 +24,7 @@ class NoSystemClockInUi(config: Config) :
         val replacement =
             when {
                 receiver == "Clock" && selector?.text == "System" -> "LocalClock.current"
-                receiver == "TimeZone" && (selector as? KtCallExpression)?.calleeExpression?.text == "currentSystemDefault" ->
-                    "LocalTimeZone.current"
+                receiver == "TimeZone" && (selector as? KtCallExpression)?.calleeName == "currentSystemDefault" -> "LocalTimeZone.current"
                 else -> return
             }
         report(

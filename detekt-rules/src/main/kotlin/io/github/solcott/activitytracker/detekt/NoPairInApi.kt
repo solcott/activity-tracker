@@ -99,7 +99,7 @@ private fun KtExpression.isPlainlyPair(): Boolean =
     when (this) {
         is KtBinaryExpression -> operationReference.getReferencedName() == "to"
         is KtCallExpression ->
-            calleeExpression?.text in setOf("Pair", "Triple", "kotlin.Pair", "kotlin.Triple") ||
+            calleeName in setOf("Pair", "Triple", "kotlin.Pair", "kotlin.Triple") ||
                 typeArguments.any { it.typeReference?.namesPair() == true }
         else -> false
     }
