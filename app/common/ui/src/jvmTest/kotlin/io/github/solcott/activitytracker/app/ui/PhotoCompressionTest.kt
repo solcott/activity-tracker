@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Color
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -41,6 +42,37 @@ class PhotoCompressionTest {
         val small = requireNotNull(Surface.makeRasterN32Premul(300, 400).makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes
         val photo = encodePhoto(small, maxPixels = 2048, quality = 80)
         assertEquals(300 to 400, photo.width to photo.height)
+    }
+
+    /** A 40×20 JPEG, red on its left half and blue on its right, tagged with the EXIF [orientation]. */
+    private fun turnedPhoto(orientation: Int): ByteArray {
+        val surface = Surface.makeRasterN32Premul(40, 20)
+        surface.canvas.drawRect(Rect.makeXYWH(0f, 0f, 20f, 20f), Paint().apply { color = Color.RED })
+        surface.canvas.drawRect(Rect.makeXYWH(20f, 0f, 20f, 20f), Paint().apply { color = Color.BLUE })
+        val jpeg = requireNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG)).bytes
+        // A big-endian TIFF header and one directory entry: Orientation (0x0112), a short.
+        val exif =
+            "Exif\u0000\u0000MM\u0000*".encodeToByteArray() +
+                byteArrayOf(0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation.toByte(), 0, 0, 0, 0, 0, 0)
+        val app1 = byteArrayOf(0xFF.toByte(), 0xE1.toByte(), 0, (exif.size + 2).toByte()) + exif
+        return jpeg.copyOfRange(0, 2) + app1 + jpeg.copyOfRange(2, jpeg.size)
+    }
+
+    /** Whether the pixel of [photo] at [x], [y] is more red than blue. */
+    private fun isRed(photo: CompressedPhoto, x: Int, y: Int): Boolean {
+        val color = Bitmap.makeFromImage(Image.makeFromEncoded(photo.bytes)).getColor(x, y)
+        return Color.getR(color) > Color.getB(color)
+    }
+
+    @Test
+    fun aPhotoTakenOnItsSideIsSavedUprightOnce() {
+        val clockwise = encodePhoto(turnedPhoto(orientation = 6), maxPixels = 2048, quality = 80)
+        assertEquals(20 to 40, clockwise.width to clockwise.height)
+        assertTrue(isRed(clockwise, 10, 5) && !isRed(clockwise, 10, 35), "turned clockwise, its left side is on top")
+
+        val upsideDown = encodePhoto(turnedPhoto(orientation = 3), maxPixels = 2048, quality = 80)
+        assertEquals(40 to 20, upsideDown.width to upsideDown.height)
+        assertTrue(!isRed(upsideDown, 5, 10) && isRed(upsideDown, 35, 10), "turned half round, its left side is on the right")
     }
 
     /**
