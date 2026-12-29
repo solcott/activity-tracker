@@ -225,7 +225,7 @@ private struct StackView: View {
         Following(stack.shown) { shown in
             let pushed = shown.pushed
             let top = onScreen ? pushed.last?.key : nil
-            NavigationStack(path: path(of: pushed)) {
+            PagesStack(stack: stack, pushed: pushed) {
                 // The first record is the stack's root. It changes only when the stack is replaced, and then the view is new too.
                 ScreenView(record: pushed[0])
                     .environment(\.tabRoot, true)
@@ -246,17 +246,52 @@ private struct StackView: View {
             .closingSheets(whenLeaving: top)
         }
     }
+}
 
-    private func path(of records: [HostRecord]) -> Binding<[StackEntry]> {
-        Binding(
-            get: { records.dropFirst().map(StackEntry.init) },
-            set: { newPath in
-                // Shortening to a record also closes the pages drawn beside it, which Kotlin holds above it.
-                if let size = StackPath.size(afterWriting: newPath.map(\.record.key), over: records.map(\.key)) {
-                    stack.popTo(size: Int32(size))
-                }
-            }
-        )
+/// The navigation stack of [pushed]'s records over [root]. It follows them through a path of its own, so a page a link replaces is closed
+/// before the next one opens (`StackPath.stop`).
+private struct PagesStack<Root: View>: View {
+    let stack: TabStack
+    let pushed: [HostRecord]
+    @ViewBuilder let root: () -> Root
+
+    @State private var path: [StackEntry] = []
+    /// The page waiting for the one it replaces to close.
+    @State private var opening: Task<Void, Never>?
+
+    var body: some View {
+        let next = pushed.dropFirst().map(StackEntry.init)
+        NavigationStack(path: Binding(get: { path }, set: { goBack(to: $0) })) { root() }
+            .onChange(of: next, initial: true) { follow() }
+    }
+
+    /// Goes to the pages Kotlin holds now, not the ones just drawn: it closes a page and opens the next in one go (a link, a saved form
+    /// opening what it saved), each a change of its own here, and a page opened while the one before is still closing is lost.
+    private func follow() {
+        // The page that waits opens on its own, with whatever Kotlin holds by then.
+        guard opening == nil else { return }
+        let next = stack.shown.value.pushed.dropFirst().map(StackEntry.init)
+        guard let stop = StackPath.stop(from: path.map(\.record.key), to: next.map(\.record.key)) else {
+            if path != next { path = next }
+            return
+        }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { path = Array(next.prefix(stop)) }
+        opening = Task {
+            // The bar settles on the page left before the next one opens.
+            try? await Task.sleep(for: .milliseconds(100))
+            opening = nil
+            follow()
+        }
+    }
+
+    /// What SwiftUI writes when the athlete goes back. Shortening to a record also closes the pages drawn beside it, which Kotlin holds
+    /// above it.
+    private func goBack(to newPath: [StackEntry]) {
+        guard newPath != path, let size = StackPath.size(afterWriting: newPath.map(\.record.key), over: pushed.map(\.key)) else { return }
+        path = newPath
+        stack.popTo(size: Int32(size))
     }
 }
 

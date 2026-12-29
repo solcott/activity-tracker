@@ -32,4 +32,17 @@ struct StackPathTests {
         #expect(StackPath.size(afterWriting: ["activity", "edit"], over: ["feed", "activity"]) == nil)
         #expect(StackPath.size(afterWriting: ["other"], over: ["feed", "activity", "edit"]) == nil)
     }
+
+    @Test func aReplacedPageIsClosedBeforeTheNextOpens() {
+        #expect(StackPath.stop(from: ["settings", "account"], to: ["settings", "zones"]) == 1)
+        #expect(StackPath.stop(from: ["settings", "account", "leave"], to: ["settings", "zones"]) == 1)
+        #expect(StackPath.stop(from: ["activity"], to: ["settings", "zones"]) == 0)
+    }
+
+    @Test func onlyOpeningOrOnlyClosingGoesStraightThere() {
+        #expect(StackPath.stop(from: ["settings"], to: ["settings", "zones"]) == nil)
+        #expect(StackPath.stop(from: ["settings", "zones"], to: ["settings"]) == nil)
+        #expect(StackPath.stop(from: ["settings"], to: ["settings"]) == nil)
+        #expect(StackPath.stop(from: [], to: ["settings"]) == nil)
+    }
 }

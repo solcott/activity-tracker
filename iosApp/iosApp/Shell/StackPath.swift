@@ -16,4 +16,12 @@ enum StackPath {
         guard newPath.count < current.count, Array(current.prefix(newPath.count)) == newPath else { return nil }
         return newPath.count + 1
     }
+
+    /// Where to stop on the way from the path [shown] to [next], both as keys: what they share, when a page is replaced by another above
+    /// it, as a link can do; nil when the change only opens or only closes pages. SwiftUI makes a replacement in one step, which leaves
+    /// a search field's icon from the page beneath in the bar, and the bar in the last page's colours.
+    static func stop(from shown: [String], to next: [String]) -> Int? {
+        let shared = zip(shown, next).prefix { $0 == $1 }.count
+        return shared < shown.count && shared < next.count ? shared : nil
+    }
 }
