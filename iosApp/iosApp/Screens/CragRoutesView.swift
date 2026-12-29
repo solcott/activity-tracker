@@ -17,18 +17,23 @@ struct CragRoutesView: View {
     var body: some View {
         PagedList(
             state.routes, of: RouteView.self, errorKind: .LoadCragRoutes, id: { $0.uri.value }, keepsTop: true,
-            sections: { _ in sections }, showsStatus: !state.searching, retry: { send(CragRoutesEvent.Retry.shared) },
+            sections: { _ in sections }, showsStatus: !state.searching, open: true, retry: { send(CragRoutesEvent.Retry.shared) },
             loadMore: {
                 if !state.searching { send(CragRoutesEvent.LoadMore.shared) }
             }
         ) {
-            Section {
+            OpenGroup(top: 0) {
                 AppTextField(
-                    label: .routeCragSearch, model: query, state: state.query, layout: .row, hint: Text(.routeCragSearchHint))
+                    label: .routeCragSearch, model: query, state: state.query, layout: .row, hint: Text(.routeCragSearchHint)
+                )
+                .fieldBox()
+                .openQuiet()
                 if !state.searching {
                     CragRouteStyleChips(chips: state.chips.elements(as: StyleChip.self), isChosen: { state.isChosen(chip: $0) }) {
                         send(CragRoutesEvent.StyleChosen(style: $0))
                     }
+                    .openInsets(vertical: 0)
+                    .openQuiet()
                 }
             }
             if let results = state.results {

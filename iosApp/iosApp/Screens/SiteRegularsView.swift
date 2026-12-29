@@ -11,7 +11,7 @@ struct SiteRegularsView: View {
 
     var body: some View {
         PagedList(
-            state.entries, of: SiteRegularEntry.self, errorKind: .LoadRegulars, id: { $0.athlete.did.value }, keepsTop: true,
+            state.entries, of: SiteRegularEntry.self, errorKind: .LoadRegulars, id: { $0.athlete.did.value }, keepsTop: true, open: true,
             retry: { send(SiteRegularsEvent.Retry.shared) }, loadMore: { send(SiteRegularsEvent.LoadMore.shared) }
         ) {
             BoardFilters {
@@ -24,7 +24,7 @@ struct SiteRegularsView: View {
         } empty: {
             EmptyMessage(state.empty)
         }
-        .pinnedPlace(state.viewerEntry != nil) {
+        .pinnedPlace(state.viewerEntry != nil, open: true) {
             if let own = state.viewerEntry { row(own) }
         }
         .pageTitle(Text(.diveSiteRegularsTitle(state.name)))

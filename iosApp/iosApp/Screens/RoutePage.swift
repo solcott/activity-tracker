@@ -20,7 +20,6 @@ struct RoutePage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .cardSpacing()
         // Never shown, as on the shared bar: the sign names the page, and while it loads the crag's name would title the route's page.
         .pageTitle(Text(verbatim: state.route?.record.name ?? state.backTitle ?? ""), titleShown: false)
     }
@@ -29,18 +28,23 @@ struct RoutePage: View {
         PagedList(
             state.ascents, of: AscentView.self, errorKind: .LoadClimbingRoute, id: { state.keyOf(ascent: $0) }, keepsTop: true,
             // The viewer's own ascents first, then the rest as served.
-            sections: { _ in [PagedSection(id: "ascents", title: Text(.routeAscentsCard), items: state.shownAscentList)] },
+            sections: { _ in [PagedSection(id: "ascents", items: state.shownAscentList)] }, open: true,
             retry: { send(RouteEvent.RetryAscents.shared) },
             loadMore: { send(RouteEvent.LoadMoreAscents.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadClimbingRoute, retry: retry).listStatusRow()
             if let card = state.gradeCard {
-                Section {
-                    // Marked on the row, never the Section (see `SiteConditionsSection`).
-                    GradeBarsView(card: card).padding(.vertical, 4).mapSheetLead()
-                } header: {
+                OpenGroup(top: PlacePage.firstTop) {
+                    // Marked on the row, never the group's Section (see `SiteConditionsSection`).
+                    GradeBarsView(card: card).mapSheetLead().openInsets(vertical: 0)
+                } heading: {
                     SectionHeader(Text(.routeGradeCard))
                 }
+            }
+            // The ascents' heading, over them or that there are none.
+            OpenGroup(top: PlacePage.top(first: state.gradeCard == nil)) {
+            } heading: {
+                SectionHeader(Text(.routeAscentsCard))
             }
         } row: { ascent in
             RankRow(

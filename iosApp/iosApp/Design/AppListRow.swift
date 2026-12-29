@@ -15,6 +15,7 @@ struct AppListRow<Trailing: View>: View {
     private var custom = false
     /// The row's background while it isn't selected; nil leaves the list's own.
     private var background: Color?
+    @Environment(\.columnEdges) private var column
 
     /// A row with a control at its trailing edge, or with nothing there when `trailing` is left out of a row that only shows a value.
     init(_ title: Text, summary: Text? = nil, icon: AppIcon? = nil, @ViewBuilder trailing: () -> Trailing) {
@@ -44,8 +45,8 @@ struct AppListRow<Trailing: View>: View {
 
     var body: some View {
         row
-            // nil leaves the list's own background.
-            .listRowBackground(selected ? Color.selectedRow : background)
+            // nil leaves the list's own background; a map's sheet shows through its rows.
+            .listRowBackground(selected ? Color.selectedRow : background ?? (column == nil ? nil : Color.clear))
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

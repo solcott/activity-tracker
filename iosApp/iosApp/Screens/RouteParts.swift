@@ -83,7 +83,7 @@ struct RouteBandRows<Row: View>: View {
 
     var body: some View {
         ForEach(Array(bands.enumerated()), id: \.offset) { _, band in
-            RowSubheading(Text(band.heading))
+            RowSubheading(Text(band.heading)).openInsets(top: 14, bottom: 0).openQuiet()
             ForEach(band.routes.elements(as: RouteViewBasic.self), id: \.uri.value) { route in
                 row(route)
             }

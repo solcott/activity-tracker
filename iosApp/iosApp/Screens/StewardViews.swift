@@ -29,6 +29,23 @@ struct StewardLineView: View {
     }
 }
 
+/// Who manages, runs races on and looks after a place, as a group of their own under its sign: a line each, nothing with none.
+struct StewardLines: View {
+    let lines: [StewardLine]
+    let top: CGFloat
+    let open: (String) -> Void
+
+    var body: some View {
+        if !lines.isEmpty {
+            OpenGroup(top: top) {
+                ForEach(lines, id: \.club) { line in
+                    StewardLineView(line: line, open: open).openInsets(vertical: 8).openQuiet()
+                }
+            }
+        }
+    }
+}
+
 /// What a steward adds to a Conditions section, as its first rows: its status lines as bands (the stricter first when a land manager
 /// disagrees), its notice with photos and byline, the tags it reported, and the next work day with Help out (bordered) opening the event.
 struct StewardCardRows: View {
@@ -40,9 +57,9 @@ struct StewardCardRows: View {
     var body: some View {
         ForEach(Array(card.shownLines.enumerated()), id: \.offset) { _, line in
             StatusLineBand(line: line)
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                .listRowSeparator(.hidden)
                 .leadUnless(!lead)
+                .openInsets(vertical: 6)
+                .openQuiet()
         }
         if let notice = card.notice {
             VStack(alignment: .leading, spacing: 6) {

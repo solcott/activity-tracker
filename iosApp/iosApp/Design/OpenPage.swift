@@ -41,7 +41,7 @@ nonisolated struct OpenEdges: Equatable {
 
 extension View {
     /// A content page's list (the feed, an activity, a place): plain rows on the page's own ground, for `OpenGroup`s, their text at most
-    /// 720 points wide and centred, or where `edges` says. Settings and forms keep the system's grouped list.
+    /// 720 points wide and centred, or where `edges` or the column it is in (`columnEdges`) says. Settings and forms keep the system's grouped list.
     func openPage(edges: OpenEdges? = nil) -> some View {
         modifier(OpenPage(given: edges))
     }
@@ -75,13 +75,14 @@ extension View {
 private struct OpenPage: ViewModifier {
     let given: OpenEdges?
     @State private var measured = OpenEdges()
+    @Environment(\.columnEdges) private var column
 
     func body(content: Content) -> some View {
         content
             .listStyle(.plain)
             .listSectionSpacing(0)
             .environment(\.defaultMinListRowHeight, 0)
-            .environment(\.openEdges, given ?? measured)
+            .environment(\.openEdges, given ?? column ?? measured)
             .onGeometryChange(for: OpenEdges.self) {
                 .of(width: $0.size.width)
             } action: {
@@ -108,10 +109,21 @@ private struct OpenRow: ViewModifier {
     }
 }
 
+/// A map's sheet or panel shows through its rows, lifted off the page's ground in dark. Elsewhere it sets nothing at all: a background of
+/// nil would take away a row's own tint, such as the comment a link lands on.
+private struct ColumnGround: ViewModifier {
+    let clears: Bool
+
+    func body(content: Content) -> some View {
+        if clears { content.listRowBackground(Color.clear) } else { content }
+    }
+}
+
 private struct OpenInsets: ViewModifier {
     let top: CGFloat
     let bottom: CGFloat
     @Environment(\.openEdges) private var edges
+    @Environment(\.columnEdges) private var column
 
     func body(content: Content) -> some View {
         if let edges {
@@ -121,6 +133,7 @@ private struct OpenInsets: ViewModifier {
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
                 .listRowInsets(EdgeInsets(top: top, leading: edges.leading, bottom: bottom, trailing: edges.trailing))
+                .modifier(ColumnGround(clears: column != nil))
         } else {
             content
         }
@@ -200,14 +213,20 @@ struct OpenItem<Content: View>: View {
     }
 }
 
-/// The grey band between two feed items (DESIGN.md "Card pages"), a row of its own: from edge to edge on a phone, else the column's width.
+/// The grey band between two feed items (DESIGN.md "Card pages"), a row of its own: from edge to edge on a phone or a map's sheet,
+/// else the column's width.
 struct ItemBand: View {
     /// An item's own actions, with their touch height, are at its foot, so it needs less over the band than under it.
     private static let top: CGFloat = 8
     private static let bottom: CGFloat = 16
+    @Environment(\.columnEdges) private var column
 
     var body: some View {
-        Color(.itemBand).frame(height: 10).openRow(top: Self.top, bottom: Self.bottom, picture: true).accessibilityHidden(true)
+        // Across a map's sheet or panel whatever its width, where a picture may keep to the gutter.
+        Color(.itemBand).frame(height: 10)
+            .openRow(top: Self.top, bottom: Self.bottom, picture: true)
+            .transformEnvironment(\.openEdges) { if column != nil { $0?.bleeds = true } }
+            .accessibilityHidden(true)
     }
 }
 
@@ -266,6 +285,10 @@ struct PageGroup<Heading: View, Content: View, Footer: View>: View {
 extension EnvironmentValues {
     /// Where an open page's text starts and ends (`openPage`); nil outside one, such as in a form's grouped list.
     @Entry var openEdges: OpenEdges?
+
+    /// Where the text of an open page starts and ends in a column that says so (a map's sheet or panel, whose list keeps to the gutter its
+    /// sign or heading is on, however wide); nil where the page measures its own width.
+    @Entry var columnEdges: OpenEdges?
 
     /// Whether a `SectionHeader` heads an open page's group, so it is set at the section size rather than as a grouped list's header.
     @Entry var onOpenPage = false

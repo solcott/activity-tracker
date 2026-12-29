@@ -7,6 +7,7 @@ import SwiftUI
 /// A board's choices over its entries: the segmented one, when there is one, then the menus in a row that wraps, together in one of
 /// the list's status rows, so they read as part of the page and take one row's padding.
 struct BoardFilters<Segments: View, Menus: View>: View {
+    @Environment(\.openEdges) private var edges
     private let segments: Segments
     private let menus: Menus
 
@@ -23,7 +24,7 @@ struct BoardFilters<Segments: View, Menus: View>: View {
             // Wrapping onto a second line when they don't fit, as the shared filters' FlowRow does.
             FlowRow { menus }
         }
-        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 4, leading: edges?.leading ?? 16, bottom: 4, trailing: edges?.trailing ?? 16))
         .listStatusRow()
     }
 }
@@ -99,16 +100,39 @@ extension View {
     /// Pins a board's `chips` in one row under the navigation bar (segments/segment-leaderboards), scrolling sideways when they don't fit
     /// and never wrapping, with the list starting right under them. The list scrolls under the row as it does under the system's bar:
     /// with the scroll edge effect on iOS 26, and over the bar material with a hairline before it. A change of `resetting` scrolls the
-    /// row back to its leading edge (a chip that moved to lead it).
-    func boardChips(resetting: Bool = false, @ViewBuilder _ chips: () -> some View) -> some View {
+    /// row back to its leading edge (a chip that moved to lead it). Over an `open` page's list it starts where the list's text does.
+    func boardChips(resetting: Bool = false, open: Bool = false, @ViewBuilder _ chips: () -> some View) -> some View {
         let row = ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) { chips() }
-                .padding(.horizontal, 16)
                 .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .modifier(BoardBarEdges(open: open, margin: 16, scrolls: true))
         .id(resetting)
         return contentMargins(.top, 4, for: .scrollContent).pageBar { row }
+    }
+}
+
+/// A board's bar, its chips or the viewer's own place, on the edges of the list it stands over: an `open` page's text, else `margin` in.
+private struct BoardBarEdges: ViewModifier {
+    let open: Bool
+    let margin: CGFloat
+    /// Whether the bar scrolls sideways, so its content passes the edges as it moves.
+    var scrolls = false
+    @State private var measured = OpenEdges()
+
+    func body(content: Content) -> some View {
+        let edges = open ? measured : OpenEdges(leading: margin, trailing: margin)
+        let insets = EdgeInsets(top: 0, leading: edges.leading, bottom: 0, trailing: edges.trailing)
+        Group {
+            if scrolls { content.contentMargins(.horizontal, insets, for: .scrollContent) } else { content.padding(insets) }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: OpenEdges.self) {
+            .of(width: $0.size.width)
+        } action: {
+            measured = $0
+        }
     }
 }
 
@@ -160,6 +184,7 @@ struct RankRow: View {
 
     @ScaledMetric(relativeTo: .headline) private var rankWidth: CGFloat = 26
     @ScaledMetric(relativeTo: .headline) private var crownSize: CGFloat = 26
+    @Environment(\.columnEdges) private var column
 
     var body: some View {
         let name = self.name ?? athlete.map { AppStrings.string(LabelText.shared.name(account: $0)) } ?? ""
@@ -185,7 +210,7 @@ struct RankRow: View {
             }
         }
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))
-        .listRowBackground(own ? Color.accentColor.opacity(0.12) : nil)
+        .listRowBackground(own ? Color.accentColor.opacity(0.12) : column == nil ? nil : Color.clear)
     }
 
     /// The rank (or the Mayor's crown, or nothing) and the avatar.
@@ -245,9 +270,12 @@ extension RankRow {
 /// The viewer's own place under "Your place", in a bar fixed to the bottom of a board while they aren't among the entries loaded
 /// (`pinnedPlace`, a `pageBar`), which the list scrolls under and insets to.
 struct YourPlace<Row: View>: View {
+    private let open: Bool
     private let row: Row
 
-    init(@ViewBuilder row: () -> Row) {
+    /// `open` lines it up with an open page's list, else with the system's grouped one.
+    init(open: Bool = false, @ViewBuilder row: () -> Row) {
+        self.open = open
         self.row = row()
     }
 
@@ -257,18 +285,18 @@ struct YourPlace<Row: View>: View {
                 .accessibilityAddTraits(.isHeader)
             row
         }
-        .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(BoardBarEdges(open: open, margin: 20))
     }
 }
 
 extension View {
     /// This board with the viewer's own place, when `own` is set, pinned under it in a `YourPlace` bar.
-    func pinnedPlace<Row: View>(_ own: Bool, @ViewBuilder row: @escaping () -> Row) -> some View {
+    func pinnedPlace<Row: View>(_ own: Bool, open: Bool = false, @ViewBuilder row: @escaping () -> Row) -> some View {
         pageBar(edge: .bottom) {
             if own {
-                YourPlace(row: row)
+                YourPlace(open: open, row: row)
             }
         }
     }
@@ -311,38 +339,22 @@ struct NotListedRow: View {
 }
 
 /// Two `LeaderCardView`s side by side (a segment's Leaderboard and Mayor, a dive site's Top regular and Your dives), one under the other
-/// when too narrow; side by side they share the taller one's height.
+/// when too narrow.
 struct LeaderCardsRow<Cards: View>: View {
-    var spacing: CGFloat = 12
     @ViewBuilder let cards: Cards
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: spacing) { cards }.fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 12) { cards }
+            HStack(alignment: .top, spacing: PageRhythm.gutter) { cards }
+            VStack(alignment: .leading, spacing: PageRhythm.groupGap) { cards }
         }
+        .openQuiet()
     }
 }
 
-extension View {
-    /// A leader card's share of a `LeaderCardsRow`: at least 150 points, and as wide and tall as its row allows; `card` draws it on its
-    /// own raised card (a dive site's, whose cards aren't in list rows).
-    func leaderCardFrame(card: Bool = false) -> some View {
-        Group {
-            if card {
-                padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .frame(minWidth: 150, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .appCardBackground()
-            } else {
-                frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-}
-
-/// A board's leader in brief, on the page it belongs to (a segment's Mayor, a dive site's top Regular): the board's title, the leader's
-/// picture, name and count, or that there is none yet, and the viewer's own count; a tap opens the board. Its words are Kotlin's.
+/// A board's leader in brief, on the page it belongs to (a segment's Mayor, a dive site's top Regular), as an open block with no surface:
+/// the board's title as a group's heading with the disclosure mark after it, the leader's picture, name and count, or that there is none
+/// yet, and the viewer's own count; a tap anywhere on it opens the board. Its words are Kotlin's.
 struct LeaderCardView: View {
     let title: any AppText
     let leader: ProfileViewBasic?
@@ -355,9 +367,13 @@ struct LeaderCardView: View {
     let open: () -> Void
 
     var body: some View {
-        AppListRow(opens: open) {
+        Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title).font(.title3.weight(.semibold))
+                    DisclosureMark()
+                }
+                .padding(.bottom, PageRhythm.headingGap - 6)
                 if let leader {
                     let name = AppStrings.string(LabelText.shared.name(account: leader))
                     HStack(spacing: 12) {
@@ -385,8 +401,12 @@ struct LeaderCardView: View {
                 }
             }
             .foregroundStyle(.primary)
+            // At least 150 points, and as wide as its row allows.
+            .frame(minWidth: 150, maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits([.isButton, .isHeader])
     }
 }

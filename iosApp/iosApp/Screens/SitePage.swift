@@ -28,7 +28,6 @@ struct SitePage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .cardSpacing()
         .pageTitle(
             Text(verbatim: state.site.map { PlaceNameTexts.shared.currentName(site: $0) } ?? ""), titleShown: state.site == nil
         )
@@ -40,10 +39,11 @@ struct SitePage: View {
         .trailStatusSheet(state.status)
     }
 
-    private func list(_ site: SiteView) -> some View {
+    /// The sheet's or column's list, which a snapshot draws whole.
+    func list(_ site: SiteView) -> some View {
         PagedList(
             state.dives, of: ActivityView.self, errorKind: .LoadDiveSiteDives, id: { $0.uri.value }, keepsTop: true,
-            sections: { dives in PagedSection.each(dives) { $0.uri.value } }, retry: retryDives,
+            sections: { dives in PagedSection.each(dives) { $0.uri.value } }, open: true, retry: retryDives,
             loadMore: { send(SiteEvent.LoadMoreDives.shared) }
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadDiveSite, retry: retry).listStatusRow()
@@ -51,7 +51,7 @@ struct SitePage: View {
             if state.hasReports {
                 // Its official or steward band first, then climbers' or the water's word (sites/crags, sites/water-spots).
                 if let card = state.reports.card {
-                    TrailConditionsSection(fields: state.reports, card: card, lead: true)
+                    TrailConditionsSection(fields: state.reports, card: card, lead: true, top: PlacePage.firstTop)
                 }
             } else if state.isSummitOrPass || state.isVenue {
                 // A summit's or pass's log, or Your sessions here at a venue (sites/venues).
@@ -61,23 +61,20 @@ struct SitePage: View {
             }
             let photos = state.shownPhotos
             if !photos.isEmpty {
-                Section {
-                    SitePhotos(photos: photos, more: state.morePhotos) { send(SiteEvent.OpenPhoto(photo: $0)) }
-                        .listRowInsets(EdgeInsets())
-                } header: {
+                OpenGroup {
+                    SitePhotos(photos: photos, more: state.morePhotos) { send(SiteEvent.OpenPhoto(photo: $0)) }.openRow(picture: true)
+                } heading: {
                     SectionHeader(Text(SitePageTexts.shared.photosTitle))
                 }
-                .listRowBackground(Color.clear)
             }
             // A venue's Sports here, its sport choice, then one Regulars card for the chosen sport (sites/venues).
             if state.isVenue {
                 VenueSportsSection(state: state, send: send)
             } else if let regulars = state.regulars {
-                Section {
-                    SiteLeaders(regulars: regulars, kind: state.kind) { send(SiteEvent.OpenRegulars.shared) }
+                // The blocks are headed as groups are, so they stand as far from what is over them.
+                OpenGroup(top: PageRhythm.sectionGap) {
+                    SiteLeaders(regulars: regulars, kind: state.kind) { send(SiteEvent.OpenRegulars.shared) }.openInsets(vertical: 0)
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
             }
             // A crag's routes, after Top regular and Your visits (sites/crags, climbing/route-records).
             if let routes = state.routes {
@@ -87,10 +84,10 @@ struct SitePage: View {
             if let amenities = state.amenities {
                 AmenitySection(list: amenities)
             }
-            SiteStrips(state: state, site: site, send: send)
-            // The dives' heading, over their cards.
-            Section {
-            } header: {
+            SiteStrips(state: state, site: site, first: stripsFirst, send: send)
+            // The dives' heading, over them.
+            OpenGroup {
+            } heading: {
                 SectionHeader(Text(SiteTexts.shared.visitsHeading(kind: state.kind)))
             }
         } row: { dive in
@@ -98,6 +95,12 @@ struct SitePage: View {
         } empty: {
             EmptyMessage(SiteTexts.shared.noVisits(kind: state.kind))
         }
+    }
+
+    /// Whether nothing stands between the sign and the strips.
+    private var stripsFirst: Bool {
+        !state.hasReports && state.isSummitOrPass && state.yourVisits == nil && state.shownPhotos.isEmpty && state.regulars == nil
+            && state.routes == nil && state.amenities == nil
     }
 
     /// A dive as the shared page shows it: no author link and no Like, its photos opening the dive as the card does.
@@ -137,12 +140,12 @@ private struct SiteConditionsSection: View {
     var body: some View {
         let texts = SitePageTexts.shared
         let figures = state.conditionFigures(units: stats.units)
-        Section {
-            // One row, marked as the map sheet's lead: the mark goes on the row, never on the Section, which it would fold, header
-            // and all, into one centred cell.
+        OpenGroup(top: PlacePage.firstTop) {
+            // One row, marked as the map sheet's lead: the mark goes on the row, never on the group's Section, which it would fold into
+            // one centred cell.
             VStack(alignment: .leading, spacing: 8) {
                 if let conditions = state.conditions, !figures.isEmpty {
-                    FigureRow(figures, spacing: 0, font: .headline).padding(.vertical, 4)
+                    FigureRow(figures, spacing: 0, font: .headline).padding(.bottom, 4)
                     SiteConditionsDetail(conditions: conditions)
                 } else {
                     Text(texts.conditionsNone).foregroundStyle(.secondary)
@@ -150,7 +153,8 @@ private struct SiteConditionsSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mapSheetLead()
-        } header: {
+            .openInsets(vertical: 0)
+        } heading: {
             SectionHeader(Text(texts.conditionsTitle))
         }
     }
@@ -164,17 +168,18 @@ private struct SiteYourVisitsSection: View {
 
     var body: some View {
         let texts = SitePageTexts.shared
-        Section {
+        OpenGroup(top: PlacePage.firstTop) {
             // One row, marked as the map sheet's lead on the row rather than the Section (see `SiteConditionsSection`).
             VStack(alignment: .leading, spacing: 8) {
-                FigureRow(state.shownYourVisitFigures, spacing: 0, font: .headline).padding(.vertical, 4)
+                FigureRow(state.shownYourVisitFigures, spacing: 0, font: .headline).padding(.bottom, 4)
                 if let first = texts.firstThisYear(visits: visits) {
                     Text(first).font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mapSheetLead()
-        } header: {
+            .openInsets(vertical: 0)
+        } heading: {
             SectionHeader(Text(state.yourVisitsTitle))
         }
     }
@@ -182,7 +187,7 @@ private struct SiteYourVisitsSection: View {
 
 /// A venue's Sports here, the sport choice and its Regulars (sites/venues), as the shared page: each sport's icon, its name over the
 /// facility it is done on and its visits trailing; then All and each sport, segmented for two to four sports, a menu for more and nothing
-/// for one; then one Regulars card for the chosen sport, its top regular and the viewer's place, opening the whole board.
+/// for one; then one Regulars block for the chosen sport, its top regular and the viewer's place, opening the whole board.
 private struct VenueSportsSection: View {
     let state: SiteState
     let send: (any SiteEvent) -> Void
@@ -191,7 +196,8 @@ private struct VenueSportsSection: View {
         let texts = VenuePageTexts.shared
         let rows = state.shownSportRows
         if !rows.isEmpty {
-            Section {
+            // First under the sign for an athlete with no session here yet.
+            OpenGroup(top: PlacePage.top(first: state.yourVisits == nil && state.shownPhotos.isEmpty)) {
                 ForEach(rows.indices, id: \.self) { index in
                     let row = rows[index]
                     HStack(spacing: 12) {
@@ -205,28 +211,29 @@ private struct VenueSportsSection: View {
                     }
                     .accessibilityElement(children: .combine)
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(texts.sportsTitle))
             }
         }
         if let choice = state.sportChoice {
-            BoardFilters {
-                if state.sportSegmented { BoardSegments(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
-            } menus: {
-                if !state.sportSegmented { BoardMenu(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
+            OpenGroup {
+                BoardFilters {
+                    if state.sportSegmented { BoardSegments(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
+                } menus: {
+                    if !state.sportSegmented { BoardMenu(choice) { send(SiteEvent.SportChosen(sport: $0)) } }
+                }
             }
         }
         if let regulars = state.regulars {
-            Section {
+            // Close under the choice that says whose regulars these are.
+            OpenGroup(top: state.sportChoice == nil ? PageRhythm.sectionGap : PageRhythm.groupGap) {
                 LeaderCardView(
                     title: texts.regularsTitle(sport: state.sport), leader: regulars.leader?.athlete,
                     value: SitePageTexts.shared.regularValue(entry: regulars.leader, kind: state.kind),
                     none: texts.regularsNone, own: SitePageTexts.shared.yourRank(viewer: regulars.viewer)
                 ) { send(SiteEvent.OpenRegulars.shared) }
-                .leaderCardFrame(card: true)
+                .openInsets(vertical: 0)
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
         }
     }
 }
@@ -237,6 +244,7 @@ private struct SitePhotos: View {
     let photos: [SitePhoto]
     let more: (any AppText)?
     let open: (SitePhoto) -> Void
+    @Environment(\.openEdges) private var edges
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -262,10 +270,12 @@ private struct SitePhotos: View {
                 }
             }
         }
+        // The row runs to the list's edges, its first photo on the gutter.
+        .contentMargins(.horizontal, edges?.bleeds == true ? PageRhythm.gutter : 0, for: .scrollContent)
     }
 }
 
-/// For an active site, Top regular and Your dives as two cards side by side, one under the other when too narrow.
+/// For an active site, Top regular and Your dives side by side, one under the other when too narrow.
 private struct SiteLeaders: View {
     let regulars: RegularsSummary
     let kind: String
@@ -280,28 +290,28 @@ private struct SiteLeaders: View {
                 none: SiteTexts.shared.regularsNone(kind: kind),
                 own: nil, stacked: true, open: open
             )
-            .leaderCardFrame(card: true)
             LeaderCardView(
                 title: texts.yourBoardTitle(kind: kind), leader: regulars.viewer?.athlete,
                 value: texts.regularValue(entry: regulars.viewer, kind: kind),
                 none: texts.yourDivesNone, own: texts.yourRank(viewer: regulars.viewer), stacked: true, open: open
             )
-            .leaderCardFrame(card: true)
         }
     }
 }
 
-/// A crag's Routes card (climbing/route-records), as the shared `RoutesCard`: style chips at a crag of two or more styles, its first
+/// A crag's Routes (climbing/route-records), as the shared `RoutesCard`: style chips at a crag of two or more styles, its first
 /// routes easiest first under a heading per grade band, each opening the route, then "All 64 routes" opening the Crag routes page.
 struct CragRoutesSection: View {
     let card: CragRoutesCard
     let send: (any SiteEvent) -> Void
 
     var body: some View {
-        Section {
+        OpenGroup {
             CragRouteStyleChips(chips: card.summary.chips.elements(as: StyleChip.self), isChosen: { card.isChosen(chip: $0) }) {
                 send(SiteEvent.RouteStyleChosen(style: $0))
             }
+            .openInsets(vertical: 0)
+            .openQuiet()
             RouteBandRows(bands: card.bands.elements(as: RouteBand.self)) { route in
                 let view = card.viewOf(route: route)
                 RouteRow(route: route, best: view?.viewer?.best, ascents: view?.ascents) {
@@ -309,16 +319,18 @@ struct CragRoutesSection: View {
                 }
             }
             AppListRow(Text(card.allText)) { send(SiteEvent.OpenCragRoutes.shared) }
-        } header: {
+        } heading: {
             SectionHeader(Text(.routeCragRoutes))
         }
     }
 }
 
-/// Names and About as disclosure rows of one grouped section, opened from `state.openStrip`, one at a time.
+/// Names and About as disclosure rows of one group, split by a hairline, opened from `state.openStrip`, one at a time.
 private struct SiteStrips: View {
     let state: SiteState
     let site: SiteView
+    /// Whether they are the first group under the sign (a summit no one has logged).
+    let first: Bool
     let send: (any SiteEvent) -> Void
 
     var body: some View {
@@ -333,7 +345,7 @@ private struct SiteStrips: View {
                     canPropose: state.canPropose)))
         let namesOpen = PlaceNameTexts.shared.shows(
             proposals: Int32(proposals.count), history: Int32(history.count), canPropose: state.canPropose, fields: state.names)
-        Section {
+        OpenGroup(top: first ? PlacePage.firstTop - 8 : PageRhythm.groupGap) {
             if namesOpen {
                 DisclosureGroup(isExpanded: binding(.Names)) {
                     PlaceNamesRows(
@@ -346,6 +358,8 @@ private struct SiteStrips: View {
             }
             DisclosureGroup(isExpanded: binding(.About)) {
                 SiteAbout(site: site, spotAbout: state.shownSpotAbout) { send(SiteEvent.OpenOriginal.shared) }
+                    .openInsets(vertical: 4)
+                    .openQuiet()
             } label: {
                 StripLabel(Text(texts.aboutTitle), summary: Text(texts.aboutSummary(site: site)))
             }

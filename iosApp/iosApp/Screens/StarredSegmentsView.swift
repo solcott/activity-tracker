@@ -20,10 +20,10 @@ struct StarredSegmentsView: View {
             List {
                 ListErrorRow(signIn)
             }
-            .listStyle(.insetGrouped)
+            .openPage()
         } else {
             PagedList(
-                state.segments, of: StarredSegment.self, errorKind: .LoadStarredSegments, id: { $0.uri.value },
+                state.segments, of: StarredSegment.self, errorKind: .LoadStarredSegments, id: { $0.uri.value }, open: true,
                 retry: { send(StarredSegmentsEvent.Retry.shared) }, loadMore: { send(StarredSegmentsEvent.LoadMore.shared) }
             ) {
                 // Why the last unstar failed, over the stars, which stay.

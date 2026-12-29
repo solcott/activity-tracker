@@ -32,8 +32,8 @@ enum MapSheetStyle {
     static let headGrabberTop: CGFloat = 8
     /// How much of the screen's height the sheet takes where it opens, when nothing in it is marked `mapSheetLead()`.
     static let middleShare: CGFloat = 0.5
-    /// How much of what follows a lead card the middle detent shows: the list's gap and the next card's top edge, which says there is more.
-    static let leadGap: CGFloat = 60
+    /// How much of what follows a lead group the middle detent shows: the gap and the next group's heading, which says there is more.
+    static let leadGap: CGFloat = 84
     /// The least share of the screen the map keeps above a middle sheet sized to its lead card.
     static let minMapShare: CGFloat = 0.25
     /// The share the map keeps on a short screen (a phone held sideways, under `shortScreen` points), where a quarter would leave only a
@@ -55,9 +55,6 @@ enum MapSheetStyle {
         uiColor: UIColor { traits in
             UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
         })
-    /// A place page's sheet (ui/card-pages): the page's own grouped background, not the elevated level's, whose dark grey is the cards'
-    /// own, so the cards in its list read apart from it as on any grouped page.
-    static let groupedBackground = Color(uiColor: .systemGroupedBackground)
     /// The system sheet's shadow: none on iOS 26; on iOS 18 a 2-point one in black at 10% in light and 24% in dark.
     static let shadow = Color(
         uiColor: UIColor { traits in
@@ -84,12 +81,12 @@ struct SheetGrabber: View {
 ///
 /// A place page (ui/card-pages) gives the sheet a [head], its place sign as a board: drawn at the sheet's top, the grabber in its top
 /// margin (in [grabberColor] when given), staying put while the list scrolls under it, and setting the lowest detent to its own height, so
-/// the sign alone shows there. Its first card, marked `mapSheetLead()`, sizes the middle detent to the sign and that card. Its sheet takes
-/// the grouped background, so its list's cards read as cards.
+/// the sign alone shows there. Its first group, marked `mapSheetLead()`, sizes the middle detent to the sign and that group. Its list is an
+/// open page's (`openPage`), whose rows show the sheet's own ground.
 ///
-/// Explore's (places/explore) asks for three things more: what floats over the map's top, which a full sheet stops under
-/// ([floatingTop]); the grouped background with no head ([grouped]); and the map told where the sheet rests now, not only where it
-/// opened, a full one counting as a middle one ([followsRest]). While something takes its place it slides away ([away]), keeping its
+/// Explore's (places/explore) asks for two things more: what floats over the map's top, which a full sheet stops under
+/// ([floatingTop]); and the map told where the sheet rests now, not only where it opened, a full one counting as a middle one
+/// ([followsRest]). While something takes its place it slides away ([away]), keeping its
 /// list where it was.
 struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
     @Binding var detent: MapSheetDetent
@@ -98,7 +95,6 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
     let head: Head?
     var grabberColor: Color?
     var floatingTop: CGFloat = 0
-    var grouped = false
     var followsRest = false
     var away = false
 
@@ -171,7 +167,7 @@ struct MapSheetLayout<Map: View, Sheet: View, Head: View>: View {
                     .frame(maxWidth: .infinity)
                     // The content clipped to the rounded top, the background left whole to run on under the tab bar.
                     .clipShape(MapSheetStyle.shape)
-                    .mapSheetBackground(head == nil && !grouped ? MapSheetStyle.background : MapSheetStyle.groupedBackground)
+                    .mapSheetBackground(MapSheetStyle.background)
                     .offset(y: away ? shown + bottom : 0)
                     .stripMotion(away)
                     .accessibilityHidden(away)
@@ -241,14 +237,14 @@ extension MapSheetLayout {
 }
 
 extension MapSheetLayout where Head == EmptyView {
-    /// Explore's sheet: under what floats over the map's top, on the grouped background, the map following where it rests.
+    /// Explore's sheet: under what floats over the map's top, the map following where it rests.
     init(
         detent: Binding<MapSheetDetent>, under floatingTop: CGFloat, away: Bool,
         @ViewBuilder map: @escaping (_ coveredTop: CGFloat, _ coveredBottom: CGFloat) -> Map, @ViewBuilder sheet: () -> Sheet
     ) {
         self.init(
-            detent: detent, map: map, sheet: sheet(), head: nil, grabberColor: nil, floatingTop: floatingTop, grouped: true,
-            followsRest: true, away: away)
+            detent: detent, map: map, sheet: sheet(), head: nil, grabberColor: nil, floatingTop: floatingTop, followsRest: true,
+            away: away)
     }
 
     /// A sheet with no head (a list over the map).

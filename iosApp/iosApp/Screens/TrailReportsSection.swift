@@ -5,7 +5,7 @@ import SwiftUI
 /// boards, and, over the page, the report sheet with adding photos from the viewer's rides and the question before a non-public ride's
 /// photo is shared. Every word and condition is Kotlin's (`TrailReportTexts`, `ReportFields`), shared with the Compose page.
 
-/// The Conditions section: the lead tag in large type (Closed in red with its symbol), the riders line, the other tags, the newest note
+/// The Conditions group, its heading opening every report when there are any: the lead tag in large type (Closed in red with its symbol), the riders line, the other tags, the newest note
 /// with its author, or that nothing is current and the last report; all of which opens every report. Then the photo strip, See all, and
 /// for a viewer who may report, the question after a recent ride with Report conditions and Add photos.
 struct TrailConditionsSection: View {
@@ -16,88 +16,107 @@ struct TrailConditionsSection: View {
     /// Whether this card leads a place page's map sheet (a crag's, sites/crags): its leading rows are marked (`mapSheetLead()`), never
     /// the `Section`, which the mark would fold.
     var lead = false
+    /// The space above its heading.
+    var top: CGFloat = PageRhythm.sectionGap
 
     var body: some View {
-        Section {
-            // What the trail's steward says leads the card (segments/trail-updates).
-            if let steward = card.steward {
-                StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
-            }
-            if let band = card.official {
-                OfficialBandView(band: band)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    // One card with the riders' word under it, not two rows.
-                    .listRowSeparator(.hidden)
-                    .leadUnless(!lead)
-            }
-            // With no report on a crag or spot there is nothing to list, so its summary opens nothing (sites/crags).
+        OpenGroup(top: top) {
+            rows.openQuiet()
+        } heading: {
+            // The one Trail conditions heading, as the trail page's: its count, then the mark while it opens the reports, trailing.
             if card.opensReports {
-                AppListRow(opens: { send(TrailReportEvent.OpenReports.shared) }) {
-                    summary
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .leadUnless(!lead)
+                Button(action: openReports) { heading.contentShape(Rectangle()) }.buttonStyle(.plain)
             } else {
-                summary.accessibilityElement(children: .combine).leadUnless(!lead)
+                heading
             }
-            let photos = card.shownPhotos
-            if !photos.isEmpty {
-                TrailPhotoStrip(photos: photos, more: card.morePhotos) { send(TrailReportEvent.OpenPhoto(index: Int32($0))) }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                if let seeAll = card.seeAll {
-                    Button {
-                        send(TrailReportEvent.OpenPhoto(index: 0))
-                    } label: {
-                        Text(seeAll)
-                    }
-                }
-            }
-            if card.offersReport {
-                if let ask = card.ask {
-                    Text(ask)
-                }
-                Button {
-                    send(TrailReportEvent.Open.shared)
-                } label: {
-                    Label {
-                        Text(.trailReportConditions)
-                    } icon: {
-                        Image(.report)
-                    }
-                }
-                if card.offersAddPhotos {
-                    Button {
-                        send(TrailReportEvent.OpenAddPhotos.shared)
-                    } label: {
-                        Label {
-                            Text(.trailAddPhotos)
-                        } icon: {
-                            Image(AppIcon.addPhoto)
-                        }
-                    }
-                }
-            }
-            // The steward's or land manager's status change, for a viewer who may post for them (sites/crags).
-            if card.offersStatus {
-                Button {
-                    send(TrailReportEvent.OpenStatus.shared)
-                } label: {
-                    Label {
-                        Text(.stewardChangeStatus)
-                    } icon: {
-                        Image(AppIcon.closed)
-                    }
-                }
-            }
-        } header: {
-            // The one Trail conditions heading, as the trail page's: the shared header, its count trailing.
-            SectionHeader(
-                Text(.trailConditionsTitle),
-                trailing: {
-                    if let count = card.count { Text(count).font(.footnote).foregroundStyle(.secondary) }
-                })
         }
+    }
+
+    private var heading: some View {
+        SectionHeader(
+            Text(.trailConditionsTitle),
+            trailing: {
+                HStack(spacing: 6) {
+                    if let count = card.count { Text(count).font(.footnote).foregroundStyle(.secondary) }
+                    if card.opensReports { DisclosureMark() }
+                }
+            })
+    }
+
+    @ViewBuilder private var rows: some View {
+        // What the trail's steward says leads the card (segments/trail-updates).
+        if let steward = card.steward {
+            StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
+        }
+        if let band = card.official {
+            OfficialBandView(band: band).leadUnless(!lead).openInsets(vertical: 6)
+        }
+        // With no report on a crag or spot there is nothing to list, so its summary opens nothing (sites/crags).
+        if card.opensReports {
+            Button(action: openReports) {
+                summary.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .leadUnless(!lead)
+            .openInsets(vertical: 6)
+        } else {
+            summary.accessibilityElement(children: .combine).leadUnless(!lead).openInsets(vertical: 6)
+        }
+        let photos = card.shownPhotos
+        if !photos.isEmpty {
+            TrailPhotoStrip(photos: photos, more: card.morePhotos) { send(TrailReportEvent.OpenPhoto(index: Int32($0))) }
+                .openInsets(vertical: 6)
+            if let seeAll = card.seeAll {
+                Button {
+                    send(TrailReportEvent.OpenPhoto(index: 0))
+                } label: {
+                    Text(seeAll).foregroundStyle(.tint)
+                }
+            }
+        }
+        if card.offersReport {
+            if let ask = card.ask {
+                Text(ask)
+            }
+            Button {
+                send(TrailReportEvent.Open.shared)
+            } label: {
+                Label {
+                    Text(.trailReportConditions).foregroundStyle(.tint)
+                } icon: {
+                    Image(.report)
+                }
+            }
+            if card.offersAddPhotos {
+                Button {
+                    send(TrailReportEvent.OpenAddPhotos.shared)
+                } label: {
+                    Label {
+                        Text(.trailAddPhotos).foregroundStyle(.tint)
+                    } icon: {
+                        Image(AppIcon.addPhoto)
+                    }
+                }
+            }
+        }
+        // The steward's or land manager's status change, for a viewer who may post for them (sites/crags).
+        if card.offersStatus {
+            Button {
+                send(TrailReportEvent.OpenStatus.shared)
+            } label: {
+                Label {
+                    Text(.stewardChangeStatus).foregroundStyle(.tint)
+                } icon: {
+                    Image(AppIcon.closed)
+                }
+            }
+        }
+    }
+
+    private func openReports() {
+        send(TrailReportEvent.OpenReports.shared)
     }
 
     /// The conditions themselves, or that none are current.

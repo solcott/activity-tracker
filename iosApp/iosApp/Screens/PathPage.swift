@@ -14,7 +14,7 @@ import SwiftUI
 /// profile (segments/path-profile) draws it at the top of the list (under the map beside the list when wide) with its rows' stretches
 /// marked and the selected one shaded (`PathProfile`), and scrubbing it marks the spot on the map. Its conditions (segments/trail-reports)
 /// head the list (`PathConditionsSection`), a closed segment's row says so under its name, and the map labels a closed line Closed. What it
-/// says is Kotlin's (`PathTexts`, `TrailReportTexts`). What's along the trail (places/amenities) is a card after the description
+/// says is Kotlin's (`PathTexts`, `TrailReportTexts`). What's along the trail (places/amenities) is a group after the description
 /// (`AmenitySection`) and discs on the map, sharing the page's selection. A whitewater section (segments/whitewater-sections) has the water
 /// sign with its class tile, its flow leading Conditions (`RiverFlowView`, on the environment's clock), and its Rapids card before Along
 /// the way, their numeral discs on the map with the line's downstream chevrons. Named so because `PathView` is the lexicon's.
@@ -152,37 +152,47 @@ struct PathPage: View {
     /// The trail's elevation profile under its title, nothing without one.
     @ViewBuilder private var profile: some View {
         if let chart = state.profileChart {
-            VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.profileTitle).font(.subheadline.weight(.semibold))
-                    // How much it climbs, which the sign leaves to the profile (segments/path-profile).
-                    if let climb = state.climb(units: stats.units) {
-                        Text(climb).font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-                // As tall with its panel as the card's lead allows for, so the sheet's middle height still shows the conditions.
-                LineChartView(chart: chart, height: 110 - 2 * ChartPanelStyle.padding, onScrub: { scrubbed = $0 }).chartPanel()
+            VStack(alignment: .leading, spacing: PageRhythm.headingGap) {
+                profileHeading.environment(\.onOpenPage, true)
+                profileChart(chart)
             }
         }
     }
 
-    private func list(wide: Bool) -> some View {
-        ScrollViewReader { proxy in
+    /// The profile's title over how much the trail climbs, which the sign leaves to it (segments/path-profile).
+    private var profileHeading: some View {
+        SectionHeader(Text(state.profileTitle), help: state.climb(units: stats.units).map { Text($0) })
+    }
+
+    /// As tall with its panel as the profile's lead allows for, so the sheet's middle height still shows the conditions.
+    private func profileChart(_ chart: LineChart) -> some View {
+        LineChartView(chart: chart, height: 110 - 2 * ChartPanelStyle.padding, onScrub: { scrubbed = $0 }).chartPanel()
+    }
+
+    /// The sheet's or column's list, which a snapshot draws whole.
+    func list(wide: Bool) -> some View {
+        let stewards = [state.landManager, state.raceOrganizer, state.steward].compactMap { $0 }
+        // Which part is the first under the sign, close to it.
+        let stewardsFirst = wide || state.profileChart == nil
+        let conditionsFirst = stewardsFirst && stewards.isEmpty
+        let aboutFirst = conditionsFirst && !state.showsConditions
+        let rapidsFirst = aboutFirst && !showsAbout
+        let amenitiesFirst = rapidsFirst && state.rapids == nil
+        let detailsFirst = amenitiesFirst && state.amenities == nil
+        let listFirst = detailsFirst && !state.offersDetails
+        return ScrollViewReader { proxy in
             List {
-                if !wide {
-                    // The middle detent shows the sign and the conditions, or this profile without them (ui/card-pages).
-                    profile.listRowSeparator(.hidden).leadUnless(state.showsConditions || state.profileChart == nil)
+                if !wide, let chart = state.profileChart {
+                    OpenGroup(top: PlacePage.firstTop) {
+                        // The middle detent shows the sign and the conditions, or this profile without them (ui/card-pages).
+                        profileChart(chart).leadUnless(state.showsConditions).openInsets(vertical: 0)
+                    } heading: {
+                        profileHeading
+                    }
                 }
-                // Who looks after it (segments/trail-updates), under the sign.
-                if let landManager = state.landManager {
-                    StewardLineView(line: landManager) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
-                }
-                // A race organizer's line between them, while its course grant counts here.
-                if let raceOrganizer = state.raceOrganizer {
-                    StewardLineView(line: raceOrganizer) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
-                }
-                if let steward = state.steward {
-                    StewardLineView(line: steward) { send(PathEvent.OpenClub(did: $0)) }.listStatusRow()
+                // Who looks after it (segments/trail-updates), a race organizer's line among theirs while its course grant counts here.
+                StewardLines(lines: stewards, top: PlacePage.top(first: stewardsFirst, titled: false) - 8) {
+                    send(PathEvent.OpenClub(did: $0))
                 }
                 // Its conditions next, so a closure always shows, a section's flow after its official status; then the land manager's
                 // photo and description (segments/path-media) in the header. Its numbers are on the sign.
@@ -191,32 +201,35 @@ struct PathPage: View {
                         card: state.conditions, flow: state.flow(now: clock.now, units: stats.units),
                         open: { send(state.openSegmentEvent(uri: $0)) },
                         openPhoto: { send(PathEvent.OpenPhoto(index: Int32($0))) },
-                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }, lead: true
+                        openWorkday: { send(PathEvent.OpenWorkday(uri: $0)) }, lead: true, top: PlacePage.top(first: conditionsFirst)
                     )
                 }
-                header
+                if showsAbout {
+                    OpenGroup(top: PlacePage.top(first: aboutFirst, titled: false)) {
+                        about.openInsets(vertical: 0)
+                    }
+                }
                 RefreshStatusView(state: state.content, errorKind: .LoadPath, retry: retry).listStatusRow()
                 // A section's rapids down the river (segments/path-page), then what's along the way (places/amenities), after the
                 // description and before Trail details.
                 if let rapids = state.rapids {
-                    AmenitySection(list: rapids, plain: true)
+                    AmenitySection(list: rapids, top: PlacePage.top(first: rapidsFirst))
                 }
                 if let amenities = state.amenities {
-                    AmenitySection(list: amenities, plain: true)
+                    AmenitySection(list: amenities, top: PlacePage.top(first: amenitiesFirst))
                 }
                 if state.offersDetails {
-                    detailsFold
-                    if state.detailsExpanded {
-                        TrailDetailsSection(
-                            groups: state.trailGroups(), headingsAsRows: true, title: state.trailTitle,
-                            openSegment: { state.eventSink(state.openSegmentEvent(uri: $0)) })
-                    }
+                    detailsFold(first: detailsFirst)
                 }
-                ForEach(state.items.map(Entry.init)) { entry in
-                    if let section = entry.item as? PathListItem.Section {
-                        sectionRow(section)
-                    } else if let item = entry.item as? PathListItem.Group {
-                        row(item.group).id(item.group.shown.uri.value)
+                if !state.items.isEmpty {
+                    OpenGroup(top: listFirst ? 0 : PageRhythm.groupGap) {
+                        ForEach(state.items.map(Entry.init)) { entry in
+                            if let section = entry.item as? PathListItem.Section {
+                                sectionRow(section)
+                            } else if let item = entry.item as? PathListItem.Group {
+                                row(item.group).id(item.group.shown.uri.value)
+                            }
+                        }
                     }
                 }
                 if state.empty {
@@ -238,9 +251,10 @@ struct PathPage: View {
                         ForEach(Array(state.credits.enumerated()), id: \.offset) { _, credit in CreditLines(credit: credit, compact: true) }
                     }
                     .listStatusRow()
+                    .padding(.top, PageRhythm.groupGap - 11)
                 }
             }
-            .listStyle(.plain)
+            .openPage()
             .onChange(of: state.selected?.value) { _, selected in
                 guard let selected else { return }
                 // The layout raises the sheet from its lowest for it (`raisesSheet`), so its row shows.
@@ -253,14 +267,17 @@ struct PathPage: View {
         }
     }
 
-    @ViewBuilder private var header: some View {
+    /// Whether the land manager's photo or description, or Expand all, shows (`about`).
+    private var showsAbout: Bool { state.photo != nil || !state.paragraphs.isEmpty || state.offersAllSections }
+
+    /// The land manager's photo and description (segments/path-media), then Expand all.
+    private var about: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let photo = state.photo {
                 OfficialPhotoRow(
                     photo: photo, label: state.photoLabel.map(AppStrings.string) ?? "", credit: state.photoCredit,
                     open: { send(PathEvent.OpenOfficialPhoto.shared) }
                 )
-                .padding(.top, 4)
             }
             if !state.paragraphs.isEmpty {
                 OfficialDescription(
@@ -271,17 +288,23 @@ struct PathPage: View {
                 AppTextButton(PathTexts.shared.allSections(allExpanded: state.allSectionsExpanded)) { send(state.allSectionsEvent) }
             }
         }
-        .listStatusRow()
     }
 
-    /// The Trail details folded to a strip (segments/trail-attributes, DESIGN.md "Strips"): a disclosure group in a section of its own,
-    /// titled Trail details over up to three values, opening the detail sections under it.
-    private var detailsFold: some View {
-        Section {
+    /// The Trail details folded to a strip (segments/trail-attributes, DESIGN.md "Strips"): a disclosure group whose label is the group's
+    /// heading, Trail details over up to three values, opening the details under it.
+    private func detailsFold(first: Bool) -> some View {
+        // Less the strip's own room over its label.
+        OpenGroup(top: max(PlacePage.top(first: first) - 11, 0)) {
             DisclosureGroup(isExpanded: .strip(isOpen: { state.detailsExpanded }, toggle: { send(PathEvent.ToggleDetails.shared) })) {
-                EmptyView()
+                TrailDetailsRows(
+                    groups: state.trailGroups(), openSegment: { state.eventSink(state.openSegmentEvent(uri: $0)) })
             } label: {
-                StripLabel(Text(state.trailTitle), summary: state.detailsSummary().map { Text($0) })
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionHeader(state.trailTitle).environment(\.onOpenPage, true)
+                    if let summary = state.detailsSummary() {
+                        Text(summary).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
             }
             .accessibilityHint(Text(TrailTexts.shared.toggleLabel(expanded: state.detailsExpanded)))
         }
@@ -337,7 +360,6 @@ struct PathPage: View {
             }
         }
         .id(section.key)
-        .listRowBackground(Color.clear)
         .accessibilityHint(Text(PathTexts.shared.toggleLabel(section: section, expanded: expanded)))
     }
 
@@ -363,8 +385,7 @@ struct PathPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 4)
-        .listRowBackground(Color.clear)
+        .openQuiet()
     }
 
     /// One of the list's items, identified by its key for `ForEach`.
@@ -428,27 +449,23 @@ struct PathConditionsSection: View {
     /// Whether this card leads the path page's map sheet: each of its rows is marked (`mapSheetLead()`), never the `Section`, which the
     /// mark would fold, header and all, into one centred cell.
     var lead = false
+    /// The space above its heading.
+    var top: CGFloat = PageRhythm.sectionGap
 
     var body: some View {
-        Section {
+        OpenGroup(top: top) {
             // What the trail's steward says leads the card (segments/trail-updates).
             if let steward = card?.steward {
-                StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead)
+                StewardCardRows(card: steward, openWorkday: openWorkday, lead: lead).openQuiet()
             }
             if let band = card?.official {
-                OfficialBandView(band: band)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .leadUnless(!lead)
+                OfficialBandView(band: band).leadUnless(!lead).openInsets(vertical: 6).openQuiet()
             }
             if let flow {
-                RiverFlowView(block: flow)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                    .leadUnless(!lead)
+                RiverFlowView(block: flow).leadUnless(!lead).openInsets(vertical: 4).openQuiet()
             }
             ForEach(card?.shownSegments ?? [], id: \.uri) { row in
-                AppListRow(background: .clear, opens: { open(row.uri) }) {
+                AppListRow(opens: { open(row.uri) }) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: row.name).font(.body.weight(.medium))
                         if let official = row.officialClosed {
@@ -475,19 +492,19 @@ struct PathConditionsSection: View {
             }
             if let card, !card.shownPhotos.isEmpty {
                 TrailPhotoStrip(photos: card.shownPhotos, more: card.morePhotos, size: 72, open: openPhoto)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
                     .leadUnless(!lead)
+                    .openQuiet()
                 if let seeAll = card.seeAll {
                     AppTextButton(seeAll) {
                         openPhoto(0)
                     }
-                    .listRowBackground(Color.clear)
                     .leadUnless(!lead)
+                    .openInsets(vertical: 6)
+                    .openQuiet()
                 }
             }
-        } header: {
-            // Its heading in the system's header type, with how many of its segments have reports under it.
+        } heading: {
+            // Its heading, with how many of its segments have reports under it.
             SectionHeader(Text(.trailConditionsTitle), help: card?.summary.map { Text($0) })
         }
     }

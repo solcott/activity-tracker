@@ -107,7 +107,7 @@ struct ExploreView: View {
                     places
                         .padding(.top, 10)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .floatingPanel(MapSheetStyle.groupedBackground)
+                        .floatingPanel(MapSheetStyle.background)
                         .transition(.opacity)
                 }
             }
@@ -141,7 +141,7 @@ struct ExploreView: View {
             }
             .frame(width: ExploreStyle.panelWidth)
             .frame(maxHeight: .infinity, alignment: .top)
-            .floatingPanel(MapSheetStyle.groupedBackground)
+            .floatingPanel(MapSheetStyle.background)
             .padding(ExploreStyle.margin)
             cornerCard(selection)
         }

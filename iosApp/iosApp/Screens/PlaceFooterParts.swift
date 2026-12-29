@@ -17,7 +17,7 @@ struct PlaceStatusHelp: View {
         }
         .accessibilityElement(children: .combine)
         if offersOriginal {
-            Button(action: openOriginal) { Text(PlaceTexts.shared.openOriginal) }
+            Button(action: openOriginal) { Text(PlaceTexts.shared.openOriginal).foregroundStyle(.tint) }
         }
     }
 }
@@ -55,9 +55,9 @@ struct CreditLines: View {
                 if let linked = line.linked {
                     Text(attributed(line, linked: linked, url: url)).font(.footnote).foregroundStyle(color)
                 } else if compact {
-                    Link(destination: url) { Text(line.text) }.font(.footnote)
+                    Link(destination: url) { Text(line.text) }.font(.footnote).foregroundStyle(.tint)
                 } else {
-                    Link(destination: url) { Text(line.text) }
+                    Link(destination: url) { Text(line.text) }.foregroundStyle(.tint)
                 }
             } else {
                 Text(line.text).font(compact ? .caption : .footnote).foregroundStyle(color)

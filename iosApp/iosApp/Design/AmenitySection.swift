@@ -1,35 +1,22 @@
 import MapKit
 import SwiftUI
 
-/// A page's amenities card (places/amenities, DESIGN.md "Place row"; the shared `AmenityCard`'s counterpart): headed by its title and
+/// A page's amenities (places/amenities, DESIGN.md "Place row"; the shared `AmenityCard`'s counterpart), a group of an open page: headed by its title and
 /// count ("Along the way · 8"), a place row per amenity with its kind's glyph on a neutral tile, its name or kind, the muted line and the
 /// trailing figure ("3.2" over "mi in", or Start or End), folded to five rows with "Show all 8" under them, and the OpenStreetMap credit
 /// last. Each row is a disclosure: the selected one is open, with a line per detail (its link, a website or phone, tappable), its source
 /// and one outlined Directions, which opens the system's maps; tapping it again closes it. Which row is open is Kotlin's (`AmenityList`),
-/// shared with the page's map. It goes in the system's `List`, as a section of its own, or in a plain list as rows under a heading row.
+/// shared with the page's map.
 struct AmenitySection: View {
     let list: AmenityList
-    /// Whether this sits in a plain list (the trail page's sheet), whose rows draw on the page's ground rather than a card's. A plain
-    /// list pins its section headers over the rows below them, which covered the row the sheet scrolls to for a disc tapped on the map,
-    /// so there the heading is a row that scrolls with the list, as `TrailDetailsSection(headingsAsRows:)` does.
-    var plain = false
+    /// The space above its heading.
+    var top: CGFloat = PageRhythm.sectionGap
 
     var body: some View {
-        if plain {
-            Text(list.heading)
-                .font(.headline)
-                .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, 8)
-                .listRowSeparator(.hidden)
-                .amenityRowBackground(selected: false, plain: true)
+        OpenGroup(top: top) {
             rows
-        } else {
-            Section {
-                rows
-            } header: {
-                SectionHeader(Text(list.heading))
-            }
+        } heading: {
+            SectionHeader(Text(list.heading))
         }
     }
 
@@ -38,26 +25,27 @@ struct AmenitySection: View {
             let selected = list.isSelected(row: row)
             DisclosureGroup(isExpanded: .strip(isOpen: { list.isSelected(row: row) }, toggle: { send(list.selectEvent(row: row)) })) {
                 AmenityRowDetails(row: row)
-                    .amenityRowBackground(selected: true, plain: plain)
             } label: {
                 AmenityRowLabel(row: row)
             }
             .disclosureGroupStyle(ExpandInPlaceStyle())
             .id(row.id)
-            .amenityRowBackground(selected: selected, plain: plain)
+            .listRowBackground(selected ? Color.selectedRow : Color.clear)
+            // The open row's shading stands alone, with no hairline over or under it.
+            .listRowSeparator(selected ? .hidden : .automatic)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityValue(Text(LabelText.shared.expanded(expanded: selected)))
         }
         if let showAll = list.showAll {
-            AppTextButton(showAll) { send(list.showAllEvent) }
-                .amenityRowBackground(selected: false, plain: plain)
+            AppTextButton(showAll) { send(list.showAllEvent) }.openQuiet()
         }
         // The OpenStreetMap credit, on a place's own card; a trail's or segment's page credits it once for the whole page.
         if let credit = list.credit {
             Text(credit)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .amenityRowBackground(selected: false, plain: plain)
+                .openInsets(vertical: 6)
+                .openQuiet()
         }
     }
 
@@ -353,18 +341,5 @@ extension View {
                     otherwise(tapped.location)
                 }
             }, including: mask)
-    }
-}
-
-extension View {
-    /// An amenity row's ground: the selected shading while open, else the list's own (clear on the trail page's plain sheet).
-    @ViewBuilder fileprivate func amenityRowBackground(selected: Bool, plain: Bool) -> some View {
-        if selected {
-            listRowBackground(Color.selectedRow)
-        } else if plain {
-            listRowBackground(Color.clear)
-        } else {
-            self
-        }
     }
 }

@@ -49,16 +49,16 @@ struct SegmentMapView: View {
     }
 }
 
-/// The card under an enlarged map (DESIGN.md "Map browse"): its figures in thirds as `StatBlock`s, then anything after them (a segment's
-/// credit), on the grouped background's raised card.
+/// What an enlarged map says under it (DESIGN.md "Map browse"), on the page rather than a surface, since it lies over nothing: its figures in thirds as `StatBlock`s, then anything after them (a segment's
+/// credit).
 struct EnlargedMapCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        AppCard { VStack(alignment: .leading, spacing: 12) { content } }
-            .padding(16)
-            // The grouped ground under the map, so the card reads as one.
-            .background(Color(uiColor: .systemGroupedBackground))
+        VStack(alignment: .leading, spacing: 12) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(PageRhythm.gutter)
+            .background(Color(uiColor: .systemBackground))
     }
 
     /// The figures' thirds, kept even when a segment lacks one.

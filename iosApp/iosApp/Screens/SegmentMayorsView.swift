@@ -13,7 +13,7 @@ struct SegmentMayorsView: View {
     var body: some View {
         let filters = state.filters
         PagedList(
-            state.entries, of: MayorEntry.self, errorKind: .LoadMayors, id: { $0.athlete.did.value },
+            state.entries, of: MayorEntry.self, errorKind: .LoadMayors, id: { $0.athlete.did.value }, open: true,
             retry: { send(SegmentMayorsEvent.Retry.shared) }, loadMore: { send(SegmentMayorsEvent.LoadMore.shared) }
         ) {
             // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
@@ -23,8 +23,8 @@ struct SegmentMayorsView: View {
         } empty: {
             EmptyMessage(.mayorsEmpty)
         }
-        .boardChips { SegmentBoardMenus(fields: filters, units: stats.units) }
-        .pinnedPlace(state.viewerEntry != nil) {
+        .boardChips(open: true) { SegmentBoardMenus(fields: filters, units: stats.units) }
+        .pinnedPlace(state.viewerEntry != nil, open: true) {
             if let own = state.viewerEntry { row(own, note: state.gap) }
         }
         .pageTitle(Text(.mayorsTitle(state.name)))

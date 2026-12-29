@@ -13,7 +13,7 @@ struct SegmentLeaderboardView: View {
     var body: some View {
         let filters = state.filters
         PagedList(
-            state.entries, of: LeaderboardEntry.self, errorKind: .LoadLeaderboard, id: { $0.athlete.did.value },
+            state.entries, of: LeaderboardEntry.self, errorKind: .LoadLeaderboard, id: { $0.athlete.did.value }, open: true,
             retry: { send(SegmentLeaderboardEvent.Retry.shared) }, loadMore: { send(SegmentLeaderboardEvent.LoadMore.shared) }
         ) {
             EmptyView()
@@ -22,8 +22,10 @@ struct SegmentLeaderboardView: View {
         } empty: {
             EmptyMessage(.leaderboardEmpty)
         }
-        .boardChips(resetting: SegmentBoardMenus.raceEffortsLead(filters)) { SegmentBoardMenus(fields: filters, units: stats.units) }
-        .pinnedPlace(state.viewerEntry != nil) {
+        .boardChips(resetting: SegmentBoardMenus.raceEffortsLead(filters), open: true) {
+            SegmentBoardMenus(fields: filters, units: stats.units)
+        }
+        .pinnedPlace(state.viewerEntry != nil, open: true) {
             if let own = state.viewerEntry { row(own, note: state.gap) }
         }
         .pageTitle(Text(state.title))

@@ -10,7 +10,7 @@ struct QuickCheckSection: View {
     let send: (any TrailEvent) -> Void
 
     var body: some View {
-        Section {
+        OpenGroup {
             ForEach(check.shownRows, id: \.key) { row in
                 let value = AppStrings.string(row.value)
                 HStack {
@@ -29,7 +29,8 @@ struct QuickCheckSection: View {
                 AppTextButton(.trailQuickLater) { send(TrailEvent.NotNow.shared) }
                 AppSecondaryButton(.trailQuickAll, small: true) { send(TrailEvent.AllStillRight.shared) }
             }
-        } header: {
+            .openQuiet()
+        } heading: {
             SectionHeader(.trailQuickTitle, help: .trailQuickBody)
         }
     }
@@ -41,7 +42,7 @@ struct QuickCheckSection: View {
     }
 }
 
-/// The regular's ways to add details: in place of the cards on a segment with none ([invite]), the invitation, else under them "Add a
+/// The regular's ways to add details: in place of the details on a segment with none ([invite]), the invitation, else under them "Add a
 /// missing detail"; either is a menu of the details missing, each opening its picker.
 struct MissingDetailsSection: View {
     let fields: TrailFields
@@ -50,10 +51,15 @@ struct MissingDetailsSection: View {
     var body: some View {
         let missing = fields.shownMissing
         if !missing.isEmpty {
-            Section {
+            // Under the details it adds to, or in their place.
+            OpenGroup(top: invite ? PageRhythm.sectionGap : 0, titled: invite) {
                 if invite {
-                    Text(.trailEmptyTitle)
-                    Text(.trailEmptyBody).font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(.trailEmptyTitle)
+                        Text(.trailEmptyBody).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .openInsets(vertical: 0)
+                    .openQuiet()
                 }
                 Menu {
                     ForEach(missing, id: \.key) { detail in
@@ -66,8 +72,8 @@ struct MissingDetailsSection: View {
                 } label: {
                     AddRowLabel(title: Text(.trailAddMissing))
                 }
-            } header: {
-                if invite { SectionHeader(TrailTexts.shared.title) }
+            } heading: {
+                SectionHeader(TrailTexts.shared.title)
             }
         }
     }
@@ -100,41 +106,43 @@ struct TrailSheetView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                OpenGroup(top: 0) {
                     VStack(alignment: .leading, spacing: 4) {
                         if let value = sheet.value { Text(value).font(.title2.weight(.semibold)) }
                         if let source = sheet.source { Text(source).font(.subheadline).foregroundStyle(.secondary) }
                     }
+                    .openQuiet()
                     if sheet.canConfirm {
                         HStack(spacing: 8) {
                             answer(.trailStillRight, chosen: sheet.stillRight) { fields.eventSink(TrailEvent.Confirm(still: true)) }
                             answer(.trailChanged, chosen: sheet.changed) { fields.eventSink(TrailEvent.Confirm(still: false)) }
                         }
+                        .openQuiet()
+                        Text(.trailWasItRight).font(.footnote).foregroundStyle(.secondary).openRow()
                     }
-                } footer: {
-                    if sheet.canConfirm { Text(.trailWasItRight) }
                 }
                 let suggestions = sheet.shownSuggestions
                 if !suggestions.isEmpty {
-                    Section {
+                    PageGroup {
                         ForEach(suggestions, id: \.uri) { row in SuggestionRowView(row: row, send: fields.eventSink) }
-                    } header: {
+                    } heading: {
                         SectionHeader(Text(.trailSuggestedHeading))
                     } footer: {
                         Text(.trailVotesPrivate)
                     }
                 }
-                FormErrorSection(fields.error)
+                ListErrorRow(fields.error)
                 if sheet.canSuggest {
-                    Section {
+                    OpenGroup {
                         Button {
                             fields.eventSink(TrailEvent.Suggest(key: sheet.key))
                         } label: {
-                            Text(.trailSuggestDifferent)
+                            Text(.trailSuggestDifferent).foregroundStyle(.tint)
                         }
                     }
                 }
             }
+            .openPage()
             .navigationTitle(Text(sheet.label))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {

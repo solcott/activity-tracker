@@ -15,17 +15,16 @@ struct MapBrowseHeading<Chips: View>: View {
         FlowRow(spacing: 8, lineSpacing: 6) {
             if let heading {
                 HStack(spacing: 8) {
-                    Text(heading).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
+                    SectionHeader(heading).environment(\.onOpenPage, true)
                     if refreshing { AppProgress(small: true) }
                 }
             }
             chips
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, PageRhythm.gutter)
         .padding(.top, 12)
         .padding(.bottom, 4)
-        .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 
@@ -97,8 +96,9 @@ struct MapBrowseList<Names: View, Area: View>: View {
                     messageText(shows).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
-            // The browse ground: the pinned card and the card of rows sit on it (DESIGN.md "Map browse").
-            .background(Color(uiColor: .systemGroupedBackground))
+            // The rows sit on the sheet's or panel's own ground, on its heading's gutter (DESIGN.md "Map browse").
+            .scrollContentBackground(.hidden)
+            .environment(\.columnEdges, OpenEdges())
             .onChange(of: browse.selected?.value) { _, selected in
                 guard let selected else { return }
                 withMotion { proxy.scrollTo(selected, anchor: .center) }
@@ -131,27 +131,22 @@ struct MapBrowseAreaList<Item, ID: Hashable, Row: View>: View {
             List {
                 RefreshStatusView(state: area, errorKind: errorKind, showsProgress: false, retry: retry).listStatusRow()
                 if !items.isEmpty {
-                    // One card of rows (Card rows), on the browse ground.
-                    Section {
+                    OpenGroup(top: 0) {
+                        // Close under the heading over the list.
+                        if let capped {
+                            Text(capped).font(.footnote).foregroundStyle(.secondary).openRow(bottom: 4)
+                        }
                         ForEach(items, id: id) { item in
                             row(item)
-                        }
-                    } header: {
-                        // Close over the card, at the page's margin as its heading is.
-                        if let capped {
-                            Text(capped).font(.footnote).foregroundStyle(Color(.secondaryLabel)).textCase(nil)
-                                .accessibilityRemoveTraits(.isHeader)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                         }
                     }
                 } else {
                     EmptyMessage(none).listStatusRow()
                 }
             }
-            .listStyle(.insetGrouped)
-            .listSectionSpacing(.compact)
-            // Close under the heading or the pinned card, as the card sits under the heading.
-            .contentMargins(.top, 4, for: .scrollContent)
+            .openPage()
+            // Close under the heading.
+            .contentMargins(.top, 0, for: .scrollContent)
         }
     }
 }
@@ -168,14 +163,13 @@ struct MapBrowseNames<Item, Row: View>: View {
     @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
-        PagedList(results, of: Item.self, errorKind: errorKind, id: id, retry: retry, loadMore: loadMore) {
+        PagedList(results, of: Item.self, errorKind: errorKind, id: id, open: true, retry: retry, loadMore: loadMore) {
         } row: { item in
             row(item)
         } empty: {
             MapBrowseNoResults(browse: browse, text: noResults)
         }
-        .listStyle(.insetGrouped)
-        .contentMargins(.top, 4, for: .scrollContent)
+        .contentMargins(.top, 0, for: .scrollContent)
     }
 }
 
@@ -198,7 +192,9 @@ struct MapBrowseNoResults: View {
 extension View {
     /// Marks a browse row as the selected one, which a tap opens and any other tap selects (Kotlin decides which).
     func mapBrowseRow(selected: Bool) -> some View {
-        listRowBackground(selected ? Color.selectedRow : nil)
+        listRowBackground(selected ? Color.selectedRow : Color.clear)
+            // The marked row's shading stands alone, with no hairline over or under it.
+            .listRowSeparator(selected ? .hidden : .automatic)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityHint(Text(MapBrowseTexts.shared.rowAction(selected: selected, touch: true)))
     }

@@ -17,7 +17,7 @@ struct TrailReportsView: View {
         ScrollViewReader { proxy in
             PagedList(
                 state.reports, of: TrailReportRow.self, errorKind: .LoadTrailReports, id: { $0.uri },
-                sections: sections, retry: retry, loadMore: { send(TrailReportsEvent.LoadMore.shared) }
+                sections: sections, open: true, retry: retry, loadMore: { send(TrailReportsEvent.LoadMore.shared) }
             ) {
                 ListErrorRow(state.error)
             } row: { row in
@@ -31,7 +31,6 @@ struct TrailReportsView: View {
             .task(id: landing) { await land(proxy) }
         }
         .pageTitle(Text(verbatim: state.name), subtitle: Text(.trailConditionsTitle))
-        .cardSpacing()
         .stripMotion(state.openReport)
         .blockConfirmation(blocking, title: \.blockTitle, isPresented: .shown(blocking != nil) { blocking = nil }) { row in
             send(TrailReportsEvent.Block(uri: row.uri))
@@ -44,11 +43,11 @@ struct TrailReportsView: View {
         var sections: [PagedSection<TrailReportRow>] = []
         for (index, row) in rows.enumerated() {
             if let heading = state.heading(index: Int32(index)) {
-                sections.append(PagedSection(id: row.uri, header: AppStrings.string(heading), items: [row]))
+                sections.append(PagedSection(id: row.uri, title: Text(heading), items: [row]))
             } else if let last = sections.popLast() {
-                sections.append(PagedSection(id: last.id, header: last.header, items: last.items + [row]))
+                sections.append(PagedSection(id: last.id, title: last.title, items: last.items + [row]))
             } else {
-                sections.append(PagedSection(id: row.uri, header: nil, items: [row]))
+                sections.append(PagedSection(id: row.uri, items: [row]))
             }
         }
         return sections
@@ -114,8 +113,9 @@ private struct TrailReportRowView: View {
                     menu
                 }
             }
-            // The disclosure row insets its content already; this lines it up with the name, past the avatar.
-            .padding(.leading, 22)
+            // Lined up with the name, past the avatar, with no hairline between them.
+            .padding(.leading, 42)
+            .listRowSeparator(.hidden, edges: .top)
         } label: {
             HStack(spacing: 10) {
                 // A club's report goes under the club's rounded square, as a club is drawn everywhere.

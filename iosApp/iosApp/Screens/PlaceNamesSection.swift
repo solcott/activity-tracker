@@ -16,13 +16,11 @@ struct PlaceNamesSection: View {
     var body: some View {
         let texts = PlaceNameTexts.shared
         if texts.shows(proposals: Int32(proposals.count), history: Int32(history.count), canPropose: canPropose, fields: fields) {
-            Section {
+            PageGroup(titled: !proposals.isEmpty) {
                 PlaceNamesRows(
                     fields: fields, proposals: proposals, history: history, canPropose: canPropose, canVote: canVote, labelled: false)
-            } header: {
-                if !proposals.isEmpty {
-                    Text(texts.proposals)
-                }
+            } heading: {
+                SectionHeader(texts.proposals)
             } footer: {
                 if !proposals.isEmpty && canVote && !fields.canVoteHere {
                     Text(texts.votingUnavailable)
@@ -49,18 +47,19 @@ struct PlaceNamesRows: View {
         if canPropose {
             AppSecondaryButton(texts.propose) { send(PlaceNameEvent.ProposeName.shared) }
                 .frame(maxWidth: .infinity)
+                .openQuiet()
         }
         if labelled && !proposals.isEmpty {
-            RowSubheading(Text(texts.proposals))
+            RowSubheading(Text(texts.proposals)).openInsets(top: 11, bottom: 0).openQuiet()
         }
         ForEach(proposals, id: \.uri.value) { proposal in
             row(proposal)
         }
         if labelled && !proposals.isEmpty && canVote && !fields.canVoteHere {
-            Text(texts.votingUnavailable).font(.footnote).foregroundStyle(.secondary)
+            Text(texts.votingUnavailable).font(.footnote).foregroundStyle(.secondary).openQuiet()
         }
         if let error = fields.error {
-            ErrorMessage(error, layout: .row)
+            ErrorMessage(error, layout: .row).openQuiet()
         }
         if !history.isEmpty {
             DisclosureGroup {

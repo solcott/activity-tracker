@@ -20,6 +20,8 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
     @State private var wide = false
     /// Where the sheet rests over the map on a phone.
     @State private var detent = MapSheetDetent.middle
+    /// The list's edges: the gutter, which is the sign's too, its pictures keeping to it on a phone held sideways.
+    @State private var edges = OpenEdges()
 
     init(
         sign: PlaceSign, @ViewBuilder lines: @escaping () -> Lines,
@@ -41,7 +43,7 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
                 SidePaneStack(paneWidth: PlacePage.paneWidth) {
                     VStack(spacing: 0) {
                         signView
-                        list(true)
+                        list(true).contentMargins(.top, 0, for: .scrollContent).environment(\.columnEdges, OpenEdges())
                     }
                     .frame(maxHeight: .infinity, alignment: .top)
                 } main: {
@@ -54,8 +56,8 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
                 MapSheetLayout(detent: $detent, grabberColor: nil) { top, bottom in
                     map(top, bottom)
                 } sheet: {
-                    // The first card as far under the board as the board is from the sheet's sides, not the list's own top margin.
-                    list(false).contentMargins(.top, PlaceSignStyle.boardInset, for: .scrollContent)
+                    // The first group's own space parts it from the board (`PlacePage.top`), not the list's top margin.
+                    list(false).contentMargins(.top, 0, for: .scrollContent).environment(\.columnEdges, edges)
                 } head: {
                     PlaceSignView(sign: sign, openSubtitle: openSubtitle, board: true) { lines() }
                         .padding(.horizontal, PlaceSignStyle.boardInset)
@@ -68,6 +70,11 @@ struct PlacePageLayout<Lines: View, Map: View, ListContent: View, Docked: View>:
             SidePane.fits($0.size)
         } action: {
             wide = $0
+        }
+        .onGeometryChange(for: OpenEdges.self) {
+            OpenEdges(bleeds: $0.size.width < OpenEdges.wide)
+        } action: {
+            edges = $0
         }
         .onChange(of: raisesSheet) { _, raise in
             if raise != nil, detent == .peek {
@@ -146,7 +153,16 @@ struct PlaceRouteMap: View {
     }
 }
 
-/// What the place pages share: the column's width beside the map on a wide window, as the shared pages' `PlacePaneWidth`.
+/// What the place pages share: the column's width beside the map on a wide window, as the shared pages' `PlacePaneWidth`, and the space over
+/// their groups.
 enum PlacePage {
     static let paneWidth: CGFloat = 380
+
+    /// Above the heading of the group right under the sign; a group with none sits as far under the sign as the sign is in from the sides.
+    static let firstTop: CGFloat = 12
+
+    /// Above a place page's group: the `first` close under the sign, the rest as on any open page.
+    static func top(first: Bool, titled: Bool = true) -> CGFloat {
+        if first { titled ? firstTop : PageRhythm.gutter } else { PageRhythm.top(first: false, titled: titled) }
+    }
 }
