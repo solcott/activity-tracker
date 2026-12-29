@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -79,7 +80,7 @@ object DuplicateCompareTags {
 internal fun DuplicateComparePage(compare: DuplicateCompare, eventSink: (ImportActivityEvent) -> Unit, modifier: Modifier = Modifier) {
     val scrollBehavior = rememberAppTopBarScrollBehavior()
     AppScaffold(
-        modifier = modifier.testTag(DuplicateCompareTags.PAGE),
+        modifier = modifier.testTag(DuplicateCompareTags.PAGE).nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             AppTopBar(
                 title = DuplicateCompareTexts.title.string(),
