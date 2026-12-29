@@ -21,7 +21,6 @@ import io.github.solcott.activitytracker.lexicon.app.VouchScope
 import io.github.solcott.activitytracker.lexicon.app.Vouchable
 import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.activitytracker.lexicon.app.organizationKinds
-import io.ktor.http.HttpStatusCode
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -48,14 +47,13 @@ class VouchViews(
     private val clubImages: ClubImageUrls,
 ) {
     /**
-     * [GetVouched]: the organizations [GetVouched.Params.actor]'s counted vouches cover, by relation then name, blocks applied.
-     * `ActorNotFound` for an account not served to [viewer] ([isAccountServed]) or a club not shown to them ([shownClubRow]).
+     * [GetVouched]: the organizations [GetVouched.Params.actor]'s counted vouches cover, by relation then name, less those in a block with
+     * [viewer]. `ActorNotFound` for an account ([requireShownActor]) or a club ([shownClubRow]) not shown to them.
      */
     suspend fun vouched(viewer: Did?, params: GetVouched.Params): GetVouched.Output = db.tx {
         val actor = params.actor.value
-        if (viewer != null && isBlocked(viewer.value, actor)) actorNotFound(actor)
         val isClub = !Clubs.select(Clubs.did).where { Clubs.did eq actor }.empty()
-        if (if (isClub) shownClubRow(actor, viewer) == null else !isAccountServed(actor, viewer)) actorNotFound(actor)
+        if (isClub) shownClubRow(actor, viewer) ?: actorNotFound(actor) else requireShownActor(viewer, actor)
         val graph = vouchGraphBy(listOf(actor)) ?: return@tx GetVouched.Output(emptyList())
         val matching =
             judgeVouches(graph, reservedNames()).verdicts.filter {
@@ -240,8 +238,5 @@ class VouchViews(
                 else -> NAME_ANYWHERE
             }
         }
-
-        fun actorNotFound(actor: String): Nothing =
-            throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
     }
 }

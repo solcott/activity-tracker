@@ -140,6 +140,35 @@ class VouchQueriesTest : VouchFixture() {
         assertEquals(1, client.vouched(nica, viewer = carol).organizations.size)
     }
 
+    /** [blocker]'s Bluesky block of [subject]. */
+    private fun block(blocker: String, subject: String) =
+        commit(
+            blocker,
+            Nsid.BSKY_GRAPH_BLOCK,
+            "3kblk2",
+            """{"${'$'}type":"${Nsid.BSKY_GRAPH_BLOCK}","subject":"$subject","createdAt":"2026-11-01T00:00:00Z"}""",
+        )
+
+    @Test
+    fun anOrganizationAccountTheViewerBlocksStillAnswersAsItsProfileDoes() = testApplication {
+        start()
+        chain()
+        athlete(bob, "bob.test", "Bob")
+        block(bob, nica)
+        assertEquals(1, client.vouched(nica, viewer = bob).organizations.size, "the viewer's own block doesn't hide the page")
+    }
+
+    @Test
+    fun anOrganizationAccountThatBlocksTheViewerAnswersAsUnknown() = testApplication {
+        start()
+        chain()
+        athlete(bob, "bob.test", "Bob")
+        block(nica, bob)
+        val response = client.query(GetVouched.method.nsid, "actor=${nica.encodeURLParameter()}", bob)
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertTrue("ActorNotFound" in response.bodyAsText())
+    }
+
     @Test
     fun aVerifierSeesEachVouchsStatusAndItsScope() = testApplication {
         start()

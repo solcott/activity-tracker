@@ -38,7 +38,11 @@ internal fun JdbcTransaction.resolveShownActor(viewer: Did?, actor: String): Str
 
 /** [resolveShownActor], or `ActorNotFound` when [viewer] may not know of [actor], as every query naming an athlete answers. */
 internal fun JdbcTransaction.requireShownActor(viewer: Did?, actor: String): String =
-    resolveShownActor(viewer, actor) ?: throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
+    resolveShownActor(viewer, actor) ?: actorNotFound(actor)
+
+/** Refuses the request as `400 ActorNotFound`: [actor] is no one the viewer may know of. */
+internal fun actorNotFound(actor: String): Nothing =
+    throw XrpcError(HttpStatusCode.BadRequest.value, "ActorNotFound", "Unknown actor $actor")
 
 /**
  * [caller]'s own indexed [activity]'s row, for a query only its athlete may make; `NotFound` for anyone else's or one not indexed, so a
