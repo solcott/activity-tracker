@@ -85,7 +85,7 @@ A section with nothing to show SHALL be left out without a placeholder. With thr
 
 ### Requirement: Activity header
 The activity page SHALL open with one header on the app's dusk violet, as wide as the page's content area and meeting the bar above it, holding, in order:
-- the title, as the page's heading, after the sport's icon;
+- the title, as the page's heading, after the sport's icon (on the web, in the page's heading instead, `ui/web-shell`);
 - the author's name, the start, the recording device and the visibility mark;
 - the club event, dive site and description lines the page has;
 - the hero figures, with no rules between them;
@@ -166,7 +166,7 @@ The activity page's bar SHALL show no title while the header's title is on scree
 ## ADDED Requirements
 
 ### Requirement: Where the header's picture sits
-Below 600dp, a route or photos SHALL lead the header, edge to edge above the title, and an effort picture SHALL follow the figures. From 600dp, the picture SHALL take the header's trailing side: a mosaic flush to the header's top, end and foot, an effort picture inside its padding.
+Below 600dp, a route or photos SHALL lead the header, edge to edge above the title, and an effort picture SHALL follow the figures. From 600dp, the picture SHALL stand beside the words with the header's colour all around it: a mosaic in one frame with rounded corners, an effort picture with none. From 840dp it SHALL stand over the trailing column, its edges on that column's. The frame SHALL be as tall as the words, from 270dp to 360dp.
 
 #### Scenario: Ride on a phone
 - **WHEN** a ride with a route and photos is opened on a phone
@@ -189,3 +189,27 @@ No other page SHALL open on the activity header's violet: a feed item, a place, 
 #### Scenario: The same activity in the feed
 - **WHEN** a ride is listed in the feed
 - **THEN** its figures sit on the page's ground, not on violet
+
+### Requirement: A chart stands on a panel
+On the activity page, a chart SHALL be drawn on a soft grey panel with rounded corners, a step darker than the page in light and a step lighter in dark, its axis labels inside it. Its title and figures SHALL stay on the page above it. A closed strip's small line, zone bars, tables and the header's picture SHALL have no panel.
+
+#### Scenario: Power in light
+- **WHEN** a ride's Power chart is open in the light theme
+- **THEN** "Power" and its average sit on the page, and the line and its axes on a grey panel under them
+
+#### Scenario: Closed strip
+- **WHEN** the Elevation strip is closed
+- **THEN** its small line sits on the page with no panel
+
+### Requirement: An upright photo in the frame keeps its shape
+In the frame, a photo taller than it is wide that is the only one SHALL show whole, at its own shape:
+- beside a map or an effort picture, which takes the rest of the frame and never less than two fifths of it;
+- alone, at the frame's trailing edge, with nothing drawn in the space beside it.
+
+#### Scenario: Map and one portrait photo
+- **WHEN** a ride with a route and one 3:4 photo is opened in a 1280dp-wide window
+- **THEN** the photo shows whole at the frame's trailing end and the map fills the rest of the frame
+
+#### Scenario: One portrait photo and no map
+- **WHEN** a dive with one 3:4 photo and nothing else to picture is opened in that window
+- **THEN** the photo shows whole at the header's trailing edge, with the header's violet beside it

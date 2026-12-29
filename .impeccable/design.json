@@ -703,7 +703,7 @@
       "name": "Media Mosaic",
       "kind": "card",
       "refersTo": "card",
-      "description": "An activity's route and photos as one picture (Compose MediaMosaicUi, iOS MediaMosaicView): the route map as the large tile, two thirds wide, up to two photos stacked beside it, the last saying how many more over a 45% black scrim; one tile alone fills the width. On a page (the activity page, a club's header) tiles have 16px corners (16pt continuous on iOS) and sit 8px apart; heading a feed card they are square, 4px apart and flush, the card's corners rounding the picture. One tile shape per platform: MOSAIC_TILE_SHAPE / RectangleShape, iOS MediaMosaicLayout.tile(corner:). A club's header (ClubHeaderMosaic) is the page form, 180px tall, with the cover as the large tile and the home area's map beside it, outlined dashed in ink.",
+      "description": "An activity's route and photos as one picture (Compose MediaMosaicUi, iOS MediaMosaicView): the route map as the large tile, two thirds wide, up to two photos stacked beside it, the last saying how many more over a 45% black scrim; one tile alone fills the width. In the activity header tiles are square, 2px apart and edge to edge; on a club's page they have 16px corners (16pt continuous on iOS) and sit 8px apart; in a feed item they are square, 4px apart, edge to edge on a phone and in the highlight's rounded shape in a wider column. One tile shape per platform: MOSAIC_TILE_SHAPE / RectangleShape, iOS MediaMosaicLayout.tile(corner:). A club's header (ClubHeaderMosaic) is the page form, 180px tall, with the cover as the large tile and the home area's map beside it, outlined dashed in ink.",
       "html": "<div class=\"ds-mosaic\" role=\"img\" aria-label=\"Route map and photos\"><div class=\"ds-mosaic-large\"><svg viewBox=\"0 0 236 300\" width=\"100%\" height=\"100%\" aria-hidden=\"true\"><path d=\"M30 250 C70 180 60 120 120 110 S190 60 210 40\" fill=\"none\" stroke=\"#5B3FC4\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg></div><div class=\"ds-mosaic-side\"><div class=\"ds-mosaic-photo\"></div><div class=\"ds-mosaic-photo ds-mosaic-more\">+3</div></div></div>",
       "css": ".ds-mosaic { display: flex; gap: 8px; width: 360px; height: 300px; font-family: Inter, system-ui, sans-serif; } .ds-mosaic-large { flex: 2; border-radius: 16px; overflow: hidden; background: #E8E8E8; } .ds-mosaic-side { flex: 1; display: flex; flex-direction: column; gap: 8px; } .ds-mosaic-photo { flex: 1; border-radius: 16px; background: #C6C6C6; } .ds-mosaic-more { display: flex; align-items: center; justify-content: center; background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), #9E9E9E; color: #FFFFFF; font-size: 24px; font-weight: 600; }"
     },
@@ -735,7 +735,7 @@
       "name": "Decision Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Under the decisions filter, each item that needs a choice is a card (DecisionCard; iOS ImportBatchSections): 16dp padding, 8dp gaps; a titleSmall reason, then the item beside what it repeats (in the log, or earlier in the same import), each with a labelMedium muted label, a bodyMedium title and a bodySmall muted line; then its choices as a segmented control with the default chosen, which becomes a menu at the largest text sizes.",
+      "description": "Under the decisions filter, each item that needs a choice is a card (DecisionCard; iOS ImportBatchSections): 16dp padding, 8dp gaps; a titleSmall reason, then the item beside what it repeats (in the log, or earlier in the same import), each with a labelMedium muted label, a bodyMedium title and a bodySmall muted line; then its choices in a row with the default chosen, stacked at the largest text sizes (iOS a menu).",
       "html": "<div class=\"ds-dc\"><div class=\"ds-dc-r\">Same start time as an activity in your log</div><div class=\"ds-dc-pair\"><div><div class=\"ds-dc-k\">This file</div><div class=\"ds-dc-t\">Morning ride</div><div class=\"ds-dc-s\">Apr 9 · 15.3 km</div></div><div><div class=\"ds-dc-k\">In your log</div><div class=\"ds-dc-t\">Morning ride</div><div class=\"ds-dc-s\">Apr 9 · 15.2 km</div></div></div><div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">Ignore</button><button role=\"radio\" aria-checked=\"false\">Import anyway</button><button role=\"radio\" aria-checked=\"false\">Combine</button></div></div>",
       "css": ".ds-dc { font-family: Inter, system-ui, sans-serif; width: 336px; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #F3F3F3; border: 1px solid #C6C6C6; border-radius: 16px; color: #1C1C1C; } .ds-dc-r { font-size: 14px; font-weight: 600; line-height: 20px; } .ds-dc-pair { display: flex; gap: 16px; } .ds-dc-pair > div { flex: 1; } .ds-dc-k { font-size: 12px; font-weight: 500; line-height: 16px; color: #474747; } .ds-dc-t { font-size: 14px; line-height: 20px; } .ds-dc-s { font-size: 12px; line-height: 16px; color: #474747; } .ds-seg { display: flex; margin-top: 4px; border: 1px solid #757575; border-radius: 9999px; overflow: hidden; } .ds-seg button { flex: 1; height: 40px; border: none; border-left: 1px solid #757575; background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: #1C1C1C; cursor: pointer; } .ds-seg button:first-child { border-left: none; } .ds-seg button[aria-checked=\"true\"] { background: #E6DFF9; } .ds-seg button:focus-visible { outline: 2px solid #5B3FC4; outline-offset: -2px; }"
     },
@@ -968,7 +968,7 @@
       },
       {
         "name": "The Sign Colours Stay On Signs Rule",
-        "body": "Park brown, asphalt, the centre-line yellow, the track tartan and kerb red, dive navy, summit granite, crag sandstone, water's sea glass and venue steel belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours. Place rows have two marks that stand for a sign rather than borrow from it: a dive site's violet ring and, the one place a sign's colour leaves the sign, a summit's or pass's granite swatch holding its glyph in the sign's ink, with the crag's sandstone, a water spot's sea-glass, a venue's steel and a lap track's surface swatches made the same way (Place row; a track's also marks its row in an activity's Tracks card), so the row reads as the same place as its page. A venue's steel swatch, at 16px, also marks its name on the feed card and in the logbook panel's story, the one place a sign's colour reaches a card's words, and only beside that venue's name. A route's grade chip is the crag's grade tile in a row (Grade chip), the one chip a sign's colour reaches, and it marks a route's grade alone.",
+        "body": "Park brown, asphalt, the centre-line yellow, the track tartan and kerb red, dive navy, summit granite, crag sandstone, water's sea glass and venue steel belong to the place sign alone. They never tint a card, chip, button or map line, and nothing else on the page borrows them; a status badge on a sign takes the sign's ink over a faint fill of it, never the theme's colours. Place rows have two marks that stand for a sign rather than borrow from it: a dive site's violet ring and, the one place a sign's colour leaves the sign, a summit's or pass's granite swatch holding its glyph in the sign's ink, with the crag's sandstone, a water spot's sea-glass, a venue's steel and a lap track's surface swatches made the same way (Place row; a track's also marks its row in an activity's Tracks card), so the row reads as the same place as its page. A venue's steel swatch, at 16px, also marks its name on the feed card and in the activity header's story, the one place a sign's colour reaches a card's words, and only beside that venue's name. A route's grade chip is the crag's grade tile in a row (Grade chip), the one chip a sign's colour reaches, and it marks a route's grade alone.",
         "section": "colors"
       },
       {
@@ -1012,8 +1012,8 @@
         "section": "typography"
       },
       {
-        "name": "The Hairline Not Shadow Rule",
-        "body": "A container separates from its background with a 1px Outline Variant stroke or one tonal step. Don't add a custom shadow; platform overlays keep their own, and the web shell's bar keeps its scrolled-under shadow. Nothing inside a page casts one.",
+        "name": "The Open Page Rule",
+        "body": "Content sits on the page. Don't put an outline, a fill or a shadow round a group to set it apart: give it a heading and the page's space. A hairline splits rows of one group, or one feed item from the next, and nothing else. Platform overlays keep their own shadow, and the web shell's bar its scrolled-under one.",
         "section": "elevation"
       },
       {
@@ -1045,19 +1045,19 @@
     "dos": [
       "**Do** build every Compose screen from the `ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/adaptive` wrappers and every iOS screen from `iosApp/iosApp/Design`.",
       "**Do** keep the brand colour on actions, selection and focus, and amber on likes and highlights.",
-      "**Do** separate containers with a 1px Outline Variant hairline or one tonal step.",
+      "**Do** put a group on the page under a heading, and split only its rows with hairlines.",
       "**Do** lay out by window width (Compact, Medium, Expanded), never by platform.",
       "**Do** check every new colour in both light and dark schemes; the bright amber is for dark only.",
       "**Do** let numbers lead: values larger and heavier than their labels and units.",
       "**Do** give icon-only buttons a content description.",
       "**Do** fold a group of details into strips that open in place, from the shared strip, never a new one per screen.",
       "**Do** put the value over its label in every stat, from `AppStat` / `StatBlock`.",
-      "**Do** keep cards 12px apart with 16px padding, and a heading 8px above what it names.",
+      "**Do** keep the open page's rhythm: a 16px gutter, 40px above a heading, 10px below it, 24px before a group with none.",
       "**Do** draw zones in the training-zone palette, wherever they appear.",
       "**Do** add a new repeated piece to `ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/adaptive` or `iosApp/iosApp/Design` (and the iOS design gallery) the second time it's drawn, not the fourth.",
       "**Do** build Save, Manual activity and a single import from the one activity form, and Edit activity from its strips grouped by what they change.",
       "**Do** put Save for an edit of something saved in the save bar, naming what changed.",
-      "**Do** draw every listed activity or post with the feed card: picture first, one quiet action row, one column.",
+      "**Do** draw every listed activity or post with the feed item: on the page with no container, author and title over the picture, one quiet action row, hairlines between, one column.",
       "**Do** draw every like, comment, repost and quote control through the action row; **don't** colour a count violet or print a zero.",
       "**Do** put items that need a decision first, with a count and a filter to them.",
       "**Do** draw a status as an ink icon, and say it in words when it changes.",
@@ -1083,7 +1083,8 @@
       "**Don't** tint the light neutrals violet; they're plain grey by design.",
       "**Don't** put form fields on a live capture screen; they wait for the Save step.",
       "**Don't** let a filter hide items by default; list everything until the athlete narrows it.",
-      "**Don't** squeeze long or many choices into a segmented control.",
+      "**Don't** outline or box a group, or put a tile inside a tile.",
+      "**Don't** use tabs for a setting, radios for a filter, or chips for a page's views.",
       "**Don't** draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.",
       "**Don't** put a filled button on every row of a list; one filled action per card or region.",
       "**Don't** fill a destructive action, or colour a notice that isn't a failure in the error colour.",
@@ -1095,6 +1096,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "a573aad3af268bba1bcd8fc06206c473d27028d48b0faa418d5fb5fbf3e60329"
+    "digest": "95cc7a76aae0014aa7816b3db26b2c02196a247fe29e09453e862b526c65f55e"
   }
 }

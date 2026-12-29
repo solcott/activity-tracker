@@ -194,12 +194,13 @@ Don't:
 - Don't tint the light neutrals violet; they're plain grey by design.
 - Don't put form fields on a live capture screen; they wait for the Save step.
 - Don't let a filter hide items by default; list everything until the athlete narrows it.
-- Don't squeeze long or many choices into a segmented control.
+- Don't outline or box a group, or put a tile inside a tile.
+- Don't use tabs for a setting, radios for a filter, or chips for a page's views.
 - Don't draw a privacy zone in the brand colour or show where the athlete chose it: only the stored circle, dashed in ink.
 - Don't put a filled button on every row of a list; one filled action per card or region.
 - Don't fill a destructive action, or colour a notice that isn't a failure in the error colour.
 - (+3 more)
-Components (117): Buttons, Destructive, Create actions, Chips, Interactive highlight, Card rows, Lists, Section headings, Strips, Explanations, Settings search, AI use, Privacy zones map, Map browse, Place row, Mention, Amenity card, Route row, Grade chip, Result chip, Place sign, Place page, Logbook panel, Live capture, GPS status, Heart rate status, Month grid (+90 more in DESIGN.md)
+Components (117): Buttons, Destructive, Create actions, Chips, Interactive highlight, Card rows, Lists, Section headings, Strips, Explanations, Settings search, AI use, Privacy zones map, Map browse, Place row, Mention, Amenity card, Route row, Grade chip, Result chip, Place sign, Place page, Activity header, Live capture, GPS status, Heart rate status, Month grid (+90 more in DESIGN.md)
 Map: ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/theme/Color.kt
 Map: iosApp/iosApp/Design/AppColors.swift
 Map: ui/designsystem/src/commonMain/kotlin/io/github/solcott/activitytracker/app/ui/adaptive

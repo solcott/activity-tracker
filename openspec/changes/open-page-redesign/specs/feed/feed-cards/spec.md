@@ -17,7 +17,7 @@
 An activity card SHALL show its picture under its title, edge to edge on a phone and as wide as the column otherwise:
 - with a route, the page's mosaic: the route the large tile, up to two photos stacked beside it, the last showing how many more there are;
 - with photos and no route, the photos (Photos beside an effort picture);
-- with neither, its effort picture (`feed/effort-pictures`) on the page's ground, its summary at its top.
+- with neither, its effort picture (`feed/effort-pictures`), its summary at its top, its drawing on a chart's grey panel (`feed/activity-page-layout`), or on the page for a workout's rows of sets.
 
 #### Scenario: Ride with photos
 - **WHEN** bob's feed shows alice's ride with a route and three photos
@@ -100,11 +100,15 @@ On iOS every card SHALL be drawn natively in the shared card's order and words: 
 ## ADDED Requirements
 
 ### Requirement: Feed items sit on the page
-An activity or post in a list SHALL have no container: no outline, fill or shadow. One hairline SHALL separate it from the next item, and none SHALL come between an item and the day heading above it.
+An activity or post in a list SHALL have no container: no outline, fill or shadow. One grey band 10dp tall SHALL separate it from the next item, across the page on a phone and as wide as the items otherwise. When a day heading comes between two items, the band SHALL sit above the heading, and none SHALL come between a heading and its first item. An activity's title SHALL be set larger than its figures.
 
 #### Scenario: Two rides in a day
 - **WHEN** the feed lists two rides under Today on a phone
-- **THEN** both sit on the page's ground with one hairline between them, and none under "Today"
+- **THEN** both sit on the page's ground with one grey band between them, and none under "Today"
+
+#### Scenario: The next day
+- **WHEN** the feed goes on from Today's last ride to Yesterday
+- **THEN** a grey band closes Today, and "Yesterday" follows it with its first ride straight under
 
 #### Scenario: On hover
 - **WHEN** a pointer rests on an item that opens its page in a desktop window

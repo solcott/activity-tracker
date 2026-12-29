@@ -20,11 +20,11 @@ See proposal.md for why. What shapes the approach:
 
 **New components, then delete the old one.** `AppGroup` (a heading slot, content on the page's 16dp gutter, the section gap above) and `AppRowGroup` (the same for rows split by hairlines) join the design system, with `AppTile` for the listed exceptions. Screens move to them group by group, and the last task deletes `AppCard` and `AppStripCard`. The alternative, making `AppCard` draw nothing, moves every screen at once but keeps card padding inside page padding, doubles the gutters and leaves screens that were never looked at.
 
-**A ratchet, not a promise.** A detekt rule, `NoCardSurface`, reports `AppCard`, `AppStripCard` and a bordered `Surface` in feature code, with today's uses in each module's baseline. A group's last step regenerates its modules' baselines, so the count only falls.
+**A ratchet, not a promise.** A detekt rule, `NoCardSurface`, reports `AppCard`, `AppStripCard` and a bordered `Surface` in feature code, except in the files its `allowed` list in `detekt.yml` names, today's users. A group's last step takes its files off the list, so it only shrinks. The repo has no detekt baselines, and starting them would hide other findings too.
 
 **Rhythm.** Section headings go from `titleSmall` to `titleLarge` (20/26, semibold), 40dp above and 10dp below. Subheadings inside a section stay `titleSmall`. Hairlines split rows of one group and feed items, and nothing else. Spacing replaces the box, so these are tokens (`PageRhythm`) rather than literals.
 
-**Rows.** With no card to clip them, rows take the rounded highlight that lists use today, reaching 12dp past the text into the gutter. `HighlightPlacement.Fill` goes with `AppCard`.
+**Rows.** With no card to clip them, rows take the rounded highlight that lists use today, reaching 12dp past the text into the gutter. `AppGroup` tells its rows they are on the page, so `HighlightPlacement.Fill` draws that way there and rows move over unedited; the placement goes with `AppCard`.
 
 **What keeps a surface.** The four cases in `ui/card-pages`. A group of controls on a form isn't one of them: strips sit on the page.
 
@@ -34,7 +34,17 @@ See proposal.md for why. What shapes the approach:
 
 **Wide layout.** The 400dp leading side pane becomes a trailing column of the same width under the header, so All data still opens in it. The header scrolls away and the column then stays in view. Leading charts read as the page's body, with the talk beside them.
 
-**Web.** The page's sky already holds the title, so the header draws on the sky's colours there instead of dusk and the ranges are left out. Two violet bands with a mountain range between them was the alternative.
+**The framed picture.** The first build ran the wide header's picture to the window's edge. On a wide window a map became a slab with no relation to the columns under it, and an upright photo a cropped strip. It is now a rounded frame over the trailing column, 270 to 360dp tall, and a lone upright photo keeps its shape (`HeaderFrame`): the map takes what's left, or the violet does.
+
+**Telling items apart.** Hairlines between feed items read as one long page. A 10dp grey band (`AppItemBand`) splits them, and titles go up to the group heading's size. Cards again was the alternative, and what this change is leaving.
+
+**Charts on a panel.** With no card behind it a chart ran into the page. `AppChartPanel` gives it a tile's grey, called where a full chart is drawn rather than inside the chart, so sparklines, tiles and the header's picture stay as they are.
+
+**No back button on the web.** The browser has one. `AppTopBar` draws none there and still hands its back to Escape; `BrowserHistorySync` sends the browser's Back down the same path, and steps the history forward again when the page stays, so a form still asks before losing changes.
+
+**The web's frame belongs to each page.** The shell used to frame whatever was on top, so the page under an opening form lost its header, margins and violet while it was still showing. `PageFrame` frames each page by its own screen, inside the page change, and the header is drawn over them and fades with it.
+
+**Web.** The title and sport icon are the page's heading, level with its actions, and the header leaves them out. The header draws on the sky's colours there instead of dusk and the ranges are left out. Two violet bands with a mountain range between them was the alternative.
 
 **iOS.** Content pages (feed, activity, profile, places, clubs, gear items, goals) use a plain `List` on the system background with the shared rhythm. Settings and forms keep `insetGrouped`: it's the platform's own idiom, has no outline, and DESIGN.md already says iOS shouldn't look like Material.
 
@@ -52,13 +62,13 @@ This reverses DESIGN.md's "never underline tabs", written when every group was a
 
 **No more controls than before.** `AppTabs` replaces both `AppSegmentedControl` for views and `AppViewRow`, over Material's scrollable tab row, keeping the row's edge fades and scroll to the chosen one. `AppChoiceRow` lives beside `AppChoiceList` and draws the same radio, so a choice looks alike in a row and in a list. Both outlined controls are deleted, and `UseAdaptiveComponents` points at the new pair.
 
-**A row of radios stacks as a whole.** `AppChoiceRow` measures its labels and turns into a column when one doesn't fit, which also replaces the menu chip the duplicate choice falls back to at large text. An event's bottom bar asks for equal shares so each answer keeps a third of the width. Tab reaches each choice and arrows move focus without choosing, as now, so passing over a value never saves it.
+**A row of radios stacks as a whole.** `AppChoiceRow` measures its labels and turns into a column when one doesn't fit, which also replaces the menu chip the duplicate choice falls back to at large text. An event's bottom bar spreads its answers over the width, equally while each label fits a third; "Not going" doesn't on a 360dp phone, so there each takes what it needs. Tab reaches each choice and arrows move focus without choosing, as now, so passing over a value never saves it.
 
 **iOS stays Apple's.** One modifier on the segmented `Picker` holds it to 420pt and swaps it for a menu at accessibility sizes, since the system's control doesn't grow with text. A club's five views put the same `Picker` at its natural width in a sideways `ScrollView`, replacing the capsules in `ClubViewRow`. A copy of the control in our own drawing was the alternative, and would drift from the system's.
 
 ## Risks / Trade-offs
 
-- [Radios are quieter than a filled segment, and an event's answer is its page's main action] → The bar gives each a third of the width at 48dp, with the chosen one violet and bold. It's in the group 4 check with the user.
+- [Radios are quieter than a filled segment, and an event's answer is its page's main action] → The bar spreads them over its width at 48dp, with the chosen one violet and bold. It's in the group 4 check with the user.
 
 - [Without boxes, dense pages blur together] → Section gap and heading size are fixed tokens. Trail pages and Club are the densest, so each is reviewed on a phone before its group lands.
 - [Thousands of re-recorded references can hide a regression] → Re-record per group, never all at once, and read the changed images of each group at phone and wide widths, light and dark, and at large text.
