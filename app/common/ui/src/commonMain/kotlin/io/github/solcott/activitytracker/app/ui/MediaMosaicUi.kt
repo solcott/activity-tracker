@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +61,8 @@ fun MediaMosaicUi(
     /** The effort picture [MediaMosaic.effort] gives the last tile to, and what tapping it opens, if anything (feed/effort-pictures). */
     effort: EffortPicture? = null,
     onEffort: (() -> Unit)? = null,
+    /** How wide the only photo is beside a map or an effort picture, which takes the rest; null leaves the usual two thirds and one. */
+    photoWidth: Dp? = null,
 ) {
     if (mosaic == null) return
     // The count shows over the last photo once it can be seen: a blurred one keeps its reveal.
@@ -68,7 +73,8 @@ fun MediaMosaicUi(
     fun label(item: MediaItem, i: Int) = PhotoLabels.of((item as? MediaItem.Photo)?.alt, i, media.size, subject)
     Box(modifier.fillMaxWidth().height(height)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            val large = if (mosaic.beside > 0) Modifier.weight(LARGE_SHARE) else Modifier.weight(1f)
+            val own = photoWidth?.takeIf { mosaic.photos == 1 && mosaic.beside == 1 }
+            val large = largeTile(mosaic, own)
             val stacked = if (mosaic.map) tiles else tiles.drop(1)
             if (mosaic.map) {
                 map?.invoke(large.fillMaxSize().clip(tileShape).background(MaterialTheme.colorScheme.surfaceVariant), height)
@@ -89,7 +95,7 @@ fun MediaMosaicUi(
             }
             val beside = effort?.takeIf { mosaic.effort }
             if (stacked.isNotEmpty() || beside != null) {
-                Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                Column(smallTiles(mosaic, own), verticalArrangement = Arrangement.spacedBy(gap)) {
                     stacked.forEach { (i, item) ->
                         val tile = Modifier.weight(1f).fillMaxWidth().tile(i, tileShape)
                         MosaicPhoto(
@@ -110,6 +116,18 @@ fun MediaMosaicUi(
         }
     }
 }
+
+/** The large tile's width: a photo's [own] beside an effort picture, what a photo of its own width leaves the map, else its usual share. */
+private fun RowScope.largeTile(mosaic: MediaMosaic, own: Dp?): Modifier =
+    when {
+        own != null && !mosaic.map -> Modifier.width(own)
+        own == null && mosaic.beside > 0 -> Modifier.weight(LARGE_SHARE)
+        else -> Modifier.weight(1f)
+    }
+
+/** The width of the tiles beside the large one: a photo's [own] beside a map, else the rest. */
+private fun RowScope.smallTiles(mosaic: MediaMosaic, own: Dp?): Modifier =
+    if (own != null && mosaic.map) Modifier.width(own).fillMaxHeight() else Modifier.weight(1f).fillMaxSize()
 
 /** A photo tile at [index] among the activity's media, cropped to [shape] and tagged for tests. */
 private fun Modifier.tile(index: Int, shape: Shape): Modifier = testTag(TestTags.cardMosaicPhoto(index)).clip(shape)

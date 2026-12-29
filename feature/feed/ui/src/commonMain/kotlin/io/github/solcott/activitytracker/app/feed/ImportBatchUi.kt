@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,14 +86,14 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
             }
             months.forEach { month ->
                 item(key = month.key) { AppListSectionTitle(month.heading.string()) }
-                items(month.activities, key = { it.uri.value }) { activity ->
+                itemsIndexed(month.activities, key = { _, item -> item.uri.value }) { i, activity ->
                     ActivityListCard(
                         activity,
                         state.viewerDid,
                         authorClickable = false,
                         state.revealed,
                         onEvent = { state.eventSink(ImportBatchEvent.Activity(it)) },
-                        modifier = Modifier.padding(bottom = 12.dp),
+                        divider = i > 0,
                         // An import batch's cards offer no Like (ui/card-pages).
                         likeable = false,
                     )

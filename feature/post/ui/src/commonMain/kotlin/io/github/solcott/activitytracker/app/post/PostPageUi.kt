@@ -1,12 +1,9 @@
 package io.github.solcott.activitytracker.app.post
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,7 +25,7 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.SignedOutCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.errorItem
@@ -41,8 +38,8 @@ import io.github.solcott.uistate.hasLoaded
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The post page (feed/post-page): the post's card, then one card of what people did with it: its action row and its comments in brief,
- * which open the Comments screen. A post the AppView doesn't serve the viewer says it isn't available.
+ * The post page (feed/post-page): the post, then what people did with it: its action row and its comments in brief, which open the Comments
+ * screen. A post the AppView doesn't serve the viewer says it isn't available.
  */
 @CircuitInject(PostPageScreen::class, SessionScope::class)
 @Composable
@@ -85,7 +82,7 @@ private fun LazyListScope.pageItems(state: PostPageState, page: PostPage, onRetr
         )
     }
     errorItem(page.error)
-    item(key = "social") { Social(state, page, Modifier.padding(top = 12.dp)) }
+    item(key = "social") { Social(state, page) }
     page.signedOut?.let { viewer -> item(key = "signIn") { SignedOutPostCard(state, viewer, Modifier.padding(top = 12.dp)) } }
 }
 
@@ -105,39 +102,34 @@ private fun SignedOutPostCard(state: PostPageState, viewer: SignedOutViewer, mod
 }
 
 /**
- * Everything social about the post in one card under it: its action row (DESIGN.md "Action row"), where Like, Repost and Quote act and
+ * Everything social about the post in one group under it: its action row (DESIGN.md "Action row"), where Like, Repost and Quote act and
  * their counts show who liked and reposted it and its quotes, and the comment count opens the Comments screen, with the lists once shown,
- * then, over a hairline, its comments in brief (feed/comments).
+ * then its comments in brief (feed/comments).
  */
 @Composable
 private fun Social(state: PostPageState, page: PostPage, modifier: Modifier = Modifier) {
-    val inset = Modifier.padding(horizontal = 12.dp)
     val openComments = page.comments.openText.string()
-    AppCard(modifier) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-            PostActionRow(
-                page.post,
-                viewerDid = page.viewerDid.value,
-                canReport = page.reporting.available,
-                onEvent = { state.eventSink(PostPageEvent.Post(it)) },
-                likes =
-                    CountTap(PostPageTexts.likesToggle(shown = page.likesList != null).string()) {
-                            state.eventSink(PostPageEvent.ToggleLikesList)
-                        }
-                        .takeIf { page.showsLikesToggle },
-                comments = CountTap(openComments) { page.comments.eventSink(CommentsPreviewEvent.OpenAll) },
-                reposts =
-                    CountTap(PostPageTexts.repostsToggle(shown = page.repostsList != null).string()) {
-                            state.eventSink(PostPageEvent.ToggleRepostsList)
-                        }
-                        .takeIf { page.showsRepostsToggle },
-                quotes =
-                    CountTap(PostPageTexts.showQuotes.string()) { state.eventSink(PostPageEvent.OpenQuotes) }.takeIf { page.showsQuotes },
-            )
-            page.likesList?.let { list -> LikersList(list, { state.eventSink(PostPageEvent.OpenProfile(it)) }, inset) }
-            page.repostsList?.let { list -> LikersList(list, { state.eventSink(PostPageEvent.OpenProfile(it)) }, inset) }
-            HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            CommentsPreviewBlock(page.comments, Modifier.padding(bottom = 8.dp))
-        }
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
+        PostActionRow(
+            page.post,
+            viewerDid = page.viewerDid.value,
+            canReport = page.reporting.available,
+            onEvent = { state.eventSink(PostPageEvent.Post(it)) },
+            likes =
+                CountTap(PostPageTexts.likesToggle(shown = page.likesList != null).string()) {
+                        state.eventSink(PostPageEvent.ToggleLikesList)
+                    }
+                    .takeIf { page.showsLikesToggle },
+            comments = CountTap(openComments) { page.comments.eventSink(CommentsPreviewEvent.OpenAll) },
+            reposts =
+                CountTap(PostPageTexts.repostsToggle(shown = page.repostsList != null).string()) {
+                        state.eventSink(PostPageEvent.ToggleRepostsList)
+                    }
+                    .takeIf { page.showsRepostsToggle },
+            quotes = CountTap(PostPageTexts.showQuotes.string()) { state.eventSink(PostPageEvent.OpenQuotes) }.takeIf { page.showsQuotes },
+        )
+        page.likesList?.let { list -> LikersList(list, { state.eventSink(PostPageEvent.OpenProfile(it)) }) }
+        page.repostsList?.let { list -> LikersList(list, { state.eventSink(PostPageEvent.OpenProfile(it)) }) }
+        CommentsPreviewBlock(page.comments)
     }
 }

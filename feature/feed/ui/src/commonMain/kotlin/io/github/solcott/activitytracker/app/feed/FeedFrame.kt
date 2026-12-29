@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.ContentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
@@ -120,7 +121,8 @@ internal fun FeedBody(
                     state,
                     listState,
                     FeedListPadding(padding, listPadding),
-                    filterWidth = if (webSide) span.width else ReadableMaxWidth,
+                    // Centred, wider by the margins the filter keeps inside itself, so its chips line up with the list.
+                    filterWidth = if (webSide) span.width else ReadableMaxWidth + PageRhythm.Gutter * 2,
                     reserve = reserve,
                     side = placement.takeIf { webSide },
                     Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).then(if (webSide) placement.list else Modifier),

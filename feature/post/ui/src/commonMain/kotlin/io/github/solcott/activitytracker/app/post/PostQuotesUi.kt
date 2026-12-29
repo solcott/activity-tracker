@@ -1,10 +1,8 @@
 package io.github.solcott.activitytracker.app.post
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.posts.PostCard
@@ -39,13 +37,13 @@ fun PostQuotesUi(state: PostQuotesState, modifier: Modifier = Modifier) {
             return@ListScreen
         }
         pagedRefreshStatus(state.quotes, UiError.Kind.LoadQuotes) { state.eventSink(PostQuotesEvent.Retry) }
-        items(state.quotes.items, key = { it.uri.value }) { post ->
+        itemsIndexed(state.quotes.items, key = { _, item -> item.uri.value }) { i, post ->
             PostCard(
                 post,
                 state.viewerDid,
                 state.reporting.available,
                 onEvent = { state.eventSink(PostQuotesEvent.Post(it)) },
-                modifier = Modifier.padding(bottom = 12.dp),
+                divider = i > 0,
             )
         }
         pagedFooter(state.quotes, UiError.Kind.LoadQuotes, onRetry = { state.eventSink(PostQuotesEvent.Retry) }) {

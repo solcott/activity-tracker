@@ -1,12 +1,9 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -15,7 +12,7 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * [activities] as cards keyed by URI, for any screen that lists them inside its own lazy list. Liking is offered on activities not by
  * [viewerDid]. [authorClickable] is false where the author is the page itself, as on a profile. Labeled photos stay blurred until the
- * viewer reveals them on this screen ([revealed]). [gap] goes below each card, for a list that doesn't space its items itself.
+ * viewer reveals them on this screen ([revealed]).
  */
 @Suppress("LongParameterList") // What each screen that lists activities varies.
 fun LazyListScope.activityItems(
@@ -23,11 +20,10 @@ fun LazyListScope.activityItems(
     viewerDid: String,
     authorClickable: Boolean,
     revealed: Revealed,
-    gap: Dp = 0.dp,
     onEvent: (ActivityListEvent) -> Unit,
 ) {
-    items(activities, key = { it.uri.value }) { activity ->
-        ActivityListCard(activity, viewerDid, authorClickable, revealed, onEvent, Modifier.padding(bottom = gap))
+    itemsIndexed(activities, key = { _, item -> item.uri.value }) { i, activity ->
+        ActivityListCard(activity, viewerDid, authorClickable, revealed, onEvent, divider = i > 0)
     }
 }
 
@@ -47,6 +43,8 @@ fun ActivityListCard(
     likeable: Boolean = true,
     /** It sits under a heading that names its day (the feed's), so it says only the time. */
     underItsDay: Boolean = false,
+    /** Whether a hairline splits it from the item before: not for the first of a list or under a heading. */
+    divider: Boolean = false,
 ) {
     ActivityCard(
         activity = activity,
@@ -60,5 +58,6 @@ fun ActivityListCard(
         onReveal = { revealed.eventSink(activity.uri.value) },
         modifier = modifier,
         underItsDay = underItsDay,
+        divider = divider,
     )
 }

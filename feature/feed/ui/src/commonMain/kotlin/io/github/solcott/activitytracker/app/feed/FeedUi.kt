@@ -49,18 +49,20 @@ import io.github.solcott.activitytracker.app.ui.ReportDrawnWhen
 import io.github.solcott.activitytracker.app.ui.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.SidePlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppItemBand
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppPullToRefresh
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalShellAdd
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
@@ -157,8 +159,8 @@ internal fun FeedList(
                         end = listPadding.calculateEndPadding(layoutDirection),
                     )
                     // As wide as the cards under it, beside the web's side column.
-                    .readableWidth(filterWidth)
-                    // Nothing under it: the list's first gap (12) parts it from the first heading or card (feed/feed-cards).
+                    .readableWidth(filterWidth, inset = PageRhythm.Gutter)
+                    // Nothing under it: the list's own 12dp parts it from the first heading or card (feed/feed-cards).
                     .padding(top = 8.dp),
         )
         val refresh = { state.eventSink(FeedEvent.Refresh) }
@@ -203,10 +205,7 @@ private fun Timeline(
     ReadableList(listState, modifier.fillMaxSize(), contentPadding, reserve = reserve) { listPadding ->
         LazyColumn(
             state = listState,
-            // The always-there refresh status row and its 12dp gap part the list from the filter; Your week heads the list above that row,
-            // so it takes the same gap itself.
-            contentPadding = listPadding + PaddingValues(top = if (week != null) 12.dp else 0.dp, bottom = if (footer) 0.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = listPadding + PaddingValues(top = 12.dp, bottom = if (footer) 0.dp else 16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             week?.let { yourWeek(it) }
@@ -219,28 +218,32 @@ private fun Timeline(
                     showProgress = showRefreshProgress,
                 )
             }
-            goalTiles(state)
-            state.error?.let { item { ErrorText(it) } }
-            if (state.askSegments) item { SegmentsPrompt(state) }
-            if (state.askGroups) item { GroupsPrompt(state) }
-            val leading =
-                week != null ||
-                    FeedUploadTexts.refused(state.uploads) != null ||
-                    FeedUploadTexts.uploading(state.uploads) != null ||
-                    state.error != null ||
-                    state.askSegments ||
-                    state.askGroups
+            goalTiles(state, underWeek = week != null)
+            val leading = leadingItems(state, underWeek = week != null)
             timelineItems(state, days, leading)
             emptyFeed(state)
-            if (footer) webFooterItem(listState, 4.dp, listPadding, side)
+            if (footer) webFooterItem(listState, 16.dp, listPadding, side)
         }
     }
+}
+
+/**
+ * What failed and the feed's one-time questions, over the timeline. Returns whether anything leads the timeline, Your week ([underWeek]),
+ * the uploads and the goals included; a question that opens the list has the list's own gap over it.
+ */
+private fun LazyListScope.leadingItems(state: FeedState, underWeek: Boolean): Boolean {
+    state.error?.let { item { ErrorText(it, Modifier.padding(top = 12.dp)) } }
+    val uploads = FeedUploadTexts.refused(state.uploads) != null || FeedUploadTexts.uploading(state.uploads) != null
+    val above = underWeek || uploads || state.goals.showsAny || state.error != null
+    if (state.askSegments) item { SegmentsPrompt(state, Modifier.padding(top = if (above) 12.dp else 0.dp)) }
+    if (state.askGroups) item { GroupsPrompt(state, Modifier.padding(top = if (above || state.askSegments) 12.dp else 0.dp)) }
+    return above || state.askSegments || state.askGroups
 }
 
 /** Asks once whether to turn segment matching on; either answer is saved, so it isn't asked again. */
 @Composable
 private fun SegmentsPrompt(state: FeedState, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
+    AppTile(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.feed_segments_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.feed_segments_body), style = MaterialTheme.typography.bodyMedium)
@@ -259,7 +262,7 @@ private fun SegmentsPrompt(state: FeedState, modifier: Modifier = Modifier) {
 /** Asks once whose activities the athlete's may be grouped with; any answer is saved, so it isn't asked again. */
 @Composable
 private fun GroupsPrompt(state: FeedState, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
+    AppTile(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.feed_groups_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.feed_groups_body), style = MaterialTheme.typography.bodyMedium)
@@ -298,37 +301,41 @@ internal fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
 
 /**
  * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([days]): the heading
- * and that card one item, so the heading sits 8dp over what it names (DESIGN.md "Card pages") while cards stay 12dp apart. A heading takes
- * 8dp more above it, unless it opens the list (nothing [leading] it), where the filter is already over it.
+ * and that item one lazy item. A grey band ([AppItemBand]) splits an item, or a day, from the item before it, and none comes under a
+ * heading. A heading that opens the list (nothing [leading] it) has the filter over it, so it takes no gap of its own.
  */
 private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, leading: Boolean) {
     state.items.forEachIndexed { index, item ->
         val key = state.keyOf(item)
         val day = days.header(key)
         if (day == null) {
-            item(key = key) { TimelineCard(state, item, days.isUnderOwnDay(key)) }
+            item(key = key) { TimelineCard(state, item, days.isUnderOwnDay(key), divider = index > 0) }
         } else {
             item(key = key, contentType = "day") {
-                Column(verticalArrangement = Arrangement.spacedBy(HEADING_TO_CARD)) {
-                    DayHeader(day.string(), opensList = index == 0 && !leading)
-                    TimelineCard(state, item, days.isUnderOwnDay(key))
+                Column {
+                    if (index > 0) AppItemBand()
+                    DayHeader(day.string(), top = if (index > 0) DAY_UNDER_BAND else if (leading) DAY_TOP else 0.dp)
+                    TimelineCard(state, item, days.isUnderOwnDay(key), divider = false)
                 }
             }
         }
     }
 }
 
-/** With the header's own 4dp under it, a day's heading sits 8dp over its first card. */
-private val HEADING_TO_CARD = 4.dp
+/** Over the first day's heading, under what leads the feed: a group's gap, less what an action row keeps under its icons. */
+private val DAY_TOP = PageRhythm.SectionGap - 12.dp
 
-/** A day's header over its first item (feed/feed-cards), in line with the cards' text and a heading for screen readers. */
+/** Over a day's heading under a band, which has already split it from the day before. */
+private val DAY_UNDER_BAND = 16.dp
+
+/** A day's header over its first item (feed/feed-cards), in line with the items' text and a heading for screen readers. */
 @Composable
-private fun DayHeader(text: String, opensList: Boolean, modifier: Modifier = Modifier) {
-    AppSectionHeader(text, modifier.padding(top = if (opensList) 0.dp else 8.dp))
+private fun DayHeader(text: String, top: Dp, modifier: Modifier = Modifier) {
+    AppGroupHeader(text, modifier, top = top, inset = 0.dp, gap = 0.dp)
 }
 
 @Composable
-private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Boolean) {
+private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Boolean, divider: Boolean) {
     when (item) {
         is ActivityView ->
             ActivityListCard(
@@ -338,8 +345,9 @@ private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Bool
                 state.revealed,
                 onEvent = { state.eventSink(FeedEvent.Activity(it)) },
                 underItsDay = underItsDay,
+                divider = divider,
             )
-        is ImportCardView -> ImportCard(item, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item)) })
+        is ImportCardView -> ImportCard(item, onClick = { state.eventSink(FeedEvent.OpenImportBatch(item)) }, divider = divider)
         is PostView ->
             PostCard(
                 item,
@@ -347,6 +355,7 @@ private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Bool
                 state.reporting.available,
                 onEvent = { state.eventSink(FeedEvent.Post(it)) },
                 underItsDay = underItsDay,
+                divider = divider,
             )
         is RepostedPostView ->
             PostCard(
@@ -355,19 +364,22 @@ private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Bool
                 state.reporting.available,
                 onEvent = { state.eventSink(FeedEvent.Post(it)) },
                 reason = item.reason,
+                divider = divider,
             )
         is TimelineItem.Unknown -> Unit
     }
 }
 
 /** The athlete's goal tiles at the head of their Following feed, when they have goals in progress. */
-private fun LazyListScope.goalTiles(state: FeedState) {
+private fun LazyListScope.goalTiles(state: FeedState, underWeek: Boolean) {
     if (!state.goals.showsAny) return
     item(key = "goals") {
         FeedGoalTiles(
             state.goals,
             onAll = { state.eventSink(FeedEvent.OpenGoals) },
             onGoal = { state.eventSink(FeedEvent.OpenGoal(it)) },
+            // Under Your week it is a group after another; opening the list, the filter is over it.
+            Modifier.padding(top = if (underWeek) 12.dp else 0.dp),
         )
     }
 }

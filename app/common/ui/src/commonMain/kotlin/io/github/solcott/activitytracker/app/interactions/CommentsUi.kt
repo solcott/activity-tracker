@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,12 +49,15 @@ import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.handleLabel
 import io.github.solcott.activitytracker.app.ui.shownNameLabel
 import io.github.solcott.activitytracker.app.ui.string
@@ -87,14 +91,14 @@ fun LoadMoreNearTheEnd(listState: LazyListState, state: CommentsState) {
 }
 
 /**
- * The comment count (hidden ones left out), then the threads loaded so far, oldest first, each one card of rows 12dp apart (feed/comments,
- * DESIGN.md "Card rows"): its top-level comment, or a placeholder when it isn't listed, then its replies indented under it, the viewer's
- * just-sent replies and a row to view the rest or say why they couldn't load, split by hairlines. Each comment has its author's avatar,
- * Reply, its like and a menu to delete the viewer's own or hide others' on their own subject. Cards are padded [horizontal] from the list's
- * edges, none in a list that keeps its own margin. Then the viewer's just-sent comments, each a card of its own, and a row while more load
- * or when they couldn't. The field to add one is [CommentComposer], which the Comments screen keeps at its foot. A hidden comment, listed
- * only for the subject's author and its commenter, is dimmed and says so. Report on others' comments opens [reporting]'s sheet. [landing]
- * lights the one the page was opened at.
+ * The comment count (hidden ones left out), then the threads loaded so far, oldest first, each a run of rows on the page split from the
+ * next by a hairline (feed/comments, DESIGN.md "Card rows"): its top-level comment, or a placeholder when it isn't listed, then its replies
+ * indented under it, the viewer's just-sent replies and a row to view the rest or say why they couldn't load, split by hairlines. Each
+ * comment has its author's avatar, Reply, its like and a menu to delete the viewer's own or hide others' on their own subject. They are
+ * padded [horizontal] from the list's edges, none in a list that keeps its own margin. Then the viewer's just-sent comments, each a run of
+ * its own, and a row while more load or when they couldn't. The field to add one is [CommentComposer], which the Comments screen keeps at
+ * its foot. A hidden comment, listed only for the subject's author and its commenter, is dimmed and says so. Report on others' comments
+ * opens [reporting]'s sheet. [landing] lights the one the page was opened at.
  */
 fun LazyListScope.comments(
     state: CommentsState,
@@ -103,69 +107,81 @@ fun LazyListScope.comments(
     heading: AppText? = null,
     landing: CommentLanding? = null,
 ) {
-    // The count (or the page's own [heading]) lines up with the cards' text, inside their 16dp.
     item(key = "comments") {
         CommentsHeader(
             heading ?: CommentsTexts.count(state),
-            Modifier.padding(start = horizontal + ROW_SIDE, end = horizontal).padding(bottom = 8.dp),
+            Modifier.padding(horizontal = horizontal),
         )
     }
-    val card = Modifier.padding(horizontal = horizontal).padding(bottom = THREAD_GAP)
-    for (thread in state.paging.items) {
+    val thread = Modifier.padding(horizontal = horizontal)
+    state.paging.items.forEachIndexed { i, item ->
         // One item per thread, under its top-level comment's key, which asks for the next page as its rows did (CommentsTexts.wantsMore).
-        item(key = "${CommentsTexts.threadKey(thread.uri)}|root") { ThreadCard(thread, state, reporting, landing, card) }
+        item(key = "${CommentsTexts.threadKey(item.uri)}|root") { ThreadRows(item, state, reporting, landing, divider = i > 0, thread) }
     }
     items(state.sent, key = { CommentsTexts.sentKey(it.uri) }) {
-        AppCard(card) { SentCommentRow(it, state, Modifier.padding(ROW_PADDING)) }
+        AppGroup(thread, top = 0.dp, inset = 0.dp) {
+            if (state.paging.items.isNotEmpty() || it !== state.sent.first()) AppStripDivider()
+            SentCommentRow(it, state, Modifier.padding(vertical = ROW_VERTICAL))
+        }
     }
     item(key = CommentsTexts.LOADING_KEY) { CommentsLoading(state, Modifier.padding(horizontal = horizontal)) }
 }
 
 /**
- * One thread as a card of rows: its top-level comment filling the first row, then each reply, just-sent reply and the More replies row
- * indented under it, a hairline above each from where the replies start.
+ * One thread as rows: its top-level comment first, then each reply, just-sent reply and the More replies row indented under it, a hairline
+ * above each from where the replies start.
  */
 @Composable
-private fun ThreadCard(
+private fun ThreadRows(
     thread: CommentThread,
     state: CommentsState,
     reporting: Reporting,
     landing: CommentLanding?,
+    divider: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val reply = Modifier.padding(start = ROW_SIDE + REPLY_INDENT, end = ROW_SIDE, top = ROW_VERTICAL, bottom = ROW_VERTICAL)
-    // The hairline between a thread's rows, from where its replies start to the card's edge.
+    val shape = AppHighlight.shape
+    // The light on the comment a link names reaches past the text, rounded, as a row's highlight does.
+    val row: @Composable (AtUri, Dp) -> Modifier = { uri, indent ->
+        Modifier.outdent(ROW_SIDE).clip(shape).landing(uri, landing).padding(ROW_PADDING).padding(start = indent)
+    }
+    // The hairline between a thread's rows, from where its replies start.
     val hairline = MaterialTheme.colorScheme.outlineVariant
-    val divider = Modifier.padding(start = ROW_SIDE + REPLY_INDENT)
-    AppCard(modifier) {
-        Column {
-            val root = thread.root
-            if (root == null) CommentUnavailable(Modifier.padding(ROW_PADDING))
-            else {
-                val row = Modifier.landing(root.uri, landing).padding(ROW_PADDING)
-                CommentRow(root, CommentsTexts.actions(root, state, reporting.available), state, reporting, row, landing = landing)
-            }
-            thread.replies.forEach {
-                HorizontalDivider(divider, color = hairline)
-                CommentRow(
-                    it,
-                    CommentsTexts.actions(it, state, reporting.available),
-                    state,
-                    reporting,
-                    Modifier.landing(it.uri, landing).then(reply),
-                    avatarSize = REPLY_AVATAR,
-                    landing = landing,
-                )
-            }
-            thread.sentReplies.forEach {
-                HorizontalDivider(divider, color = hairline)
-                SentCommentRow(it, state, reply, avatarSize = REPLY_AVATAR)
-            }
-            if (thread.moreReplies > 0 || thread.repliesState is RepliesState.Failed) {
-                HorizontalDivider(divider, color = hairline)
-                // Pulled back by the text button's own inset, so its words start in line with the replies' text.
-                MoreReplies(thread, state.eventSink, Modifier.padding(start = ROW_SIDE + REPLY_INDENT - TEXT_BUTTON_INSET, end = ROW_SIDE))
-            }
+    val inThread = Modifier.padding(start = REPLY_INDENT)
+    AppGroup(modifier, top = 0.dp, inset = 0.dp) {
+        if (divider) AppStripDivider()
+        val root = thread.root
+        if (root == null) CommentUnavailable(Modifier.padding(vertical = ROW_VERTICAL))
+        else {
+            CommentRow(
+                root,
+                CommentsTexts.actions(root, state, reporting.available),
+                state,
+                reporting,
+                row(root.uri, 0.dp),
+                landing = landing,
+            )
+        }
+        thread.replies.forEach {
+            HorizontalDivider(inThread, color = hairline)
+            CommentRow(
+                it,
+                CommentsTexts.actions(it, state, reporting.available),
+                state,
+                reporting,
+                row(it.uri, REPLY_INDENT),
+                avatarSize = REPLY_AVATAR,
+                landing = landing,
+            )
+        }
+        thread.sentReplies.forEach {
+            HorizontalDivider(inThread, color = hairline)
+            SentCommentRow(it, state, inThread.padding(vertical = ROW_VERTICAL), avatarSize = REPLY_AVATAR)
+        }
+        if (thread.moreReplies > 0 || thread.repliesState is RepliesState.Failed) {
+            HorizontalDivider(inThread, color = hairline)
+            // Pulled back by the text button's own inset, so its words start in line with the replies' text.
+            MoreReplies(thread, state.eventSink, Modifier.padding(start = REPLY_INDENT - TEXT_BUTTON_INSET))
         }
     }
 }
@@ -176,7 +192,7 @@ private fun ThreadCard(
  */
 @Composable
 private fun CommentsHeader(heading: AppText, modifier: Modifier = Modifier) {
-    AppSectionHeader(heading.string(), modifier.padding(top = 4.dp), inset = 0.dp)
+    AppGroupHeader(heading.string(), modifier, top = 8.dp, inset = 0.dp, gap = 0.dp)
 }
 
 @Composable
@@ -371,13 +387,10 @@ private val REPLY_AVATAR = 24.dp
 /** Between an avatar and its comment. */
 private val AVATAR_GAP = 8.dp
 
-/** A row of a thread's card: the card's 16dp at the sides and 12dp above and below (DESIGN.md "Card rows"). */
-private val ROW_SIDE = 16.dp
+/** A thread's row: how far the light on it reaches past its text, and 12dp above and below (DESIGN.md "Card rows"). */
+private val ROW_SIDE = AppHighlight.Horizontal
 private val ROW_VERTICAL = 12.dp
 private val ROW_PADDING = PaddingValues(horizontal = ROW_SIDE, vertical = ROW_VERTICAL)
-
-/** Between two threads' cards (DESIGN.md "Card pages"). */
-private val THREAD_GAP = 12.dp
 
 /** How strongly a hidden comment shows, to the only two who see it. */
 private const val HIDDEN_ALPHA = 0.55f

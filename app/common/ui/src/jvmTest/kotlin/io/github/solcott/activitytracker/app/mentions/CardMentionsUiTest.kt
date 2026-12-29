@@ -87,7 +87,7 @@ class CardMentionsUiTest {
     /** At each width the text's second line ends somewhere else: before, in or after the mention. */
     @Test
     fun aMentionTheCutRunsThroughIsPlain() = runComposeUiTest {
-        var width by mutableStateOf(390.dp)
+        var width by mutableStateOf(358.dp)
         setContent {
             AppPreview {
                 Box(Modifier.width(width)) {
@@ -96,7 +96,7 @@ class CardMentionsUiTest {
             }
         }
         val seen = mutableSetOf<Boolean>()
-        for (wide in 300..398 step 7) {
+        for (wide in 268..366 step 7) {
             width = wide.dp
             waitForIdle()
             val text = onNodeWithText("Up the canyon and back", substring = true, useUnmergedTree = true).fetchSemanticsNode().config

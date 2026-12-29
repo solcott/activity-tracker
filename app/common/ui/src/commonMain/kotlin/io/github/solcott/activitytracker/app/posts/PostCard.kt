@@ -1,18 +1,13 @@
 package io.github.solcott.activitytracker.app.posts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,16 +37,15 @@ import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
+import io.github.solcott.activitytracker.app.ui.adaptive.AppPageItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
@@ -63,15 +56,15 @@ import io.github.solcott.activitytracker.lexicon.app.visibilityOrPublic
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * One post (feed/posts, feed/feed-cards) in a timeline, on a profile or atop its own page, compact and with no picture: "Reposted by …" in
- * a muted line when it's in a timeline through a repost (feed/reposts), which opens the reposter; its author and audience, which open the
- * author; their text; what it carries in an inset tile: the proposal it shares as it stands now, led by its place's sport icon, with the
- * place (which opens it), the proposed name, its status and totals, and up and down votes when the viewer may vote, or for a quote
- * (feed/quote-posts) the quoted post one level deep in an outlined card that opens it; then one quiet action row: Like, the comment count
- * (which opens the Comments screen), Repost and Quote, each with its count, Like and Repost only on someone else's post, amber once given,
- * and a trailing ⋯ with Report on someone else's post ([canReport]) or Delete on the viewer's own quote. A tap anywhere else opens the post
- * page (feed/post-page). [onItsPage], atop that page, the card itself opens nothing, its text can be selected (ui/text-selection), and it
- * ends with its text and tiles, since the page's social card holds the row.
+ * One post (feed/posts, feed/feed-cards) in a timeline, on a profile or atop its own page, on the page with no container and no picture:
+ * "Reposted by …" in a muted line when it's in a timeline through a repost (feed/reposts), which opens the reposter; its author and
+ * audience, which open the author; their text; what it carries in an inset tile: the proposal it shares as it stands now, led by its
+ * place's sport icon, with the place (which opens it), the proposed name, its status and totals, and up and down votes when the viewer may
+ * vote, or for a quote (feed/quote-posts) the quoted post one level deep in a tile that opens it; then one quiet action row: Like, the
+ * comment count (which opens the Comments screen), Repost and Quote, each with its count, Like and Repost only on someone else's post,
+ * amber once given, and a trailing ⋯ with Report on someone else's post ([canReport]) or Delete on the viewer's own quote. A tap anywhere
+ * else opens the post page (feed/post-page). [onItsPage], atop that page, the item itself opens nothing, its text can be selected
+ * (ui/text-selection), and it ends with its text and tiles, since the page's social group holds the row.
  */
 @Composable
 fun PostCard(
@@ -84,32 +77,29 @@ fun PostCard(
     onItsPage: Boolean = false,
     /** It sits under a heading that names its day (the feed's), so it says only the time. */
     underItsDay: Boolean = false,
+    /** Whether a hairline splits it from the item before: not for the first of a list or under a heading. */
+    divider: Boolean = false,
 ) {
     val content = remember(post, viewerDid, reason) { PostCardContent.of(post, viewerDid, reason) }
-    val body: @Composable () -> Unit = {
-        Column {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                content.repostedBy()?.let { RepostedBy(content, it.string(), onEvent) }
-                Header(content, underItsDay, onEvent)
-                content.text?.let {
-                    val open = { target: String -> onEvent(PostEvent.OpenMention(target)) }
-                    if (onItsPage) LinkedText(it, open) else Text(mentionString(it, open), style = MaterialTheme.typography.bodyMedium)
-                }
-                content.proposal?.let { Proposal(content, it, onEvent) }
-                if (content.quoted != null || content.quotedUnavailable) QuotedPost(content, onEvent)
-                if (content.embedUnknown) {
-                    Text(
-                        content.embedUnknownText().string(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (onItsPage) Spacer(Modifier.height(12.dp)) else Actions(content, canReport, onEvent, Modifier.padding(top = 4.dp))
+    val open = { onEvent(PostEvent.OpenPost(post)) }
+    AppPageItem(modifier, open.takeIf { !onItsPage }, PostCardContent.open().string(), divider) {
+        content.repostedBy()?.let { RepostedBy(content, it.string(), onEvent) }
+        Header(content, underItsDay, onEvent)
+        content.text?.let {
+            val open = { target: String -> onEvent(PostEvent.OpenMention(target)) }
+            if (onItsPage) LinkedText(it, open) else Text(mentionString(it, open), style = MaterialTheme.typography.bodyMedium)
         }
+        content.proposal?.let { Proposal(content, it, onEvent) }
+        if (content.quoted != null || content.quotedUnavailable) QuotedPost(content, onEvent)
+        if (content.embedUnknown) {
+            Text(
+                content.embedUnknownText().string(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (onItsPage) Spacer(Modifier.height(4.dp)) else Actions(content, canReport, onEvent)
     }
-    if (onItsPage) AppCard(modifier, body)
-    else AppCard({ onEvent(PostEvent.OpenPost(post)) }, modifier, onClickLabel = PostCardContent.open().string(), content = body)
 }
 
 /** "Reposted by …" above a post in the timeline through a repost (feed/reposts), opening the reposter's profile. */
@@ -132,8 +122,8 @@ private fun RepostedBy(content: PostCardContent, text: String, onEvent: (PostEve
 }
 
 /**
- * [post]'s action row (DESIGN.md "Action row"), where the post page's social card draws it: as on its card, with the like, repost, quote
- * and comment counts as targets of their own ([likes], [reposts], [quotes], [comments]) that open their lists.
+ * [post]'s action row (DESIGN.md "Action row"), where the post page draws it: as on its card, with the like, repost, quote and comment
+ * counts as targets of their own ([likes], [reposts], [quotes], [comments]) that open their lists.
  */
 @Composable
 @Suppress("LongParameterList") // The post, the viewer, and each count's own tap.
@@ -214,6 +204,7 @@ private fun Actions(
         // Delete only on the viewer's own quote (feed/quote-posts), Report only on someone else's post.
         menu = if (content.offersMenu(canReport)) ({ PostMenu(content, onEvent) }) else null,
         modifier = modifier,
+        flush = true,
     )
 }
 
@@ -230,45 +221,41 @@ private fun PostMenu(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
  */
 @Composable
 private fun QuotedPost(content: PostCardContent, onEvent: (PostEvent) -> Unit) {
-    val shape = TILE_SHAPE
-    val framed = Modifier.padding(top = 4.dp).fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+    val tile = Modifier.padding(top = 4.dp)
     val quoted = content.quoted
     if (quoted == null) {
-        Text(
-            content.quotedUnavailableText().string(),
-            framed.testTag(TestTags.QUOTED_POST_UNAVAILABLE).padding(12.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        AppTile(tile) {
+            Text(
+                content.quotedUnavailableText().string(),
+                Modifier.testTag(TestTags.QUOTED_POST_UNAVAILABLE).padding(12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         return
     }
     val openLabel = content.quotedOpen().string()
-    Column(
-        framed
-            .testTag(TestTags.QUOTED_POST)
-            .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(quoted.uri)) }
-            .handCursor()
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        content.quotedHeader()?.let {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(quoted.author, QUOTED_AVATAR)
-                Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    AppTile(tile.testTag(TestTags.QUOTED_POST), { onEvent(PostEvent.OpenQuoted(quoted.uri)) }, openLabel) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            content.quotedHeader()?.let {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(quoted.author, QUOTED_AVATAR)
+                    Text(it.string(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        content.quotedText?.let { MentionedText(it, maxLines = QUOTED_TEXT_LINES, overflow = TextOverflow.Clip) }
-        content.quotedProposes()?.let { Text(it.string(), style = MaterialTheme.typography.titleSmall) }
-        content.quotedLink?.let { link ->
-            Text(
-                content.quotedLinkText().string(),
-                Modifier.testTag(TestTags.QUOTED_POST_LINK)
-                    .highlight(placement = HighlightPlacement.Bleed)
-                    .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(link)) }
-                    .highlightInset(compact = true),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            content.quotedText?.let { MentionedText(it, maxLines = QUOTED_TEXT_LINES, overflow = TextOverflow.Clip) }
+            content.quotedProposes()?.let { Text(it.string(), style = MaterialTheme.typography.titleSmall) }
+            content.quotedLink?.let { link ->
+                Text(
+                    content.quotedLinkText().string(),
+                    Modifier.testTag(TestTags.QUOTED_POST_LINK)
+                        .highlight(placement = HighlightPlacement.Bleed)
+                        .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PostEvent.OpenQuoted(link)) }
+                        .highlightInset(compact = true),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }
@@ -298,63 +285,53 @@ private fun Header(content: PostCardContent, underItsDay: Boolean, onEvent: (Pos
 private fun Proposal(content: PostCardContent, embed: PostEmbedView.Proposal, onEvent: (PostEvent) -> Unit) {
     val post = content.post
     val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.padding(top = 4.dp).fillMaxWidth().clip(TILE_SHAPE).background(AppCardColors.tile).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            content.placeType?.let { type ->
-                Box(
-                    Modifier.size(PLACE_TILE).clip(PLACE_SHAPE).background(colors.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
+    AppTile(Modifier.padding(top = 4.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                content.placeType?.let { type ->
                     ActivityTypeIcon(type, contentDescription = null, tint = colors.onSurfaceVariant)
                 }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    content.place()?.string().orEmpty(),
-                    Modifier.highlight(placement = HighlightPlacement.Bleed)
-                        .clickable(role = Role.Button, onClickLabel = PostCardContent.openPlace().string()) {
-                            onEvent(PostEvent.Open(post))
-                        }
-                        .highlightInset(compact = true),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.primary,
-                )
-                Text(embed.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    content.proposalStatus()?.string().orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-        if (embed.canVote) {
-            val upLabel = content.voteUp().string()
-            val downLabel = content.voteDown().string()
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val up = Modifier.testTag(TestTags.POST_VOTE_UP).semantics { contentDescription = upLabel }
-                // Outlined in every state: no action on a card is a filled button (feed/feed-cards).
-                AppSecondaryButton(onClick = { onEvent(content.vote(up = true)) }, modifier = up) {
-                    if (content.votedUp) {
-                        PlatformIcon(AppIcon.Check, contentDescription = null, size = 18.dp)
-                        Text(content.voteForLabel().string(), Modifier.padding(start = 6.dp))
-                    } else {
-                        Text(content.voteForLabel().string())
-                    }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        content.place()?.string().orEmpty(),
+                        Modifier.highlight(placement = HighlightPlacement.Bleed)
+                            .clickable(role = Role.Button, onClickLabel = PostCardContent.openPlace().string()) {
+                                onEvent(PostEvent.Open(post))
+                            }
+                            .highlightInset(compact = true),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary,
+                    )
+                    Text(embed.name, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        content.proposalStatus()?.string().orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
-                AppTextButton(
-                    onClick = { onEvent(content.vote(up = false)) },
-                    modifier = Modifier.testTag(TestTags.POST_VOTE_DOWN).semantics { contentDescription = downLabel },
-                ) {
-                    Text(content.voteAgainstLabel().string())
+            }
+            if (embed.canVote) {
+                val upLabel = content.voteUp().string()
+                val downLabel = content.voteDown().string()
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val up = Modifier.testTag(TestTags.POST_VOTE_UP).semantics { contentDescription = upLabel }
+                    // Outlined in every state: no action on a card is a filled button (feed/feed-cards).
+                    AppSecondaryButton(onClick = { onEvent(content.vote(up = true)) }, modifier = up) {
+                        if (content.votedUp) {
+                            PlatformIcon(AppIcon.Check, contentDescription = null, size = 18.dp)
+                            Text(content.voteForLabel().string(), Modifier.padding(start = 6.dp))
+                        } else {
+                            Text(content.voteForLabel().string())
+                        }
+                    }
+                    AppTextButton(
+                        onClick = { onEvent(content.vote(up = false)) },
+                        modifier = Modifier.testTag(TestTags.POST_VOTE_DOWN).semantics { contentDescription = downLabel },
+                    ) {
+                        Text(content.voteAgainstLabel().string())
+                    }
                 }
             }
         }
     }
 }
-
-private val TILE_SHAPE = RoundedCornerShape(12.dp)
-private val PLACE_SHAPE = RoundedCornerShape(8.dp)
-private val PLACE_TILE = 40.dp

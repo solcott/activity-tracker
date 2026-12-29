@@ -17,6 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -34,10 +35,14 @@ import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.mentions.MentionedText
 import io.github.solcott.activitytracker.app.segment.VenueGlyph
 import io.github.solcott.activitytracker.app.text.HighlightLine
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.AppPageItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
+import io.github.solcott.activitytracker.app.ui.adaptive.bleedsToPage
+import io.github.solcott.activitytracker.app.ui.adaptive.pageBleed
 import io.github.solcott.activitytracker.app.ui.chart.EffortPictureHead
 import io.github.solcott.activitytracker.app.ui.chart.EffortPictureUi
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -50,11 +55,12 @@ import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * An activity in a list (feed/feed-cards), the activity page in brief: its picture flush to the card's top and sides ([ActivityCardHead]:
- * the mosaic of route and photos, or the effort picture on a tonal tile, or nothing), then the author line, the labels' notices, the sport
- * icon and title, a dive's site, the description, three figures, the owner's locks, the preview when the picture didn't take it, and one
- * quiet action row (DESIGN.md "Action row"): Like with its count on someone else's activity, the like count alone on the viewer's own, and
- * the comment count, which opens the Comments screen. A warning's notice goes above the picture, so it's read first.
+ * An activity in a list (feed/feed-cards), the activity page in brief: the author line, the labels' notices, the sport icon and title, a
+ * dive's site, the description, its picture edge to edge on a phone ([ActivityCardHead]: the mosaic of route and photos, or the effort
+ * picture on the page's ground, or nothing), three figures, the owner's locks, the preview when the picture didn't take it, and one quiet
+ * action row (DESIGN.md "Action row"): Like with its count on someone else's activity, the like count alone on the viewer's own, and the
+ * comment count, which opens the Comments screen. It sits on the page with no container, a grey band ([divider]) splitting it from the item
+ * before.
  */
 @Composable
 @Suppress("LongParameterList") // What each list varies, and the card's taps.
@@ -79,87 +85,78 @@ fun ActivityCard(
     showActions: Boolean = true,
     /** It sits under a heading that names its day (the feed's), so it says only the time. */
     underItsDay: Boolean = false,
+    /** Whether a grey band splits it from the item before: not for the first of a list or under a heading. */
+    divider: Boolean = false,
 ) {
     val content = remember(activity, isOwn) { ActivityCardContent(activity, isOwn) }
     val units = LocalUnitSystem.current
-    AppCard(onClick, modifier) {
-        Column {
-            if (content.noticesFirst) {
-                ModerationNotice(
-                    content.decision,
-                    isOwn,
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                    content.warn,
-                )
-            }
-            val picture = remember(content, units) { content.picture(units) }
-            CardHead(content, picture, onOpenMedia, revealed, onReveal)
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
-                val now = LocalClock.current.now()
-                val zone = LocalTimeZone.current
-                val detail = if (underItsDay) content.authorDetailUnderItsDay(now, zone) else content.authorDetail(now, zone)
-                AuthorHeader(
-                    activity.author,
-                    onClick = onAuthorClick,
-                    beside = { VisibilityBadge(activity.visibilityOrPublic) },
-                    detail = detail.string(),
-                )
-                if (!content.noticesFirst) ModerationNotice(content.decision, isOwn, warn = content.warn)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Untitled cards already show the type as their title, so the icon only needs describing when there's a title.
-                    ActivityTypeIcon(content.type, contentDescription = content.typeDescription()?.string())
-                    Text(content.title().string(), style = MaterialTheme.typography.titleMedium)
-                }
-                content.diveSite()?.let { DiveSite(it) }
-                content.venue()?.let { VenueLine(it, content.venueGlyph()) }
-                content.descriptionText()?.let { MentionedText(it, maxLines = 2) }
-                val alone = content.figureStandsAlone(units)
-                StatsRow(
-                    content.stats(units).stats(),
-                    Modifier.padding(top = 4.dp),
-                    if (alone) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-                )
-                Accomplishments(content)
-                if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
-                if (content.previewBelow && picture != null) CardPreviewBody(content, picture)
-            }
-            // A shared activity from another app has no likes or comments here, so it has no action row.
-            if (showActions && content.offersComments) {
-                CardActionRow(
-                    like = {
-                        LikeAction(
-                            content.likes(),
-                            stringResource(Res.string.like_content_description),
-                            onLike,
-                            Modifier.testTag(TestTags.CARD_LIKE),
-                            liked = content.liked,
-                        )
-                    },
-                    comment = {
-                        CardAction(
-                            AppIcon.Comment,
-                            content.comments(),
-                            content.openComments().string(),
-                            onOpenComments,
-                            Modifier.testTag(TestTags.CARD_COMMENTS),
-                        )
-                    },
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                Spacer(Modifier.height(12.dp))
-            }
+    AppPageItem(modifier, onClick, divider = divider) {
+        // A blurred avatar is revealed on the athlete's profile, which a tap here opens.
+        val now = LocalClock.current.now()
+        val zone = LocalTimeZone.current
+        val detail = if (underItsDay) content.authorDetailUnderItsDay(now, zone) else content.authorDetail(now, zone)
+        AuthorHeader(
+            activity.author,
+            onClick = onAuthorClick,
+            beside = { VisibilityBadge(activity.visibilityOrPublic) },
+            detail = detail.string(),
+        )
+        ModerationNotice(content.decision, isOwn, warn = content.warn)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Untitled cards already show the type as their title, so the icon only needs describing when there's a title.
+            ActivityTypeIcon(content.type, contentDescription = content.typeDescription()?.string())
+            Text(content.title().string(), style = PageRhythm.heading)
+        }
+        content.diveSite()?.let { DiveSite(it) }
+        content.venue()?.let { VenueLine(it, content.venueGlyph()) }
+        content.descriptionText()?.let { MentionedText(it, maxLines = 2) }
+        val picture = remember(content, units) { content.picture(units) }
+        CardPicture(content, picture, onOpenMedia, revealed, onReveal)
+        val alone = content.figureStandsAlone(units)
+        StatsRow(
+            content.stats(units).stats(),
+            Modifier.padding(top = 4.dp),
+            if (alone) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
+        )
+        Accomplishments(content)
+        if (isOwn) CategoryLocks(remember(activity) { narrowerCategories(activity) })
+        if (content.previewBelow && picture != null) CardPreviewBody(content, picture)
+        // A shared activity from another app has no likes or comments here, so it has no action row.
+        if (showActions && content.offersComments) {
+            CardActionRow(
+                like = {
+                    LikeAction(
+                        content.likes(),
+                        stringResource(Res.string.like_content_description),
+                        onLike,
+                        Modifier.testTag(TestTags.CARD_LIKE),
+                        liked = content.liked,
+                    )
+                },
+                comment = {
+                    CardAction(
+                        AppIcon.Comment,
+                        content.comments(),
+                        content.openComments().string(),
+                        onOpenComments,
+                        Modifier.testTag(TestTags.CARD_COMMENTS),
+                    )
+                },
+                flush = true,
+            )
+        } else {
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 /**
- * The card's picture ([ActivityCardContent.head]), flush to its top and sides: the mosaic, 200dp tall on a phone and 280dp once the card is
- * as wide as a Medium window's list gives it; or the effort picture on a tonal tile, its title and summary at its top; or nothing.
+ * The card's picture ([ActivityCardContent.head]), across the page on a phone and as wide as the column otherwise: the mosaic, 200dp tall
+ * on a phone and 280dp once the card is as wide as a Medium window's list gives it; or the effort picture on the page, its title and
+ * summary at its top; or nothing.
  */
 @Composable
-private fun CardHead(
+private fun CardPicture(
     content: ActivityCardContent,
     picture: EffortPicture?,
     onOpenMedia: (Int) -> Unit,
@@ -170,7 +167,8 @@ private fun CardHead(
         ActivityCardHead.Mosaic -> {
             val record = content.record
             val gaps = remember(record) { record.polylineGaps?.toImmutableList() }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val clip = if (bleedsToPage) Modifier.pageBleed() else Modifier.clip(AppHighlight.shape)
+            BoxWithConstraints(clip.fillMaxWidth()) {
                 val height = if (maxWidth >= WIDE_CARD) WIDE_MOSAIC_HEIGHT else CARD_MOSAIC_HEIGHT
                 MediaMosaicUi(
                     content.mosaic,

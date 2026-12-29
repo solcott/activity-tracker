@@ -25,7 +25,8 @@ import org.jetbrains.compose.resources.stringResource
 /** The empty feed's message and, in an empty Following feed, who the athlete follows on Bluesky (graph/bluesky-suggestions). */
 internal fun LazyListScope.emptyFeed(state: FeedState) {
     FeedTexts.empty(state)?.let { empty -> item { EmptyFeed(empty, state) } }
-    if (FeedTexts.emptyOffersFind(state) && state.bluesky.shows) item(key = "bluesky") { BlueskyGlimpseCard(state.bluesky) }
+    if (FeedTexts.emptyOffersFind(state) && state.bluesky.shows)
+        item(key = "bluesky") { BlueskyGlimpseCard(state.bluesky, Modifier.padding(top = 12.dp)) }
 }
 
 /** The empty feed's message, with Find athletes in Following and Clear filters while the filters left nothing. */

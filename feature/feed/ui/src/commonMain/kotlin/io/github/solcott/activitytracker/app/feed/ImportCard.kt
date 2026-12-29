@@ -14,7 +14,8 @@ import io.github.solcott.activitytracker.app.ui.AuthorHeader
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RoutePreview
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppPageItem
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import kotlinx.collections.immutable.toImmutableList
@@ -24,10 +25,10 @@ import kotlinx.collections.immutable.toImmutableList
  * of the routes. No likes or comments; a tap opens the batch. What it says is [ImportCardTexts]', which the native card asks too.
  */
 @Composable
-internal fun ImportCard(card: ImportCardView, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ImportCard(card: ImportCardView, onClick: () -> Unit, modifier: Modifier = Modifier, divider: Boolean = false) {
     val openLabel = ImportCardTexts.open().string()
-    AppCard(onClick, modifier, onClickLabel = openLabel) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AppPageItem(modifier, onClick, openLabel, divider) {
+        Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AuthorHeader(card.author) {
                 Text(
                     ImportCardTexts.range(card, LocalTimeZone.current).string(),
@@ -35,7 +36,7 @@ internal fun ImportCard(card: ImportCardView, onClick: () -> Unit, modifier: Mod
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(ImportCardTexts.title(card).string(), style = MaterialTheme.typography.titleMedium)
+            Text(ImportCardTexts.title(card).string(), style = PageRhythm.heading)
             Text(ImportCardTexts.summary(card, LocalUnitSystem.current).string(), style = MaterialTheme.typography.bodyMedium)
             val routes = remember(card) { ImportCardTexts.routes(card) }
             if (routes.isNotEmpty()) {

@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,9 +25,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.goals.GoalGlance
 import io.github.solcott.activitytracker.app.ui.GoalBar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.pageBleed
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.goal_all
@@ -41,10 +46,20 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun FeedGoalTiles(goals: GoalGlance, onAll: () -> Unit, onGoal: (String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
-        AppSectionHeader(stringResource(Res.string.goal_your_goals)) {
-            AppTextButton(onClick = onAll) { Text(stringResource(Res.string.goal_all)) }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AppGroupHeader(
+            stringResource(Res.string.goal_your_goals),
+            trailing = {
+                AppTextButton(onClick = onAll, Modifier.offset(x = AppHighlight.Horizontal)) { Text(stringResource(Res.string.goal_all)) }
+            },
+            top = 0.dp,
+            inset = 0.dp,
+        )
+        // On a phone the tiles scroll to the page's edge rather than clipping short of it.
+        LazyRow(
+            Modifier.pageBleed(),
+            contentPadding = PaddingValues(horizontal = LocalPageBleed.current ?: 0.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             items(goals.shown, key = { it.uri.value }) { goal -> GoalTile(goals, goal) { onGoal(goal.uri.value) } }
         }
     }
@@ -53,7 +68,7 @@ internal fun FeedGoalTiles(goals: GoalGlance, onAll: () -> Unit, onGoal: (String
 @Composable
 private fun GoalTile(goals: GoalGlance, goal: GoalView, onClick: () -> Unit) {
     val spoken = goals.spoken(goal).string()
-    AppCard(onClick, Modifier.width(TILE_WIDTH)) {
+    AppTile(Modifier.width(TILE_WIDTH), onClick) {
         Column(
             Modifier.padding(12.dp).clearAndSetSemantics { contentDescription = spoken },
             verticalArrangement = Arrangement.spacedBy(6.dp),
