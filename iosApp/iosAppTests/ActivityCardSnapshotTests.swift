@@ -27,13 +27,14 @@ struct ActivityCardSnapshotTests {
     private func cardList(_ name: String, revealed: Bool = false) throws -> some View {
         let activity = try #require(Samples.activityCards[name])
         return List {
-            Section {
+            OpenItem(divided: false) {
                 ActivityCardView(
                     content: ActivityCardContent.Companion.shared.of(activity: activity, viewerDid: Samples.cardViewer), revealed: revealed
                 ) { _ in }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
+        .contentMargins(.top, 16, for: .scrollContent)
         .environment(\.clock, Samples.clock)
     }
 

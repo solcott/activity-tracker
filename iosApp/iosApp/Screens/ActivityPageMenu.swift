@@ -151,7 +151,7 @@ struct ActivityExportSheet: View {
                             } label: {
                                 Text(texts.exportRebuilt)
                             }
-                            .pickerStyle(.segmented)
+                            .segmentedChoice()
                             .disabled(export.busy)
                         } else {
                             Text(texts.formatName(export: export, index: 0)).font(.headline)

@@ -62,7 +62,7 @@ struct ClubGoalPage: View {
             Section {
                 GoalFigureCard(figure: state.progress(page: page), line: state.line(page: page)) {
                     if let chart = state.chart(page: page) {
-                        LineChartView(chart: chart, height: 160)
+                        LineChartView(chart: chart, height: 160).chartPanel()
                     }
                 }
             }

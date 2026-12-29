@@ -34,7 +34,7 @@ struct MentionedText: View {
             let units = NSRange(location: Int(link.start), length: Int(link.end - link.start))
             guard let range = Range(units, in: text.text), let words = Range(range, in: drawn) else { continue }
             drawn[words].font = font.weight(.semibold)
-            drawn[words].foregroundColor = .accentColor
+            drawn[words].foregroundColor = Color(.accent)
             if links { drawn[words].link = URL(string: "\(scheme):\(index)") }
         }
         return drawn
@@ -92,7 +92,7 @@ struct CutMentionedText: View {
             drawn.append(
                 index == plain
                     ? words
-                    : words.font(font.weight(.semibold)).foregroundStyle(Color.accentColor).customAttribute(MentionMark(index: index)))
+                    : words.font(font.weight(.semibold)).foregroundStyle(Color(.accent)).customAttribute(MentionMark(index: index)))
             from = end
         }
         return drawn.reduce(Text(verbatim: ""), +) + Text(verbatim: whole.substring(from: from))

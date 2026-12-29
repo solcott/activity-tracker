@@ -30,6 +30,8 @@ struct LineChartView: View, Equatable {
     /// The x the finger is at while it's inside a break, and that break's index: the readout is the break's there.
     @State private var inBreak: BreakSelection?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.onChartPanel) private var onChartPanel
 
     /// `selected` marks a point from the start, for a gallery or snapshot showing the readout. A chart that isn't `interactive` (a
     /// sparkline in a tile) shows no readout and leaves every touch to what holds it. `onScrub` hears the x of the point the readout
@@ -78,18 +80,21 @@ struct LineChartView: View, Equatable {
             spanMarks()
             selectionMarks(points)
         }
-        .chartXScale(domain: chart.xMin...max(chart.xMax, chart.xMin + 1e-9), range: .plotDimension(startPadding: inset, endPadding: inset))
+        .chartXScale(
+            domain: chart.xMin...max(chart.xMax, chart.xMin + 1e-9),
+            range: .plotDimension(startPadding: inset, endPadding: endInset(labels))
+        )
         .chartYScale(domain: axis.min...axis.max)
         .chartYAxis {
             AxisMarks(position: .leading, values: labels.yValues) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Color(.label).opacity(0.05))
-                AxisValueLabel { Text(verbatim: labels.y(value.as(Double.self))).font(.caption2).foregroundStyle(.secondary) }
+                AxisValueLabel { Text(verbatim: labels.y(value.as(Double.self))).font(.caption2).foregroundStyle(.chartMuted) }
             }
         }
         .chartXAxis {
             AxisMarks(values: labels.xValues) { value in
                 AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
-                    Text(verbatim: labels.x(value.as(Double.self))).font(.caption2).foregroundStyle(.secondary)
+                    Text(verbatim: labels.x(value.as(Double.self))).font(.caption2).foregroundStyle(.chartMuted)
                 }
             }
         }
@@ -131,6 +136,15 @@ struct LineChartView: View, Equatable {
             guard interactive else { return }
             step(direction, count: points.count)
         }
+    }
+
+    /// The room at the line's end: more than `inset` on a panel when the last label is long ("Jan 31, 2027"), so it ends inside the panel.
+    private func endInset(_ labels: ChartLabels) -> CGFloat {
+        guard onChartPanel, let end = labels.xValues.last, end >= chart.xMax else { return inset }
+        let font = UIFont.preferredFont(
+            forTextStyle: .caption2,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize)))
+        return max(inset, ChartBreakLabelsView.width(labels.x(end), font) / 2 - ChartPanelStyle.padding + 4)
     }
 
     /// The marked point's readout, for VoiceOver to read after the description; empty until one is marked.
@@ -281,6 +295,7 @@ struct LineChartView: View, Equatable {
         let marks: [ChartMark] = (0..<chart.markCount).map { chart.markAt(index: $0) }
         ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
             let color: Color = mark.warning ? Color.error : mark.rule ? Color(.secondaryLabel) : Color(.systemTeal)
+            let labelStyle: AnyShapeStyle = mark.rule && !mark.warning ? AnyShapeStyle(.chartMuted) : AnyShapeStyle(color)
             let alignment: Alignment = mark.warning ? .bottom : .top
             RuleMark(x: .value("x", mark.x))
                 .foregroundStyle(color)
@@ -289,7 +304,7 @@ struct LineChartView: View, Equatable {
                     position: .trailing, alignment: alignment, spacing: 3,
                     overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
                 ) {
-                    Text(mark.label).font(.caption2.weight(.semibold)).foregroundStyle(color).fixedSize()
+                    Text(mark.label).font(.caption2.weight(.semibold)).foregroundStyle(labelStyle).fixedSize()
                 }
         }
     }
@@ -313,7 +328,7 @@ struct LineChartView: View, Equatable {
         ForEach(dots, id: \.index) { dot in
             if Int(dot.index) < points.count {
                 let point = points[Int(dot.index)]
-                let labelStyle: AnyShapeStyle = dot.filled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary)
+                let labelStyle: AnyShapeStyle = dot.filled ? AnyShapeStyle(.primary) : AnyShapeStyle(.chartMuted)
                 PointMark(x: .value("x", point.x), y: .value("y", point.y))
                     .symbol { ChartDotSymbol(filled: dot.filled) }
                     .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
@@ -341,7 +356,7 @@ struct LineChartView: View, Equatable {
             let readout: String = AppStrings.string(chart.readouts.elements(as: (any AppText).self)[Int(selected)])
             RuleMark(x: .value("x", point.x)).foregroundStyle(Color(.secondaryLabel)).lineStyle(StrokeStyle(lineWidth: 1))
             PointMark(x: .value("x", point.x), y: .value("y", point.y))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color(.accent))
                 .symbolSize(48)
                 .annotation(position: .top, spacing: 6, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
                     ChartReadoutLabel(text: readout)
@@ -405,7 +420,7 @@ private struct ChartBreakLabelsView: View {
                 let half = Self.width(text, font) / 2
                 Text(verbatim: text)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.chartMuted)
                     .fixedSize()
                     .position(
                         x: min(max(CGFloat(label.centre), frame.minX + half), frame.maxX - half),
@@ -453,8 +468,8 @@ private struct ChartDotSymbol: View {
     var body: some View {
         let size: CGFloat = filled ? 12 : 9
         Circle()
-            .fill(filled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(.systemBackground)))
-            .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: 2))
+            .fill(filled ? AnyShapeStyle(Color(.accent)) : AnyShapeStyle(Color(.systemBackground)))
+            .overlay(Circle().strokeBorder(Color(.accent), lineWidth: 2))
             .frame(width: size, height: size)
     }
 }
@@ -529,8 +544,8 @@ private struct ChartTint {
     init(chart: LineChart) {
         let stops = (0..<chart.bandCount).map { chart.bandAt(index: $0) }
         if stops.isEmpty {
-            line = AnyShapeStyle(Color.accentColor)
-            area = AnyShapeStyle(Color.accentColor.opacity(0.18))
+            line = AnyShapeStyle(Color(.accent))
+            area = AnyShapeStyle(Color(.accent).opacity(0.18))
         } else {
             let bands = stops.map { ChartBands.Stop(at: Double($0.at), band: Int($0.band)) }
             line = AnyShapeStyle(ChartBands.gradient(bands, colors: GradeColors.all))

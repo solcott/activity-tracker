@@ -3,11 +3,13 @@ import SwiftUI
 /// The iOS side of the app's one section heading rule (Compose: `AppSectionHeader`): a heading that names a group sits in its section's
 /// `header:`, in the system's own header type, with an optional line of help under it saying what the group holds. A note about the whole
 /// group goes in the section's `footer:`, and a title naming a row itself stays in that row. A `trailing` view (a count, a link such as
-/// Clear or Invite people) sits at the heading's trailing end, on its first line's baseline.
+/// Clear or Invite people) sits at the heading's trailing end, on its first line's baseline. Heading an open page's `OpenGroup` it is set at
+/// the section size, 20 points semibold in ink.
 struct SectionHeader<Help: View, Trailing: View>: View {
     private let title: Text?
     private let help: Help?
     private let trailing: Trailing?
+    @Environment(\.onOpenPage) private var onOpenPage
 
     var body: some View {
         Group {
@@ -28,7 +30,11 @@ struct SectionHeader<Help: View, Trailing: View>: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let title {
-                title.accessibilityAddTraits(.isHeader)
+                if onOpenPage {
+                    title.font(.title3.weight(.semibold)).foregroundStyle(Color.primary).accessibilityAddTraits(.isHeader)
+                } else {
+                    title.accessibilityAddTraits(.isHeader)
+                }
             }
             if let help {
                 // The secondary label colour itself: `.secondary` is relative to the header's own secondary style, which dims it twice.

@@ -259,8 +259,6 @@ private struct CompareChoiceBar: View {
     let compare: DuplicateCompare
     let send: (any ImportActivityEvent) -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         let texts = DuplicateCompareTexts.shared
         if let line = texts.barLine(compare: compare), let duplicate = compare.duplicate {
@@ -269,23 +267,14 @@ private struct CompareChoiceBar: View {
                 let selection = Binding(
                     get: { duplicate.action },
                     set: { send(ImportActivityEvent.DuplicateActionChanged(index: compare.index, action: $0)) })
-                let picker = Picker(selection: selection) {
+                Picker(selection: selection) {
                     ForEach(texts.choices(compare: compare), id: \.action) { choice in
                         Text(ImportActivityTexts.shared.action(action: choice.action)).tag(choice.action)
                     }
                 } label: {
                     Text(line)
                 }
-                // At accessibility sizes three segments can't fit, so the choice is a menu, as on the batch's duplicate cards.
-                if typeSize.isAccessibilitySize {
-                    Menu {
-                        picker
-                    } label: {
-                        Text(ImportActivityTexts.shared.action(action: duplicate.action))
-                    }
-                } else {
-                    picker.pickerStyle(.segmented)
-                }
+                .segmentedChoice()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

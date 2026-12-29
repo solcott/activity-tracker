@@ -22,14 +22,13 @@ struct FeedSideView: View {
             }
             findAthletes
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .openPage(edges: OpenEdges())
     }
 
     /// The events, or that none is coming up, under the load's progress or failure (ui/content-loading), the failure as a row of the
     /// card in the pane's smaller type rather than a page's centred message.
     private var comingUp: some View {
-        Section {
+        OpenGroup(top: 24) {
             ContentStateRows(side.upcomingShown, compact: true, retry: retry) {
                 ForEach(side.events, id: \.event.uri.value) { (upcoming: UpcomingClubEvent) in
                     AppItemRow(
@@ -42,22 +41,23 @@ struct FeedSideView: View {
                 }
                 RefreshStatusView(state: side.upcoming, errorKind: .LoadUpcomingEvents, retry: retry).listStatusRow()
             }
-        } header: {
+        } heading: {
             SectionHeader(FeedSideTexts.shared.comingUp())
         }
     }
 
     private var findAthletes: some View {
-        Section {
+        OpenGroup(top: side.showsComingUp ? PageRhythm.sectionGap : 24) {
             AppTextField(
                 label: FeedSideTexts.shared.findAthletes(), model: find, state: side.find, layout: .listRow,
                 options: TextFieldOptions(capitalization: .never, autocorrection: false, submitLabel: .search),
                 hint: Text(FeedSideTexts.shared.findHint())
             ) { send(FeedEvent.Find.shared) }
-        } header: {
+            .fieldBox()
+            .openQuiet()
+            Text(FeedSideTexts.shared.findLine()).font(.footnote).foregroundStyle(.secondary).openRow()
+        } heading: {
             SectionHeader(FeedSideTexts.shared.findAthletes())
-        } footer: {
-            Text(FeedSideTexts.shared.findLine())
         }
     }
 

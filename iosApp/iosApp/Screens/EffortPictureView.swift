@@ -3,7 +3,7 @@ import SwiftUI
 /// The picture drawn from an activity's own data (feed/effort-pictures), as the shared `EffortPictureUi` draws it, from Kotlin's
 /// `EffortPicture`, which chooses and measures it: its title with its caption beside it, then a workout's exercises as rows of blocks, a
 /// swim's lengths or a day's runs as tinted bars, a climb's routes as lines up to their grades, or a chart. VoiceOver reads it as one
-/// image, its kind and caption. It draws no background of its own (`effortTile`).
+/// image, its kind and caption. A drawing sits on a chart's panel (`chartPanel`), under its title; a workout's rows on the page.
 struct EffortPictureView: View {
     let picture: EffortPicture
     /// The drawing's height under its title; a workout's rows take what they need instead.
@@ -14,15 +14,17 @@ struct EffortPictureView: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(picture.title).font(.subheadline.weight(.semibold))
                 if let caption = picture.caption {
-                    Text(caption).font(.footnote).foregroundStyle(.secondary)
+                    Text(caption).font(.footnote).foregroundStyle(.muted)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
             if let sets = picture.sets { ExerciseRows(sets: sets) }
-            if let bars = picture.bars { EffortBars(picture: bars, solid: false).frame(height: height) }
-            if let routes = picture.routes { EffortRoutes(picture: routes, labelled: true).frame(height: height) }
-            if let chart = picture.chart { LineChartView(chart: chart, height: height, interactive: false, inset: 0) }
+            if let bars = picture.bars { EffortBars(picture: bars, solid: false).frame(height: height).chartPanel() }
+            if let routes = picture.routes { EffortRoutes(picture: routes, labelled: true).frame(height: height).chartPanel() }
+            if let chart = picture.chart {
+                LineChartView(chart: chart, height: height, interactive: false, inset: 0).chartPanel()
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .readAsImage(picture)
@@ -104,7 +106,7 @@ private struct ExerciseRows: View {
                 }
             }
             if let more = sets.more {
-                Text(more).font(.footnote).foregroundStyle(.secondary)
+                Text(more).font(.footnote).foregroundStyle(.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,7 +122,7 @@ private struct ExerciseRows: View {
     }
 
     private func summary(_ row: ExerciseRow) -> some View {
-        Text(row.summary).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(row.summary).font(.footnote).foregroundStyle(.muted).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -209,8 +211,8 @@ private struct EffortBars: View {
                 if solid || bar.outlined {
                     context.block(rect, outlined: bar.outlined)
                 } else {
-                    context.fill(Path(rect), with: .color(.accentColor.opacity(0.18)))
-                    context.fill(Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 2)), with: .color(.accentColor))
+                    context.fill(Path(rect), with: .color(Color(.accent).opacity(0.18)))
+                    context.fill(Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 2)), with: .color(Color(.accent)))
                 }
             }
             context.ground(size, width: 1)
@@ -244,10 +246,10 @@ private struct EffortRoutes: View {
                 var stem = Path()
                 stem.move(to: CGPoint(x: x, y: size.height))
                 stem.addLine(to: CGPoint(x: x, y: y + radius))
-                context.stroke(stem, with: .color(.accentColor), style: StrokeStyle(lineWidth: 3, dash: line.sent ? [] : [4, 4]))
+                context.stroke(stem, with: .color(Color(.accent)), style: StrokeStyle(lineWidth: 3, dash: line.sent ? [] : [4, 4]))
                 let mark = Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
-                if line.sent { context.fill(mark, with: .color(.accentColor)) }
-                context.stroke(mark, with: .color(.accentColor), lineWidth: 2)
+                if line.sent { context.fill(mark, with: .color(Color(.accent))) }
+                context.stroke(mark, with: .color(Color(.accent)), lineWidth: 2)
                 if let label = labels[index], fits || index == hardest {
                     let half = sizes[index].width / 2
                     let center = min(max(x, half), max(size.width - half, half))
@@ -266,9 +268,9 @@ extension GraphicsContext {
     fileprivate func block(_ rect: CGRect, outlined: Bool) {
         let corner = min(3, rect.width / 2)
         if outlined {
-            stroke(Path(roundedRect: rect.insetBy(dx: 0.75, dy: 0.75), cornerRadius: corner), with: .color(.accentColor), lineWidth: 1.5)
+            stroke(Path(roundedRect: rect.insetBy(dx: 0.75, dy: 0.75), cornerRadius: corner), with: .color(Color(.accent)), lineWidth: 1.5)
         } else {
-            fill(Path(roundedRect: rect, cornerRadius: corner), with: .color(.accentColor))
+            fill(Path(roundedRect: rect, cornerRadius: corner), with: .color(Color(.accent)))
         }
     }
 

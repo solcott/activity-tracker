@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// A subject's comments (feed/comments) as sections of a native `List`, in the order and words of the shared list, all Kotlin's
-/// (`CommentsTexts.rows`): the count, then each thread a section of the inset grouped list, so the system draws it as the shared list's
-/// thread card: its comment or "Comment unavailable", its replies indented past the comment's avatar with hairlines from there, the
+/// (`CommentsTexts.rows`): the count, then each thread a run of rows on the open page split from the next by a hairline, or, not `open`, a
+/// section of the system's grouped list: its comment or "Comment unavailable", its replies indented past the comment's avatar with hairlines from there, the
 /// viewer's just-sent replies and "View n more replies"; the viewer's just-sent comments, each a section of its own; hidden comments
 /// dimmed with their note, Reply, the like, and a menu whose Delete and Block author ask first; then the next page's progress or failure.
 /// The field is `CommentComposer`, at the Comments screen's foot. It is the screen's whole `List`, with the screen's own `top` rows over
@@ -16,6 +16,7 @@ struct CommentsSection<Top: View>: View {
     let state: CommentsState
     let reporting: Reporting?
     let heading: (any AppText)?
+    let open: Bool
     @ViewBuilder let top: () -> Top
     @State private var onScreen: Set<String> = []
     @State private var confirming: Confirmation?
@@ -26,10 +27,14 @@ struct CommentsSection<Top: View>: View {
     @State private var isLanding = false
     @AccessibilityFocusState private var spoken: String?
 
-    init(state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil, @ViewBuilder top: @escaping () -> Top) {
+    init(
+        state: CommentsState, reporting: Reporting? = nil, heading: (any AppText)? = nil, open: Bool = true,
+        @ViewBuilder top: @escaping () -> Top
+    ) {
         self.state = state
         self.reporting = reporting
         self.heading = heading
+        self.open = open
         self.top = top
     }
 
@@ -81,18 +86,20 @@ struct CommentsSection<Top: View>: View {
             }
             top()
             // The screen's bar already says they're comments; the header over the threads counts them, or is the page's own.
-            Section {
-            } header: {
+            let threads = CommentThreads.of(rows)
+            PageGroup(top: 12) {
+            } heading: {
                 SectionHeader(heading ?? CommentsTexts.shared.count(state: state))
             }
-            ForEach(CommentThreads.of(rows), id: \.key) { thread in
-                Section {
+            ForEach(threads, id: \.key) { thread in
+                OpenItem(divided: thread.key != threads.first?.key, banded: false) {
                     ForEach(thread.rows, id: \.key) { row in
                         CommentRowView(row: row, spoken: $spoken, send: send) { item, author in choose(item, row: row, author: author) }
                             .padding(.leading, row.isReply ? CommentThreads.replyIndent : 0)
+                            .openInsets(vertical: 12)
                             // The hairlines between a thread's rows start where its replies do.
                             .alignmentGuide(.listRowSeparatorLeading) { _ in CommentThreads.replyIndent }
-                            .listRowBackground(row.key == landing ? LandingBackground(light: light) : nil)
+                            .listRowBackground(row.key == landing ? LandingBackground(light: light, open: open) : nil)
                             .onAppear { onScreen.insert(row.key) }
                             .onDisappear { onScreen.remove(row.key) }
                     }
@@ -102,8 +109,8 @@ struct CommentsSection<Top: View>: View {
                 .onAppear { onScreen.insert(CommentsTexts.shared.LOADING_KEY) }
                 .onDisappear { onScreen.remove(CommentsTexts.shared.LOADING_KEY) }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .pageList(open: open)
+        .modifier(CardGaps(on: !open))
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { send(CommentEvent.LoadMore.shared) }
         }
@@ -162,11 +169,12 @@ struct CommentsSection<Top: View>: View {
 /// Behind the row a page was opened at: the row's own background, lit as a chosen row is (DESIGN.md "Interactive highlight").
 private struct LandingBackground: View {
     let light: Double
+    let open: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // A list row's background doesn't take the animation of the change that redraws it, so it has its own.
-        Color(.secondarySystemGroupedBackground)
+        Color(open ? .systemBackground : .secondarySystemGroupedBackground)
             .overlay(Color.secondaryContainer.opacity(light).animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: light))
     }
 }

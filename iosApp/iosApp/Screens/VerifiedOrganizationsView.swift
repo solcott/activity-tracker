@@ -197,7 +197,7 @@ private struct ConfirmVouchSheet: View {
                     } label: {
                         Text(VouchTexts.shared.confirmRelation)
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedChoice()
                 } header: {
                     SectionHeader(VouchTexts.shared.confirmRelation)
                 }

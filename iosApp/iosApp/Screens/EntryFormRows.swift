@@ -117,7 +117,7 @@ private struct EntryUnitsRow: View {
         } label: {
             EmptyView()
         }
-        .pickerStyle(.segmented)
+        .segmentedChoice()
     }
 }
 

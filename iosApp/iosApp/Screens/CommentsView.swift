@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A subject's comments on a screen of their own (feed/comments), drawn from the states `CommentsPresenter` publishes: the count, the
-/// threads a page at a time, each a section with its replies and actions (`CommentsSection`), and the field at the foot above the keyboard
+/// threads a page at a time, each with its replies and actions (`CommentsSection`), and the field at the foot above the keyboard
 /// (`CommentComposer`). Opened from "Add a comment" the field takes focus once; choosing Reply takes it again. Report on others'
 /// comments opens the native report sheet from the screen's `Reporting` (`reporting(_:)`).
 struct CommentsView: View {
@@ -115,6 +115,7 @@ struct CommentsPreviewRows: View {
             .frame(maxWidth: .infinity)
             .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             .accessibilityElement(children: .combine)
+            .openQuiet()
         }
         ForEach(preview.rows.elements(as: CommentPreviewRow.self), id: \.key) { row in
             Button(action: open) {
@@ -129,10 +130,12 @@ struct CommentsPreviewRows: View {
             }
             // A comment reads as content, not a link: View all and Add a comment carry the tint.
             .buttonStyle(.plain)
+            .openQuiet()
         }
         if let viewAll = preview.viewAll {
             Button(action: open) { Text(viewAll).frame(maxWidth: .infinity, alignment: .trailing) }
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                .openQuiet()
         }
         Button {
             preview.eventSink(CommentsPreviewEvent.Compose.shared)
@@ -143,6 +146,7 @@ struct CommentsPreviewRows: View {
                 .fieldBox()
         }
         .buttonStyle(.plain)
+        .openQuiet()
     }
 }
 

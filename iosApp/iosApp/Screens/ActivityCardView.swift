@@ -1,15 +1,14 @@
 import SwiftUI
 
 /// One activity as a card (feed/feed-cards, ui/ios-design-system), for any native page that lists activities, drawn from Kotlin's choices
-/// for it (`ActivityCardContent`, which the shared `ActivityCard` asks too). It opens with its picture (`head`), flush to the card's top and
-/// sides: the route and photos as the activity page's mosaic (200 points tall, 280 once the card is 480 wide), or the effort picture on a
-/// tonal tile, or nothing; a warning's notice goes above it, so it is read first. Then the author line (avatar, name, then muted the start
-/// and whom it was done with, and the badge of a non-public tier), the labels' notices, the sport's icon and title, a dive's site, two lines
-/// of description, the figures, the owner's locks, the preview when the picture didn't take it, and one quiet action row: Like with its
-/// count (amber once given) and the comment count, which opens the Comments screen.
+/// for it (`ActivityCardContent`, which the shared `ActivityCard` asks too): the author line (avatar, name, then muted the start and whom it
+/// was done with, and the badge of a non-public tier), the labels' notices, the sport's icon and title, a dive's site, two lines of
+/// description, its picture (the route and photos as the activity page's mosaic, 200 points tall, 280 once it is 480 wide, or the effort
+/// picture, or nothing), the figures, the owner's locks, the preview when the picture didn't take it, and one quiet action row: Like with
+/// its count (amber once given) and the comment count, which opens the Comments screen.
 ///
-/// It is a card's rows in a section of their own: the picture a row with no insets, so it meets the section's edges, and the rest a row
-/// under it. Tapping either opens the activity, which is also its VoiceOver action; the author line (when the page isn't the athlete's
+/// It is the rows of an item (`OpenItem`) on an open page, or of a section in a grouped list, where it is a card: the words, the mosaic,
+/// edge to edge on a phone and as wide as the column otherwise, and the rest; one row when it has no mosaic. Tapping any opens the activity, which is also its VoiceOver action; the author line (when the page isn't the athlete's
 /// own), the actions and the photos are buttons of their own, which take their own taps. What a tap does is the host's: the card sends
 /// the shared `ActivityListEvent`s and asks the host to reveal its photos.
 struct ActivityCardView: View {
@@ -28,111 +27,117 @@ struct ActivityCardView: View {
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
+    @Environment(\.openEdges) private var edges
     @State private var wide = false
 
     var body: some View {
-        if content.noticesFirst {
-            notices
-                .cardRow(open: open)
-                .listRowSeparator(.hidden)
+        if content.head == .Mosaic, let mosaic = content.mosaic {
+            VStack(alignment: .leading, spacing: 8) { words }
+                .cardRow(open: open, bottom: 12)
+            picture(mosaic)
+            VStack(alignment: .leading, spacing: 8) { details }
+                .cardRow(open: open, top: 12)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                words
+                if content.head == .Chart, let picture = content.picture(units: stats.units) {
+                    // On the item's own ground, its summary at its top.
+                    EffortPictureView(picture: picture, height: wide ? 200 : 120)
+                        .onGeometryChange(for: Bool.self) {
+                            $0.size.width >= MediaMosaicLayout.wideCard
+                        } action: {
+                            wide = $0
+                        }
+                        .padding(.vertical, 4)
+                }
+                details
+            }
+            .cardRow(open: open)
         }
-        head
-        VStack(alignment: .leading, spacing: 8) {
-            author
-            if !content.noticesFirst { notices }
-            title
-            if let site = content.diveSite() {
-                // A small pin close to its words, as the shared card's, not a `Label`, which sets its icon in the list's icon column.
-                HStack(spacing: 4) {
-                    Image(.place)
-                    Text(verbatim: site)
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+    }
+
+    /// Who, what and where, over the picture.
+    @ViewBuilder private var words: some View {
+        author
+        notices
+        title
+        if let site = content.diveSite() {
+            // A small pin close to its words, as the shared card's, not a `Label`, which sets its icon in the list's icon column.
+            HStack(spacing: 4) {
+                Image(.place)
+                Text(verbatim: site)
             }
-            // The indoor venue it was at, in the dive site's place: its 16-point steel swatch and name (sites/venues).
-            if let venue = content.venue() {
-                HStack(spacing: 6) {
-                    SignSwatch(glyph: content.venueGlyph().drawable, style: .venue, size: 16)
-                    Text(verbatim: venue)
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-            if let about = content.descriptionText() {
-                CutMentionedText(text: about, lines: 2)
-            }
-            if content.figureStandsAlone(units: stats.units) {
-                FigureRow(content.stats(units: stats.units), font: .title).padding(.top, 4)
-            } else {
-                FigureRow.card(content.stats(units: stats.units)).padding(.top, 4)
-            }
-            if let line = content.highlights() {
-                HighlightLineView(line: line)
-            }
-            if let met = content.goalsMet() {
-                // The goals it met, in ink with the flag, never the like colour (goals/goal-met-marks).
-                HStack(spacing: 6) {
-                    Image(.goalMet)
-                    Text(met)
-                }
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(Color(.label))
-            }
-            locks
-            if content.previewBelow, let picture = content.picture(units: stats.units) {
-                CardPreviewBody(content: content, picture: picture)
-            }
-            // Another app's shared activity has no likes or comments here, so it has no action row.
-            if showsActions && content.offersComments {
-                actions
-            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
-        .padding(.top, 4)
-        .cardRow(open: open)
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(.default, open)
+        // The indoor venue it was at, in the dive site's place: its 16-point steel swatch and name (sites/venues).
+        if let venue = content.venue() {
+            HStack(spacing: 6) {
+                SignSwatch(glyph: content.venueGlyph().drawable, style: .venue, size: 16)
+                Text(verbatim: venue)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        if let about = content.descriptionText() {
+            CutMentionedText(text: about, lines: 2)
+        }
+    }
+
+    /// The figures and what follows them, under the picture.
+    @ViewBuilder private var details: some View {
+        if content.figureStandsAlone(units: stats.units) {
+            FigureRow(content.stats(units: stats.units), font: .title)
+        } else {
+            FigureRow.card(content.stats(units: stats.units))
+        }
+        if let line = content.highlights() {
+            HighlightLineView(line: line)
+        }
+        if let met = content.goalsMet() {
+            // The goals it met, in ink with the flag, never the like colour (goals/goal-met-marks).
+            HStack(spacing: 6) {
+                Image(.goalMet)
+                Text(met)
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Color(.label))
+        }
+        locks
+        if content.previewBelow, let picture = content.picture(units: stats.units) {
+            CardPreviewBody(content: content, picture: picture)
+        }
+        // Another app's shared activity has no likes or comments here, so it has no action row.
+        if showsActions && content.offersComments {
+            actions
+        }
     }
 
     private func open() {
         send(ActivityListEvent.Open(activity: content.activity))
     }
 
-    /// The card's picture (`ActivityCardContent.head`), a row of its own meeting the section's top and sides.
-    @ViewBuilder private var head: some View {
-        switch content.head {
-        case .Mosaic:
-            if let mosaic = content.mosaic {
-                MediaMosaicView(
-                    mosaic: mosaic, content: content, revealed: revealed, reveal: reveal,
-                    open: { send(ActivityListEvent.OpenMedia(activity: content.activity, index: $0)) },
-                    height: wide ? MediaMosaicLayout.wideCardHeight : MediaMosaicLayout.cardHeight,
-                    corner: 0, gap: MediaMosaicLayout.cardGap, effort: content.picture(units: stats.units)
-                ) {
-                    CardRouteTile(content: content)
-                }
-                .onGeometryChange(for: Bool.self) {
-                    $0.size.width >= MediaMosaicLayout.wideCard
-                } action: {
-                    wide = $0
-                }
-                .headRow(open: open)
-            }
-        case .Chart:
-            if let picture = content.picture(units: stats.units) {
-                EffortPictureView(picture: picture, height: wide ? 200 : 120)
-                    .padding(16)
-                    .background(Color(.tertiarySystemFill))
-                    .onGeometryChange(for: Bool.self) {
-                        $0.size.width >= MediaMosaicLayout.wideCard
-                    } action: {
-                        wide = $0
-                    }
-                    .headRow(open: open)
-            }
-        default:
-            EmptyView()
+    /// The route and photos, a row of their own: from edge to edge of a phone's list or of a grouped list's card, else the column's width.
+    private func picture(_ mosaic: MediaMosaic) -> some View {
+        let flush = edges?.bleeds ?? true
+        return MediaMosaicView(
+            mosaic: mosaic, content: content, revealed: revealed, reveal: reveal,
+            open: { send(ActivityListEvent.OpenMedia(activity: content.activity, index: $0)) },
+            height: wide ? MediaMosaicLayout.wideCardHeight : MediaMosaicLayout.cardHeight,
+            corner: 0, gap: MediaMosaicLayout.cardGap, effort: content.picture(units: stats.units)
+        ) {
+            CardRouteTile(content: content)
         }
+        .clipShape(RoundedRectangle(cornerRadius: flush ? 0 : MediaMosaicLayout.cardCorner, style: .continuous))
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width >= MediaMosaicLayout.wideCard
+        } action: {
+            wide = $0
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .listRowInsets(EdgeInsets(top: 0, leading: flush ? 0 : edges?.leading ?? 0, bottom: 0, trailing: flush ? 0 : edges?.trailing ?? 0))
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private var author: some View {
@@ -176,7 +181,7 @@ struct ActivityCardView: View {
             } else {
                 SportIcon(content.type)
             }
-            Text(content.title()).font(.headline)
+            Text(content.title()).font(.title3.weight(.semibold))
         }
     }
 
@@ -205,17 +210,14 @@ struct ActivityCardView: View {
 }
 
 extension View {
-    /// A card's row that opens what it shows when tapped anywhere its controls don't take.
-    fileprivate func cardRow(open: @escaping () -> Void) -> some View {
-        contentShape(Rectangle()).onTapGesture(perform: open)
-    }
-
-    /// The row of a card's picture: no insets, so it meets the section's top and sides, its top rounded as the card's (the section
-    /// doesn't clip a row drawn to its edges), and no hairline under it.
-    fileprivate func headRow(open: @escaping () -> Void) -> some View {
-        clipShape(CardSpacing.top)
-            .cardRow(open: open)
-            .listRowInsets(EdgeInsets())
+    /// A card's row that opens what it shows when tapped anywhere its controls don't take, and for VoiceOver.
+    fileprivate func cardRow(open: @escaping () -> Void, top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(.default, open)
+            .openInsets(top: top, bottom: bottom)
             .listRowSeparator(.hidden)
     }
 }
@@ -248,7 +250,7 @@ struct HighlightLineView: View {
 }
 
 /// What a card with a route shows under its figures (`ActivityCardContent.previewBelow`), as the shared card draws it, set apart by a
-/// hairline: a ski day's first runs by name, or the effort picture, lower than one that heads a card.
+/// hairline: a ski day's first runs by name, or the effort picture, lower than one that is a card's picture.
 struct CardPreviewBody: View {
     let content: ActivityCardContent
     let picture: EffortPicture
@@ -293,14 +295,16 @@ struct CardPreviewBody: View {
     #Preview("Activity cards") {
         List {
             ForEach(Samples.activityCards.sorted { $0.key < $1.key }, id: \.key) { name, activity in
-                Section(name) {
+                OpenGroup(top: PageRhythm.sectionGap) {
                     ActivityCardView(content: ActivityCardContent.Companion.shared.of(activity: activity, viewerDid: Samples.cardViewer)) {
                         _ in
                     }
+                } heading: {
+                    SectionHeader(Text(verbatim: name))
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .environment(\.clock, Samples.clock)
     }
 #endif

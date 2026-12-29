@@ -120,7 +120,7 @@ struct ClubSettingsView: View {
                 } label: {
                     EmptyView()
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice()
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }

@@ -127,7 +127,7 @@ struct CreateClubView: View {
                 } label: {
                     Text(.createClubHome)
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice()
             }
             if state.homeMode == .Search {
                 AppTextField(

@@ -113,8 +113,9 @@ private struct ThresholdRows: View {
                     Text(.zonesHistoryToday)
                 }
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.chartMuted)
             }
+            .chartPanel()
         }
         ForEach(Array(section.shownRows.enumerated()), id: \.offset) { _, row in
             ValueRow(section: section, row: row, state: state)

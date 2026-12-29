@@ -19,6 +19,28 @@ struct DesignSnapshotTests {
             named: "noticesAccessibility")
     }
 
+    @Test func openPage() { assertAppSnapshot(of: DesignGallery.openPage, size: CGSize(width: 393, height: 480), named: "openPage") }
+
+    @Test func openPageAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.openPage.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 760),
+            named: "openPageAccessibility")
+    }
+
+    @Test func segmentedChoices() {
+        assertAppSnapshot(of: DesignGallery.segmentedChoices, size: CGSize(width: 393, height: 300), named: "segmentedChoices")
+    }
+
+    @Test func segmentedChoicesOnAnIPad() {
+        assertAppSnapshot(of: DesignGallery.segmentedChoices, size: CGSize(width: 834, height: 300), named: "segmentedChoicesIPad")
+    }
+
+    @Test func segmentedChoicesAtAccessibilitySize() {
+        assertAppSnapshot(
+            of: DesignGallery.segmentedChoices.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 480),
+            named: "segmentedChoicesAccessibility")
+    }
+
     @Test func photoDescriptions() {
         assertAppSnapshot(of: DesignGallery.photoDescriptions, size: CGSize(width: 393, height: 300), named: "photoDescriptions")
     }
@@ -153,12 +175,12 @@ struct DesignSnapshotTests {
     }
 
     @Test func ratings() { assertAppSnapshot(of: DesignGallery.ratings, size: CGSize(width: 393, height: 220), named: "ratings") }
-    @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 800), named: "charts") }
+    @Test func charts() { assertAppSnapshot(of: DesignGallery.charts, size: CGSize(width: 393, height: 860), named: "charts") }
     @Test func goalCharts() {
-        assertAppSnapshot(of: DesignGallery.goalCharts, size: CGSize(width: 393, height: 420), named: "goalCharts")
+        assertAppSnapshot(of: DesignGallery.goalCharts, size: CGSize(width: 393, height: 520), named: "goalCharts")
     }
     @Test func breakCharts() {
-        assertAppSnapshot(of: DesignGallery.breakCharts, size: CGSize(width: 393, height: 600), named: "breakCharts")
+        assertAppSnapshot(of: DesignGallery.breakCharts, size: CGSize(width: 393, height: 680), named: "breakCharts")
     }
     @Test func stepCharts() {
         assertAppSnapshot(of: DesignGallery.stepCharts, size: CGSize(width: 393, height: 520), named: "stepCharts")

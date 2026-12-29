@@ -112,7 +112,7 @@ struct SegmentPage: View {
                 }
                 if let profile = state.profile, let chart = state.chart(units: stats.units) {
                     Section {
-                        LineChartView(chart: chart).padding(.vertical, 4)
+                        LineChartView(chart: chart).chartPanel().padding(.vertical, 4)
                     } header: {
                         SectionHeader(Text(texts.extremes(profile: profile, units: stats.units)))
                     }
@@ -219,7 +219,7 @@ private struct GroupChoices: View {
                 } label: {
                     EmptyView()
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice()
                 .disabled(true)
             } else if directions.count > 1 {
                 Picker(
@@ -233,7 +233,7 @@ private struct GroupChoices: View {
                 } label: {
                     EmptyView()
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice()
             }
         }
     }

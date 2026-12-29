@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The feed (feed/feed-filter, feed/posts, feed/import-cards, data/outbox), the Feed tab's root, drawn from the states `FeedPresenter`
-/// publishes: one inset grouped list of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
-/// refresh's failure and a failed action, the athlete's Your week card on their own feed, the segments and grouping prompts, and the timeline as native activity, import and post cards
-/// in its order under day headers (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
+/// publishes: one open page of the filter bar (the host's sub-screen, `FeedFilterBar`), the upload rows opening the queue, a
+/// refresh's failure and a failed action, the athlete's Your week card on their own feed, the segments and grouping prompts, and the timeline as native activity, import and post items
+/// in its order under day headings, a hairline between two of a day (`FeedDays`), or the empty message, with Clear filters when the filters left nothing. Until the first answer the bar stays and the
 /// load's progress or failure shows under it. Its title is the page's own name, since the scope shows once, in the chip leading the filters that
 /// alone chooses it (a large title shows no menu, and a title naming the scope would repeat the chip); Add sits in the bar, unless the tab bar's accessory
 /// shows the feed's pill (iOS 26.1, `feedPillShows`), which holds it then; the list pulls to refresh. Every word and condition is Kotlin's (`FeedTexts`, `ImportCardTexts`, `FeedState`), shared with the Compose feed.
@@ -35,7 +35,7 @@ struct FeedPage: View {
                 // bar over it.
                 VStack(spacing: 0) {
                     if inSky { skyRow(title: nil, height: 76).scenePadding(.horizontal) }
-                    SidePaneStack(paneEdge: .trailing) {
+                    SidePaneStack(paneEdge: .trailing, divided: false) {
                         FeedSideView(side: state.side, send: send)
                     } main: {
                         timeline
@@ -45,7 +45,7 @@ struct FeedPage: View {
                 timeline
             }
         }
-        .tabSky(sky, shows: inSky)
+        .tabSky(sky, shows: inSky, ground: Color(.systemBackground))
         .onGeometryChange(for: Bool.self) {
             SidePane.fits($0.size)
         } action: {
@@ -72,22 +72,18 @@ struct FeedPage: View {
         let shown = ContentShown.Companion.shared.of(state: state.content, errorKind: .LoadFeed)
         return List {
             if inSky, !wide {
-                TabSkySection { skyRow(title: Text(FeedTexts.shared.pageTitle), height: 148) }
+                TabSkyRow { skyRow(title: Text(FeedTexts.shared.pageTitle), height: 148, inset: $0) }
             }
-            // The bar and the rows about the load in a section of their own, with no section gap under it: the first day's heading,
-            // which brings the header's own space above it, sits close under the filters (feed/feed-cards), as the shared feed's does.
             Section {
                 filterBar.listStatusRow()
                 ContentStateRows(shown, retry: refresh) { statusRows }
             }
-            // A prompt's card, which has no heading, keeps the cards' gap.
-            .listSectionSpacing(state.askSegments || state.askGroups ? CardSpacing.gap : 0)
+            .listSectionSeparator(.hidden)
             if shown.showsContent {
                 loaded
             }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .openPage()
         // Under the fixed sky the timeline starts level with the side pane.
         .contentMargins(.top, inSky && wide ? 0 : nil, for: .scrollContent)
         .followsTabSky(sky)
@@ -95,8 +91,8 @@ struct FeedPage: View {
     }
 
     /// The athlete's week: its figures over its ranges, `height` tall.
-    private func skyRow(title: Text?, height: CGFloat) -> some View {
-        TabSkyScene(sky: sky, title: title, height: height) {
+    private func skyRow(title: Text?, height: CGFloat, inset: CGFloat = 0) -> some View {
+        TabSkyScene(sky: sky, title: title, height: height, inset: inset) {
             WeekSkyHead(week: state.week)
         } ranges: {
             if let week = state.week, !SkyWeekTexts.shared.shows(week: week) {
@@ -170,30 +166,35 @@ struct FeedPage: View {
     @ViewBuilder private var loaded: some View {
         // Outside a tab's first page, which holds the week in its sky, the week is a card of its own (ui/app-shell).
         if let week = state.week, !inSky {
-            Section {
-                YourWeekCard(week: week)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
+            YourWeekCard(week: week).openRow(top: 8)
         }
         if state.goals.showsAny {
             FeedGoalTiles(
                 goals: state.goals, onAll: { send(FeedEvent.OpenGoals.shared) }, onGoal: { send(FeedEvent.OpenGoal(uri: $0)) })
         }
         if state.askSegments {
-            Section { SegmentsPrompt(send: send) }
+            SegmentsPrompt(send: send).insetTile().openRow(top: PageRhythm.groupGap)
         }
         if state.askGroups {
-            Section { GroupsPrompt(send: send) }
+            GroupsPrompt(send: send).insetTile().openRow(top: PageRhythm.groupGap)
         }
         let days = state.days(now: clock.now, zone: clock.kotlinZone)
+        let items = self.items
         ForEach(items, id: \.key) { entry in
-            Section {
-                row(entry.item, underItsDay: days.isUnderOwnDay(key: entry.key))
-            } header: {
-                if let day = days.header(key: entry.key) {
-                    DayHeader(text: day)
+            let first = entry.key == items.first?.key
+            let row = row(entry.item, underItsDay: days.isUnderOwnDay(key: entry.key))
+            if let day = days.header(key: entry.key) {
+                if !first {
+                    Section { ItemBand() }.listSectionSeparator(.hidden)
                 }
+                // The first day's heading sits close under the filters (feed/feed-cards), a later one under its band.
+                OpenGroup(top: first ? 16 : 0) {
+                    row
+                } heading: {
+                    SectionHeader(day)
+                }
+            } else {
+                OpenItem(divided: !first) { row }
             }
         }
         if let empty = FeedTexts.shared.empty(state: state) {
@@ -252,16 +253,6 @@ struct FeedPage: View {
 
     private func send(_ event: any FeedEvent) {
         state.eventSink(event)
-    }
-}
-
-/// A day's header over its first item in the timeline (feed/feed-cards): "Today", "Yesterday" or the date, as Kotlin places them
-/// (`FeedDays`), in the system's header type as every section heading is (`SectionHeader`).
-struct DayHeader: View {
-    let text: any AppText
-
-    var body: some View {
-        SectionHeader(text)
     }
 }
 
@@ -331,9 +322,10 @@ struct FeedImportCard: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
+        .openInsets(vertical: 0)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(named: Text(ImportCardTexts.shared.open()), open)

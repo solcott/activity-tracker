@@ -7,18 +7,19 @@ struct FeedGoalTiles: View {
     let goals: GoalGlance
     let onAll: () -> Void
     let onGoal: (String) -> Void
+    @Environment(\.openEdges) private var edges
 
     var body: some View {
-        Section {
+        OpenGroup(top: 16) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(goals.shown.elements(as: GoalView.self), id: \.uri.value) { goal in tile(goal) }
                 }
-                .padding(.horizontal, 16)
+                .padding(.leading, edges?.leading ?? PageRhythm.gutter)
+                .padding(.trailing, edges?.trailing ?? PageRhythm.gutter)
             }
             .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } header: {
+        } heading: {
             SectionHeader(Text(.goalYourGoals), trailing: { AppTextButton(.goalAll, action: onAll).textCase(nil) })
         }
     }
@@ -41,7 +42,7 @@ struct FeedGoalTiles: View {
             .padding(12)
             // Two and a half tiles across the row, so the next one's edge says it scrolls.
             .containerRelativeFrame(.horizontal, count: 5, span: 2, spacing: 8, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)

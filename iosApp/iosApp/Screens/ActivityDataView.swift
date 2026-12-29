@@ -20,9 +20,9 @@ struct ActivityDataView: View {
     }
 }
 
-/// All data as one inset grouped list under its section bar (`SectionBar`), which stays at the top from the first: the stats list, the avg/max table, each table in
-/// full and the sources, scrolled to `data.start` when it opens. The All data page and a wide activity page's side pane both draw it;
-/// the pane puts its own `header` (its title and close) over the bar.
+/// All data as one open page under its section bar (`SectionBar`), which stays at the top from the first: the stats list, the avg/max table, each table in
+/// full and the sources, scrolled to `data.start` when it opens. The All data page and a wide activity page's trailing column both draw it;
+/// the column puts its own `header` (its title and close) over the bar.
 struct ActivityDataList<Before: View, Header: View>: View {
     let data: ActivityData
     let openGear: (String) -> Void
@@ -58,7 +58,7 @@ struct ActivityDataList<Before: View, Header: View>: View {
                     section(option)
                 }
             }
-            .listStyle(.insetGrouped)
+            .openPage()
             .onScrollPhaseChange { _, phase in
                 follow.scrollPhase(phase)
             }
@@ -109,14 +109,15 @@ struct ActivityDataList<Before: View, Header: View>: View {
             // The section bar names the stats list, and each group names itself.
             StatsSections(groups: data.stats.elements(as: StatsGroup.self), anchor: anchor(.Stats), titled: false, openGear: openGear)
         case .AvgMax:
-            AvgMaxSection(rows: data.avgMax.elements(as: AvgMaxRow.self), anchor: anchor(.AvgMax), titleInside: true)
+            AvgMaxSection(rows: data.avgMax.elements(as: AvgMaxRow.self), anchor: anchor(.AvgMax))
         case .Sources:
-            // Each section's name is its card's title: the section bar names the one in view, so a header over it would say it again.
-            Section {
-                CardTitleRow(Text(option.label)).anchored(anchor(.Sources))
-                ForEach(Array(data.sources.elements(as: ChartSource.self).enumerated()), id: \.offset) { _, source in
+            OpenGroup {
+                ForEach(Array(data.sources.elements(as: ChartSource.self).enumerated()), id: \.offset) { index, source in
                     AppListRow(Text(texts.sourceLabel(source: source)), summary: texts.sourceValue(source: source).map { Text($0) })
+                        .anchored(index == 0 ? anchor(.Sources) : nil)
                 }
+            } heading: {
+                SectionHeader(Text(option.label))
             }
         default:
             // A table, in full: the laps, legs, lengths or sets.
@@ -124,9 +125,10 @@ struct ActivityDataList<Before: View, Header: View>: View {
                 let detail = DetailSection.allCases.first(where: { DataSection.Companion.shared.of(section: $0) == option.section }),
                 let table = StructureTableTexts.shared.of(section: detail, charts: charts, units: stats.units)
             {
-                Section {
-                    CardTitleRow(Text(option.label)).anchored(anchor(option.section))
-                    LapTableView(table: table)
+                OpenGroup {
+                    LapTableView(table: table).anchored(anchor(option.section))
+                } heading: {
+                    SectionHeader(Text(option.label))
                 }
             }
         }

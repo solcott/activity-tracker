@@ -19,7 +19,7 @@ private struct OpensPost: ViewModifier {
 /// One post as a card (feed/posts, feed/feed-cards, ui/ios-design-system), for any native page that lists posts, drawn from Kotlin's
 /// choices for it (`PostCardContent`, which the shared `PostCard` asks too), compact and with no picture: who reposted it in a muted line,
 /// the author with when it was written after the name and a non-public audience's badge beside it, the text, the embed as an inset tile (a proposal led by its place's sport icon, with the
-/// place, the proposed name, its status and totals and the votes; a quote's quoted post one level deep in an outlined card, or "Post
+/// place, the proposed name, its status and totals and the votes; a quote's quoted post one level deep in a tile, or "Post
 /// unavailable"; or the line for an embed this version can't show), then one quiet action row: Like, the comment count (which opens the
 /// Comments screen), Repost and Quote, each with its count, Like and Repost buttons only on someone else's post, amber once given, and a
 /// trailing ⋯.
@@ -59,9 +59,10 @@ struct PostCardView: View {
                 actions
             }
         }
-        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .modifier(OpensPost(open: onItsPage ? nil : { send(PostEvent.OpenPost(post: post)) }))
+        .openInsets(vertical: 0)
     }
 
     @ViewBuilder private var repostedBy: some View {
@@ -183,9 +184,7 @@ struct PostCardView: View {
                             .foregroundStyle(.primary)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .quotedFrame()
+                .insetTile()
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text(content.quotedOpen()))
@@ -198,9 +197,7 @@ struct PostCardView: View {
             Text(content.quotedUnavailableText())
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .quotedFrame()
+                .insetTile()
         }
     }
 
@@ -263,24 +260,19 @@ private struct QuotedAvatar: View {
     }
 }
 
-extension View {
-    /// The rounded outline a quoted post sits in.
-    fileprivate func quotedFrame() -> some View {
-        overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(.separator)))
-    }
-}
-
 #if DEBUG
     #Preview("Post cards") {
         List {
             ForEach(Samples.postCards.sorted { $0.key < $1.key }, id: \.key) { name, post in
-                Section(name) {
+                OpenGroup(top: PageRhythm.sectionGap) {
                     PostCardView(content: PostCardContent.Companion.shared.of(post: post, viewerDid: Samples.postViewer, reason: nil)) {
                         _ in
                     }
+                } heading: {
+                    SectionHeader(Text(verbatim: name))
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 #endif

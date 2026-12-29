@@ -160,7 +160,8 @@ struct PathPage: View {
                         Text(climb).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                LineChartView(chart: chart, height: 110, onScrub: { scrubbed = $0 })
+                // As tall with its panel as the card's lead allows for, so the sheet's middle height still shows the conditions.
+                LineChartView(chart: chart, height: 110 - 2 * ChartPanelStyle.padding, onScrub: { scrubbed = $0 }).chartPanel()
             }
         }
     }

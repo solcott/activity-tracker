@@ -21,6 +21,7 @@ struct ClimbingPyramidView: View {
                     }
                     Section {
                         PyramidChartView(chart: chart, selected: state.grade) { send(ClimbingPyramidEvent.SelectGrade(grade: $0)) }
+                            .chartPanel()
                             .padding(.vertical, 8)
                     } footer: {
                         Text(state.caption)

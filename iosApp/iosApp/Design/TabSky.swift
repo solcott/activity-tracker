@@ -66,12 +66,14 @@ import UIKit
 
 /// What a tab's page opens with (ui/phone-sky): its `title` as a heading, `head`, then the ranges down to the page, from edge to edge of
 /// the screen though the list insets what it holds. The violet over it, under the bar and behind a pull, is the page's
-/// (`tabSky(_:shows:)`). A list shows it with `TabSkySection`.
+/// (`tabSky(_:shows:)`). A grouped list shows it with `TabSkySection`, an open page with `TabSkyRow`.
 struct TabSkyScene<Head: View, Ranges: View>: View {
     let sky: TabSky
     /// Nil where the page names itself under the sky, as You does.
     let title: Text?
     var height: CGFloat = 88
+    /// How far the title and head keep from the scene's edges, where the scene is a row as wide as its list (an open page's).
+    var inset: CGFloat = 0
     @ViewBuilder let head: () -> Head
     @ViewBuilder let ranges: () -> Ranges
     @State private var width: CGFloat = 0
@@ -84,6 +86,7 @@ struct TabSkyScene<Head: View, Ranges: View>: View {
                 title.font(.largeTitle.bold())
                     .accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 8)
+                    .padding(.horizontal, inset)
                     .onGeometryChange(for: CGFloat.self) {
                         // The scene is the first thing in the list, so its title's height is its place in the content. A header says
                         // nothing reliable about where it is on screen once the list has taken it back.
@@ -92,7 +95,7 @@ struct TabSkyScene<Head: View, Ranges: View>: View {
                         sky.titleBottom = $0
                     }
             }
-            head()
+            head().padding(.horizontal, inset)
             ranges().frame(height: height).padding(.horizontal, -bleed)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -127,11 +130,28 @@ struct TabSkySection<Scene: View>: View {
     }
 }
 
+/// The scene at the top of an open page's list: a row across it, since a plain list pins a section's header; `scene` gets how far to keep
+/// its words from the edges.
+struct TabSkyRow<Scene: View>: View {
+    @ViewBuilder let scene: (CGFloat) -> Scene
+    @Environment(\.openEdges) private var edges
+
+    var body: some View {
+        scene(edges?.leading ?? PageRhythm.gutter)
+            .accessibilityElement(children: .contain)
+            .listRowInsets(EdgeInsets())
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listSectionSeparator(.hidden)
+    }
+}
+
 extension View {
     /// The violet behind a tab's first page and its bar, whose title, buttons and status bar are white on it, wherever the page is
     /// scrolled. Nothing when it doesn't show: a page pushed over the first keeps the system's bar.
-    func tabSky(_ sky: TabSky, shows: Bool) -> some View {
-        modifier(TabSkyPage(sky: sky, shows: shows))
+    /// `ground` is the page's own under the scene.
+    func tabSky(_ sky: TabSky, shows: Bool, ground: Color = Color(.systemGroupedBackground)) -> some View {
+        modifier(TabSkyPage(sky: sky, shows: shows, ground: ground))
     }
 
     /// On the list a sky heads: the bar takes the page's title once the sky's own has scrolled away.
@@ -146,6 +166,7 @@ extension View {
 private struct TabSkyPage: ViewModifier {
     let sky: TabSky
     let shows: Bool
+    let ground: Color
 
     func body(content: Content) -> some View {
         if shows {
@@ -153,7 +174,7 @@ private struct TabSkyPage: ViewModifier {
                 .scrollContentBackground(.hidden)
                 .background {
                     ZStack(alignment: .top) {
-                        Color(.systemGroupedBackground)
+                        ground
                         SkyBehind(sky: sky)
                     }
                     .ignoresSafeArea()

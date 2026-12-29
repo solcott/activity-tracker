@@ -375,7 +375,7 @@
         static var pyramids: some View {
             List {
                 if let state = Samples.climbingPyramid["grade"], let chart = state.chart {
-                    Section { PyramidChartView(chart: chart, selected: state.grade) { _ in } }
+                    Section { PyramidChartView(chart: chart, selected: state.grade) { _ in }.chartPanel() }
                 }
                 if let chart = Samples.profileVariants["climbing"]?.climbingChart {
                     Section { PyramidChartView(chart: chart, compact: true).frame(width: 96) }
@@ -838,10 +838,10 @@
         /// stretches marked under it in their rating colours, the second shaded.
         static var charts: some View {
             List {
-                LineChartView(chart: Samples.plainChart)
-                LineChartView(chart: Samples.profileChart)
-                LineChartView(chart: Samples.profileChart, selected: 80)
-                LineChartView(chart: Samples.spannedChart)
+                LineChartView(chart: Samples.plainChart).chartPanel()
+                LineChartView(chart: Samples.profileChart).chartPanel()
+                LineChartView(chart: Samples.profileChart, selected: 80).chartPanel()
+                LineChartView(chart: Samples.spannedChart).chartPanel()
             }
         }
 
@@ -852,7 +852,7 @@
                 if let detail = Samples.goalDetail["loaded"], let history = detail.content.data as? GoalHistory,
                     let bars = detail.bars(detail: history)
                 {
-                    PeriodBars(chart: bars, height: 120)
+                    PeriodBars(chart: bars, height: 120).chartPanel()
                     HStack(spacing: 12) {
                         ForEach([PeriodBarKind.Met, .Missed, .Skipped, .Paused, .Current], id: \.self) { PeriodBarSwatch(kind: $0) }
                     }
@@ -860,7 +860,7 @@
                 if let detail = Samples.goalDetailVariants["span"], let history = detail.content.data as? GoalHistory,
                     let pace = detail.paceChart(detail: history)
                 {
-                    LineChartView(chart: pace, height: 160)
+                    LineChartView(chart: pace, height: 160).chartPanel()
                 }
             }
         }
@@ -868,8 +868,8 @@
         /// An activity card's lines: a run's pace with the faster pace at the top, and a ride's heart rate, each its average dashed.
         static var activityCharts: some View {
             List {
-                LineChartView(chart: Samples.paceChart)
-                LineChartView(chart: Samples.heartRateChart, selected: 20)
+                LineChartView(chart: Samples.paceChart).chartPanel()
+                LineChartView(chart: Samples.heartRateChart, selected: 20).chartPanel()
             }
         }
 
@@ -877,17 +877,17 @@
         /// line whose three close pauses share one label beside a dropout labelled on its own.
         static var breakCharts: some View {
             List {
-                LineChartView(chart: Samples.heartRateChart)
-                LineChartView(chart: Samples.heartRateChart, selectedBreak: 0)
-                LineChartView(chart: Samples.clusteredChart)
+                LineChartView(chart: Samples.heartRateChart).chartPanel()
+                LineChartView(chart: Samples.heartRateChart, selectedBreak: 0).chartPanel()
+                LineChartView(chart: Samples.clusteredChart).chartPanel()
             }
         }
 
         /// Step charts: a threshold's steps with its dots and values, the same with a readout, and its sparkline.
         static var stepCharts: some View {
             List {
-                LineChartView(chart: Samples.stepChart, height: 150)
-                LineChartView(chart: Samples.stepChart, height: 150, selected: 1)
+                LineChartView(chart: Samples.stepChart, height: 150).chartPanel()
+                LineChartView(chart: Samples.stepChart, height: 150, selected: 1).chartPanel()
                 LineChartView(chart: Samples.sparklineChart, height: 26).frame(width: 150)
             }
         }
@@ -896,7 +896,7 @@
         /// the gears and assist mode in steps, a dive's depth filled to the surface with its switch, warning and ceiling, and two tanks.
         static var layeredCharts: some View {
             List {
-                ForEach(Array(Samples.layeredCharts.enumerated()), id: \.offset) { _, chart in LineChartView(chart: chart) }
+                ForEach(Array(Samples.layeredCharts.enumerated()), id: \.offset) { _, chart in LineChartView(chart: chart).chartPanel() }
             }
         }
 
@@ -1285,6 +1285,45 @@
                 EmptyMessage(.blockedAccountsEmpty).listStatusRow()
                 EmptyMessage(.starredSegmentsEmpty).padding(.vertical, 24).listStatusRow()
                 EmptyMessage(.uploadsEmpty).listStatusRow()
+            }
+        }
+
+        /// An open page: a named group of rows split by hairlines, one with no name, and one holding a tile.
+        static var openPage: some View {
+            List {
+                OpenGroup(top: 16) {
+                    ForEach(["Bench press", "Squat", "Deadlift"], id: \.self) { Text(verbatim: $0) }
+                } heading: {
+                    SectionHeader(Text(verbatim: "Sets"), trailing: { Text(verbatim: "9 sets").foregroundStyle(.secondary) })
+                }
+                OpenGroup { Text(verbatim: "All data") }
+                OpenItem { Text(verbatim: "After a band").openRow(bottom: 12) }
+                OpenItem(banded: false) { Text(verbatim: "After a hairline").openRow(top: 12) }
+                OpenGroup {
+                    Text(verbatim: "A quoted item on its tile").insetTile().openRow()
+                } heading: {
+                    SectionHeader(Text(verbatim: "Quotes"))
+                }
+            }
+            .openPage()
+        }
+
+        /// The system's segmented control as pages place it: two views, a value not chosen yet, and a club's five views at the last.
+        static var segmentedChoices: some View {
+            VStack(alignment: .leading, spacing: 24) {
+                segmented(["Your clubs", "Discover"], chosen: 0).segmentedChoice()
+                segmented(["Allow", "Don't allow"], chosen: -1).segmentedChoice(chosen: false)
+                segmented(["Going", "Maybe", "Not going"], chosen: 1).segmentedChoice().controlSize(.large)
+                ClubViewRow(titles: ["Feed", "Events", "Discussions (12)", "Stats", "About"], selected: 4) { _ in }
+            }
+            .padding(16)
+        }
+
+        private static func segmented(_ titles: [String], chosen: Int) -> some View {
+            Picker(selection: .constant(chosen)) {
+                ForEach(titles.indices, id: \.self) { Text(verbatim: titles[$0]).tag($0) }
+            } label: {
+                EmptyView()
             }
         }
 

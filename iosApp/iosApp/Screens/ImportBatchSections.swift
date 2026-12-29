@@ -118,7 +118,7 @@ struct ImportBatchSections: View {
             } label: {
                 Text(texts.filter(filter: batch.filter))
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice()
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         }
@@ -438,7 +438,7 @@ struct NewDeviceSection: View {
             } label: {
                 Text(texts.decision(decision: card.decision))
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice()
             if card.decision == .Add {
                 AppTextField(label: texts.deviceNameLabel, model: name, state: card.name, layout: .row)
                 AppPickerRow(

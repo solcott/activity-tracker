@@ -165,7 +165,7 @@ struct SettingsView: View {
                     } label: {
                         Text(choice.title)
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedChoice()
                     .labelsHidden()
                     .disabled(!choice.enabled)
                     if let line = choice.note ?? options.first(where: { $0.key == choice.selected })?.line {
@@ -212,7 +212,7 @@ struct SettingsView: View {
             } label: {
                 Text(.settingsUnitsHeading)
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice()
             .labelsHidden()
             .disabled(state.saving)
             Text(SettingsTexts.shared.unitsNote(units: state.units, saving: state.saving))

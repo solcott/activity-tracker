@@ -68,7 +68,7 @@ struct AiUseView: View {
             } label: {
                 Text(option.title)
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice(chosen: segments.contains { $0.key == selected })
             .labelsHidden()
             .disabled(!state.canChange)
             Text(option.line).font(.footnote).foregroundStyle(.secondary)

@@ -1,3 +1,4 @@
+import SwiftUI
 import Testing
 
 @testable import ActivityTracker
@@ -45,7 +46,7 @@ struct InviteListsTextTests {
         let first = try #require(state.listedComments.first)
         #expect(InboxTexts.shared.opens(item: first))
         let words = MentionedText.attributed(InboxTexts.shared.words(item: first, viewer: state.viewer), links: false)
-        #expect(words.runs.contains { $0.foregroundColor == .accentColor })
+        #expect(words.runs.contains { $0.foregroundColor == Color(.accent) })
         let onlyNew = try #require(Samples.inboxVariants["onlyNew"])
         #expect(read(onlyNew.lead.spoken) == "100+ new")
         let older = try #require(Samples.inboxVariants["olderSession"])

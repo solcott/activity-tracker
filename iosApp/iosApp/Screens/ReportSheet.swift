@@ -49,7 +49,7 @@ struct ReportSheet: View {
                     } label: {
                         Text(ReportTexts.shared.sendTo)
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedChoice()
                     .labelsHidden()
                     .disabled(state.sending)
                 } header: {

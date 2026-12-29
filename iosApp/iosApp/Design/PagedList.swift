@@ -19,6 +19,8 @@ import SwiftUI
 /// The items show in one section, or in the `sections` a screen makes of them (a batch's months, each with its heading), in the order
 /// given; the next page is still asked for once the last item loaded is on screen, whichever section holds it.
 ///
+/// `open` draws it as an open page (`openPage`), its sections items split by hairlines (a post's quotes).
+///
 /// A screen that lists something else in the items' place for a while (a crag's search results) sets `showsStatus` false then: the
 /// list is drawn without the paged state's progress, failures and `empty`, which speak of the items it isn't showing.
 struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
@@ -34,14 +36,15 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
     private let keepsTop: Bool
     private let sections: (([Item]) -> [PagedSection<Item>])?
     private let showsStatus: Bool
+    private let open: Bool
 
     /// The ids of the items on screen, which tell when the last one is.
     @State private var onScreen: Set<String> = []
 
     init(
         _ state: KotlinPagedState, of item: Item.Type = Item.self, errorKind: UiError.Kind, id: @escaping (Item) -> String,
-        keepsTop: Bool = false, sections: (([Item]) -> [PagedSection<Item>])? = nil, showsStatus: Bool = true, retry: @escaping () -> Void,
-        loadMore: @escaping () -> Void, @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (Item) -> Row,
+        keepsTop: Bool = false, sections: (([Item]) -> [PagedSection<Item>])? = nil, showsStatus: Bool = true, open: Bool = false,
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (Item) -> Row,
         @ViewBuilder after: () -> After, @ViewBuilder empty: () -> Empty
     ) {
         self.state = state
@@ -50,6 +53,7 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
         self.keepsTop = keepsTop
         self.sections = sections
         self.showsStatus = showsStatus
+        self.open = open
         self.retry = retry
         self.loadMore = loadMore
         self.top = top()
@@ -72,7 +76,7 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                     FirstLoadStatus(error: below.failedError, inList: true, retry: retry)
                 }
             }
-            .listStyle(.insetGrouped)
+            .pageList(open: open)
         } else {
             list(shown)
         }
@@ -98,18 +102,20 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
             if let above = shown?.above {
                 PagedStatusRow(status: above, layout: .row, retry: retry)
             }
-            ForEach(groups, id: \.id) { group in
-                Section {
-                    ForEach(group.items.map { Identified(id: id($0), item: $0) }, id: \.id) { identified in
-                        row(identified.item)
-                            .onAppear { onScreen.insert(identified.id) }
-                            .onDisappear { onScreen.remove(identified.id) }
-                    }
-                } header: {
-                    if let title = group.title {
-                        SectionHeader(title)
-                    } else if let header = group.header {
-                        Text(verbatim: header)
+            if open {
+                ForEach(groups, id: \.id) { group in
+                    OpenItem(divided: group.id != groups.first?.id) { rows(group) }
+                }
+            } else {
+                ForEach(groups, id: \.id) { group in
+                    Section {
+                        rows(group)
+                    } header: {
+                        if let title = group.title {
+                            SectionHeader(title)
+                        } else if let header = group.header {
+                            Text(verbatim: header)
+                        }
                     }
                 }
             }
@@ -121,9 +127,17 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                 PagedStatusRow(status: below, retry: retry)
             }
         }
-        .listStyle(.insetGrouped)
+        .pageList(open: open)
         .onChange(of: wantsMore, initial: true) { _, wants in
             if wants { loadMore() }
+        }
+    }
+
+    private func rows(_ group: PagedSection<Item>) -> some View {
+        ForEach(group.items.map { Identified(id: id($0), item: $0) }, id: \.id) { identified in
+            row(identified.item)
+                .onAppear { onScreen.insert(identified.id) }
+                .onDisappear { onScreen.remove(identified.id) }
         }
     }
 
@@ -138,13 +152,13 @@ extension PagedList where After == EmptyView {
     /// A paged list with no rows after its items.
     init(
         _ state: KotlinPagedState, of item: Item.Type = Item.self, errorKind: UiError.Kind, id: @escaping (Item) -> String,
-        keepsTop: Bool = false, sections: (([Item]) -> [PagedSection<Item>])? = nil, showsStatus: Bool = true, retry: @escaping () -> Void,
-        loadMore: @escaping () -> Void, @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (Item) -> Row,
+        keepsTop: Bool = false, sections: (([Item]) -> [PagedSection<Item>])? = nil, showsStatus: Bool = true, open: Bool = false,
+        retry: @escaping () -> Void, loadMore: @escaping () -> Void, @ViewBuilder top: () -> Top, @ViewBuilder row: @escaping (Item) -> Row,
         @ViewBuilder empty: () -> Empty
     ) {
         self.init(
-            state, of: item, errorKind: errorKind, id: id, keepsTop: keepsTop, sections: sections, showsStatus: showsStatus, retry: retry,
-            loadMore: loadMore, top: top, row: row, after: { EmptyView() }, empty: empty)
+            state, of: item, errorKind: errorKind, id: id, keepsTop: keepsTop, sections: sections, showsStatus: showsStatus, open: open,
+            retry: retry, loadMore: loadMore, top: top, row: row, after: { EmptyView() }, empty: empty)
     }
 }
 
@@ -182,7 +196,7 @@ extension View {
     /// A list's row that says how the list stands (progress, a failure, the empty message) rather than listing something: no
     /// background or separator, so it reads as part of the page.
     func listStatusRow() -> some View {
-        listRowBackground(Color.clear).listRowSeparator(.hidden)
+        listRowBackground(Color.clear).listRowSeparator(.hidden).openInsets()
     }
 }
 

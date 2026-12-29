@@ -77,7 +77,7 @@ struct SetSheetView: View {
                     } label: {
                         EmptyView()
                     }
-                    .pickerStyle(.segmented)
+                    .segmentedChoice()
                 }
                 Section {
                     ForEach(sets, id: \.id) { set in

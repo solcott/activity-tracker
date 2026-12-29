@@ -174,6 +174,8 @@ struct ClubPage: View {
         PagedList(
             // The identity row and the picker stay over a first load or failure, so About is always one tap away.
             state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value }, keepsTop: true,
+            // A card each.
+            sections: { PagedSection.each($0) { $0.uri.value } },
             retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
         ) {
             topRows(compact: compact)
@@ -317,8 +319,8 @@ struct ClubPage: View {
         }
     }
 
-    /// The Feed, Events, Discussions, Stats and About choice as a row of capsules that scrolls sideways when they don't fit, the chosen
-    /// one scrolled into view (as the shared `AppViewRow`), Discussions counting what's new; none when no view but About is offered.
+    /// The Feed, Events, Discussions, Stats and About choice as the system's segmented control, scrolling sideways when it doesn't
+    /// fit with the chosen one in view, Discussions counting what's new; none when no view but About is offered.
     @ViewBuilder
     private var tabPicker: some View {
         let tabs = ClubTab.allCases.filter { state.offers(tab: $0) }
@@ -732,44 +734,51 @@ extension ClubPage {
     }
 #endif
 
-/// The club page's views as capsules in one row (DESIGN.md "A page's views", the more-than-four row): the chosen one on Dusk Slate Container with a check, as Android's filter chip, the row
-/// scrolling sideways when the capsules don't fit, with the chosen one kept in view and a fade at an edge with more beyond it.
+/// The club page's views in the system's segmented control (DESIGN.md "A page's views"), scrolling sideways when it doesn't fit, with
+/// the chosen one kept in view and a fade at an edge with more beyond it. At accessibility text sizes it is the system's menu.
 struct ClubViewRow: View {
     let titles: [String]
     let selected: Int
     let onSelect: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(titles.indices, id: \.self) { index in
-                        let chosen = index == selected
-                        Button {
-                            onSelect(index)
-                        } label: {
-                            HStack(spacing: 4) {
-                                if chosen { Image(.check).imageScale(.small).accessibilityHidden(true) }
-                                Text(verbatim: titles[index])
-                            }
-                            .font(.subheadline.weight(chosen ? .semibold : .regular))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .foregroundStyle(Color.primary)
-                            .background(Capsule().fill(chosen ? Color.secondaryContainer : Color(.tertiarySystemFill)))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(chosen ? [.isSelected] : [])
-                        .id(index)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .sidewaysEdgeFades()
-            .onAppear { proxy.scrollTo(selected, anchor: .center) }
-            .onChange(of: selected) { _, now in
-                withMotion { proxy.scrollTo(now, anchor: .center) }
+        if typeSize.isAccessibilitySize {
+            picker.segmentedChoice()
+        } else {
+            ViewThatFits(in: .horizontal) {
+                picker.pickerStyle(.segmented).fixedSize().frame(maxWidth: .infinity, alignment: .leading)
+                scrolling
             }
         }
     }
+
+    private var scrolling: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                picker.pickerStyle(.segmented).fixedSize().id(Self.control)
+            }
+            .sidewaysEdgeFades()
+            .onAppear { proxy.scrollTo(Self.control, anchor: place(of: selected)) }
+            .onChange(of: selected) { _, now in
+                withMotion { proxy.scrollTo(Self.control, anchor: place(of: now)) }
+            }
+        }
+    }
+
+    private var picker: some View {
+        Picker(selection: Binding(get: { selected }, set: { onSelect($0) })) {
+            ForEach(titles.indices, id: \.self) { Text(verbatim: titles[$0]).tag($0) }
+        } label: {
+            EmptyView()
+        }
+    }
+
+    /// The segments aren't views to scroll to, so the control scrolls to how far along it the view sits: the first at its start, the
+    /// last at its end.
+    private func place(of index: Int) -> UnitPoint {
+        UnitPoint(x: titles.count > 1 ? CGFloat(index) / CGFloat(titles.count - 1) : 0, y: 0.5)
+    }
+
+    private static let control = "views"
 }

@@ -95,10 +95,10 @@ private struct TrimForm: View {
                 } label: {
                     EmptyView()
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice()
                 .disabled(!editor.offersDistance)
                 if let chart = texts.profile(editor: editor, units: units) {
-                    LineChartView(chart: chart, interactive: false)
+                    LineChartView(chart: chart, interactive: false).chartPanel()
                 }
                 RangeSlider(
                     lower: Double(editor.from), upper: Double(editor.to), bounds: 0...Double(max(editor.elapsed, 1)),
@@ -112,6 +112,8 @@ private struct TrimForm: View {
                     state.eventSink(TrimEvent.Moved(from: Int32(from.rounded()), to: Int32(to.rounded())))
                 }
                 .frame(height: 44)
+                // In by the panel's padding, so the slider keeps its place under the profile.
+                .padding(.horizontal, ChartPanelStyle.padding)
                 .disabled(state.saving)
                 // One line either way, so the form never moves while the handle slows: the hint, or how fast the handle follows.
                 Group {

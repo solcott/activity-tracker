@@ -1,0 +1,267 @@
+import SwiftUI
+
+/// The open page's spacing (DESIGN.md "Card pages"), as the shared `PageRhythm`: with no box around a group, the space above it, its
+/// heading and the hairlines between its rows are what hold it together.
+nonisolated enum PageRhythm {
+    /// Where the page's text starts and ends.
+    static let gutter: CGFloat = 16
+
+    /// Above a heading that names a group.
+    static let sectionGap: CGFloat = 40
+
+    /// Between a heading and its group.
+    static let headingGap: CGFloat = 10
+
+    /// Between a group with no heading and what comes before it.
+    static let groupGap: CGFloat = 24
+}
+
+/// Where an open page's text starts and ends across its list, which its rows read: the gutter on a phone, more where a wide window's column
+/// is centred or a second column stands over the list's trailing side.
+nonisolated struct OpenEdges: Equatable {
+    var leading = PageRhythm.gutter
+    var trailing = PageRhythm.gutter
+    /// A picture runs to the list's own edges, as on a phone; on a wider page it keeps to the text's column.
+    var bleeds = true
+
+    /// The narrowest page whose pictures keep to its column.
+    static let wide: CGFloat = 600
+
+    /// The edges of a page `width` wide whose text is at most `readable` wide, beside a column `column` wide at its trailing side.
+    static func of(width: CGFloat, readable: CGFloat = 720, column: CGFloat = 0) -> OpenEdges {
+        let side = max(PageRhythm.gutter, (width - column - readable) / 2)
+        return OpenEdges(leading: side, trailing: side + column, bleeds: width < wide)
+    }
+}
+
+extension View {
+    /// A content page's list (the feed, an activity, a place): plain rows on the page's own ground, for `OpenGroup`s, their text at most
+    /// 720 points wide and centred, or where `edges` says. Settings and forms keep the system's grouped list.
+    func openPage(edges: OpenEdges? = nil) -> some View {
+        modifier(OpenPage(given: edges))
+    }
+
+    /// This view as a row that only spaces or names what follows, or whose own content draws its lines: on the gutter, with no hairline.
+    /// A `picture` runs to the list's edges on a phone.
+    func openRow(top: CGFloat = 0, bottom: CGFloat = 0, picture: Bool = false) -> some View {
+        modifier(OpenRow(top: top, bottom: bottom, picture: picture))
+    }
+
+    /// This row of a group between the page's edges, `vertical` points over and under it, keeping its hairlines.
+    func openInsets(vertical: CGFloat = 11) -> some View {
+        openInsets(top: vertical, bottom: vertical)
+    }
+
+    func openInsets(top: CGFloat, bottom: CGFloat) -> some View {
+        modifier(OpenInsets(top: top, bottom: bottom))
+    }
+
+    /// This list's look: an open page's, or, not `open`, the system's grouped list.
+    @ViewBuilder func pageList(open: Bool) -> some View {
+        if open { openPage() } else { listStyle(.insetGrouped) }
+    }
+
+    /// Leaves out this row's hairlines on an open page, where only the rows of a list of alike things are split.
+    func openQuiet(_ quiet: Bool = true) -> some View {
+        modifier(OpenQuiet(quiet: quiet))
+    }
+}
+
+private struct OpenPage: ViewModifier {
+    let given: OpenEdges?
+    @State private var measured = OpenEdges()
+
+    func body(content: Content) -> some View {
+        content
+            .listStyle(.plain)
+            .listSectionSpacing(0)
+            .environment(\.defaultMinListRowHeight, 0)
+            .environment(\.openEdges, given ?? measured)
+            .onGeometryChange(for: OpenEdges.self) {
+                .of(width: $0.size.width)
+            } action: {
+                measured = $0
+            }
+    }
+}
+
+private struct OpenRow: ViewModifier {
+    let top: CGFloat
+    let bottom: CGFloat
+    let picture: Bool
+    @Environment(\.openEdges) private var edges
+
+    func body(content: Content) -> some View {
+        let edges = edges ?? OpenEdges()
+        let flush = picture && edges.bleeds
+        content
+            .listRowInsets(
+                EdgeInsets(top: top, leading: flush ? 0 : edges.leading, bottom: bottom, trailing: flush ? 0 : edges.trailing)
+            )
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+}
+
+private struct OpenInsets: ViewModifier {
+    let top: CGFloat
+    let bottom: CGFloat
+    @Environment(\.openEdges) private var edges
+
+    func body(content: Content) -> some View {
+        if let edges {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The hairlines run the text's width, however the list is inset.
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+                .listRowInsets(EdgeInsets(top: top, leading: edges.leading, bottom: bottom, trailing: edges.trailing))
+        } else {
+            content
+        }
+    }
+}
+
+private struct OpenQuiet: ViewModifier {
+    let quiet: Bool
+    @Environment(\.openEdges) private var edges
+
+    func body(content: Content) -> some View {
+        content.listRowSeparator(quiet && edges != nil ? .hidden : .automatic)
+    }
+}
+
+/// A group of content on an open page, as the shared `AppGroup`: its heading as a row of its own, not a section header, which a plain
+/// list would pin under the bar, then its rows. It owns the space above it. Its last row draws no hairline, since only rows of one group
+/// are split.
+struct OpenGroup<Heading: View, Content: View>: View {
+    private let top: CGFloat
+    private let titled: Bool
+    private let heading: Heading
+    private let content: Content
+
+    /// A group named by `heading`, usually a `SectionHeader`; with `titled` false it has none, only its `top`.
+    init(
+        top: CGFloat = PageRhythm.sectionGap, titled: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder heading: () -> Heading
+    ) {
+        self.top = top
+        self.titled = titled && Heading.self != EmptyView.self
+        self.heading = heading()
+        self.content = content()
+    }
+
+    var body: some View {
+        Section {
+            if titled {
+                heading.environment(\.onOpenPage, true).openRow(top: top, bottom: PageRhythm.headingGap)
+            } else {
+                Color.clear.frame(height: top).openRow().accessibilityHidden(true)
+            }
+            // A row that sets its own insets keeps them.
+            Group { content }.openInsets()
+        }
+        .listSectionSeparator(.hidden)
+    }
+}
+
+extension OpenGroup where Heading == EmptyView {
+    /// A group with no name, closer to what comes before it.
+    init(top: CGFloat = PageRhythm.groupGap, @ViewBuilder content: () -> Content) {
+        self.init(top: top, content: content) { EmptyView() }
+    }
+}
+
+/// One of a list's alike items (an activity, a post, a thread), as the shared `AppPageItem`: on an open page with no container, split from
+/// the item before when it is `divided`, by a grey band or, not `banded`, a hairline from the text's edge (comments); elsewhere a section of
+/// the system's grouped list.
+struct OpenItem<Content: View>: View {
+    var divided = true
+    var banded = true
+    @ViewBuilder let content: () -> Content
+    @Environment(\.openEdges) private var edges
+
+    var body: some View {
+        if edges != nil {
+            Section {
+                if divided {
+                    if banded { ItemBand() } else { Hairline().openRow().accessibilityHidden(true) }
+                }
+                content()
+            }
+            .listSectionSeparator(.hidden)
+        } else {
+            Section { content() }
+        }
+    }
+}
+
+/// The grey band between two feed items (DESIGN.md "Card pages"), a row of its own: from edge to edge on a phone, else the column's width.
+struct ItemBand: View {
+    /// An item's own actions, with their touch height, are at its foot, so it needs less over the band than under it.
+    private static let top: CGFloat = 8
+    private static let bottom: CGFloat = 16
+
+    var body: some View {
+        Color(.itemBand).frame(height: 10).openRow(top: Self.top, bottom: Self.bottom, picture: true).accessibilityHidden(true)
+    }
+}
+
+/// The system's separator as a row of its own; `Divider` turns upright where a row lays its content out sideways.
+struct Hairline: View {
+    @Environment(\.displayScale) private var scale
+
+    var body: some View {
+        Color(.separator).frame(height: 1 / scale).frame(maxWidth: .infinity)
+    }
+}
+
+/// A group drawn by pages of both kinds: an `OpenGroup` on an open page, its note under its rows, and a section of the system's grouped list
+/// in a form (an import's preview, whose cards are the activity page's).
+struct PageGroup<Heading: View, Content: View, Footer: View>: View {
+    private let titled: Bool
+    private let top: CGFloat?
+    private let content: Content
+    private let heading: Heading
+    private let footer: Footer
+    @Environment(\.openEdges) private var edges
+
+    init(
+        top: CGFloat? = nil, titled: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder heading: () -> Heading,
+        @ViewBuilder footer: () -> Footer = { EmptyView() }
+    ) {
+        self.top = top
+        self.titled = titled && Heading.self != EmptyView.self
+        self.content = content()
+        self.heading = heading()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        if edges != nil {
+            OpenGroup(top: top ?? (titled ? PageRhythm.sectionGap : PageRhythm.groupGap), titled: titled) {
+                content
+                if Footer.self != EmptyView.self {
+                    footer.font(.footnote).foregroundStyle(.secondary).openRow(top: 4)
+                }
+            } heading: {
+                heading
+            }
+        } else {
+            Section {
+                content
+            } header: {
+                if titled { heading }
+            } footer: {
+                footer
+            }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// Where an open page's text starts and ends (`openPage`); nil outside one, such as in a form's grouped list.
+    @Entry var openEdges: OpenEdges?
+
+    /// Whether a `SectionHeader` heads an open page's group, so it is set at the section size rather than as a grouped list's header.
+    @Entry var onOpenPage = false
+}

@@ -45,14 +45,19 @@ extension View {
 /// content, so the row reports where it is on screen (`placed`), which, with how far the list has scrolled and where its bar ends,
 /// gives the headline's bottom in the content.
 @Observable final class ListHeadline {
-    /// The headline's bottom in the content, once it and the bar have been placed; 0 before.
+    /// The headline's bottom in the content, once it and the bar have been placed; 0 before. Never less than a point after: a row a jump
+    /// scrolls away may say where it is before the list says how far it scrolled, which would put its bottom above the content.
     var bottom: CGFloat {
         guard let placed, barBottom > 0 else { return 0 }
-        return placed.maxY - barBottom + placed.scrolled
+        return max(1, placed.maxY - barBottom + placed.scrolled)
     }
 
-    fileprivate var barBottom: CGFloat = 0
-    fileprivate var scrolled: CGFloat = 0
+    /// Where it ends on screen now, wherever the list has scrolled since it was placed; nil before.
+    var maxY: CGFloat? { placed.map { $0.maxY + $0.scrolled - scrolled } }
+
+    /// Where the list's bar ends on screen, and how far the list has scrolled, as it last said.
+    var barBottom: CGFloat = 0
+    var scrolled: CGFloat = 0
     /// Where the headline last ended on screen, and how far the list had scrolled then.
     private var placed: (maxY: CGFloat, scrolled: CGFloat)?
 

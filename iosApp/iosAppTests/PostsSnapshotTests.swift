@@ -34,11 +34,12 @@ struct PostsSnapshotTests {
 
     private func cardList(_ content: PostCardContent, canReport: Bool = false) -> some View {
         List {
-            Section {
+            OpenItem(divided: false) {
                 PostCardView(content: content, send: { _ in }, canReport: canReport)
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
+        .contentMargins(.top, 16, for: .scrollContent)
         // The author line says when the post was written beside the samples' now.
         .environment(\.clock, Samples.clock)
     }

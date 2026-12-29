@@ -398,33 +398,21 @@ struct ClubEventPageView: View {
     }
 #endif
 
-/// Going, Maybe and Not going as three 44-point buttons sharing the bar's width (DESIGN.md "RSVP bar"): the chosen one in the accent with a
-/// check, the others on a quiet fill.
+/// Going, Maybe and Not going as the system's segmented control at its large size (DESIGN.md "RSVP bar"), none chosen until the member
+/// answers.
 private struct AnswerButtons: View {
     let labels: [any AppText]
     let chosen: Int?
     let answer: (Int) -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(labels.indices, id: \.self) { (index: Int) in
-                let on = index == chosen
-                Button {
-                    answer(index)
-                } label: {
-                    HStack(spacing: 4) {
-                        if on { Image(.check).imageScale(.small).accessibilityHidden(true) }
-                        Text(labels[index]).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(on ? Color(.onAccent) : Color.primary)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(on ? Color.accentColor : Color(.tertiarySystemFill)))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
+        // -1 matches no tag, so an event not answered yet shows nothing chosen.
+        Picker(selection: Binding(get: { chosen ?? -1 }, set: { answer($0) })) {
+            ForEach(labels.indices, id: \.self) { Text(labels[$0]).tag($0) }
+        } label: {
+            EmptyView()
         }
+        .segmentedChoice(chosen: chosen != nil)
+        .controlSize(.large)
     }
 }

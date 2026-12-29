@@ -177,7 +177,7 @@ struct NewGoalView: View {
             } label: {
                 Text(.goalSpanLabel)
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice()
             if state.span == .Repeating {
                 LabeledContent {
                     segmented(state.everyOptions.elements(as: String.self), chosen: state.every, name: state.everyName) {
@@ -223,7 +223,7 @@ struct NewGoalView: View {
         } label: {
             EmptyView()
         }
-        .pickerStyle(.segmented)
+        .segmentedChoice(alignment: .trailing)
         .labelsHidden()
         .disabled(!enabled)
     }

@@ -50,6 +50,18 @@ struct FeedSnapshotTests {
             size: wide, named: "wide-\(sample)", pad: true)
     }
 
+    /// On an iPad the band between items is as wide as the timeline's column.
+    @Test func wideItems() throws {
+        let state = try #require(Samples.feed["posts"] ?? Samples.feedVariants["posts"])
+        assertAppSnapshot(
+            of: NavigationStack {
+                FeedPage(state: state, filterSample: Samples.feedFilterBar(for: state))
+            }
+            .environment(\.tabRoot, true)
+            .environment(\.clock, Samples.clock),
+            size: CGSize(width: 1_032, height: 1_200), named: "wide-posts", pad: true)
+    }
+
     /// From iOS 26.1 the tab bar's accessory holds Add, and the feed's bar leaves it out.
     @Test func withThePillTheBarHasNoAdd() throws {
         let state = try #require(Samples.feed["loaded"])

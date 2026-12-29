@@ -531,29 +531,15 @@ struct DuplicateActionPicker: View {
     let info: DuplicateInfo
     let onAction: (DuplicateAction) -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         let texts = ImportActivityTexts.shared
         let selection = Binding(get: { info.action }, set: { onAction($0) })
-        if typeSize.isAccessibilitySize {
-            Menu {
-                Picker(selection: selection) {
-                    choices
-                } label: {
-                    EmptyView()
-                }
-            } label: {
-                Text(texts.action(action: info.action))
-            }
-        } else {
-            Picker(selection: selection) {
-                choices
-            } label: {
-                Text(texts.action(action: info.action))
-            }
-            .pickerStyle(.segmented)
+        Picker(selection: selection) {
+            choices
+        } label: {
+            Text(texts.action(action: info.action))
         }
+        .segmentedChoice()
     }
 
     private var choices: some View {

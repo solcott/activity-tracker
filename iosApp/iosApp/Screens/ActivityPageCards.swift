@@ -38,7 +38,7 @@ struct FigureBlock: View {
     @Environment(\.clock) private var clock
 
     var body: some View {
-        let label = Text(FigureTexts.shared.label(figure: figure)).font(.caption).foregroundStyle(.secondary)
+        let label = Text(FigureTexts.shared.label(figure: figure)).font(.caption).foregroundStyle(.muted)
         VStack(alignment: .leading, spacing: 2) {
             FigureRuns.text(
                 FigureValueText.string(figure.value, units: stats.units, clock: clock), font: font.weight(.semibold), unitFont: unitFont
@@ -155,9 +155,9 @@ struct MetricCardSection: View {
     let setThresholds: () -> Void
 
     var body: some View {
-        Section {
+        PageGroup {
             MetricCardRows(card: card, charts: charts, missingZones: missingZones, caption: caption, setThresholds: setThresholds)
-        } header: {
+        } heading: {
             HStack(spacing: 8) {
                 Text(FigureTexts.shared.cardTitle(card: card))
                 MarkBadge(mark: card.mark)
@@ -189,8 +189,9 @@ struct MetricCardRows: View {
         let headline = Array(card.headline.elements(as: Figure.self).dropFirst(shownHeadline))
         let lines = CardChartsCache.lines(card, charts, stats.units)
         let zones = ZoneTimeRows.shared.of(card: card)
+        // On an open page only its figures' rows are split.
         if let caption {
-            Text(caption).font(.footnote).foregroundStyle(.secondary)
+            Text(caption).font(.footnote).foregroundStyle(.secondary).openQuiet()
         }
         if !headline.isEmpty {
             HStack(alignment: .top, spacing: 12) {
@@ -198,6 +199,7 @@ struct MetricCardRows: View {
                     FigureBlock(figure: figure, font: .title3, unitFont: .footnote)
                 }
             }
+            .openQuiet()
         }
         ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
             VStack(alignment: .leading, spacing: 8) {
@@ -208,25 +210,27 @@ struct MetricCardRows: View {
                         if let detail = line.detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
                     }
                 }
-                LineChartView(chart: line.chart)
+                LineChartView(chart: line.chart).chartPanel()
             }
             .padding(.vertical, 4)
+            .openQuiet()
         }
         if !zones.isEmpty {
-            ZoneTimesView(heading: ZoneTimeRows.shared.heading(section: card.section), rows: zones)
+            ZoneTimesView(heading: ZoneTimeRows.shared.heading(section: card.section), rows: zones).openQuiet()
         } else if card.asksThresholds(missingZones: missingZones) {
             HStack(spacing: 12) {
                 Text(ZoneTimeRows.shared.missing).font(.footnote).foregroundStyle(.secondary).frame(
                     maxWidth: .infinity, alignment: .leading)
                 AppTextButton(ZoneTimeRows.shared.setThresholds, action: setThresholds)
             }
+            .openQuiet()
         }
         ForEach(Array(card.rows.elements(as: Figure.self).enumerated()), id: \.offset) { _, figure in FigureRowView(figure: figure) }
         if let table = StructureTableTexts.shared.of(section: card.section, charts: charts, units: stats.units) {
-            LapTableView(table: table, maxRows: maxRows)
+            LapTableView(table: table, maxRows: maxRows).openQuiet()
         }
         if let showAll {
-            Button(action: openAll) { Text(showAll) }
+            Button(action: openAll) { Text(showAll) }.openQuiet()
         }
     }
 }
@@ -407,16 +411,13 @@ struct LapTableView: View {
 struct AvgMaxSection: View {
     let rows: [AvgMaxRow]
     var anchor: PageAnchor?
-    /// Its title as the card's first row, as All data's sections have it, rather than over it.
-    var titleInside = false
 
     @Environment(\.stats) private var stats
     @Environment(\.clock) private var clock
 
-    init(rows: [AvgMaxRow], anchor: PageAnchor? = nil, titleInside: Bool = false) {
+    init(rows: [AvgMaxRow], anchor: PageAnchor? = nil) {
         self.rows = rows
         self.anchor = anchor
-        self.titleInside = titleInside
     }
 
     init(content: ActivityPageContent) {
@@ -427,8 +428,7 @@ struct AvgMaxSection: View {
         if !rows.isEmpty {
             let texts = FigureTexts.shared
             let showsMin = texts.showsMin(rows: rows)
-            Section {
-                if titleInside { CardTitleRow(Text(texts.avgMaxHeading)).anchored(anchor) }
+            PageGroup {
                 Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
                         Color.clear.frame(height: 1).gridCellUnsizedAxes(.vertical)
@@ -449,9 +449,9 @@ struct AvgMaxSection: View {
                         .monospacedDigit()
                     }
                 }
-                .anchored(titleInside ? nil : anchor)
-            } header: {
-                if !titleInside { SectionHeader(Text(texts.avgMaxHeading)) }
+                .anchored(anchor)
+            } heading: {
+                SectionHeader(Text(texts.avgMaxHeading))
             }
         }
     }
@@ -468,9 +468,9 @@ struct TrainingLoadSection: View {
 
     var body: some View {
         if !figures.isEmpty {
-            Section {
+            PageGroup {
                 ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in FigureRowView(figure: figure) }
-            } header: {
+            } heading: {
                 SectionHeader(Text(FigureTexts.shared.trainingLoad))
             }
         }
@@ -485,18 +485,23 @@ struct StatsSections: View {
     var anchor: PageAnchor?
     var titled = true
     let openGear: (String) -> Void
+    @Environment(\.openEdges) private var edges
 
     var body: some View {
         ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-            Section {
+            PageGroup {
                 ForEach(Array(group.rows.elements(as: Figure.self).enumerated()), id: \.offset) { row, figure in
                     FigureRowView(figure: figure, openGear: openGear).anchored(index == 0 && row == 0 ? anchor : nil)
                 }
-            } header: {
+            } heading: {
                 VStack(alignment: .leading, spacing: 4) {
                     // The list's heading goes over its first group.
                     if titled && index == 0 { SectionHeader(FigureTexts.shared.allStats) }
-                    Text(FigureTexts.shared.group(kind: group.kind))
+                    if edges != nil {
+                        SectionHeader(FigureTexts.shared.group(kind: group.kind))
+                    } else {
+                        Text(FigureTexts.shared.group(kind: group.kind))
+                    }
                 }
             }
         }
@@ -555,7 +560,7 @@ struct ActivityRoutesSection: View {
         let texts = SitesReachedTexts.shared
         let ticks = texts.routes(activity: page.activity)
         if !ticks.isEmpty {
-            Section {
+            OpenGroup {
                 VStack(alignment: .leading, spacing: 8) {
                     FigureRow(texts.routeFigures(activity: page.activity), spacing: 0, font: .headline).padding(.vertical, 4)
                     if let lock = ActivityPageTexts.shared.ticksLock(page: page) {
@@ -572,7 +577,7 @@ struct ActivityRoutesSection: View {
                     }
                     .disclosed()
                 }
-            } header: {
+            } heading: {
                 SectionHeader(Text(texts.routesTitle))
             }
         }
@@ -580,7 +585,7 @@ struct ActivityRoutesSection: View {
 }
 
 /// The races the athlete's own activity finished (segments/race-boards, design 3B), as the shared `RaceCards`: under a "Race" heading, a
-/// card per race, its first row naming the race and the time ("Finished in 1:58:30") and opening the race page, its second "Show me on
+/// group per race, its first row naming the race and the time ("Finished in 1:58:30") and opening the race page, its second "Show me on
 /// this race's results", the same choice as the race page's RSVP bar and the board's notice. While the session can't make the choice, the
 /// sign-in-again note sits over the cards and the switches don't take a tap. Nothing on anyone else's activity (`shownRaces`).
 struct ActivityRaceSections: View {
@@ -590,24 +595,24 @@ struct ActivityRaceSections: View {
         let races = page.shownRaces.elements(as: ActivityRaceCard.self)
         if let first = races.first {
             if let notice = page.raceSignInNotice {
-                Section {
+                OpenGroup(top: PageRhythm.groupGap) {
                     SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ActivityDetailEvent.SignInAgain.shared) }
-                } header: {
+                } heading: {
                     SectionHeader(first.heading)
                 }
             }
             ForEach(Array(races.enumerated()), id: \.element.event) { index, race in
-                Section {
+                let titled = index == 0 && page.raceSignInNotice == nil
+                OpenGroup(top: PageRhythm.groupGap, titled: titled) {
                     AppItemRow(
                         Text(verbatim: race.name), lines: [Text(race.finished)],
                         opens: { send(ActivityDetailEvent.OpenRace(event: race.event)) })
                     SettingSwitchRow(title: Text(race.showMe), isOn: race.shown, enabled: page.canSwitch(race: race), note: nil) {
                         send(ActivityDetailEvent.ShowOnResults(event: race.event, shown: $0))
                     }
-                } header: {
-                    if index == 0 && page.raceSignInNotice == nil { SectionHeader(race.heading) }
-                } footer: {
-                    if index == races.count - 1, let error = page.raceError { ErrorMessage(error, layout: .row) }
+                    if index == races.count - 1, let error = page.raceError { ErrorMessage(error, layout: .row).openQuiet() }
+                } heading: {
+                    SectionHeader(race.heading)
                 }
             }
         }

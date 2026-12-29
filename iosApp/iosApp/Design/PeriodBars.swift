@@ -38,7 +38,7 @@ struct PeriodBars: View {
                     if let last = chart.last { Text(last) }
                 }
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.chartMuted)
             }
         }
         .accessibilityElement(children: .ignore)

@@ -86,7 +86,8 @@ private struct ClubThreadBody: View {
 
     var body: some View {
         let list = CommentsSection(
-            state: page.comments, reporting: state.reporting, heading: ClubPageTexts.shared.repliesHeading(comments: page.comments)
+            state: page.comments, reporting: state.reporting, heading: ClubPageTexts.shared.repliesHeading(comments: page.comments),
+            open: false
         ) {
             RefreshStatusView(state: state.content, errorKind: .LoadClubThread) { send(ClubThreadEvent.Retry.shared) }
                 .listStatusRow()

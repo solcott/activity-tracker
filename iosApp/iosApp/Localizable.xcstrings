@@ -3939,6 +3939,17 @@
         }
       }
     },
+    "choice_unset" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
+          }
+        }
+      }
+    },
     "climbing_style_aid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14330,17 +14341,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recorded with"
-          }
-        }
-      }
-    },
-    "detail_device_after_type" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· %1$@"
           }
         }
       }

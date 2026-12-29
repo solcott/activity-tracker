@@ -28,7 +28,7 @@ struct ActivityRestSnapshotTests {
     }
 
     @Test func layeredCharts() {
-        assertAppSnapshot(of: DesignGallery.layeredCharts, size: CGSize(width: 393, height: 1_300), named: "layeredCharts")
+        assertAppSnapshot(of: DesignGallery.layeredCharts, size: CGSize(width: 393, height: 1_460), named: "layeredCharts")
     }
 
     @Test func editCombination() {

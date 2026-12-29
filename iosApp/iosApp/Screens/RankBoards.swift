@@ -56,7 +56,7 @@ struct BoardSegments: BoardChoiceView {
         } label: {
             Text(choice.label)
         }
-        .pickerStyle(.segmented)
+        .segmentedChoice()
         .labelsHidden()
     }
 }

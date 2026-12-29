@@ -54,7 +54,7 @@ struct ClubsHomeView: View {
         } label: {
             EmptyView()
         }
-        .pickerStyle(.segmented)
+        .segmentedChoice()
         .listStatusRow()
     }
 

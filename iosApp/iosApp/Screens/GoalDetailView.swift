@@ -102,20 +102,20 @@ struct GoalDetailView: View {
                                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
-                            PeriodBars(chart: bars, height: 120)
+                            PeriodBars(chart: bars, height: 120).chartPanel()
                             legend
                             ForEach(Array(state.setAside(detail: detail).enumerated()), id: \.offset) { _, line in
                                 Text(line).font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
                         if let pace {
-                            LineChartView(chart: pace, height: 160)
+                            LineChartView(chart: pace, height: 160).chartPanel()
                         }
                         if let marks {
                             if let headline = state.attemptsHeadline(detail: detail) {
                                 Text(headline).font(.headline)
                             }
-                            LineChartView(chart: marks, height: 160)
+                            LineChartView(chart: marks, height: 160).chartPanel()
                         }
                     }
                     .padding(.vertical, 6)

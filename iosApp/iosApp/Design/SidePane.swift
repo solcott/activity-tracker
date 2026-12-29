@@ -6,7 +6,7 @@ import SwiftUI
 /// a phone on its side keeps one column however wide it is).
 enum SidePane {
     /// The pane's usual width.
-    static let width: CGFloat = 400
+    nonisolated static let width: CGFloat = 400
 
     /// Whether a page of this size lays a side pane beside its content.
     nonisolated static func fits(_ size: CGSize) -> Bool {
@@ -31,11 +31,12 @@ struct SidePaneReader<Content: View>: View {
     }
 }
 
-/// A side pane of a fixed width and the page's main content beside it, divided by a hairline, the pair centred in a wider window.
+/// A side pane of a fixed width and the page's main content beside it, divided by a hairline unless both are open pages, the pair centred in a wider window.
 struct SidePaneStack<Pane: View, Main: View>: View {
     var paneWidth: CGFloat = SidePane.width
     /// Which side the pane stands on.
     var paneEdge: HorizontalEdge = .leading
+    var divided = true
     @ViewBuilder let pane: () -> Pane
     @ViewBuilder let main: () -> Main
 
@@ -43,11 +44,11 @@ struct SidePaneStack<Pane: View, Main: View>: View {
         HStack(spacing: 0) {
             if paneEdge == .leading {
                 pane().frame(width: paneWidth)
-                Divider()
+                if divided { Divider() }
                 main()
             } else {
                 main()
-                Divider()
+                if divided { Divider() }
                 pane().frame(width: paneWidth)
             }
         }

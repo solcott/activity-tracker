@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Why the athlete is on this page (DESIGN.md "Notices"), as the shared `AppNotice`: a card with a semibold title and one line in ink,
+/// Why the athlete is on this page (DESIGN.md "Notices"), as the shared `AppNotice`: a filled tile with a semibold title and one line in ink,
 /// with More opening the rest in place (`Explanation`'s behaviour), and an optional action under it (Sign in again). It takes the place
 /// of the page's intro, so the field and the main action never move. A notice is never in the error colour: a failure shows under what
 /// failed, as `ErrorMessage`.
 ///
-/// `framed` false draws it without its card, for a row of a grouped form, whose row is the card already.
+/// `framed` false draws it without its tile, for a row of a grouped form, whose row is a surface already.
 struct NoticeCard<Action: View>: View {
     private let title: Text
     private let line: Text
@@ -31,7 +31,7 @@ struct NoticeCard<Action: View>: View {
 
     var body: some View {
         if framed {
-            AppCard { content }
+            content.padding(16).background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         } else {
             content
         }

@@ -170,11 +170,11 @@ struct GoalsView: View {
                     Text(line).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if let chart = state.paceChart(page: page, goal: goal) {
-                    LineChartView(chart: chart, height: Self.paceHeight, interactive: false)
+                    LineChartView(chart: chart, height: Self.paceHeight, interactive: false).chartPanel()
                 } else if state.chartsTotal(page: page, goal: goal) {
                     // A chart still loading keeps its height, so the card doesn't jump when it arrives.
                     GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
-                        .frame(maxWidth: .infinity, minHeight: Self.paceHeight, alignment: .bottomLeading)
+                        .frame(maxWidth: .infinity, minHeight: Self.paceHeight + 2 * ChartPanelStyle.padding, alignment: .bottomLeading)
                 } else if goal.current != nil {
                     GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
                 }
@@ -208,7 +208,7 @@ struct GoalsView: View {
                         Text(total).font(.subheadline).foregroundStyle(Color(.label))
                     }
                     if let chart = state.clubChart(goal: goal) {
-                        LineChartView(chart: chart, height: Self.paceHeight, interactive: false)
+                        LineChartView(chart: chart, height: Self.paceHeight, interactive: false).chartPanel()
                     }
                     if let gave = state.clubGave(goal: goal) {
                         Text(gave).font(.subheadline.weight(.semibold)).foregroundStyle(Color(.label))

@@ -4,17 +4,18 @@ import UIKit
 
 @testable import ActivityTracker
 
-/// The activity page's bar takes its title only once the logbook panel's title has scrolled under it (feed/activity-page-layout, the
-/// Headline Names The Page Rule), which a snapshot can't show, since it draws without turning the run loop or scrolling.
+/// The activity page's bar takes its title only once the header's title has scrolled under it (feed/activity-page-layout, the
+/// Headline Names The Page Rule), and is dark for the violet header only while that is under it, which a snapshot can't show, since it draws without turning the run loop or scrolling.
 @MainActor
 struct ActivityPageTitleTests {
-    @Test func theBarNamesThePageOnceThePanelsTitleHasGone() async throws {
+    @Test func theBarNamesThePageOnceTheHeadersTitleHasGone() async throws {
         let state = try #require(Samples.activityDetailVariants["ownRide"])
         let page = try #require(state.content.data as? ActivityDetailPage)
         let title = AppStrings.string(ActivityPageTexts.shared.heading(activity: page.activity))
 
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
+        window.overrideUserInterfaceStyle = .light
         window.frame = CGRect(origin: .zero, size: Snapshots.screen)
         let hosting = UIHostingController(rootView: NavigationStack { ActivityPage(state: state) }.environment(\.clock, Samples.clock))
         window.rootViewController = hosting
@@ -23,9 +24,10 @@ struct ActivityPageTitleTests {
         defer { window.isHidden = true }
 
         let list = try await settled { Self.list(in: hosting.view) }
-        // Laid out at the top, the panel's title names the page and the bar's stays empty.
+        // Laid out at the top, the header's title names the page and the bar's stays empty.
         try await Task.sleep(for: .milliseconds(300))
-        #expect(!Self.barShows(title, in: window), "the panel names the page at the top")
+        #expect(!Self.barShows(title, in: window), "the header names the page at the top")
+        #expect(Self.barStyle(in: window) == .dark, "the bar is the header's at the top")
 
         // Scrolled to the end, again as the list lays out more rows, until the bar names the page.
         let shown = try? await settled { () -> Bool? in
@@ -33,7 +35,9 @@ struct ActivityPageTitleTests {
             if list.contentOffset.y < end - 1 { list.setContentOffset(CGPoint(x: 0, y: end), animated: false) }
             return Self.barShows(title, in: window) ? true : nil
         }
-        #expect(shown == true, "the bar names the page once the panel's title has gone")
+        #expect(shown == true, "the bar names the page once the header's title has gone")
+        let system = try? await settled { Self.barStyle(in: window) == .light ? true : nil }
+        #expect(system == true, "the bar is the system's once the header has gone")
     }
 
     /// The first non-nil answer of `probe`, asked every twentieth of a second for up to five seconds.
@@ -58,6 +62,10 @@ struct ActivityPageTitleTests {
             }
             return true
         }
+    }
+
+    private static func barStyle(in window: UIWindow) -> UIUserInterfaceStyle? {
+        views(in: window).first { $0 is UINavigationBar }?.traitCollection.userInterfaceStyle
     }
 
     /// The page's list: the tallest scroll view.

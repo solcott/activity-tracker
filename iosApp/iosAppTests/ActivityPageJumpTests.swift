@@ -4,7 +4,7 @@ import UIKit
 
 @testable import ActivityTracker
 
-/// A jump on the activity page (its effort picture's tap, the section bar, the panel's story) scrolls the list to the section it names
+/// A jump on the activity page (its effort picture's tap, the section bar, the header's story) scrolls the list to the section it names
 /// (feed/effort-pictures, feed/activity-page-layout), which a snapshot can't show, since it draws without turning the run loop.
 @MainActor
 struct ActivityPageJumpTests {

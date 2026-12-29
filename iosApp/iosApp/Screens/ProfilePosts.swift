@@ -15,7 +15,7 @@ struct ProfileTabPicker: View {
             } label: {
                 EmptyView()
             }
-            .pickerStyle(.segmented)
+            .segmentedChoice()
             .listStatusRow()
         }
     }

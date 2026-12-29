@@ -79,4 +79,56 @@ struct AppColorsContrastTests {
             #expect(ratio >= 3, "LikeColor on \(name): \(ratio)")
         }
     }
+
+    /// A chart's labels and its line read on the panel behind it, on a page and on a card.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func aChartReadsOnItsPanel(style: UIUserInterfaceStyle) {
+        let card = ("secondarySystemGroupedBackground", system(.secondarySystemGroupedBackground, style))
+        for (name, ground) in backgrounds(style) + [card] {
+            let panel = over(system(.tertiarySystemFill, style), ground)
+            let label = system(.label, style).withAlphaComponent(ChartPanelStyle.mutedOpacity)
+            let axis = contrast(over(label, panel), panel)
+            #expect(axis >= 4.5, "axis labels on the panel on \(name): \(axis)")
+            let line = contrast(named("AccentColor", style), panel)
+            #expect(line >= 3, "the line on the panel on \(name): \(line)")
+        }
+        // A dive's warnings are drawn only on the activity page, whose ground is the plain one.
+        let page = over(system(.tertiarySystemFill, style), system(.systemBackground, style))
+        let warning = contrast(named("ErrorColor", style), page)
+        #expect(warning >= 4.5, "ErrorColor on the panel: \(warning)")
+    }
+
+    /// `color`, with its opacity, over an opaque `ground`.
+    private func over(_ color: UIColor, _ ground: UIColor) -> UIColor {
+        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (backRed, backGreen, backBlue, backAlpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        ground.getRed(&backRed, green: &backGreen, blue: &backBlue, alpha: &backAlpha)
+        func mix(_ top: CGFloat, _ bottom: CGFloat) -> CGFloat { top * alpha + bottom * (1 - alpha) }
+        return UIColor(red: mix(red, backRed), green: mix(green, backGreen), blue: mix(blue, backBlue), alpha: 1)
+    }
+
+    /// White of `opacity` over `ground`.
+    private func white(_ opacity: Double, over ground: UIColor) -> UIColor { over(.white.withAlphaComponent(opacity), ground) }
+
+    /// Everything on the activity page's violet header reads (feed/activity-page-layout): white and muted white on the dusk and on a badge's
+    /// fill, the light violet marks, and the medal as a graphic. No error is drawn there.
+    @Test func theActivityHeaderReads() {
+        let dusk = UIColor(HeaderColors.ground).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        #expect(
+            dusk == UIColor(HeaderColors.ground).resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)),
+            "the header's ground changes with the appearance")
+        let badge = white(HeaderColors.badgeOpacity, over: dusk)
+        let muted = white(HeaderColors.mutedOpacity, over: dusk)
+        let text: [(String, UIColor, UIColor)] = [
+            ("white", .white, dusk), ("muted", muted, dusk), ("white on a badge", .white, badge),
+            ("marks", named("AccentColor", .dark), dusk),
+        ]
+        for (name, color, ground) in text {
+            let ratio = contrast(color, ground)
+            #expect(ratio >= 4.5, "\(name): \(ratio)")
+        }
+        let medal = contrast(named("LikeColor", .dark), dusk)
+        #expect(medal >= 3, "LikeColor on the header: \(medal)")
+    }
 }

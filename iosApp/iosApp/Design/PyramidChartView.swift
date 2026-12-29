@@ -49,7 +49,7 @@ struct PyramidChartView: View {
                     ForEach(Array(bars.enumerated()), id: \.offset) { _, other in
                         Text(other.countText).hidden()
                     }
-                    Text(bar.countText).foregroundStyle(.secondary)
+                    Text(bar.countText).foregroundStyle(.chartMuted)
                 }
                 .font(.caption.monospacedDigit())
                 .lineLimit(1)

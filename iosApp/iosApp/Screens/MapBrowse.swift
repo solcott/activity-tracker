@@ -42,7 +42,7 @@ struct NameScopePicker: View {
         } label: {
             Text(label)
         }
-        .pickerStyle(.segmented)
+        .segmentedChoice()
     }
 }
 

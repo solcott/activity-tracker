@@ -8,13 +8,13 @@ struct BlueskyGlimpseSection: View {
 
     var body: some View {
         if glimpse.shows {
-            Section {
+            PageGroup {
                 ForEach(glimpse.accounts.elements(as: ProfileViewBasic.self), id: \.did.value) { account in
                     PersonRow(account, opens: { glimpse.eventSink(BlueskyGlimpseEvent.Open(did: account.did)) }) {
                         PersonFollowButton(account: account, follows: glimpse.follows)
                     }
                 }
-            } header: {
+            } heading: {
                 SectionHeader(
                     Text(.blueskySuggestionsTitle),
                     trailing: {

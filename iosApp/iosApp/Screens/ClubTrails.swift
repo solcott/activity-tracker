@@ -200,7 +200,7 @@ struct TrailStatusSheetView: View {
                 } label: {
                     EmptyView()
                 }
-                .pickerStyle(.segmented)
+                .segmentedChoice(chosen: sheet.statusIndex >= 0)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
