@@ -177,7 +177,7 @@ private fun notLabelled(value: String): Op<Boolean> =
 
 /** Whether [segment] may take trail detail suggestions: an active run segment, never a lift (as names, [nameable]). */
 internal fun JdbcTransaction.suggestable(segment: String): Boolean =
-    runCatching { AtUri(segment).collection }.getOrNull() == io.github.solcott.activitytracker.lexicon.Nsid.FEED_SEGMENT &&
+    AtUri.parseOrNull(segment)?.collection == io.github.solcott.activitytracker.lexicon.Nsid.FEED_SEGMENT &&
         nameable(NamedPlace.Segment(segment))
 
 /** Whether [segment] adopted a value for [detail] still in effect within [TrailDetailRules.cooldownDays] before [now]. */

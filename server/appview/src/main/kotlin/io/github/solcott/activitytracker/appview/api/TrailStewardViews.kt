@@ -284,12 +284,7 @@ class TrailStewardViews(
                         }
                 }
                 .toMap()
-        val seen =
-            names.values
-                .map { it.first }
-                .distinct()
-                .filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }
-                .toSet()
+        val seen = clubsWithEventsShownTo(names.values.map { it.first }, viewer)
         return found
             .mapNotNull { (subject, raceOn) ->
                 val club = clubs[raceOn.grant.club] ?: return@mapNotNull null
@@ -322,8 +317,7 @@ class TrailStewardViews(
     suspend fun courseCrossings(viewer: Did?, params: GetCourseCrossings.Params): GetCourseCrossings.Output = db.tx {
         viewer ?: throw AuthException("Sign in to see who a course crosses")
         if (params.course.size > GetCourseCrossings.MAX_COURSE) invalidRequest("At most ${GetCourseCrossings.MAX_COURSE} segments")
-        val course =
-            params.course.map { it.value }.filter { runCatching { AtUri(it).collection }.getOrNull() == Nsid.FEED_SEGMENT }.distinct()
+        val course = params.course.map { it.value }.filter { AtUri.parseOrNull(it)?.collection == Nsid.FEED_SEGMENT }.distinct()
         val served =
             course
                 .inChunks { chunk ->
@@ -387,12 +381,7 @@ class TrailStewardViews(
         val routes = aliasesOf(subjects)
         val events = upcomingWorkdays(routes.values.flatten().distinct(), clock.now().toEpochMilliseconds())
         if (events.isEmpty()) return emptyMap()
-        val shown =
-            events
-                .map { it[ClubEvents.clubDid] }
-                .distinct()
-                .filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }
-                .toSet()
+        val shown = clubsWithEventsShownTo(events.map { it[ClubEvents.clubDid] }, viewer)
         val visible = events.filter { it[ClubEvents.clubDid] in shown }
         val next =
             subjects

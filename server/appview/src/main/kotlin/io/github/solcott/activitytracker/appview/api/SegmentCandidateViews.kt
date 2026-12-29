@@ -22,6 +22,8 @@ import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.appview.segments.deleteCandidateRiders
 import io.github.solcott.activitytracker.appview.segments.publishedCandidateUri
 import io.github.solcott.activitytracker.appview.segments.requireImporter
+import io.github.solcott.activitytracker.appview.segments.requireRun
+import io.github.solcott.activitytracker.appview.segments.requireRunId
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -90,7 +92,7 @@ class SegmentCandidateViews(
      */
     suspend fun put(caller: Did, input: PutSegmentCandidates.Input): PutSegmentCandidates.Output {
         requireImporter(caller)
-        requireRun(input.region, input.revision)
+        requireRun("region", input.region, input.revision, SegmentCandidates.MAX_REVISION_LENGTH)
         if (input.candidates.size > SegmentCandidates.MAX_BATCH) {
             invalidRequest("At most ${SegmentCandidates.MAX_BATCH} candidates per call, not ${input.candidates.size}")
         }
@@ -119,7 +121,7 @@ class SegmentCandidateViews(
      */
     suspend fun finish(caller: Did, input: FinishSegmentCandidates.Input): FinishSegmentCandidates.Output {
         requireImporter(caller)
-        requireRun(input.region, input.revision)
+        requireRun("region", input.region, input.revision, SegmentCandidates.MAX_REVISION_LENGTH)
         val report = input.quality?.let { AtJson.encodeToString(SegmentQualityReport.serializer(), it) }
         val storeReport =
             report != null && validReport(checkNotNull(input.quality)) && report.encodeToByteArray().size <= SegmentQualityReport.MAX_BYTES
@@ -153,7 +155,7 @@ class SegmentCandidateViews(
      */
     suspend fun ridden(caller: Did, params: GetRiddenSegmentCandidates.Params): GetRiddenSegmentCandidates.Output {
         requireImporter(caller)
-        requireRegion(params.region)
+        requireRunId("region", params.region)
         val published = publishedCandidateUri(caller)
         val limit = Paging.clamp(params.limit, max = SegmentCandidates.MAX_BATCH)
         val page = db.tx {
@@ -230,7 +232,7 @@ class SegmentCandidateViews(
      */
     suspend fun check(caller: Did, input: CheckSegmentCandidates.Input): CheckSegmentCandidates.Output {
         requireImporter(caller)
-        requireRegion(input.region)
+        requireRunId("region", input.region)
         if (input.ids.size > SegmentCandidates.MAX_BATCH)
             invalidRequest("At most ${SegmentCandidates.MAX_BATCH} ids per call, not ${input.ids.size}")
         val checked = db.tx {
@@ -399,17 +401,6 @@ class SegmentCandidateViews(
 
     private fun requireImporter(caller: Did) {
         importer.requireImporter(caller, "use candidate calls")
-    }
-
-    private fun requireRun(region: String, revision: String) {
-        requireRegion(region)
-        if (revision.isEmpty() || revision.length > SegmentCandidates.MAX_REVISION_LENGTH) {
-            invalidRequest("A revision must be 1 to ${SegmentCandidates.MAX_REVISION_LENGTH} characters")
-        }
-    }
-
-    private fun requireRegion(region: String) {
-        if (!SegmentCandidates.ID_PATTERN.matches(region)) invalidRequest("A region must be 1 to 64 of a-z, 0-9 and -")
     }
 
     private companion object {

@@ -9,7 +9,6 @@ import io.github.solcott.activitytracker.lexicon.app.Boundary as StagedBoundary
 import io.github.solcott.activitytracker.lexicon.app.FinishBoundaries
 import io.github.solcott.activitytracker.lexicon.app.PutBoundaries
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
-import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -58,7 +57,7 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
      */
     suspend fun put(caller: Did, input: PutBoundaries.Input): PutBoundaries.Output {
         importer.requireImporter(caller, "stage boundaries")
-        requireRun(input.dataset, input.revision)
+        requireRun("dataset", input.dataset, input.revision, PutBoundaries.MAX_REVISION_LENGTH)
         if (input.boundaries.size > MAX_BATCH) invalidRequest("At most $MAX_BATCH boundaries per call, not ${input.boundaries.size}")
         val title =
             input.title.trim().takeIf { it.isNotEmpty() && it.length <= MAX_TITLE }
@@ -105,7 +104,7 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
     /** Removes the dataset's boundaries staged in any other revision. Approved grants keep the copy they were given. */
     suspend fun finish(caller: Did, input: FinishBoundaries.Input): FinishBoundaries.Output {
         importer.requireImporter(caller, "stage boundaries")
-        requireRun(input.dataset, input.revision)
+        requireRun("dataset", input.dataset, input.revision, PutBoundaries.MAX_REVISION_LENGTH)
         val removed = db.tx {
             BoundaryCandidates.deleteWhere { (dataset eq input.dataset) and (revision neq input.revision) }
         }
@@ -170,13 +169,6 @@ class BoundaryCandidateStore(private val db: Database, private val importer: Did
             license = row[BoundaryCandidates.license],
             attribution = row[BoundaryCandidates.attribution],
         )
-
-    private fun requireRun(dataset: String, revision: String) {
-        if (!SegmentCandidates.ID_PATTERN.matches(dataset)) invalidRequest("A dataset must be 1 to 64 of a-z, 0-9 and -")
-        if (revision.isEmpty() || revision.length > PutBoundaries.MAX_REVISION_LENGTH) {
-            invalidRequest("A revision must be 1 to ${PutBoundaries.MAX_REVISION_LENGTH} characters")
-        }
-    }
 
     private companion object {
         // The lexicon's limits (`importer.putBoundaries`, `importer.defs#boundary`); a name is also clamped to its maxGraphemes when

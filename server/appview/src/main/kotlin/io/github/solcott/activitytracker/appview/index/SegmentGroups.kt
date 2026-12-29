@@ -1,12 +1,10 @@
 package io.github.solcott.activitytracker.appview.index
 
-import io.github.solcott.activitytracker.appview.db.SegmentCellIndex
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.ops.drainBatches
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.location.GeoPoint
-import io.github.solcott.activitytracker.location.SegmentCells
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Expression
@@ -81,12 +79,7 @@ private fun JdbcTransaction.assignGroup(uri: String) {
  * ([SegmentGeometry.sameLine]), earliest first indexed first. Like duplicates, they must have cells at both of the line's ends.
  */
 private fun JdbcTransaction.namersAlong(kind: String, line: List<GeoPoint>, except: String): List<IndexOrder> {
-    fun near(point: GeoPoint) =
-        SegmentCellIndex.select(SegmentCellIndex.segmentUri)
-            .where { SegmentCellIndex.cell eq SegmentCells.cellOf(point.lat, point.lng) }
-            .map { it[SegmentCellIndex.segmentUri] }
-            .toSet()
-    val nearBoth = (near(line.first()) intersect near(line.last())) - except
+    val nearBoth = segmentsAtBothEnds(line) - except
     if (nearBoth.isEmpty()) return emptyList()
     return Segments.select(Segments.uri, Segments.line, Segments.firstIndexedAt)
         .where {

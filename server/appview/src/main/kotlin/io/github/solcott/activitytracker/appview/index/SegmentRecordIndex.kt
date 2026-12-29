@@ -53,7 +53,6 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.select
-import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
 
@@ -280,12 +279,7 @@ internal fun JdbcTransaction.duplicatesOf(
     line: List<GeoPoint>,
     before: IndexOrder? = null,
 ): List<String> {
-    fun near(point: GeoPoint) =
-        SegmentCellIndex.select(SegmentCellIndex.segmentUri)
-            .where { SegmentCellIndex.cell eq SegmentCells.cellOf(point.lat, point.lng) }
-            .map { it[SegmentCellIndex.segmentUri] }
-            .toSet()
-    val nearBoth = near(line.first()) intersect near(line.last())
+    val nearBoth = segmentsAtBothEnds(line)
     if (nearBoth.isEmpty()) return emptyList()
     return Segments.select(Segments.uri, Segments.line, Segments.firstIndexedAt)
         .where {
@@ -300,12 +294,18 @@ internal fun JdbcTransaction.duplicatesOf(
         .map { it[Segments.uri] }
 }
 
-/** Where a segment or dive site comes in the order duplicate checks settle ties by: when it was [firstIndexedAt], then its [uri]. */
-internal data class IndexOrder(val firstIndexedAt: Long, val uri: String)
-
-/** Whether [a] came before [b] in [IndexOrder]. */
-internal fun earlier(a: IndexOrder, b: IndexOrder) =
-    a.firstIndexedAt < b.firstIndexedAt || (a.firstIndexedAt == b.firstIndexedAt && a.uri < b.uri)
+/**
+ * The segments with cells at both of [line]'s ends: the candidates to be the same line, since a match's ends lie within its distance of
+ * them.
+ */
+internal fun JdbcTransaction.segmentsAtBothEnds(line: List<GeoPoint>): Set<String> {
+    fun near(point: GeoPoint) =
+        SegmentCellIndex.select(SegmentCellIndex.segmentUri)
+            .where { SegmentCellIndex.cell eq SegmentCells.cellOf(point.lat, point.lng) }
+            .map { it[SegmentCellIndex.segmentUri] }
+            .toSet()
+    return near(line.first()) intersect near(line.last())
+}
 
 /**
  * Checks again each segment marked duplicate of one of [originals], which was deleted, archived or changed, earliest first indexed first,
@@ -320,31 +320,24 @@ internal fun JdbcTransaction.recheckDuplicatesOf(
     importer: Did?,
 ): Map<String, String> {
     if (originals.isEmpty()) return emptyMap()
-    val promoted = mutableMapOf<String, String>()
-    val duplicates =
-        Segments.selectAll()
-            .where { (Segments.status eq SegmentStatus.DUPLICATE) and (Segments.duplicateOf inList originals) }
-            .orderBy(Segments.firstIndexedAt to SortOrder.ASC, Segments.uri to SortOrder.ASC)
-            .toList()
+    return recheckDuplicates(
+            SEGMENT_DUPLICATES,
+            originals,
+            importer,
+            originalsOf = { row, before ->
+                SegmentGeometry.decodePolyline(row[Segments.line])?.let {
+                    duplicatesOf(row[Segments.sport], row[Segments.kind], it, before)
+                }
+            },
             // A duplicate pin in effect holds it (segments/segment-pins); one whose target is gone leaves it to be checked like any other.
-            .filter { statusPinOf(it[Segments.uri]) == null }
-    for (row in duplicates) {
-        val uri = row[Segments.uri]
-        val line = SegmentGeometry.decodePolyline(row[Segments.line]) ?: continue
-        val original =
-            duplicatesOf(row[Segments.sport], row[Segments.kind], line, before = IndexOrder(row[Segments.firstIndexedAt], uri))
-                .firstOrNull()
-        Segments.update({ Segments.uri eq uri }) {
-            it[status] = if (original != null) SegmentStatus.DUPLICATE else liveStatus(row[Segments.authorDid], importer)
-            it[duplicateOf] = original
-        }
-        if (original == null) {
-            jobs.enqueueSegment(uri, now)
-            row[Segments.duplicateOf]?.let { promoted.putIfAbsent(it, uri) }
-        }
-    }
-    return promoted
+            held = { statusPinOf(it) != null },
+            onPromoted = { jobs.enqueueSegment(it, now) },
+        )
+        .promoted
 }
+
+private val SEGMENT_DUPLICATES =
+    DuplicateColumns(Segments, Segments.uri, Segments.status, Segments.duplicateOf, Segments.authorDid, Segments.firstIndexedAt)
 
 /**
  * A deleted segment: it, its cells, every effort on it and its name proposals and their votes go, and the segments that duplicated it are

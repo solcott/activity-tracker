@@ -100,14 +100,21 @@ internal class VouchGraph(
         trusts[did]?.let { trust ->
             return if (rootStands(did) && trust.kinds.isNotEmpty()) VouchScopeOf(trust, trust.kinds, delegated = false) else null
         }
-        return rootVouches
-            .filter { it.subject == did }
-            .mapNotNull { grant -> trusts[grant.author]?.takeIf { it.depth >= 1 }?.let { grant to it } }
-            .filter { (grant, _) -> judge(grant, nameOf).counted }
-            .sortedBy { (_, trust) -> trust.position }
+        return grantsTo(did, nameOf)
             .map { (grant, trust) -> VouchScopeOf(trust, grant.mayVouch intersect trust.kinds, delegated = true) }
             .firstOrNull { it.kinds.isNotEmpty() }
     }
+
+    /**
+     * The counted root vouches that let [delegate] vouch, each with its root's trust, in the operator's order. Only a trust with a level to
+     * give (`depth`) delegates, so no chain goes past one delegate.
+     */
+    private fun grantsTo(delegate: String, nameOf: (String) -> String?): List<Pair<StoredVouch, VouchTrust>> =
+        rootVouches
+            .filter { it.subject == delegate }
+            .mapNotNull { grant -> trusts[grant.author]?.takeIf { it.depth >= 1 }?.let { grant to it } }
+            .filter { (grant, _) -> judge(grant, nameOf).counted }
+            .sortedBy { (_, trust) -> trust.position }
 
     /** Whether [did] may stand as a root: an organization whose handle is a domain of its own that verifies both ways. */
     fun rootStands(did: String): Boolean = facts[did]?.let { it.kind != null && domains.of(it.handle) != null } == true
@@ -129,20 +136,15 @@ internal class VouchGraph(
      */
     private fun delegated(vouch: StoredVouch, subject: OrgFacts, nameOf: (String) -> String?): VouchVerdict {
         val verdicts =
-            rootVouches
-                .filter { it.subject == vouch.author }
-                .mapNotNull { grant -> trusts[grant.author]?.takeIf { it.depth >= 1 }?.let { grant to it } }
-                .filter { (grant, _) -> judge(grant, nameOf).counted }
-                .sortedBy { (_, trust) -> trust.position }
-                .map { (grant, trust) ->
-                    val status =
-                        when {
-                            vouch.kind !in grant.mayVouch || vouch.kind !in trust.kinds -> VouchStatus.OUT_OF_SCOPE
-                            !trust.admits(subject.location) -> VouchStatus.OUTSIDE_REGION
-                            else -> described(vouch, subject, nameOf)
-                        }
-                    VouchVerdict(vouch, status, trust, via = vouch.author)
-                }
+            grantsTo(vouch.author, nameOf).map { (grant, trust) ->
+                val status =
+                    when {
+                        vouch.kind !in grant.mayVouch || vouch.kind !in trust.kinds -> VouchStatus.OUT_OF_SCOPE
+                        !trust.admits(subject.location) -> VouchStatus.OUTSIDE_REGION
+                        else -> described(vouch, subject, nameOf)
+                    }
+                VouchVerdict(vouch, status, trust, via = vouch.author)
+            }
         return verdicts.firstOrNull { it.counted }
             ?: verdicts.firstOrNull { it.paused }
             ?: verdicts.firstOrNull()

@@ -2,15 +2,13 @@
 
 package io.github.solcott.activitytracker.appview.segments
 
-import io.github.solcott.activitytracker.appview.api.IdentityOf
 import io.github.solcott.activitytracker.appview.api.eventServed
+import io.github.solcott.activitytracker.appview.api.identitiesOf
 import io.github.solcott.activitytracker.appview.api.raceOrganizerClubs
 import io.github.solcott.activitytracker.appview.api.shownIdentities
-import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.ClubEventRaceCourse
 import io.github.solcott.activitytracker.appview.db.ClubEventRaces
 import io.github.solcott.activitytracker.appview.db.ClubEvents
-import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.CourseBoardHolds
 import io.github.solcott.activitytracker.appview.db.CourseGrantRequests
 import io.github.solcott.activitytracker.appview.db.CourseGrants
@@ -171,22 +169,7 @@ internal fun JdbcTransaction.verifiedOrganizations(orgs: Collection<String>, dom
             OrgClasses.select(OrgClasses.did).where { OrgClasses.did inList chunk }.map { it[OrgClasses.did] }
         }
     val unclassed = rest - classed.toSet()
-    val names =
-        unclassed.toList().inChunks { chunk ->
-            Actors.select(Actors.did, Actors.handle, Actors.displayName)
-                .where { Actors.did inList chunk }
-                .map {
-                    IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName])
-                }
-        } +
-            unclassed.toList().inChunks { chunk ->
-                Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName)
-                    .where { Clubs.did inList chunk }
-                    .map {
-                        IdentityOf(it[Clubs.did], it[Clubs.handle], it[Clubs.displayName], club = true)
-                    }
-            }
-    val outside = shownIdentities(names.distinctBy { it.did }).filterValues { it.verifiedBy != null }.keys
+    val outside = shownIdentities(identitiesOf(unclassed)).filterValues { it.verifiedBy != null }.keys
     return byDomain + classed + outside
 }
 
@@ -263,7 +246,7 @@ internal fun JdbcTransaction.raceOrganizersOn(
     now: Long,
     domains: ClubDomains,
 ): Map<String, RaceOrganizerOnTrail> {
-    val segments = subjects.filter { runCatching { AtUri(it).collection }.getOrNull() == Nsid.FEED_SEGMENT }.distinct()
+    val segments = subjects.filter { AtUri.parseOrNull(it)?.collection == Nsid.FEED_SEGMENT }.distinct()
     if (segments.isEmpty()) return emptyMap()
     val grants = countingCourseGrants(now, domains)
     if (grants.isEmpty()) return emptyMap()

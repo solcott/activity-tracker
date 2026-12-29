@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.appview.segments.notKnownRaceEffort
 import io.github.solcott.activitytracker.appview.segments.officialStatusesOf
 import io.github.solcott.activitytracker.appview.segments.proposerDays
 import io.github.solcott.activitytracker.appview.segments.rankableEffort
+import io.github.solcott.activitytracker.appview.segments.rankedSegment
 import io.github.solcott.activitytracker.appview.segments.ridersAmong
 import io.github.solcott.activitytracker.appview.segments.servedElevation
 import io.github.solcott.activitytracker.appview.segments.suggestable
@@ -76,11 +77,8 @@ import io.github.solcott.activitytracker.lexicon.app.GetSegmentMayors
 import io.github.solcott.activitytracker.lexicon.app.GetTrailPhotos
 import io.github.solcott.activitytracker.lexicon.app.GetTrailReports
 import io.github.solcott.activitytracker.lexicon.app.GrantRole
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardEntry
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.MayorPeriod
 import io.github.solcott.activitytracker.lexicon.app.NotRanked
@@ -114,7 +112,6 @@ import io.github.solcott.activitytracker.lexicon.app.downhillOnly
 import io.github.solcott.activitytracker.lexicon.app.isRanked
 import io.github.solcott.activitytracker.lexicon.app.of
 import io.github.solcott.activitytracker.lexicon.app.ranked
-import io.github.solcott.activitytracker.lexicon.app.unranked
 import io.github.solcott.activitytracker.location.E7_PER_DEGREE
 import io.github.solcott.activitytracker.location.SegmentClimb
 import io.github.solcott.activitytracker.location.SegmentDirection
@@ -158,7 +155,6 @@ import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.min
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
-import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.rank
 import org.jetbrains.exposed.v1.core.stringLiteral
@@ -1052,9 +1048,9 @@ class SegmentViews(
     }
 
     /**
-     * A segment's leaderboard (segments/segment-leaderboards): each athlete's fastest [rankable] effort the viewer may see, fastest first,
-     * with competition ranks over the whole board, and the viewer's own entry. Pages by a keyset on (best, athlete); the page, its ranks
-     * and the viewer's entry come from one pass over the board ([placesOn]).
+     * A segment's leaderboard (segments/segment-leaderboards): each athlete's fastest ranked effort the viewer may see, fastest first, with
+     * competition ranks over the whole board, and the viewer's own entry. Pages by a keyset on (best, athlete); the page, its ranks and the
+     * viewer's entry come from one pass over the board ([placesOn]).
      */
     suspend fun leaderboard(viewer: Did?, params: GetSegmentLeaderboard.Params): GetSegmentLeaderboard.Output {
         val (window, following) = filtersOf(viewer, params)
@@ -1254,23 +1250,16 @@ class SegmentViews(
     private fun rankedEfforts() = SegmentBoardEfforts.join(Segments, JoinType.INNER, SegmentBoardEfforts.segmentUri, Segments.uri)
 
     /**
-     * Board efforts [viewer] may see ([boardRowsVisibleTo]) on a segment served to them that is [rankable]: over [rankedEfforts], what
-     * [SegmentPlace.usesVisibleTo] and the rank rule admit over the efforts' own tables. Every board read starts from it.
+     * Board efforts [viewer] may see ([boardRowsVisibleTo]) on a segment served to them that boards rank ([rankedSegment]): over
+     * [rankedEfforts], what [SegmentPlace.usesVisibleTo] and the rank rule admit over the efforts' own tables. Every board read starts from
+     * it. The table holds only efforts from an activity that isn't excluded, by an athlete who doesn't hide from leaderboards, and no
+     * faster than the segment's sport group allows ([rankableEffort]), kept current by their writers, so none needs a rematch.
      */
-    private fun boardRows(viewer: Did?): Op<Boolean> = boardRowsVisibleTo(viewer) and SegmentPlace.servedTo(viewer) and rankable()
+    private fun boardRows(viewer: Did?): Op<Boolean> = boardRowsVisibleTo(viewer) and SegmentPlace.servedTo(viewer) and rankedSegment()
 
     /**
-     * Efforts a leaderboard ranks, over [rankedEfforts]: on an active segment that isn't a lift or of an unranked group (snowmobile). The
-     * table holds only efforts from an activity that isn't excluded, by an athlete who doesn't hide from leaderboards, and no faster than
-     * the segment's sport group allows ([rankableEffort]), kept current by their writers, so none needs a rematch.
-     */
-    private fun rankable(): Op<Boolean> =
-        (Segments.status eq SegmentStatus.ACTIVE) and
-            (((Segments.kind inList SegmentKind.ranked) and (Segments.sport notInList SegmentSportGroup.unranked)) or Tracks.rankedSql())
-
-    /**
-     * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that are [rankable], from [since] and before
-     * [until] (each a `YYYY-MM-DD`) when given.
+     * The efforts on [segment]'s [board] (a [SegmentBoard] type) that [viewer] may see and that boards rank ([rankedSegment]), from [since]
+     * and before [until] (each a `YYYY-MM-DD`) when given.
      */
     @Suppress("LongParameterList") // The board's filters.
     private fun boardOf(
@@ -1293,7 +1282,7 @@ class SegmentViews(
 
     /**
      * The board to serve on [segment] and the types to list: [requested], or else the listed type with the most efforts; and the types
-     * [viewer] may see [rankable] efforts of over all time, most first, ties by token, with [requested] added when it has none. The served
+     * [viewer] may see ranked efforts of over all time, most first, ties by token, with [requested] added when it has none. The served
      * board is null only when nothing was requested and nothing is listed.
      */
     private fun JdbcTransaction.boardsOf(
@@ -1411,9 +1400,9 @@ class SegmentViews(
     /**
      * The ranks of [candidates] (efforts of [author]'s activity of [sport], at most one per segment and e-bike or not) by effort ID: each
      * one's rank on its segment's all-time, everyone board of its own type (the activity's [sport], or [SegmentBoard.E_BIKE]) as [viewer]
-     * sees it, when it is [author]'s entry there (their fastest [rankable] effort the viewer may see, which needn't be their PR: a faster
-     * one may be excluded) and in the top [TOP_RANKS]. Two statements whatever the count: which candidates are on their boards, and
-     * [author]'s best and `RANK()` on every board at once, partitioned by segment and type.
+     * sees it, when it is [author]'s entry there (their fastest ranked effort the viewer may see, which needn't be their PR: a faster one
+     * may be excluded) and in the top [TOP_RANKS]. Two statements whatever the count: which candidates are on their boards, and [author]'s
+     * best and `RANK()` on every board at once, partitioned by segment and type.
      */
     private fun JdbcTransaction.topRanks(viewer: Did?, author: String, candidates: List<EffortView>, sport: String): Map<String, Int> {
         if (candidates.isEmpty()) return emptyMap()
@@ -1524,18 +1513,7 @@ class SegmentViews(
      * match every filter given, so an athlete without brackets is on no filtered board. `InvalidRequest` for an unknown value.
      */
     private fun bracketsOf(ageGroup: String?, weightClass: String?, gender: String?): Op<Boolean> {
-        val filters =
-            listOf(
-                    Triple(ageGroup, LeaderboardAgeGroup.all, LeaderboardBrackets.ageGroup),
-                    Triple(weightClass, LeaderboardWeightClass.all, LeaderboardBrackets.weightClass),
-                    Triple(gender, LeaderboardGender.all, LeaderboardBrackets.gender),
-                )
-                .mapNotNull { (value, known, column) ->
-                    value?.let {
-                        if (it !in known) invalidRequest("Unknown bracket $it")
-                        column eq it
-                    }
-                }
+        val filters = bracketFilters(ageGroup, weightClass, gender)
         if (filters.isEmpty()) return Op.TRUE
         return exists(
             LeaderboardBrackets.select(LeaderboardBrackets.did).where {

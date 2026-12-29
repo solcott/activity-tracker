@@ -5,7 +5,6 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.PhotoBlobTable
 import io.github.solcott.activitytracker.appview.db.ReportTables
 import io.github.solcott.activitytracker.appview.db.TrailReportBlobs
-import io.github.solcott.activitytracker.appview.db.TrailReportTags
 import io.github.solcott.activitytracker.appview.db.TrailReports
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
@@ -31,12 +30,10 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.max
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -158,14 +155,7 @@ private fun JdbcTransaction.withReports(segments: Collection<String>, viewer: Di
 
 /** Each report's known tags, in [TrailCondition.all]'s order. */
 internal fun JdbcTransaction.tagsOf(reports: Collection<String>): Map<String, List<String>> =
-    reports
-        .inChunks { chunk ->
-            TrailReportTags.selectAll()
-                .where { TrailReportTags.reportUri inList chunk }
-                .map { it[TrailReportTags.reportUri] to it[TrailReportTags.tag] }
-        }
-        .groupBy({ it.first }, { it.second })
-        .mapValues { (_, tags) -> TrailCondition.known(tags) }
+    reportTagsOf(ReportTables.TRAIL, reports, TrailCondition::known)
 
 /** How many photos each of [segments] has among the reports [viewer] is listed. */
 private fun JdbcTransaction.photoCountsOf(segments: Collection<String>, viewer: Did?): Map<String, Int> {
@@ -238,16 +228,16 @@ internal fun JdbcTransaction.trailPhotos(
 }
 
 /** Photos after a [trailPhotos] cursor: an older report, or a later photo of the same one. */
-private fun photoAfter(cursor: String?): Op<Boolean> {
-    val parts = cursor?.let { cursorParts(it, PHOTO_CURSOR_PARTS) }
-    val sort = parts?.get(0)?.toLongOrNull()
-    val position = parts?.get(2)?.toIntOrNull()
-    if (parts == null || sort == null || position == null) return Op.TRUE
-    val report = parts[1]
-    return (TrailReports.indexedAt less sort) or
-        ((TrailReports.indexedAt eq sort) and (TrailReports.uri less report)) or
-        ((TrailReports.indexedAt eq sort) and (TrailReports.uri eq report) and (TrailReportBlobs.sortIndex greater position))
-}
+private fun photoAfter(cursor: String?): Op<Boolean> =
+    parseCursor(cursor, PHOTO_CURSOR_PARTS) {
+        keysetPast(
+            listOf(
+                keysetKey(TrailReports.indexedAt, long(0), descending = true),
+                keysetKey(TrailReports.uri, string(1), descending = true),
+                keysetKey(TrailReportBlobs.sortIndex, int(2)),
+            ),
+        )
+    } ?: Op.TRUE
 
 /** The views of report [rows] for [viewer] at [now], in their order: author, tags, note, photos, labels and whether they're current. */
 @Suppress("LongParameterList") // The rows, who reads them and when, and what their links and clubs come from.
@@ -261,17 +251,7 @@ internal fun JdbcTransaction.trailReportViews(
 ): List<TrailReportView> {
     if (rows.isEmpty()) return emptyList()
     val clubs = stewards?.run { reportClubsOf(rows) }.orEmpty()
-    val uris = rows.map { it[TrailReports.uri] }
-    val tags = tagsOf(uris)
-    val images =
-        uris
-            .inChunks { chunk ->
-                TrailReportBlobs.selectAll().where { TrailReportBlobs.reportUri inList chunk }.orderBy(TrailReportBlobs.sortIndex).toList()
-            }
-            .groupBy({ it[TrailReportBlobs.reportUri] }, { imageOf(it, media) })
-    val labels = labelViews(rows.associate { it[TrailReports.uri] to it[TrailReports.cid] })
-    val profiles = basicProfiles(rows.map { it[TrailReports.authorDid] }, avatars)
-    val mentions = servedMentions(rows, TrailReportText, viewer)
+    val parts = reportPartsOf(ReportTables.TRAIL, rows, TrailReportText, viewer, avatars, media, TrailCondition::known)
     val since = now - TRAIL_REPORT_CURRENT_WINDOW.inWholeMilliseconds
     return rows.map {
         val uri = it[TrailReports.uri]
@@ -280,14 +260,14 @@ internal fun JdbcTransaction.trailReportViews(
             uri = AtUri(uri),
             cid = Cid(it[TrailReports.cid]),
             segment = AtUri(it[TrailReports.segmentUri]),
-            author = profiles[author] ?: unknownProfile(author),
-            conditions = tags[uri].orEmpty(),
+            author = parts.profiles[author] ?: unknownProfile(author),
+            conditions = parts.tags[uri].orEmpty(),
             note = it[TrailReports.note],
-            noteFacets = mentions[uri],
-            images = images[uri].orEmpty(),
+            noteFacets = parts.mentions[uri],
+            images = parts.images[uri].orEmpty(),
             indexedAt = Instant.fromEpochMilliseconds(it[TrailReports.indexedAt]),
             current = it[TrailReports.indexedAt] >= since,
-            labels = labels[uri],
+            labels = parts.labels[uri],
             club = clubs[uri],
         )
     }

@@ -858,6 +858,10 @@ internal fun JdbcTransaction.eventAudience(row: ResultRow, viewer: Did?): EventA
         else -> null
     }
 
+/** Of [clubs], those whose events [viewer] may see: shown to them ([shownClubRow]) and admitting them ([eventAudience]). */
+internal fun JdbcTransaction.clubsWithEventsShownTo(clubs: Collection<String>, viewer: Did?): Set<String> =
+    clubs.distinct().filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }.toSet()
+
 /** A club as a viewer may read its events, and how. */
 internal data class EventReader(val club: ResultRow, val audience: EventAudience)
 

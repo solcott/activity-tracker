@@ -378,27 +378,17 @@ internal fun JdbcTransaction.recheckSiteDuplicatesOf(
     importer: Did?,
 ): Map<String, String> {
     if (originals.isEmpty()) return emptyMap()
-    val promoted = mutableMapOf<String, String>()
-    val duplicates =
-        Sites.selectAll()
-            .where { (Sites.status eq SegmentStatus.DUPLICATE) and (Sites.duplicateOf inList originals) }
-            .orderBy(Sites.firstIndexedAt to SortOrder.ASC, Sites.uri to SortOrder.ASC)
-            .toList()
-    for (row in duplicates) {
-        val uri = row[Sites.uri]
-        val original =
-            siteDuplicatesOf(row.siteCentre(), row[Sites.kind], before = IndexOrder(row[Sites.firstIndexedAt], uri)).firstOrNull()
-        Sites.update({ Sites.uri eq uri }) {
-            it[status] = if (original != null) SegmentStatus.DUPLICATE else liveStatus(row[Sites.authorDid], importer)
-            it[duplicateOf] = original
-        }
-        if (original == null) {
-            jobs.enqueueSite(uri, now)
-            row[Sites.duplicateOf]?.let { promoted.putIfAbsent(it, uri) }
-        }
-    }
-    return promoted
+    return recheckDuplicates(
+            SITE_DUPLICATES,
+            originals,
+            importer,
+            originalsOf = { row, before -> siteDuplicatesOf(row.siteCentre(), row[Sites.kind], before) },
+            onPromoted = { jobs.enqueueSite(it, now) },
+        )
+        .promoted
 }
+
+private val SITE_DUPLICATES = DuplicateColumns(Sites, Sites.uri, Sites.status, Sites.duplicateOf, Sites.authorDid, Sites.firstIndexedAt)
 
 /**
  * Drops the visits to [sites] and queues their activities' tracks to be matched again, since each may now visit another site that places

@@ -81,7 +81,7 @@ internal class EventLinker(private val db: Database, private val blobs: SpaceBlo
     private data class Event(val uri: String, val club: String, val lat: Int?, val lng: Int?, val route: String?)
 
     suspend fun link(subject: String) {
-        val uri = runCatching { AtUri(subject) }.getOrNull() ?: return
+        val uri = AtUri.parseOrNull(subject) ?: return
         if (uri.collection == Nsid.CALENDAR_EVENT) linkEvent(subject) else linkTrack(subject)
     }
 

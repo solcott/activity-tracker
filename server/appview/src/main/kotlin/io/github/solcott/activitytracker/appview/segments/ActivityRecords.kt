@@ -13,7 +13,7 @@ internal interface DatedActivity {
 }
 
 /** The order activities are judged in: by start, two that started together by URI. */
-private val ACTIVITY_ORDER = compareBy<DatedActivity> { it.startedAt }.thenBy { it.activity }
+internal val ACTIVITY_ORDER = compareBy<DatedActivity> { it.startedAt }.thenBy { it.activity }
 
 /** A run's best time over one distance, implausible ones left out. */
 internal data class TimedRun(override val activity: String, override val startedAt: Long, val seconds: Int) : DatedActivity

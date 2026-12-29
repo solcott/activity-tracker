@@ -517,7 +517,7 @@ class ClubEventViews(
         return uris
             .distinct()
             .mapNotNull { uri ->
-                when (runCatching { AtUri(uri).collection }.getOrNull()) {
+                when (AtUri.parseOrNull(uri)?.collection) {
                     Nsid.FEED_SEGMENT ->
                         ClubEventRoute(
                             AtUri(uri),

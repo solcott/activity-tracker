@@ -123,9 +123,7 @@ private fun JdbcTransaction.rederiveNow(author: String, clock: Clock) {
  */
 internal fun JdbcTransaction.rederiveGoalMarksLabelled(subjects: Collection<String>, clock: Clock = Clock.System) {
     val authors =
-        subjects
-            .mapNotNull { runCatching { AtUri(it) }.getOrNull()?.takeIf { uri -> uri.collection in LABELLED_MARK_INPUTS }?.authority }
-            .distinct()
+        subjects.mapNotNull { AtUri.parseOrNull(it)?.takeIf { uri -> uri.collection in LABELLED_MARK_INPUTS }?.authority }.distinct()
     // Held at once, in DID order, before any is rederived ([rederiveNow]).
     lockBoardAuthors(authors)
     authors.forEach { rederiveGoalMarks(it, clock) }

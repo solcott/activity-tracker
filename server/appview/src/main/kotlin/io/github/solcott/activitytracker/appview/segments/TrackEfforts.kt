@@ -4,10 +4,13 @@ import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.lexicon.app.PassTolerance
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
+import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
 import io.github.solcott.activitytracker.lexicon.app.passTolerance
+import io.github.solcott.activitytracker.lexicon.app.ranked
+import io.github.solcott.activitytracker.lexicon.app.unranked
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.SegmentPass
@@ -18,6 +21,8 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.notInList
+import org.jetbrains.exposed.v1.core.or
 
 // Lap tracks (segments/lap-tracks): which tracks rank their best laps, and an activity's one effort on a track.
 
@@ -37,6 +42,14 @@ internal object Tracks {
 
     private val RANKED_TYPES = listOf(TrackType.RUNNING, TrackType.CYCLING)
 }
+
+/**
+ * A segment boards rank (segments/segment-leaderboards): an active segment of a ranked kind outside the unranked groups, or a ranked track.
+ * It says nothing about who may see it: each caller adds its own serving check.
+ */
+internal fun rankedSegment(): Op<Boolean> =
+    (Segments.status eq SegmentStatus.ACTIVE) and
+        (((Segments.kind inList SegmentKind.ranked) and (Segments.sport notInList SegmentSportGroup.unranked)) or Tracks.rankedSql())
 
 /**
  * An activity's one effort on a track: when it began, in whole seconds from the activity's start ([offsetS]), its time on the track

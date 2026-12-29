@@ -13,7 +13,6 @@ import io.github.solcott.activitytracker.lexicon.app.AmenityKind
 import io.github.solcott.activitytracker.lexicon.app.FinishAmenities
 import io.github.solcott.activitytracker.lexicon.app.PutAmenities
 import io.github.solcott.activitytracker.lexicon.app.SegmentCandidateRejection
-import io.github.solcott.activitytracker.lexicon.app.SegmentCandidates
 import io.github.solcott.activitytracker.lexicon.app.StagedAmenity
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.isKnown
@@ -50,7 +49,7 @@ class AmenityStore(
      */
     suspend fun put(caller: Did, input: PutAmenities.Input): PutAmenities.Output {
         importer.requireImporter(caller, "stage amenities")
-        requireRun(input.dataset, input.revision)
+        requireRun("dataset", input.dataset, input.revision, PutAmenities.MAX_REVISION_LENGTH)
         if (input.amenities.size > MAX_BATCH) invalidRequest("At most $MAX_BATCH amenities per call, not ${input.amenities.size}")
         val source =
             input.source.trim().takeIf { it.isNotEmpty() && ActivityRecord.textFits(it, MAX_SOURCE) }
@@ -99,7 +98,7 @@ class AmenityStore(
     /** Removes the dataset's amenities staged in any other revision, and every cached answer, so what OSM dropped is no longer served. */
     suspend fun finish(caller: Did, input: FinishAmenities.Input): FinishAmenities.Output {
         importer.requireImporter(caller, "stage amenities")
-        requireRun(input.dataset, input.revision)
+        requireRun("dataset", input.dataset, input.revision, PutAmenities.MAX_REVISION_LENGTH)
         val removed = db.tx { Amenities.deleteWhere { (dataset eq input.dataset) and (revision neq input.revision) } }
         cache.clear()
         return FinishAmenities.Output(removed)
@@ -113,13 +112,6 @@ class AmenityStore(
             !validPositionE7(amenity.lat, amenity.lng) -> "Not a valid position"
             else -> null
         }
-
-    private fun requireRun(dataset: String, revision: String) {
-        if (!SegmentCandidates.ID_PATTERN.matches(dataset)) invalidRequest("A dataset must be 1 to 64 of a-z, 0-9 and -")
-        if (revision.isEmpty() || revision.length > PutAmenities.MAX_REVISION_LENGTH) {
-            invalidRequest("A revision must be 1 to ${PutAmenities.MAX_REVISION_LENGTH} characters")
-        }
-    }
 
     private companion object {
         // The lexicon's limits (`importer.putAmenities`, `importer.defs#amenity`, `feed.defs#amenityDetails`).

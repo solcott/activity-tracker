@@ -109,9 +109,7 @@ internal fun JdbcTransaction.touchActivity(activity: String) {
 
 /** Rederives what the activities a label among [subjects] names are judged in, since a taken-down activity isn't compared with. */
 internal fun JdbcTransaction.rederiveHighlightsLabelled(subjects: Collection<String>) = rederivingHighlights {
-    subjects
-        .filter { subject -> runCatching { AtUri(subject) }.getOrNull()?.collection == Nsid.FEED_ACTIVITY }
-        .forEach { touchActivity(it) }
+    subjects.filter { subject -> AtUri.parseOrNull(subject)?.collection == Nsid.FEED_ACTIVITY }.forEach { touchActivity(it) }
 }
 
 /**

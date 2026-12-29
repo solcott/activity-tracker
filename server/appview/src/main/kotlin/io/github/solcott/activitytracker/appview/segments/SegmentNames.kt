@@ -328,7 +328,7 @@ internal fun JdbcTransaction.recomputeCurrentName(segment: String) {
  * Whether [uri] names a site, which name proposals may name as well as a segment (sites/site-names): a `feed.site`, or a `feed.diveSite`
  * not yet moved.
  */
-internal fun isSiteUri(uri: String): Boolean = runCatching { AtUri(uri).collection in Nsid.SITE_COLLECTIONS }.getOrDefault(false)
+internal fun isSiteUri(uri: String): Boolean = AtUri.parseOrNull(uri)?.collection?.let { it in Nsid.SITE_COLLECTIONS } == true
 
 /**
  * After labels changed on [subjects] (record URIs and account DIDs): recomputes the current name of every segment with an adopted proposal

@@ -164,7 +164,7 @@ internal fun JdbcTransaction.refreshBoardEffortsLabelled(subjects: Collection<St
     val scopes = subjects.mapNotNull { subject ->
         when {
             subject.startsWith("did:") -> BoardScope.Author(subject)
-            runCatching { AtUri(subject).collection }.getOrNull() == Nsid.FEED_ACTIVITY -> BoardScope.Activity(subject)
+            AtUri.parseOrNull(subject)?.collection == Nsid.FEED_ACTIVITY -> BoardScope.Activity(subject)
             else -> null
         }
     }

@@ -294,8 +294,6 @@ class GoalViews(
         /** The period with the activity its met mark shows on, from [metBy] (the athlete's own goals only). */
         fun GoalPeriodView.withMetBy(goal: String, metBy: Map<MarkKey, GoalMetBy>): GoalPeriodView =
             metBy[MarkKey(goal, start)]?.let { copy(metBy = it) } ?: this
-
-        fun invalidRequest(message: String): Nothing = throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", message)
     }
 }
 

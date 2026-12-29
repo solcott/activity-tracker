@@ -13,6 +13,8 @@ import io.github.solcott.activitytracker.appview.index.duplicatesResolving
 import io.github.solcott.activitytracker.appview.index.movedSiteUri
 import io.github.solcott.activitytracker.appview.index.routeDuplicatesOf
 import io.github.solcott.activitytracker.appview.index.ticksCounted
+import io.github.solcott.activitytracker.appview.segments.ACTIVITY_ORDER
+import io.github.solcott.activitytracker.appview.segments.DatedActivity
 import io.github.solcott.activitytracker.appview.segments.GradedSend
 import io.github.solcott.activitytracker.appview.segments.requireImporter
 import io.github.solcott.activitytracker.appview.todayUtc
@@ -541,7 +543,7 @@ private fun JdbcTransaction.firstSendsAmong(rows: List<TickRow>, routes: Map<Str
         .toSet()
 }
 
-private val SEND_ORDER = compareBy<TickRow> { it.startedAt }.thenBy { it.activity }.thenBy { it.index }
+private val SEND_ORDER = compareBy<TickRow, DatedActivity>(ACTIVITY_ORDER) { it }.thenBy { it.index }
 
 /**
  * Which go each of [sends] took: 1 plus its athlete's ticks of the route since their previous send of it, the route being the one
@@ -575,7 +577,7 @@ private fun JdbcTransaction.goesOf(sends: List<TickRow>, canonical: Map<String, 
 
 /** A tick row with its activity's day and start, as the derived views read it. */
 internal data class TickRow(
-    val activity: String,
+    override val activity: String,
     val origin: String,
     val listedIn: String,
     val index: Int,
@@ -589,8 +591,8 @@ internal data class TickRow(
     val visibility: String,
     /** The activity's local day, epoch days; null when it has no offset. */
     val startedOn: Long?,
-    val startedAt: Long,
-) {
+    override val startedAt: Long,
+) : DatedActivity {
     /** The activity's local day, else its UTC day, as epoch days. */
     val day: Long
         get() = startedOn ?: utcDate(startedAt).toEpochDay()

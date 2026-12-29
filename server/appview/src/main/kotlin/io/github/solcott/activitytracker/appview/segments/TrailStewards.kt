@@ -134,7 +134,7 @@ private val TRAIL_SUBJECTS = setOf(Nsid.FEED_PATH, Nsid.FEED_SEGMENT, Nsid.FEED_
 internal fun isTrailSubject(uri: AtUri): Boolean = uri.collection in TRAIL_SUBJECTS && uri.rkey != null
 
 /** [isTrailSubject] for a string, false when it's no AT-URI. */
-internal fun isTrailSubject(uri: String): Boolean = runCatching { AtUri(uri) }.getOrNull()?.let(::isTrailSubject) == true
+internal fun isTrailSubject(uri: String): Boolean = AtUri.parseOrNull(uri)?.let(::isTrailSubject) == true
 
 /**
  * An active grant (clubs/trail-stewards, clubs/organization-accounts): [org]'s, exercised by [club], the club confirmed to act for it, as a

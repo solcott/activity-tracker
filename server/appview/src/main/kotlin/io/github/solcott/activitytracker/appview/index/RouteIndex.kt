@@ -178,26 +178,22 @@ internal fun JdbcTransaction.routeDuplicatesOf(crag: String, key: String, before
  */
 internal fun JdbcTransaction.recheckRouteDuplicatesOf(originals: List<String>, importer: Did?) {
     if (originals.isEmpty()) return
-    rederivingHighlights { recheckDuplicates(originals, importer) }
+    rederivingHighlights { settleRouteDuplicates(originals, importer) }
 }
 
-private fun JdbcTransaction.recheckDuplicates(originals: List<String>, importer: Did?) {
-    val duplicates =
-        Routes.selectAll()
-            .where { (Routes.status eq SegmentStatus.DUPLICATE) and (Routes.duplicateOf inList originals) }
-            .orderBy(Routes.firstIndexedAt to SortOrder.ASC, Routes.uri to SortOrder.ASC)
-            .toList()
-    for (row in duplicates) {
-        val uri = row[Routes.uri]
-        val original =
-            routeDuplicatesOf(row[Routes.cragUri], row[Routes.nameKey], IndexOrder(row[Routes.firstIndexedAt], uri)).firstOrNull()
-        Routes.update({ Routes.uri eq uri }) {
-            it[status] = if (original != null) SegmentStatus.DUPLICATE else liveStatus(row[Routes.authorDid], importer)
-            it[duplicateOf] = original
-        }
-    }
-    touchSendsOf(duplicates.map { it[Routes.uri] })
+private fun JdbcTransaction.settleRouteDuplicates(originals: List<String>, importer: Did?) {
+    val rechecked =
+        recheckDuplicates(
+            ROUTE_DUPLICATES,
+            originals,
+            importer,
+            originalsOf = { row, before -> routeDuplicatesOf(row[Routes.cragUri], row[Routes.nameKey], before) },
+        )
+    touchSendsOf(rechecked.duplicates)
 }
+
+private val ROUTE_DUPLICATES =
+    DuplicateColumns(Routes, Routes.uri, Routes.status, Routes.duplicateOf, Routes.authorDid, Routes.firstIndexedAt)
 
 /** A deleted route: it goes, and the routes that duplicated it are checked again. Its ticks stay on their activities. */
 internal fun JdbcTransaction.deleteRoute(uri: AtUri, importer: Did?) = deleteRoutes(listOf(uri.value), importer)

@@ -3,12 +3,12 @@ package io.github.solcott.activitytracker.appview.admin
 import io.github.solcott.activitytracker.appview.api.IdentityOf
 import io.github.solcott.activitytracker.appview.api.ShownIdentity
 import io.github.solcott.activitytracker.appview.api.describes
+import io.github.solcott.activitytracker.appview.api.identitiesOf
 import io.github.solcott.activitytracker.appview.api.shownIdentities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.OutsideVerifications
 import io.github.solcott.activitytracker.appview.db.TrustedVerifiers
-import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.identity.NameHolder
 import io.github.solcott.activitytracker.appview.identity.Reservation
@@ -17,9 +17,7 @@ import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
-import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 
 // What the admin site reads about outside verifications and reserved names (admin/account-tools): public names and handles, operator data,
@@ -182,27 +180,4 @@ internal object IdentityAdminQueries {
     private fun mayMatch(one: ReservedNames, identity: IdentityOf): Boolean =
         one.match(identity.name) != null ||
             (identity.handle != Handle.INVALID.value && one.match(identity.handle.substringBefore('.')) != null)
-
-    /** [dids] as accounts, else as clubs, with their names as written; DIDs indexed as neither are left out. */
-    private fun JdbcTransaction.identitiesOf(dids: List<String>): List<IdentityOf> {
-        val accounts = dids.inChunks { chunk ->
-            Actors.select(Actors.did, Actors.handle, Actors.displayName)
-                .where { Actors.did inList chunk }
-                .map {
-                    IdentityOf(it[Actors.did], it[Actors.handle], it[Actors.displayName])
-                }
-        }
-        val found = accounts.map { it.did }.toSet()
-        val clubs =
-            dids
-                .filterNot { it in found }
-                .inChunks { chunk ->
-                    Clubs.select(Clubs.did, Clubs.handle, Clubs.displayName)
-                        .where { Clubs.did inList chunk }
-                        .map {
-                            IdentityOf(it[Clubs.did], it[Clubs.handle], it[Clubs.displayName], club = true)
-                        }
-                }
-        return accounts + clubs
-    }
 }

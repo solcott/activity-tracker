@@ -12,17 +12,14 @@ import io.github.solcott.activitytracker.appview.db.RaceOptIns
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.inChunks
-import io.github.solcott.activitytracker.appview.segments.Tracks
 import io.github.solcott.activitytracker.appview.segments.boardRowsVisibleTo
 import io.github.solcott.activitytracker.appview.segments.linksOf
+import io.github.solcott.activitytracker.appview.segments.rankedSegment
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.ActivityRace
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardAgeGroup
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardGender
-import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RaceEntry
@@ -32,12 +29,7 @@ import io.github.solcott.activitytracker.lexicon.app.RaceState
 import io.github.solcott.activitytracker.lexicon.app.RaceView
 import io.github.solcott.activitytracker.lexicon.app.RaceViewerState
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
-import io.github.solcott.activitytracker.lexicon.app.SegmentKind
-import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
-import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.clampText
-import io.github.solcott.activitytracker.lexicon.app.ranked
-import io.github.solcott.activitytracker.lexicon.app.unranked
 import io.github.solcott.activitytracker.lexicon.community.CalendarEventStatus
 import io.github.solcott.activitytracker.lexicon.community.of
 import io.github.solcott.activitytracker.location.SegmentGeometry
@@ -52,8 +44,6 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.notInList
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -163,11 +153,6 @@ private fun JdbcTransaction.rankedSegments(uris: List<String>): Map<String, Pair
                 }
         }
         .toMap()
-
-/** As segment boards' `rankable()`: an active segment of a ranked kind outside the unranked groups, or a ranked track. */
-private fun rankedSegment(): Op<Boolean> =
-    (Segments.status eq SegmentStatus.ACTIVE) and
-        (((Segments.kind inList SegmentKind.ranked) and (Segments.sport notInList SegmentSportGroup.unranked)) or Tracks.rankedSql())
 
 /** A race's state at [now]: cancelled whatever its window when [status] is, else by the window. */
 internal fun raceState(race: CountedRace, status: String?, now: Long): String =
@@ -282,18 +267,7 @@ internal fun JdbcTransaction.ownOptIns(viewer: Did, events: Collection<String>):
 
 /** Of [athletes], those whose brackets match every one of [ageGroup], [weightClass] and [gender] given; all when none is. */
 internal fun JdbcTransaction.inBrackets(athletes: Set<String>, ageGroup: String?, weightClass: String?, gender: String?): Set<String> {
-    val filters =
-        listOf(
-                Triple(ageGroup, LeaderboardAgeGroup.all, LeaderboardBrackets.ageGroup),
-                Triple(weightClass, LeaderboardWeightClass.all, LeaderboardBrackets.weightClass),
-                Triple(gender, LeaderboardGender.all, LeaderboardBrackets.gender),
-            )
-            .mapNotNull { (value, known, column) ->
-                value?.let {
-                    if (it !in known) invalidRequest("Unknown bracket $it")
-                    column eq it
-                }
-            }
+    val filters = bracketFilters(ageGroup, weightClass, gender)
     if (filters.isEmpty() || athletes.isEmpty()) return athletes
     return athletes
         .toList()
@@ -383,12 +357,7 @@ internal fun JdbcTransaction.ownRacesOf(viewer: Did, activities: List<String>): 
     val rows = events.inChunks { chunk ->
         ClubEvents.selectAll().where { (ClubEvents.uri inList chunk) and ClubEvents.cid.isNotNull() and eventNotTakenDown() }.toList()
     }
-    val seen =
-        rows
-            .map { it[ClubEvents.clubDid] }
-            .distinct()
-            .filter { club -> shownClubRow(club, viewer)?.let { eventAudience(it, viewer) } != null }
-            .toSet()
+    val seen = clubsWithEventsShownTo(rows.map { it[ClubEvents.clubDid] }, viewer)
     val shown = rows.filter { it[ClubEvents.clubDid] in seen }
     val races = countedRaces(shown)
     if (races.isEmpty()) return emptyMap()
