@@ -1,38 +1,38 @@
 import SwiftUI
 
-/// The accounts the sign-in field suggests (auth/handle-typeahead, design D7), in the promises' place over the field: this device's
-/// accounts, then Activity Tracker's matches, then Bluesky's while its search is on, each a row of avatar, name and handle that signs
-/// in when tapped; the device's rows have a × that forgets them. One muted line says when it is still looking, couldn't ask or found
-/// no one, and the last row offers Bluesky's search, explains what it sends before it is turned on, and turns it off again.
-struct HandleSuggestionsCard: View {
+/// The accounts the sign-in field suggests (auth/handle-typeahead, design D7), in the promises' place over the field, on a grey tile:
+/// this device's accounts, then Activity Tracker's matches, then Bluesky's while its search is on, each a row of avatar, name and
+/// handle that signs in when tapped; the device's rows have a × that forgets them. One muted line says when it is still looking,
+/// couldn't ask or found no one, and the last row offers Bluesky's search, explains what it sends before it is turned on, and turns it
+/// off again.
+struct HandleSuggestionsTile: View {
     let suggestions: HandleSuggestions
 
     private var texts: HandleSuggestionTexts { HandleSuggestionTexts.shared }
 
     var body: some View {
-        AppCard {
-            VStack(alignment: .leading, spacing: 0) {
-                let device = suggestions.device.elements(as: HandleSuggestion.self)
-                let appView = suggestions.appView.elements(as: HandleSuggestion.self)
-                let bluesky = suggestions.bluesky.elements(as: HandleSuggestion.self)
-                group(device, heading: texts.device)
-                // Named only when the device's own come first, so a lone group needs no heading.
-                group(appView, heading: device.isEmpty ? nil : texts.appView)
-                group(bluesky, heading: texts.bluesky)
-                if let line = texts.status(status: suggestions.status) {
-                    HStack(spacing: 8) {
-                        if suggestions.status == .Loading {
-                            AppProgress().controlSize(.small)
-                        }
-                        Text(line)
+        VStack(alignment: .leading, spacing: 0) {
+            let device = suggestions.device.elements(as: HandleSuggestion.self)
+            let appView = suggestions.appView.elements(as: HandleSuggestion.self)
+            let bluesky = suggestions.bluesky.elements(as: HandleSuggestion.self)
+            group(device, heading: texts.device)
+            // Named only when the device's own come first, so a lone group needs no heading.
+            group(appView, heading: device.isEmpty ? nil : texts.appView)
+            group(bluesky, heading: texts.bluesky)
+            if let line = texts.status(status: suggestions.status) {
+                HStack(spacing: 8) {
+                    if suggestions.status == .Loading {
+                        AppProgress().controlSize(.small)
                     }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 8)
+                    Text(line)
                 }
-                offer
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 8)
             }
+            offer
         }
+        .insetTile()
     }
 
     @ViewBuilder private func group(_ rows: [HandleSuggestion], heading: (any AppText)?) -> some View {

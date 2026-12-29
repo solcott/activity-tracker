@@ -8,6 +8,7 @@ struct CombinePickerView: View {
     let state: CombinePickerState
 
     @Environment(\.clock) private var clock
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = CombinePickerTexts.shared
@@ -15,19 +16,17 @@ struct CombinePickerView: View {
             List {
                 Explanation(texts.explanation).listStatusRow()
                 RefreshStatusView(state: state.content, errorKind: .LoadCombineCandidates, retry: retry).listStatusRow()
-                if let error = state.error {
-                    ErrorMessage(error, layout: .row)
-                }
+                ListErrorRow(state.error)
                 let candidates = state.candidates.elements(as: ActivityView.self)
-                Section {
+                OpenGroup(top: 0) {
                     if candidates.isEmpty {
-                        EmptyMessage(texts.none).padding(.vertical, 24)
+                        EmptyMessage(texts.none).openRow(top: 24)
                     } else {
                         ForEach(candidates, id: \.uri.value) { activity in candidate(activity) }
                     }
                 }
             }
-            .listStyle(.insetGrouped)
+            .openPage()
         }
         .pageTitle(Text(texts.title))
     }
@@ -35,7 +34,11 @@ struct CombinePickerView: View {
     private func candidate(_ activity: ActivityView) -> some View {
         let texts = CombinePickerTexts.shared
         let combining = texts.isCombining(state: state, activity: activity)
-        return HStack(spacing: 12) {
+        // Combine goes under the words where large text leaves them no room beside it.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             SportIcon(texts.type(activity: activity)).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 4) {
                 Text(texts.heading(activity: activity)).font(.subheadline.weight(.semibold))
@@ -63,7 +66,6 @@ struct CombinePickerView: View {
                 }
             }
         }
-        .padding(.vertical, 4)
     }
 
     private func retry() {

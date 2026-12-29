@@ -189,6 +189,54 @@ extension OpenGroup where Heading == EmptyView {
     }
 }
 
+/// A named group on a page that scrolls without a list (Record's sheet, a sent report): its heading as an open page's, `top` under what
+/// comes before it, over its content.
+struct OpenBlock<Content: View>: View {
+    private let title: Text
+    private let top: CGFloat
+    private let content: Content
+
+    init(_ title: any AppText, top: CGFloat = PageRhythm.sectionGap, @ViewBuilder content: () -> Content) {
+        self.title = Text(title)
+        self.top = top
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionHeader(title).environment(\.onOpenPage, true)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, PageRhythm.headingGap)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, top)
+    }
+}
+
+/// A row that is one action in words (View uploads, Cancel, Done): the list's tinted button. An open page's plain list would draw it in ink.
+struct ActionRow: View {
+    private let title: Text
+    private let role: ButtonRole?
+    private let action: () -> Void
+    @Environment(\.openEdges) private var edges
+
+    init(_ title: any AppText, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.init(Text(title), role: role, action: action)
+    }
+
+    init(_ title: Text, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.role = role
+        self.action = action
+    }
+
+    var body: some View {
+        let button = Button(role: role, action: action) { title }
+        if edges != nil { button.buttonStyle(.borderless).openQuiet() } else { button }
+    }
+}
+
 /// One of a list's alike items (an activity, a post, a thread), as the shared `AppPageItem`: on an open page with no container, split from
 /// the item before when it is `divided`, by a grey band or, not `banded`, a hairline from the text's edge (comments); elsewhere a section of
 /// the system's grouped list.

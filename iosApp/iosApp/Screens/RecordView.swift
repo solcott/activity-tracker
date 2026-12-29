@@ -163,6 +163,8 @@ struct RecordView: View {
             if state.phase != .Ready {
                 Text(LabelText.shared.activityType(type: state.type.selected))
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
                     .floatingControl(in: Capsule())
@@ -175,9 +177,13 @@ struct RecordView: View {
                     HeartGlyph(state.heart.status), rate: RecordTexts.shared.pillRate(heart: state.heart).map { AppStrings.string($0) }
                 )
             }
+            .lineLimit(1)
+            .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
+        // They float over the map, so past this size they would cover it and each other.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     /// Recenter, while the athlete has moved the map, and the camera, round on the map's trailing edge above the sheet.
@@ -195,6 +201,7 @@ struct RecordView: View {
                 .disabled(!state.canTakePhoto || (liveCamera && !UIImagePickerController.isSourceTypeAvailable(.camera)))
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private func perform(_ action: RecordAction) {
@@ -256,28 +263,32 @@ private struct MapRoundButton: View {
 }
 
 /// What the sheet holds at each height, its controls kept at its bottom.
-private struct RecordSheet: View {
+struct RecordSheet: View {
     let state: RecordState
     let height: RecordSheetHeight
     let perform: (RecordAction) -> Void
+    /// Between the sheet's parts; a named group adds the rest of its own gap.
+    static let gap: CGFloat = 16
+    static let groupTop = PageRhythm.groupGap - gap
     @Environment(\.stats) private var stats
-    /// The timer's size, 60 points (44 beside a segment card) at the default text size, growing and shrinking with Dynamic Type.
+    /// The timer's size, 60 points (44 beside a segment) at the default text size, growing and shrinking with Dynamic Type.
     @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 60
     @ScaledMetric(relativeTo: .largeTitle) private var smallTimerSize: CGFloat = 44
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = RecordTexts.shared
         VStack(spacing: 0) {
             if height != .down {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: Self.gap) {
                         notices
                         switch state.phase {
                         case .Ready: ready
                         case .Finishing: finishing
                         default:
                             let segments = state.segments
-                            // Pulled up, the tiles carry these figures, and the Segments group the live card and those done.
+                            // Pulled up, the tiles carry these figures, and the Segments group the live segment and those done.
                             if height == .up {
                                 timer()
                                 RecordTiles(state: state)
@@ -286,12 +297,12 @@ private struct RecordSheet: View {
                                 RecordLaps(state: state)
                             } else if let done = segments.justDone {
                                 // For a few seconds the segment's time leads, over the smaller time.
-                                RecordSegmentDoneCard(row: done)
+                                RecordSegmentDone(row: done).insetTile()
                                 timer(small: true)
                             } else if let card = segments.current {
-                                // The segment card takes the figures' place, and the time makes room for it.
+                                // The live segment takes the figures' place, and the time makes room for it.
                                 timer(label: texts.timeWithDistance(state: state, units: stats.units), small: true)
-                                RecordSegmentCard(card: card)
+                                RecordLiveSegment(card: card).insetTile()
                             } else {
                                 timer()
                                 RecordFigures(figures: texts.stats(state: state, units: stats.units))
@@ -352,7 +363,7 @@ private struct RecordSheet: View {
         }
     }
 
-    /// The time over its label, 60 points, or 44 while a segment card shares the sheet.
+    /// The time over its label, 60 points, or 44 while a segment shares the sheet.
     private func timer(label: (any AppText)? = nil, small: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(RecordTexts.shared.elapsed(state: state))
@@ -394,7 +405,7 @@ private struct RecordSheet: View {
     }
 
     /// Pulled down, the time and distance with the main control; otherwise every control for the phase, the main one filled, with Lap
-    /// first while recording with the sheet up.
+    /// first while recording with the sheet up; at accessibility sizes three don't fit a row, so the main one has its own over the others.
     private var controls: some View {
         let texts = RecordTexts.shared
         return HStack(spacing: 12) {
@@ -409,16 +420,34 @@ private struct RecordSheet: View {
                     HStack(spacing: 12) { ForEach(controls.filter { !$0.quiet }, id: \.action) { button($0) } }
                     ForEach(controls.filter(\.quiet), id: \.action) { button($0) }
                 }
-            } else {
-                if height == .up && state.phase == .Recording {
-                    AppSecondaryButton(texts.lapLabel, wide: true) { state.eventSink(RecordEvent.Lap.shared) }.tint(.primary)
+            } else if height == .up && state.phase == .Recording {
+                let controls = texts.controls(state: state)
+                if typeSize.isAccessibilitySize {
+                    VStack(spacing: 12) {
+                        ForEach(controls.filter(\.filled), id: \.action) { button($0) }
+                        HStack(spacing: 12) {
+                            lap
+                            ForEach(controls.filter { !$0.filled }, id: \.action) { button($0) }
+                        }
+                    }
+                } else {
+                    lap
+                    ForEach(controls, id: \.action) { button($0) }
                 }
+            } else {
                 ForEach(texts.controls(state: state), id: \.action) { button($0) }
             }
         }
+        // Each control keeps its label on one line, smaller where large text leaves it too little room.
+        .lineLimit(1)
+        .minimumScaleFactor(0.4)
         .padding(.horizontal, 24)
         .padding(.vertical, 16)
         .disabled(state.saving)
+    }
+
+    private var lap: some View {
+        AppSecondaryButton(RecordTexts.shared.lapLabel, wide: true) { state.eventSink(RecordEvent.Lap.shared) }.tint(.primary)
     }
 
     @ViewBuilder private func button(_ control: RecordControl) -> some View {
@@ -511,8 +540,7 @@ private struct TrailingIconLabelStyle: LabelStyle {
     }
 }
 
-/// Time in heart rate zones while a sensor is paired (record/sensors): its heading over a card of the zone the rate is in now and its
-/// time, the dot in the zone's colour, over the strip of time so far; without zones, why it's empty and a link to set them.
+/// Time in heart rate zones while a sensor is paired (record/sensors): its heading, then the zone the rate is in now and its time, the dot in the zone's colour, over the strip of time so far; without zones, why it's empty and a link to set them.
 private struct RecordHeartZones: View {
     let state: RecordState
 
@@ -520,8 +548,7 @@ private struct RecordHeartZones: View {
         let heart = state.heart
         let texts = RecordTexts.shared
         if heart.showsZones {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(Text(texts.zonesHeading)).font(.headline).padding(.horizontal, 16)
+            OpenBlock(texts.zonesHeading, top: RecordSheet.groupTop) {
                 VStack(alignment: .leading, spacing: 12) {
                     if let zones = heart.zones {
                         HStack(spacing: 8) {
@@ -529,7 +556,7 @@ private struct RecordHeartZones: View {
                                 Circle().fill(ZoneColors.color(current.tone)).frame(width: 12, height: 12)
                                     .accessibilityHidden(true)
                             }
-                            // The one thing the card answers at a glance mid-effort, so it's set larger than the body.
+                            // The one thing the group answers at a glance mid-effort, so it's set larger than the body.
                             Text(texts.zoneLine(zones: zones)).font(.headline)
                         }
                         ZoneStripBar(rows: zones.rows.elements(as: ZoneRow.self))
@@ -538,23 +565,24 @@ private struct RecordHeartZones: View {
                         AppTextButton(texts.setZones) { state.eventSink(RecordEvent.OpenTrainingZones.shared) }
                     }
                 }
-                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .appCardBackground()
             }
         }
     }
 }
 
-/// Six figure tiles, each choosing its figure from a menu, kept per sport on the device.
+/// Six figure tiles, each choosing its figure from a menu, kept per sport on the device: two to a row, or one at the largest text sizes, so
+/// a figure is never split over two lines.
 private struct RecordTiles: View {
     let state: RecordState
     @Environment(\.stats) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = RecordTexts.shared
         let kinds = state.tiles.elements(as: FigureTile.self).map(\.kind)
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+        let columns = typeSize >= .accessibility3 ? 1 : 2
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
             ForEach(kinds.indices, id: \.self) { index in
                 let figure = texts.tile(kind: kinds[index], state: state, units: stats.units)
                 Menu {
@@ -567,9 +595,9 @@ private struct RecordTiles: View {
                     }
                 } label: {
                     StatBlock(value: Text(figure.value), label: Text(figure.label), alignment: .leading, font: .headline)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .insetTile()
                 }
                 .buttonStyle(.plain)
             }
@@ -585,16 +613,16 @@ private struct RecordLaps: View {
     var body: some View {
         let laps = state.laps.elements(as: LapRow.self)
         if !laps.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(RecordTexts.shared.lapsTitle).font(.headline)
+            OpenBlock(RecordTexts.shared.lapsTitle, top: RecordSheet.groupTop) {
                 ForEach(laps, id: \.number) { lap in
                     let text = RecordTexts.shared.lap(row: lap, units: stats.units)
+                    if lap.number != laps.first?.number { Hairline() }
                     HStack {
                         Text(text.label).fontWeight(lap.current ? .semibold : .regular)
                         Spacer()
                         Text(text.value).monospacedDigit()
                     }
-                    Divider()
+                    .padding(.vertical, 11)
                 }
             }
         }
@@ -603,50 +631,53 @@ private struct RecordLaps: View {
 
 /// The segment the athlete is on (record/live-segments): its name and how far along, a progress bar, the time on it and the gap to
 /// their best, or the distance to go without one.
-private struct RecordSegmentCard: View {
+private struct RecordLiveSegment: View {
     let card: LiveSegmentCard
     @Environment(\.stats) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = RecordTexts.shared
-        AppCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(card.name).font(.headline).lineLimit(2)
-                    Spacer(minLength: 12)
-                    Text(texts.segmentProgress(card: card, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                ProgressView(value: Double(card.fraction))
-                RecordFigures(figures: texts.segmentFigures(card: card, units: stats.units))
+        // The distance goes under the name where large text leaves no room beside it.
+        let heading =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        VStack(alignment: .leading, spacing: 12) {
+            heading {
+                Text(card.name).font(.headline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(texts.segmentProgress(card: card, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
+            ProgressView(value: Double(card.fraction))
+            RecordFigures(figures: texts.segmentFigures(card: card, units: stats.units))
         }
     }
 }
 
 /// A segment just finished: what it is, then its time leading with the name beside it, and how it compared with the athlete's best.
-private struct RecordSegmentDoneCard: View {
+private struct RecordSegmentDone: View {
     let row: DoneSegmentRow
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 36
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = RecordTexts.shared
-        AppCard {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(texts.segmentDone).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(texts.segmentTime(row: row)).font(.system(size: timeSize, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Text(row.name).font(.headline).lineLimit(2)
-                    Spacer(minLength: 0)
-                }
-                if let versus = texts.versusBest(row: row) { Text(versus).font(.subheadline).foregroundStyle(.secondary) }
+        let line =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        VStack(alignment: .leading, spacing: 4) {
+            Text(texts.segmentDone).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            line {
+                Text(texts.segmentTime(row: row)).font(.system(size: timeSize, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text(row.name).font(.headline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let versus = texts.versusBest(row: row) { Text(versus).font(.subheadline).foregroundStyle(.secondary) }
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Pulled up: the Segments heading over the live card, then a card of this ride's done segments, newest first; nothing without either.
+/// Pulled up: the Segments heading over the live segment, then this ride's done segments, newest first; nothing without either.
 private struct RecordSegmentsGroup: View {
     let segments: LiveSegmentsField
 
@@ -654,30 +685,20 @@ private struct RecordSegmentsGroup: View {
         let texts = RecordTexts.shared
         let done = segments.done.elements(as: DoneSegmentRow.self)
         if segments.current != nil || !done.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(Text(texts.segmentsTitle)).font(.headline).padding(.horizontal, 16)
-                VStack(spacing: 12) {
-                    if let card = segments.current { RecordSegmentCard(card: card) }
-                    if !done.isEmpty {
-                        AppCard(padding: 0) {
-                            VStack(spacing: 0) {
-                                ForEach(Array(done.enumerated()), id: \.element.key) { index, row in
-                                    if index > 0 { Divider().padding(.leading, 16) }
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(row.name).lineLimit(2)
-                                            Text(texts.doneLine(row: row)).font(.subheadline).foregroundStyle(.secondary)
-                                        }
-                                        Spacer(minLength: 12)
-                                        Text(texts.segmentTime(row: row)).fontWeight(.semibold).monospacedDigit()
-                                    }
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 10)
-                                    .accessibilityElement(children: .combine)
-                                }
-                            }
+            OpenBlock(texts.segmentsTitle, top: RecordSheet.groupTop) {
+                if let card = segments.current { RecordLiveSegment(card: card).padding(.bottom, 12) }
+                ForEach(Array(done.enumerated()), id: \.element.key) { index, row in
+                    if index > 0 || segments.current != nil { Hairline() }
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.name).lineLimit(2)
+                            Text(texts.doneLine(row: row)).font(.subheadline).foregroundStyle(.secondary)
                         }
+                        Spacer(minLength: 12)
+                        Text(texts.segmentTime(row: row)).fontWeight(.semibold).monospacedDigit()
                     }
+                    .padding(.vertical, 11)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }

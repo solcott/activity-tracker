@@ -22,6 +22,19 @@ struct TrimSnapshotTests {
             of: NavigationStack { TrimActivityView(state: state) }, size: Self.size, named: sample)
     }
 
+    @Test func atAccessibilitySize() throws {
+        let state = try #require(Samples.trim["trimmed"])
+        assertAppSnapshot(
+            of: NavigationStack { TrimActivityView(state: state) }.environment(\.dynamicTypeSize, .accessibility2),
+            size: CGSize(width: 393, height: 2_000), named: "accessibility")
+    }
+
+    @Test func onAnIPad() throws {
+        let state = try #require(Samples.trim["trimmed"])
+        assertAppSnapshot(
+            of: NavigationStack { TrimActivityView(state: state) }, size: CGSize(width: 1_180, height: 1_400), named: "iPad", pad: true)
+    }
+
     @Test func theSuiteCoversEverySample() {
         #expect(Set(Samples.trim.keys) == Set(Self.samples))
     }

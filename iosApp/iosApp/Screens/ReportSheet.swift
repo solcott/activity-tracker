@@ -5,7 +5,7 @@ import SwiftUI
 /// The report sheet drawn natively (moderation/reports), from the report sub-screen's states the presenter host runs: a failed Send's
 /// error first, then, inside a club, Send to (its moderators or the app's), then the reasons as a choice list, each with what it covers, the note (required for Other, at most its limit) and what
 /// moderators may see, kept in view, with Cancel and Send in its own bar; once sent, the thanks, what happens next (numbered when there's
-/// more than one step), then, when Block is offered, a card asking "Stop seeing Bob?" with what blocking does and Done beside the
+/// more than one step), then, when Block is offered, a group asking "Stop seeing Bob?" with what blocking does and Done beside the
 /// destructive Block, else Done. Every word and condition is Kotlin's (`ReportTexts`, `ReportState`), shared with the Compose sheet.
 ///
 /// A page shows it with `reporting(_:)`, which asks the host for the sub-screen.
@@ -106,26 +106,21 @@ struct ReportSheet: View {
 
     private var thanks: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(ReportTexts.shared.thanksTitle)
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: 8) {
-                    SectionHeader(Text(ReportTexts.shared.nextTitle))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    AppCard { steps }
-                }
+                OpenBlock(ReportTexts.shared.nextTitle, top: PageRhythm.groupGap) { steps }
                 if state.offerBlock {
                     blockOffer
                 } else {
                     AppButton(ReportTexts.shared.done, wide: true) { send(ReportEvent.Close.shared) }
+                        .padding(.top, PageRhythm.groupGap)
                 }
             }
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .background(Color(.systemGroupedBackground))
     }
 
     /// What happens next: one step as a plain sentence, two or more as numbered rows.
@@ -147,12 +142,8 @@ struct ReportSheet: View {
     /// The offer to block the author: "Stop seeing Bob?", what blocking does, and Done beside the destructive Block, which the host
     /// confirms.
     private var blockOffer: some View {
-        AppCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(ReportTexts.shared.blockTitle(authorName: state.authorName))
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+        OpenBlock(ReportTexts.shared.blockTitle(authorName: state.authorName)) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text(ReportTexts.shared.blockEffect).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
@@ -162,7 +153,6 @@ struct ReportSheet: View {
                     VStack(alignment: .trailing, spacing: 8) { blockButtons }
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .padding(.top, 4)
             }
         }
     }

@@ -2,7 +2,7 @@ import IosShell
 import SwiftUI
 
 /// Compare (feed/duplicate-compare): a duplicate beside what it repeats, or a recording beside the activity it's added to, drawn from the
-/// import's `compare`. A `List` with the reason, then a section per card whose header carries its answer (Same ground?, Which is longer?,
+/// import's `compare`. An open page (`openPage`) with the reason, then a group per question whose heading carries its answer (Same ground?, Which is longer?,
 /// What does each add?), the Combine line while Combine is chosen, and the choice bar in a bottom inset (none when adding a recording).
 /// Pushed over the import from its state, so the stack's back pops it, which sends `CloseCompare`; in a wide batch it stands in the side
 /// pane in the grid's place, with Close. Every word is Kotlin's (`DuplicateCompareTexts`), shared with the Compose page.
@@ -17,7 +17,7 @@ struct DuplicateCompareView: View {
     }
 }
 
-/// Compare in the batch's side pane (D9): a header with Close in place of back, the cards, the choice bar under them.
+/// Compare in the batch's side pane (D9): a header with Close in place of back, the groups, the choice bar under them.
 struct DuplicateComparePane: View {
     let compare: DuplicateCompare
     let send: (any ImportActivityEvent) -> Void
@@ -38,7 +38,7 @@ struct DuplicateComparePane: View {
     }
 }
 
-/// The reason and the three cards.
+/// The reason and the three groups.
 private struct DuplicateCompareList: View {
     let compare: DuplicateCompare
     let send: (any ImportActivityEvent) -> Void
@@ -50,46 +50,51 @@ private struct DuplicateCompareList: View {
     var body: some View {
         let texts = DuplicateCompareTexts.shared
         List {
-            Section {
-                // A status, not a failure (The Status Is Ink Rule): a muted line after an icon, on the page's ground, not a card.
-                Label {
-                    Text(texts.reason(compare: compare))
-                } icon: {
-                    Image(.info)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+            // A status, not a failure (The Status Is Ink Rule): a muted line after an icon.
+            Label {
+                Text(texts.reason(compare: compare))
+            } icon: {
+                Image(.info)
             }
-            card(texts.sameGround, answer: texts.sameGroundAnswer(compare: compare)) { sameGround }
-            card(texts.whichLonger, answer: texts.longerAnswer(compare: compare, units: stats.units)) { figures }
-            // With Combine chosen, what it keeps: one muted line under the last card.
-            card(texts.whatAdds, answer: texts.addsAnswer(compare: compare), footer: texts.combineLine(compare: compare)) { streams }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .openRow(top: 12)
+            group(texts.sameGround, top: PageRhythm.groupGap, answer: texts.sameGroundAnswer(compare: compare)) { sameGround }
+            group(texts.whichLonger, answer: texts.longerAnswer(compare: compare, units: stats.units)) { figures }
+            // With Combine chosen, what it keeps: one muted line under the last group.
+            group(texts.whatAdds, answer: texts.addsAnswer(compare: compare), footer: texts.combineLine(compare: compare)) { streams }
         }
-        .listStyle(.insetGrouped)
-        .cardSpacing()
+        .openPage()
     }
 
-    /// A card whose header carries its answer, trailing and muted, and while a side can't be read, why with Retry.
-    private func card(
-        _ title: any AppText, answer: (any AppText)?, footer: (any AppText)? = nil, @ViewBuilder content: () -> some View
+    /// A group whose heading carries its answer, trailing and muted (under it at accessibility sizes), and while a side can't be read, why
+    /// with Retry.
+    private func group(
+        _ title: any AppText, top: CGFloat = PageRhythm.sectionGap, answer: (any AppText)?, footer: (any AppText)? = nil,
+        @ViewBuilder content: () -> some View
     ) -> some View {
-        Section {
+        PageGroup(top: top) {
             if let failed = DuplicateCompareTexts.shared.loadFailed(compare: compare) {
                 HStack {
                     Text(failed).font(.subheadline)
                     Spacer()
                     AppTextButton(DuplicateCompareTexts.shared.retry) { send(ImportActivityEvent.RetryCompare.shared) }
                 }
+                .openQuiet()
             } else {
-                content()
+                Group { content() }.openQuiet()
             }
-        } header: {
-            SectionHeader(Text(title)) {
-                if let answer {
-                    Text(answer).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).multilineTextAlignment(.trailing)
+        } heading: {
+            Group {
+                if typeSize.isAccessibilitySize, let answer {
+                    SectionHeader(Text(title), help: Text(answer))
+                } else {
+                    SectionHeader(Text(title)) {
+                        if let answer {
+                            Text(answer).font(.footnote).foregroundStyle(Color(uiColor: .secondaryLabel)).multilineTextAlignment(.trailing)
+                        }
+                    }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -115,7 +120,7 @@ private struct DuplicateCompareList: View {
             }
         } else if let map = texts.routeMap(compare: compare) {
             // Decorative: the header's answer says what it shows.
-            RouteMapView(map: map, height: 200).listRowInsets(EdgeInsets()).accessibilityHidden(true)
+            RouteMapView(map: map, height: 200).openRow(bottom: 4, picture: true).accessibilityHidden(true)
             legend(lanes: false)
         } else if compare.loading {
             AppProgress().frame(maxWidth: .infinity)
@@ -276,11 +281,8 @@ private struct CompareChoiceBar: View {
                 }
                 .segmentedChoice()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemBackground))
-            .overlay(alignment: .top) { Divider() }
+            .bottomBar()
         }
     }
 }
@@ -347,7 +349,7 @@ struct CompareLink: View {
     }
 }
 
-/// "Compare with Morning Ride" (D8): a row under Add a recording's From card, and in a batch row's sheet, that opens Compare.
+/// "Compare with Morning Ride" (D8): a row under Add a recording's From group, and in a batch row's sheet, that opens Compare.
 struct CompareStrip: View {
     let target: ExistingActivityPreview
     let action: () -> Void

@@ -19,6 +19,13 @@ struct ModerationSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ModerationView(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
+    @Test func atAccessibilitySize() throws {
+        let state = try #require(Samples.moderationVariants["comment"])
+        assertAppSnapshot(
+            of: NavigationStack { ModerationView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_500), named: "accessibility")
+    }
+
     @Test func theSuiteCoversEverySample() {
         #expect(Set(Samples.moderation.keys) == Set(Self.samples))
         #expect(Set(Samples.moderationVariants.keys) == Set(Self.variants))

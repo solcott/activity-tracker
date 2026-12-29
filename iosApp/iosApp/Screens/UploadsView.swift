@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The upload queue (data/upload-queue), drawn from the states `UploadsPresenter` publishes: Clear in the bar; the last action's failure;
-/// the athlete's and the server's pauses and the time left; the item uploading now, the athlete's own items, each import's group, the
-/// finished items and the other refused changes, each item with Send again and Cancel where it has them; and the system's alert before
-/// cancelling. What it says and when each control shows or can be used are Kotlin's (`UploadsTexts`, `UploadImportTexts`, `UploadsState`),
-/// shared with the Compose page; the day words are read on the environment's `clock`.
+/// The upload queue (data/upload-queue), drawn from the states `UploadsPresenter` publishes: Clear in the bar; the last action's
+/// failure; the athlete's and the server's pauses and the time left; the item uploading now, the athlete's own items, each import's
+/// group, the finished items and the other refused changes, each item with Send again and Cancel where it has them; and the system's
+/// alert before cancelling. Each is a group on the open page (`openPage`). What it says and when each control shows or can be used are
+/// Kotlin's (`UploadsTexts`, `UploadImportTexts`, `UploadsState`), shared with the Compose page; the day words are read on the
+/// environment's `clock`.
 struct UploadsView: View {
     let state: UploadsState
     @Environment(\.clock) private var clock
@@ -43,31 +44,31 @@ struct UploadsView: View {
             ListErrorRow(state.error)
             banners(queue)
             if let current = queue.current {
-                Section {
+                group {
                     itemRow(current)
-                } header: {
+                } heading: {
                     SectionHeader(Text(.uploadsUploadingNow))
                 }
             }
             if !queue.own.isEmpty {
-                Section {
+                group {
                     ForEach(queue.own, id: \.id) { itemRow($0) }
-                } header: {
+                } heading: {
                     SectionHeader(Text(.uploadsYours))
                 }
             }
             ForEach(queue.imports, id: \.id) { group in importSection(group) }
             if !queue.finished.isEmpty {
-                Section {
+                group {
                     ForEach(queue.finished, id: \.id) { itemRow($0) }
-                } header: {
+                } heading: {
                     SectionHeader(Text(.uploadsFinished))
                 }
             }
             if !queue.refusedOther.isEmpty {
-                Section {
+                group {
                     ForEach(queue.refusedOther, id: \.holdKey) { changeRow($0) }
-                } header: {
+                } heading: {
                     SectionHeader(Text(.uploadsRefusedOther))
                 }
             }
@@ -76,7 +77,11 @@ struct UploadsView: View {
                     .listStatusRow()
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
+    }
+
+    private func group(@ViewBuilder _ content: () -> some View, @ViewBuilder heading: () -> some View) -> some View {
+        OpenGroup(top: PageRhythm.groupGap, content: content, heading: heading)
     }
 
     /// The pauses, the time left, the changes counted but not listed, and where uploads go on, as one section when any shows.
@@ -87,16 +92,18 @@ struct UploadsView: View {
         let otherChanges = UploadsTexts.shared.otherChanges(queue: queue)
         let counts = routeCopies != nil || otherChanges != nil
         if state.importsPaused || state.showsPauseImports || serverPaused != nil || timeLeft != nil || counts || state.isOpenOnly {
-            Section {
+            OpenGroup(top: 8) {
                 if state.importsPaused {
                     HStack {
                         Text(.uploadsImportsPaused).frame(maxWidth: .infinity, alignment: .leading)
                         AppSecondaryButton(.uploadsResumeImports, small: true) { send(UploadsEvent.ResumeImports.shared) }
                             .disabled(state.changingPause)
                     }
+                    .openQuiet()
                 } else if state.showsPauseImports {
                     AppSecondaryButton(.uploadsPauseImports, small: true) { send(UploadsEvent.PauseImports.shared) }
                         .disabled(state.changingPause)
+                        .openQuiet()
                 }
                 if let serverPaused { note(clock.text(serverPaused)) }
                 if let timeLeft { note(Text(timeLeft)) }
@@ -112,17 +119,17 @@ struct UploadsView: View {
     /// 20 until Show all, then its finished ones), and Cancel the rest last.
     @ViewBuilder private func importSection(_ group: UploadImport) -> some View {
         let texts = UploadImportTexts.shared
-        Section {
-            importHeader(group)
+        self.group {
+            importHeader(group).openQuiet()
             if texts.showsNeedsYou(group: group) {
-                Text(.uploadsNeedsYou).font(.subheadline.weight(.semibold))
+                subheading(.uploadsNeedsYou)
                 if let skipped = texts.skipped(group: group) {
-                    Text(skipped).font(.footnote).foregroundStyle(.secondary)
+                    Text(skipped).font(.footnote).foregroundStyle(.secondary).openQuiet()
                 }
                 ForEach(texts.needsYou(group: group), id: \.id) { itemRow($0) }
             }
             if texts.showsByMonth(group: group) {
-                Text(.uploadsByMonth).font(.subheadline.weight(.semibold))
+                subheading(.uploadsByMonth)
                 ForEach(texts.months(group: group), id: \.month) { month in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
@@ -133,36 +140,30 @@ struct UploadsView: View {
                         }
                         ProgressView(value: Double(month.fraction)).tint(.primary)
                     }
+                    .openQuiet()
                 }
             }
             if state.showsActivitiesHeading(group: group) {
-                Text(.uploadsImportActivities).font(.subheadline.weight(.semibold))
+                subheading(.uploadsImportActivities)
             }
             ForEach(state.listedLive(group: group), id: \.id) { itemRow($0) }
             if state.showsShowAll(group: group) {
-                Button {
-                    send(UploadsEvent.ShowAll(batchId: group.id))
-                } label: {
-                    Text(texts.showAll(group: group))
-                }
+                ActionRow(texts.showAll(group: group)) { send(UploadsEvent.ShowAll(batchId: group.id)) }
             }
             ForEach(group.finished, id: \.id) { itemRow($0) }
             if state.offersCancelRest(group: group) {
-                Button(role: .destructive) {
-                    send(UploadsEvent.CancelRest(batchId: group.id))
-                } label: {
-                    Text(.uploadsCancelRest)
-                }
-                .disabled(state.isBusy(key: group.id))
-                .accessibilityLabel(Text(texts.cancelRest(group: group)))
+                ActionRow(Text(.uploadsCancelRest), role: .destructive) { send(UploadsEvent.CancelRest(batchId: group.id)) }
+                    .disabled(state.isBusy(key: group.id))
+                    .accessibilityLabel(Text(texts.cancelRest(group: group)))
             }
+        } heading: {
+            SectionHeader(Text(texts.source(source: group.source)))
         }
     }
 
     private func importHeader(_ group: UploadImport) -> some View {
         let texts = UploadImportTexts.shared
         return VStack(alignment: .leading, spacing: 4) {
-            Text(texts.source(source: group.source)).font(.headline)
             clock.text(texts.saved(group: group, now: clock.now, zone: clock.kotlinZone)).font(.subheadline).foregroundStyle(.secondary)
             if let save = texts.saveStatus(group: group) {
                 Text(save).font(.subheadline).foregroundStyle(
@@ -227,7 +228,12 @@ struct UploadsView: View {
     }
 
     private func note(_ text: Text) -> some View {
-        text.font(.subheadline).foregroundStyle(.secondary)
+        text.font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).openInsets(vertical: 4).openQuiet()
+    }
+
+    /// What names some of an import's rows.
+    private func subheading(_ text: LocalizedStringResource) -> some View {
+        Text(text).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader).openInsets(top: 20, bottom: 4).openQuiet()
     }
 
     /// Clear, once the queue has loaded: unavailable with nothing finished and while clearing.

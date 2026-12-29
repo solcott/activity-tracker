@@ -54,6 +54,13 @@ struct ActivityRestSnapshotTests {
         let picker = NavigationStack { CombinePickerView(state: state) }.environment(\.clock, Samples.clock)
         assertAppSnapshot(of: picker, named: sample)
     }
+
+    @Test func combinePickerAtAccessibilitySize() throws {
+        let state = try #require(Samples.combinePicker["loaded"])
+        assertAppSnapshot(
+            of: NavigationStack { CombinePickerView(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_400), named: "accessibility")
+    }
 }
 
 /// The rest of the activity page's rules, as Swift reads them (dev/shared-display-text).

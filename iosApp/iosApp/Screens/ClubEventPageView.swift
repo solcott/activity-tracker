@@ -407,7 +407,7 @@ private struct PagePicture: ViewModifier {
         @Environment(\.openEdges) private var edges
 
         var body: some View {
-            if edges?.bleeds == false { content.appCardShape() } else { content }
+            if edges?.bleeds == false { content.tileShape() } else { content }
         }
     }
 }

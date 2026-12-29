@@ -161,6 +161,8 @@ private struct MoreButton: View {
         }
         .font(font.weight(.semibold))
         .buttonStyle(.borderless)
+        // In the accent also inside a group's muted footer.
+        .foregroundStyle(.tint)
         .accessibilityHint(open ? Text(verbatim: "") : hint)
     }
 }

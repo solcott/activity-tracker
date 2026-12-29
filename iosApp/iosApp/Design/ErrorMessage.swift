@@ -132,9 +132,15 @@ struct FormErrorSection: View {
         message = ErrorMessage(text, layout: .row)
     }
 
+    @Environment(\.openEdges) private var edges
+
     var body: some View {
         if let message {
-            Section { message }
+            if edges != nil {
+                OpenGroup(top: 16) { message }
+            } else {
+                Section { message }
+            }
         }
     }
 }

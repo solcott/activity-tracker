@@ -56,6 +56,15 @@ struct ImportSnapshotTests {
             of: screen(state).environment(\.dynamicTypeSize, .accessibility2), size: Self.tall, named: "batchDuplicatesAccessibility")
     }
 
+    /// The batch, the saved batch's suggestions and the after-import offer at an accessibility size.
+    @Test(arguments: ["batch", "batchSaved", "afterImport", "savingImport"])
+    func atAccessibilitySize(sample: String) throws {
+        let state = try #require(Samples.importActivity[sample])
+        assertAppSnapshot(
+            of: screen(state).environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 2_400),
+            named: "\(sample)Accessibility")
+    }
+
     @Test func openedRow() throws {
         let state = try #require(Samples.importActivityVariants["batchPreview"])
         let item = try #require(state.batch?.preview)

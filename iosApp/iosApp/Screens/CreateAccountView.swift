@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Create an account (auth/create-account), the sheet over sign-in, drawn natively from the `CreateAccountState` the login presenter
-/// runs: the system's list with the intro and, under it, the sign-up's status (in view when the athlete comes back from the browser);
+/// runs: an open page (`openPage`) with the intro and, under it, the sign-up's status (in view when the athlete comes back from the browser);
 /// the listed hosts (each with what its live check found, how sign-up works there, and Sign up, offered whatever the check found); and
 /// Another host by address with Check, the refused address or the typed host's row. Cancel, or a swipe down, sends `Close`. Sign up runs
 /// through the coordinator, whose browser is the same web authentication session sign-in uses. Every word is Kotlin's
@@ -21,31 +21,32 @@ struct CreateAccountView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text(texts.intro)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .listStatusRow()
-                }
+                Text(texts.intro)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .openRow(top: 12)
                 // The sign-up's status under the intro, in view when the athlete comes back from the browser.
                 if let line = texts.status(status: state.status) {
-                    Section {
+                    Group {
                         if state.status is AuthStatus.Failed {
                             ErrorMessage(line, layout: .row)
                         } else {
                             Text(line)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .openRow(top: 12)
                 }
                 let hosts = state.hosts.elements(as: HostRow.self)
                 if !hosts.isEmpty {
-                    Section {
+                    OpenGroup(top: PageRhythm.groupGap) {
                         ForEach(Array(hosts.enumerated()), id: \.offset) { _, row in hostRow(row) }
-                    } header: {
+                    } heading: {
                         SectionHeader(texts.hostsHeading)
                     }
                 }
-                Section {
+                OpenGroup {
                     HStack(alignment: .bottom, spacing: 8) {
                         AppTextField(
                             label: texts.addressLabel, model: address, state: state.address,
@@ -54,17 +55,18 @@ struct CreateAccountView: View {
                         AppSecondaryButton(texts.check, action: check)
                     }
                     .disabled(state.busy)
+                    .openQuiet()
                     if state.addressRefused {
-                        ErrorMessage(texts.addressRefused, layout: .row)
+                        ErrorMessage(texts.addressRefused, layout: .row).openQuiet()
                     }
                     if let typed = state.typed {
                         hostRow(typed)
                     }
-                } header: {
+                } heading: {
                     SectionHeader(texts.anotherHost)
                 }
             }
-            .listStyle(.insetGrouped)
+            .openPage()
             .navigationTitle(Text(texts.title))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {
@@ -90,7 +92,6 @@ struct CreateAccountView: View {
             AppSecondaryButton(texts.signUp, small: true) { state.eventSink(CreateAccountEvent.SignUp(host: row.host)) }
                 .disabled(state.busy)
         }
-        .padding(.vertical, 4)
     }
 
     private func check() {

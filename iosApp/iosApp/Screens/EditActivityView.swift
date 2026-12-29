@@ -276,8 +276,8 @@ private struct EditPreviewCard: View {
                 }
                 .padding(16)
             }
-            .appCardBackground()
-            .appCardShape()
+            .background(Color(.tertiarySystemFill))
+            .tileShape()
         }
     }
 }

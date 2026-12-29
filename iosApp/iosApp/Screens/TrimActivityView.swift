@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Trimming an activity's start or end (feed/activity-trim), a grouped form over the states `TrimPresenter` publishes, in the shared
+/// Trimming an activity's start or end (feed/activity-trim), an open page (`openPage`) over the states `TrimPresenter` publishes, in the shared
 /// screen's order: the native map with the cut dashed and the kept part over it (`TrimEditor.routeMap`), the totals before and after in a
 /// tile over its foot; the Time | Distance choice, the profile with the cut parts shaded (`TrimTexts.profile`) over a two-thumb slider
 /// whose thumbs read as "Trim start" and "Trim end"; the two ends side by side (a tap on a readout opens its exact value); the suggestion
@@ -61,34 +61,34 @@ struct TrimActivityView: View {
     }
 }
 
-/// The trim's form: the map, the profile and handles with the readouts, the suggestion, the totals and the notes.
+/// The trim's page: the map, the profile and handles with the readouts, the suggestion, the totals and the notes.
 private struct TrimForm: View {
     let state: TrimState
     let editor: TrimEditor
     @Environment(\.stats) private var stats
     /// The share of full speed a slowed handle follows at, while one does.
     @State private var scrub: Double?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let texts = TrimTexts.shared
         let units = stats.units
-        Form {
+        List {
             FormErrorSection(state.error)
             if let map = editor.routeMap {
-                Section {
-                    RouteMapView(map: map, cut: editor.kept != nil)
-                        .overlay(alignment: .bottomLeading) {
-                            Text(texts.beforeAfter(editor: editor, units: units))
-                                .font(.subheadline.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                .padding(12)
-                        }
-                        .listRowInsets(EdgeInsets())
-                }
+                RouteMapView(map: map, cut: editor.kept != nil)
+                    .overlay(alignment: .bottomLeading) {
+                        Text(texts.beforeAfter(editor: editor, units: units))
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .padding(12)
+                    }
+                    .openRow(picture: true)
             }
-            Section {
+            // One control, so nothing splits its parts.
+            Group {
                 Picker(selection: byDistance) {
                     Text(.trimModeTime).tag(false)
                     Text(.trimModeDistance).tag(true)
@@ -97,8 +97,13 @@ private struct TrimForm: View {
                 }
                 .segmentedChoice()
                 .disabled(!editor.offersDistance)
+                .openRow(top: 16)
+                if !editor.offersDistance {
+                    Text(.trimDistanceUnavailable).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .openRow(top: 8)
+                }
                 if let chart = texts.profile(editor: editor, units: units) {
-                    LineChartView(chart: chart, interactive: false).chartPanel()
+                    LineChartView(chart: chart, interactive: false).chartPanel().openRow(top: 12)
                 }
                 RangeSlider(
                     lower: Double(editor.from), upper: Double(editor.to), bounds: 0...Double(max(editor.elapsed, 1)),
@@ -115,7 +120,8 @@ private struct TrimForm: View {
                 // In by the panel's padding, so the slider keeps its place under the profile.
                 .padding(.horizontal, ChartPanelStyle.padding)
                 .disabled(state.saving)
-                // One line either way, so the form never moves while the handle slows: the hint, or how fast the handle follows.
+                .openRow(top: 8)
+                // One line either way, so the page never moves while the handle slows: the hint, or how fast the handle follows.
                 Group {
                     if let share = scrub, let speed = texts.scrubLabel(factor: share) {
                         Text(speed).foregroundStyle(Color.accentColor)
@@ -125,51 +131,47 @@ private struct TrimForm: View {
                 }
                 .font(.footnote)
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity)
+                .openRow(top: 4)
                 if editor.changed {
-                    Button {
-                        state.eventSink(TrimEvent.Reset.shared)
-                    } label: {
-                        Text(.trimReset)
-                    }
+                    AppTextButton(.trimReset) { state.eventSink(TrimEvent.Reset.shared) }.openRow(top: 12)
                 }
-            } footer: {
-                if !editor.offersDistance { Text(.trimDistanceUnavailable) }
             }
-            // The two ends side by side, as the shared screen's two tiles.
-            Section {
-                HStack(alignment: .top, spacing: 12) {
-                    TrimEnd(editor: editor, start: true, send: state.eventSink)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Divider()
-                    TrimEnd(editor: editor, start: false, send: state.eventSink)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .disabled(state.saving)
+            // The two ends side by side, each at its own edge as its handle is.
+            HStack(alignment: .top, spacing: 12) {
+                TrimEnd(editor: editor, start: true, send: state.eventSink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                TrimEnd(editor: editor, start: false, send: state.eventSink)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .disabled(state.saving)
+            .openRow(top: 16)
             if let suggestion = editor.suggestion, let text = texts.suggestion(suggestion: suggestion, units: units) {
                 // An info banner over the work it is about (DESIGN.md "Banners"), its one action trailing.
-                Section {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Image(AppIcon.info).foregroundStyle(.tint)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(.trimSuggestTitle).font(.subheadline.weight(.semibold))
-                            Text(text).font(.subheadline)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if editor.suggestionApplied {
-                            AppTextButton(.trimSuggestUndo) { state.eventSink(TrimEvent.Reset.shared) }
-                        } else {
-                            AppTextButton(.trimSuggestApply) { state.eventSink(TrimEvent.ApplySuggestion.shared) }
-                        }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(AppIcon.info).foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(.trimSuggestTitle).font(.subheadline.weight(.semibold))
+                        Text(text).font(.subheadline)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if editor.suggestionApplied {
+                        AppTextButton(.trimSuggestUndo) { state.eventSink(TrimEvent.Reset.shared) }
+                    } else {
+                        AppTextButton(.trimSuggestApply) { state.eventSink(TrimEvent.ApplySuggestion.shared) }
                     }
                 }
-                .listRowBackground(Color.accentColor.opacity(0.12))
+                .padding(12)
+                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .openRow(top: PageRhythm.groupGap)
             }
-            Section {
+            OpenGroup(top: 12) {
                 ForEach(Array(texts.totals(editor: editor, units: units).enumerated()), id: \.offset) { _, row in
                     LabeledContent {
-                        VStack(alignment: .trailing) {
+                        // Under its label at accessibility sizes, so from the label's edge.
+                        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing) {
                             Text(row.value).font(.headline)
                             if let was = row.was { Text(was).font(.footnote).foregroundStyle(.secondary) }
                         }
@@ -177,14 +179,13 @@ private struct TrimForm: View {
                         Text(row.label)
                     }
                 }
-            } footer: {
-                VStack(alignment: .leading) {
-                    ForEach(Array(texts.effortNotes(editor: editor).enumerated()), id: \.offset) { _, note in
-                        ErrorMessage(note, layout: .row, font: .footnote)
-                    }
-                }
             }
+            ForEach(Array(texts.effortNotes(editor: editor).enumerated()), id: \.offset) { _, note in
+                ErrorMessage(note, layout: .row, font: .footnote).openRow(top: 8)
+            }
+            Color.clear.frame(height: 16).openRow().accessibilityHidden(true)
         }
+        .openPage()
     }
 
     private var byDistance: Binding<Bool> {

@@ -20,8 +20,8 @@ struct ModerationView: View {
 
     var body: some View {
         List {
-            // The field and Open are one card: Open acts on the field, so it sits under it.
-            Section {
+            // Open acts on the field, so it sits under it.
+            PageGroup(top: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     AppTextField(
                         label: .moderationUri, model: uri, state: state.uri,
@@ -35,10 +35,12 @@ struct ModerationView: View {
                         }
                     }
                 }
-                .padding(.vertical, 4)
+                .openQuiet()
                 if let error = state.error {
-                    ErrorMessage(error, layout: .row)
+                    ErrorMessage(error, layout: .row).openQuiet()
                 }
+            } heading: {
+                EmptyView()
             } footer: {
                 Explanation(ExplanationText(line: ModerationSubjectTexts.shared.help, more: ModerationSubjectTexts.shared.helpMore))
             }
@@ -46,39 +48,36 @@ struct ModerationView: View {
                 self.subject(subject)
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
         .pageTitle(Text(.moderationTitle), back: { state.eventSink(ModerationEvent.Back.shared) })
     }
 
-    /// The subject as a card (its author, the badge naming who may see it, the activity or the comment's text), then the notice of who
+    /// The subject (its author, the badge naming who may see it, the activity or the comment's text), then the notice of who
     /// may see it and, for a subject that isn't public, that this look was recorded; or the not under review notice in its place.
     @ViewBuilder private func subject(_ subject: any ModerationSubject) -> some View {
         let texts = ModerationSubjectTexts.shared
         if let shown = subject as? ModerationSubject.Activity {
-            Section {
+            badge(shown.visibility).openRow(top: PageRhythm.groupGap, bottom: 8)
+            OpenItem(divided: false) {
                 ActivityCardView(
                     content: ActivityCardContent(activity: shown.activity, isOwn: false), authorClickable: false, showsActions: false,
                     send: { _ in })
-            } header: {
-                badge(shown.visibility)
             }
         } else if let shown = subject as? ModerationSubject.Comment {
-            Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Text(texts.commentAuthor(comment: shown.comment)).font(.subheadline.weight(.semibold))
-                        badge(shown.visibility)
-                    }
-                    Text(verbatim: shown.comment.text)
+            // Quoted, so on a grey tile.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(texts.commentAuthor(comment: shown.comment)).font(.subheadline.weight(.semibold))
+                    badge(shown.visibility)
                 }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
+                Text(verbatim: shown.comment.text)
             }
+            .insetTile()
+            .accessibilityElement(children: .combine)
+            .openRow(top: PageRhythm.groupGap)
         }
-        Section {
-            NoticeCard(title: texts.noticeTitle(subject: subject), line: texts.noticeLine(subject: subject), framed: false)
-                .padding(.vertical, 4)
-        }
+        NoticeCard(title: texts.noticeTitle(subject: subject), line: texts.noticeLine(subject: subject))
+            .openRow(top: subject is ModerationSubject.NotUnderReview ? PageRhythm.groupGap : 12)
     }
 
     /// Who may see the subject, Public included, read as "Visible to: …".

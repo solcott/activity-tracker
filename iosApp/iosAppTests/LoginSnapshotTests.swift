@@ -28,6 +28,19 @@ struct LoginSnapshotTests {
         assertAppSnapshot(of: LoginView(state: state).environment(\.dynamicTypeSize, .accessibility2), named: "accessibility")
     }
 
+    @Test(arguments: ["loaded", "suggestionsBluesky"])
+    func largeText(sample: String) throws {
+        let state = try #require(Samples.login[sample])
+        assertAppSnapshot(
+            of: LoginView(state: state).environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_300),
+            named: "\(sample)Large")
+    }
+
+    @Test func onAnIPad() throws {
+        let state = try #require(Samples.login["loaded"])
+        assertAppSnapshot(of: LoginView(state: state), size: CGSize(width: 820, height: 1_180), named: "iPad", pad: true)
+    }
+
     /// An iPhone 17's height less its keyboard's: the bottom part stays whole above it and the card scrolls.
     @Test func keyboardUp() throws {
         let state = try #require(Samples.login["loaded"])

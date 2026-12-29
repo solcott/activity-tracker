@@ -13,7 +13,7 @@ struct ActivityPrivacySection<More: View>: View {
 
     var body: some View {
         let rows = VisibilityRows(fields: fields)
-        Section {
+        PageGroup {
             rows.activityPicker(Text(verbatim: label), name: label).disabled(!(enabled && fields.canChoose))
             if !rows.categories.isEmpty {
                 DisclosureGroup(isExpanded: $detailsExpanded) {
@@ -40,7 +40,7 @@ struct ActivityPrivacySection<More: View>: View {
                 }
             }
             more()
-        } header: {
+        } heading: {
             SectionHeader(Text(.activityPrivacyHeading))
         } footer: {
             VStack(alignment: .leading, spacing: 8) {

@@ -198,7 +198,7 @@ private struct ClubThreadBody: View {
                 Color(.secondarySystemFill)
                     .aspectRatio(CGFloat(photo.ratio), contentMode: .fit)
                     .overlay { RemoteImage(photo.url) { Color(.secondarySystemFill) } }
-                    .appCardShape()
+                    .tileShape()
                     .accessibilityElement()
                     .accessibilityLabel(photo.alt ?? "")
                     .accessibilityAddTraits(.isImage)

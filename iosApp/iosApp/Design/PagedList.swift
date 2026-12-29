@@ -106,7 +106,15 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
             if open {
                 ForEach(groups, id: \.id) { group in
                     let first = group.id == groups.first?.id
-                    if group.isItem {
+                    if group.isItem, let title = group.title {
+                        // Under its band, as the feed's later days are.
+                        if !first { Section { ItemBand() }.listSectionSeparator(.hidden) }
+                        OpenGroup(top: first ? group.top ?? PageRhythm.top(first: true, titled: true) : 0) {
+                            rows(group)
+                        } heading: {
+                            SectionHeader(title)
+                        }
+                    } else if group.isItem {
                         OpenItem(divided: !first) { rows(group) }
                     } else if !group.items.isEmpty {
                         // The first sits close under the bar or the page's own rows, as the feed's first day does.
@@ -126,8 +134,6 @@ struct PagedList<Item, Top: View, Row: View, After: View, Empty: View>: View {
                     } header: {
                         if let title = group.title {
                             SectionHeader(title)
-                        } else if let header = group.header {
-                            Text(verbatim: header)
                         }
                     }
                 }
@@ -176,10 +182,9 @@ extension PagedList where After == EmptyView {
 }
 
 /// Some of a paged list's items under an optional heading, in the order the screen gives them. A `title` is a group's heading
-/// (`SectionHeader`, mixed case: a list of people's relationship and count); a `header` is the system's own (a batch's month).
+/// (`SectionHeader`, mixed case: a list of people's relationship and count, a batch's month).
 struct PagedSection<Item> {
     let id: String
-    var header: String?
     var title: Text?
     /// The space over it on an open page; nil for the usual, the first section close under what leads the list.
     var top: CGFloat?
@@ -187,9 +192,8 @@ struct PagedSection<Item> {
     var isItem = false
     let items: [Item]
 
-    init(id: String, header: String? = nil, title: Text? = nil, top: CGFloat? = nil, items: [Item]) {
+    init(id: String, title: Text? = nil, top: CGFloat? = nil, items: [Item]) {
         self.id = id
-        self.header = header
         self.title = title
         self.top = top
         self.items = items

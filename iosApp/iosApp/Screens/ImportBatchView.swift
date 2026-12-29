@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One batch import's activities (feed/import-cards), drawn from the states `ImportBatchPresenter` publishes, a page at a time: each
-/// activity as a native card in a section of its own, the first of each month headed by it, newest started first, with a failed like at
+/// activity as an item on the open page (`openPage`), split from the next by the grey band, the first of each month headed by it, newest started first, with a failed like at
 /// the top, under the batch's month grid, whose tapped range narrows the list. Its title, its months and every card's text are Kotlin's (`ImportBatchTexts`, `ActivityCardContent`), shared with the
 /// Compose page. Pushed over the shared feed from an import card; the author line opens nothing, since the whole page is theirs.
 struct ImportBatchView: View {
@@ -11,7 +11,8 @@ struct ImportBatchView: View {
     var body: some View {
         PagedList(
             state.activities, of: ActivityView.self, errorKind: .LoadImportBatch, id: { $0.uri.value },
-            sections: sections, retry: { send(ImportBatchEvent.Retry.shared) }, loadMore: { send(ImportBatchEvent.LoadMore.shared) }
+            sections: sections, open: true, retry: { send(ImportBatchEvent.Retry.shared) },
+            loadMore: { send(ImportBatchEvent.LoadMore.shared) }
         ) {
             // Why the last like failed, over the activities, which stay.
             ListErrorRow(state.error)
@@ -27,12 +28,15 @@ struct ImportBatchView: View {
                     next: ImportBatchTexts.shared.step(state: state, forward: true).map { step in
                         { send(ImportBatchEvent.MonthShown(month: step)) }
                     },
-                    showsDiamond: false)
+                    showsDiamond: false
+                )
+                .openRow(top: 16)
             }
             if let range = state.pick.range {
                 RangeChipRow(range: range, shown: ImportBatchTexts.shared.shownCount(state: state)) {
                     send(ImportBatchEvent.RangeCleared.shared)
                 }
+                .openRow(top: 12)
             }
         } row: { activity in
             card(activity)
@@ -40,15 +44,18 @@ struct ImportBatchView: View {
             EmptyMessage(.importBatchEmpty)
         }
         .pageTitle(Text(ImportBatchTexts.shared.title(state: state)))
-        .cardSpacing()
     }
 
-    /// A section per card, as the shared page spaces its cards apart, the month's heading over its first.
+    /// An item each, the month's heading over its first.
     private func sections(_ activities: [ActivityView]) -> [PagedSection<ActivityView>] {
         let shown = ImportBatchTexts.shared.inRange(activities: activities, range: state.pick.range)
         return ImportBatchTexts.shared.months(activities: shown, zone: clock.kotlinZone).flatMap { month in
             month.activities.elements(as: ActivityView.self).enumerated().map { index, activity in
-                PagedSection(id: activity.uri.value, header: index == 0 ? clock.string(month.heading) : nil, items: [activity])
+                var section = PagedSection(
+                    id: activity.uri.value, title: index == 0 ? clock.text(month.heading) : nil, top: PageRhythm.sectionGap,
+                    items: [activity])
+                section.isItem = true
+                return section
             }
         }
     }

@@ -179,7 +179,7 @@ struct GearItemView: View {
                             Text(bar.label).font(.caption)
                             Text(bar.value).font(.caption2)
                         }
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.chartMuted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .padding(.horizontal, 6)
@@ -193,6 +193,7 @@ struct GearItemView: View {
                     }
                 }
             }
+            .chartPanel()
             .padding(.vertical, 4)
             .accessibilityRepresentation {
                 HStack {
@@ -418,7 +419,7 @@ private struct GearIdentity: View {
     @ViewBuilder private var photo: some View {
         if let url = page.gear.photo {
             RemoteImage(url, maxSize: CGSize(width: 400, height: 300)) { Color(.secondarySystemFill) }
-                .appCardShape()
+                .tileShape()
                 .accessibilityElement()
                 .accessibilityLabel(
                     Text(PhotoLabels.shared.of(alt: page.gear.photoAlt, index: 0, count: 1, subject: page.gear.name))

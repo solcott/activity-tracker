@@ -157,7 +157,9 @@ struct DesignSnapshotTests {
         assertAppSnapshot(of: DesignGallery.pagedWithRows(state), size: panel, named: state)
     }
 
-    @Test func cards() { assertAppSnapshot(of: DesignGallery.cards, size: panel, named: "cards") }
+    @Test func progress() {
+        assertAppSnapshot(of: DesignGallery.progress, size: CGSize(width: 393, height: 120), named: "progress")
+    }
 
     @Test func placeSigns() {
         assertAppSnapshot(of: DesignGallery.placeSigns, size: CGSize(width: 393, height: 620), named: "placeSigns")

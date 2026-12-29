@@ -62,14 +62,16 @@ struct PagedListTests {
     @Test func theEndOfTheLastSectionAsksForTheNextPage() async throws {
         let state = Samples.pagedStates.loaded(items: dids(2), next: Samples.pagedStates.NEXT)
         let asked = try await asked(state, until: { $0.times > 0 }) { dids in
-            dids.enumerated().map { index, did in PagedSection(id: did.value, header: index == 0 ? nil : "Later", items: [did]) }
+            dids.enumerated().map { index, did in
+                PagedSection(id: did.value, title: index == 0 ? nil : Text(verbatim: "Later"), items: [did])
+            }
         }
         #expect(asked.times == 1)
     }
 
     @Test func aLongSectionedListWaitsUntilItsEndIsOnScreen() async throws {
         let state = Samples.pagedStates.loaded(items: dids(100), next: Samples.pagedStates.NEXT)
-        let asked = try await asked(state, sections: { dids in [PagedSection(id: "a", header: "All", items: dids)] })
+        let asked = try await asked(state, sections: { dids in [PagedSection(id: "a", title: Text(verbatim: "All"), items: dids)] })
         #expect(asked.times == 0)
     }
 }

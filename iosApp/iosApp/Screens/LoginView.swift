@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Sign-in (auth/sign-in, DESIGN.md "Sign-in"), drawn from the states `LoginPresenter` publishes: the app's first native screen
-/// (ui/ios-native-shell). The app's name and the headline in the sky (ui/phone-sky), then one
-/// card, the three numbered promises or the one notice that says why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
-/// Sign in (or the waiting line with Cancel, or progress) and "No account yet? Create an account". The card scrolls above the bottom part,
-/// so a notice never moves the field. While the field has the keyboard, the accounts it suggests take the card's place, held down over
-/// the field (auth/handle-typeahead, `HandleSuggestionsCard`). Create an account opens as a sheet (`CreateAccountView`) while the state
+/// (ui/ios-native-shell). The app's name and the headline in the sky (ui/phone-sky), then the
+/// three numbered promises, rows on the page, or the one notice that says why the athlete is here (`LoginState.notice`); and pinned at the bottom, above the keyboard, the handle field, a failure under it,
+/// Sign in (or the waiting line with Cancel, or progress) and "No account yet? Create an account". They scroll above the bottom part,
+/// so a notice never moves the field. While the field has the keyboard, the accounts it suggests take the promises' place, held down over
+/// the field (auth/handle-typeahead, `HandleSuggestionsTile`). Create an account opens as a sheet (`CreateAccountView`) while the state
 /// holds one.
 struct LoginView: View {
     let state: LoginState
@@ -28,12 +28,12 @@ struct LoginView: View {
     var body: some View {
         // A stack of its own for its bar: the app's name on the sky, under a status bar the bar keeps white (ui/phone-sky).
         NavigationStack {
-            // The card scrolls over the bottom part, which the keyboard's safe area keeps above it.
+            // The top scrolls over the bottom part, which the keyboard's safe area keeps above it.
             VStack(spacing: 0) {
                 top
                 controls
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Color(.systemBackground))
             .navigationTitle(Text(.appName))
             .navigationBarTitleDisplayMode(.inline)
             .skyBar()
@@ -48,9 +48,9 @@ struct LoginView: View {
         }
     }
 
-    /// The wordmark, the headline and the one card: the promises or the notice, scrolling above the field; or, while they show, the
+    /// The wordmark, the headline and the promises or the notice, scrolling above the field; or, while they show, the
     /// suggestions, held down over the field. As on a phone's shared sign-in (`SuggestionsOverField`), the header stays over the
-    /// suggestions only while both fit; otherwise the card has the room alone and scrolls its rows inside it, so nothing scrolls up under
+    /// suggestions only while both fit; otherwise the tile has the room alone and scrolls its rows inside it, so nothing scrolls up under
     /// the status bar.
     @ViewBuilder private var top: some View {
         if state.suggestions.shown {
@@ -58,10 +58,10 @@ struct LoginView: View {
                 VStack(spacing: 16) {
                     header
                     Spacer(minLength: 0)
-                    HandleSuggestionsCard(suggestions: state.suggestions).readableColumn()
+                    HandleSuggestionsTile(suggestions: state.suggestions).readableColumn()
                 }
                 ScrollView {
-                    HandleSuggestionsCard(suggestions: state.suggestions).readableColumn()
+                    HandleSuggestionsTile(suggestions: state.suggestions).readableColumn()
                 }
                 .defaultScrollAnchor(.bottom)
                 .scrollBounceBehavior(.basedOnSize)
@@ -109,23 +109,21 @@ struct LoginView: View {
         .background(alignment: .bottom) { SkyColors.sky.padding(.top, -1000) }
     }
 
-    /// The three numbered promises, one card of rows: a grey numeral disc, a semibold title and a muted line, with More where it has
+    /// The three numbered promises, rows split by hairlines: a grey numeral disc, a semibold title and a muted line, with More where it has
     /// more.
     private var promises: some View {
-        AppCard {
-            VStack(alignment: .leading, spacing: 0) {
-                let rows = LoginTexts.shared.promises.elements(as: LoginPromise.self)
-                ForEach(Array(rows.enumerated()), id: \.offset) { index, promise in
-                    if index > 0 {
-                        Divider().padding(.vertical, 12).padding(.leading, 40)
-                    }
-                    NumberedRow(index + 1) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(promise.title)
-                                .font(.subheadline.weight(.semibold))
-                                .fixedSize(horizontal: false, vertical: true)
-                            Explanation(ExplanationText(line: promise.line, more: promise.more), font: .subheadline)
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            let rows = LoginTexts.shared.promises.elements(as: LoginPromise.self)
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, promise in
+                if index > 0 {
+                    Hairline().padding(.vertical, 14)
+                }
+                NumberedRow(index + 1) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(promise.title)
+                            .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Explanation(ExplanationText(line: promise.line, more: promise.more), font: .subheadline)
                     }
                 }
             }

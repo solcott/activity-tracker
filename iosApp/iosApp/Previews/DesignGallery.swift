@@ -648,27 +648,22 @@
             }
         }
 
-        /// Tiles inset in a card: at the usual inset, and at a tighter one from top and bottom.
+        /// Grey tiles on the page: at the usual inset, and at a tighter one from top and bottom.
         static var insetTiles: some View {
             VStack(spacing: 16) {
-                AppCard {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "Proposed name").font(.caption).foregroundStyle(.secondary)
-                        Text(verbatim: "Ridge Climb").font(.headline)
-                    }
-                    .insetTile()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "Proposed name").font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "Ridge Climb").font(.headline)
                 }
-                AppCard {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "FTP").font(.caption).foregroundStyle(.secondary)
-                        Text(verbatim: "265 W").font(.headline)
-                    }
-                    .insetTile(vertical: 10)
+                .insetTile()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "FTP").font(.caption).foregroundStyle(.secondary)
+                    Text(verbatim: "265 W").font(.headline)
                 }
+                .insetTile(vertical: 10)
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color(.systemGroupedBackground))
         }
 
         /// Marks of how much is picked (all, part, none, and none muted less), and a photo's, picked and not.
@@ -762,30 +757,13 @@
             "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
         ]
 
-        static var cards: some View {
-            VStack(spacing: 16) {
-                AppCard {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "Distance").font(.caption).foregroundStyle(.secondary)
-                        Text(StatText.shared.distance(meters: 4_828, units: .Imperial)).font(.title2.bold())
-                    }
-                }
-                AppCard {
-                    HStack(spacing: 12) {
-                        SportIcon(KotlinActivityType(sport: "run", subSport: nil))
-                        Text(verbatim: Labels.sport("run"))
-                        Spacer()
-                        Image(.like, filled: true).foregroundStyle(Color(.like))
-                    }
-                }
-                HStack(spacing: 24) {
-                    AppProgress()
-                    AppProgress(small: true)
-                }
+        /// The spinner, at its usual size and small.
+        static var progress: some View {
+            HStack(spacing: 24) {
+                AppProgress()
+                AppProgress(small: true)
             }
             .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Color(.systemGroupedBackground))
         }
 
         /// The three place signs (ui/card-pages): a trail's, a paved trail's whose name wraps over its centre line, and a dive site's.
@@ -952,11 +930,9 @@
                     ) {
                         AppSecondaryButton(.actionSignInAgain) {}
                     }
-                    AppCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            NumberedRow(1) { Text(verbatim: "It went to the app's moderators, who review it.").font(.subheadline) }
-                            NumberedRow(2) { Text(verbatim: "Each time they open it, it's recorded.").font(.subheadline) }
-                        }
+                    VStack(alignment: .leading, spacing: 12) {
+                        NumberedRow(1) { Text(verbatim: "It went to the app's moderators, who review it.").font(.subheadline) }
+                        NumberedRow(2) { Text(verbatim: "Each time they open it, it's recorded.").font(.subheadline) }
                     }
                     HStack(spacing: 8) {
                         Spacer()
@@ -1451,7 +1427,7 @@
         }
         .tabViewStyle(.page)
     }
-    #Preview("Cards") { DesignGallery.cards }
+    #Preview("Progress") { DesignGallery.progress }
     #Preview("Trail ratings") { DesignGallery.ratings }
     #Preview("Charts") { DesignGallery.charts }
     #Preview("Activity charts") { DesignGallery.activityCharts }
@@ -1493,7 +1469,7 @@
                                 headlineBottom = $0
                             }
                         ForEach(1...30, id: \.self) { row in
-                            AppCard { Text(verbatim: "Card \(row)").frame(maxWidth: .infinity, alignment: .leading) }
+                            Text(verbatim: "Row \(row)").insetTile()
                         }
                     }
                     .padding(16)

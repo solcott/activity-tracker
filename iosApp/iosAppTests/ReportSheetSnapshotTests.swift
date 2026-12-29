@@ -21,6 +21,13 @@ struct ReportSheetSnapshotTests {
         assertAppSnapshot(of: ReportSheet(state: state), named: sample)
     }
 
+    @Test func sentAtAccessibilitySize() throws {
+        let state = try #require(Samples.report["sent"])
+        assertAppSnapshot(
+            of: ReportSheet(state: state).environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_400),
+            named: "sentAccessibility")
+    }
+
     @Test(arguments: nameSamples)
     func placeNameSheet(sample: String) throws {
         let state = try #require(Samples.proposePlaceName[sample])

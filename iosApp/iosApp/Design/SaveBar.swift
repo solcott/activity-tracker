@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A form's Save, with what it saves in two lines beside it (DESIGN.md "Save bar"; the shared `AppSaveBar`): the title ("2 changes")
 /// over a muted line ("Title, Who sees it"), and the filled Save at the trailing end. At the bottom of a page it sits in a
-/// `safeAreaInset` on the bar material with a hairline above; `inPane` draws it as a card at the top of a wide page's side pane. The two
+/// `safeAreaInset` on the bar material with a hairline above; `inPane` draws it as a grey tile at the top of a wide page's side pane. The two
 /// lines are read together, and VoiceOver hears them change.
 ///
 /// A create form takes the same bar to publish: what it makes public over its parts ("Publishes the site" over "Ring, centre, name · for
@@ -49,7 +49,7 @@ struct SaveBar: View {
 
     var body: some View {
         if inPane {
-            AppCard { content }
+            content.insetTile()
         } else {
             content.bottomBar()
         }

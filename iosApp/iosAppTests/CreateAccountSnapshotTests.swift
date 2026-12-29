@@ -17,6 +17,13 @@ struct CreateAccountSnapshotTests {
         assertAppSnapshot(of: CreateAccountView(state: state), named: sample)
     }
 
+    @Test func atAccessibilitySize() throws {
+        let state = try #require(Samples.createAccount["anotherHost"])
+        assertAppSnapshot(
+            of: CreateAccountView(state: state).environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_600),
+            named: "accessibility")
+    }
+
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.createAccount.keys) == Set(Self.samples))
     }

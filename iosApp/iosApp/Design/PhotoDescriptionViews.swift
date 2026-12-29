@@ -138,8 +138,7 @@ struct PhotoReminderNote: View {
                 }
                 .font(.subheadline)
             }
-            .padding(12)
-            .appCardBackground()
+            .insetTile()
         }
     }
 }

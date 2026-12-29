@@ -19,15 +19,15 @@ struct ImportBatchSections: View {
         let enabled = !state.saving
         summary
         if let banner = BatchCalendar.shared.duplicatesBanner(batch: batch) {
-            Section {
-                HStack {
-                    Text(banner).font(.body.weight(.medium))
-                    Spacer()
-                    AppTextButton(BatchCalendar.shared.review) { send(ImportActivityEvent.ReviewDuplicates.shared) }
-                        .disabled(!enabled)
-                }
+            HStack {
+                Text(banner).font(.body.weight(.medium))
+                Spacer()
+                AppTextButton(BatchCalendar.shared.review) { send(ImportActivityEvent.ReviewDuplicates.shared) }
+                    .disabled(!enabled)
             }
-            .listRowBackground(Color.secondaryContainer)
+            .padding(12)
+            .background(Color.secondaryContainer, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .openRow(top: PageRhythm.groupGap)
         }
         DuplicateBannerSection(
             banner: state.duplicateCheck == .Done ? nil : texts.batchDuplicateBanner(state: state, batch: batch),
@@ -37,20 +37,22 @@ struct ImportBatchSections: View {
         }
         beforeYouSave(enabled: enabled)
         if !gridInPane {
-            Section { BatchGridView(state: state, batch: batch) }
+            BatchGridView(state: state, batch: batch).openRow(top: PageRhythm.groupGap)
         }
         filters.disabled(!enabled)
         if batch.filter == .Duplicates {
-            ForEach(batch.shown.elements(as: ImportRow.self), id: \.index) { row in
-                Section { DecisionCardView(row: row, batch: batch, enabled: enabled, send: send) }
+            OpenGroup(top: 0) {
+                ForEach(batch.shown.elements(as: ImportRow.self), id: \.index) { row in
+                    DuplicateDecision(row: row, batch: batch, enabled: enabled, send: send)
+                }
             }
         } else {
-            ForEach(Array(texts.months(batch: batch).enumerated()), id: \.offset) { _, month in
-                Section {
+            ForEach(Array(texts.months(batch: batch).enumerated()), id: \.offset) { index, month in
+                OpenGroup(top: PageRhythm.top(first: index == 0, titled: true)) {
                     ForEach(month.rows.elements(as: ImportRow.self), id: \.index) { row in
                         ImportBatchRowView(row: row, batch: batch, enabled: enabled, send: send)
                     }
-                } header: {
+                } heading: {
                     SectionHeader(Text(month.heading))
                 }
             }
@@ -60,7 +62,7 @@ struct ImportBatchSections: View {
     /// Before you save, one strip for the whole batch: each file's time zone and the gear inside it, then while it's open the new devices
     /// and who sees them.
     @ViewBuilder private func beforeYouSave(enabled: Bool) -> some View {
-        Section {
+        PageGroup {
             DisclosureGroup(isExpanded: $beforeSaveOpen) {
                 ForEach(batch.clocks.elements(as: FileClock.self), id: \.key) { file in
                     TimeZoneRows(notice: texts.zoneNotice(clock: file.clock, fileName: file.fileName), clock: file.clock, enabled: enabled)
@@ -76,6 +78,8 @@ struct ImportBatchSections: View {
             } label: {
                 StripLabel(Text(texts.beforeSaveTitle), summary: Text(texts.beforeSaveSummary(state: state, batch: batch)))
             }
+        } heading: {
+            EmptyView()
         } footer: {
             if beforeSaveOpen {
                 VStack(alignment: .leading, spacing: 4) {
@@ -92,7 +96,7 @@ struct ImportBatchSections: View {
     }
 
     @ViewBuilder private var summary: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 6) {
             Text(texts.found(batch: batch)).font(.headline)
             ForEach(Array(batch.exports.elements(as: BatchExport.self).enumerated()), id: \.offset) { _, export in
                 Text(texts.exportNote(export: export)).font(.subheadline)
@@ -107,10 +111,13 @@ struct ImportBatchSections: View {
                 Text(tooLarge).font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .openRow(top: 12)
     }
 
     @ViewBuilder private var filters: some View {
-        Section {
+        Group {
             Picker(selection: Binding(get: { batch.filter }, set: { send(ImportActivityEvent.FilterChanged(filter: $0)) })) {
                 ForEach(texts.filters, id: \.filter) { choice in
                     Text(texts.filter(filter: choice.filter)).tag(choice.filter)
@@ -119,14 +126,14 @@ struct ImportBatchSections: View {
                 Text(texts.filter(filter: batch.filter))
             }
             .segmentedChoice()
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
+            .openRow(top: PageRhythm.groupGap)
         }
-        Section {
+        OpenGroup(top: 8) {
             if let range = batch.pick.range {
                 RangeChipRow(range: range, shown: BatchCalendar.shared.shownCount(batch: batch)) {
                     send(ImportActivityEvent.RangeCleared.shared)
                 }
+                .openQuiet()
             }
             HStack(spacing: 12) {
                 Text(texts.selected(batch: batch)).font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, alignment: .leading)
@@ -137,6 +144,7 @@ struct ImportBatchSections: View {
                     .fixedSize()
                 }
             }
+            .openQuiet()
             if texts.offersBulkActions(batch: batch) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(texts.bulkHeading).font(.footnote).foregroundStyle(.secondary)
@@ -152,6 +160,7 @@ struct ImportBatchSections: View {
                     }
                 }
                 .padding(.vertical, 4)
+                .openQuiet()
             }
         }
     }
@@ -186,7 +195,7 @@ struct BatchGridView: View {
 
 /// One duplicate as a decision (DESIGN.md "Decisions lead"): why it's a duplicate, this import beside what it repeats, and Ignore, Import
 /// anyway or Combine as a segmented picker, or a menu at accessibility sizes, where three segments don't fit.
-struct DecisionCardView: View {
+struct DuplicateDecision: View {
     let row: ImportRow
     let batch: ImportBatch
     let enabled: Bool
@@ -371,9 +380,9 @@ struct NewDevicesSections: View {
         let texts = ImportActivityTexts.shared
         let cards = fields.cards.elements(as: NewDeviceCard.self)
         if !cards.isEmpty {
-            Section {
-                Text(texts.newDevicesHelp).font(.footnote).foregroundStyle(.secondary)
-            } header: {
+            PageGroup {
+                Text(texts.newDevicesHelp).font(.footnote).foregroundStyle(.secondary).openQuiet()
+            } heading: {
                 SectionHeader(Text(texts.newDevicesTitle))
             }
             ForEach(cards, id: \.id) { card in
@@ -388,7 +397,7 @@ struct NewDevicesSections: View {
                 get: { offer.chosen?.value },
                 set: { uri in fields.eventSink(NewDeviceEvent.LinkProfile(uri: options.first { $0.uri.value == uri }?.uri)) }
             )
-            Section {
+            PageGroup {
                 AppPickerRow(
                     name: AppStrings.string(texts.profileLinkTitle(offer: offer)),
                     selection: link,
@@ -398,6 +407,8 @@ struct NewDevicesSections: View {
                     Text(texts.profileLinkTitle(offer: offer))
                 }
                 .disabled(!enabled)
+            } heading: {
+                EmptyView()
             } footer: {
                 Text(texts.profileLinkHelp)
             }
@@ -424,13 +435,14 @@ struct NewDeviceSection: View {
         let texts = ImportActivityTexts.shared
         let send = fields.eventSink
         let id = card.id
-        Section {
+        PageGroup(top: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(texts.deviceName(card: card)).font(.headline)
                 if let about = texts.deviceAbout(card: card) {
                     Text(about).font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .openQuiet()
             Picker(selection: Binding(get: { card.decision }, set: { send(NewDeviceEvent.Decide(id: id, decision: $0)) })) {
                 ForEach(texts.deviceDecisions, id: \.decision) { choice in
                     Text(texts.decision(decision: choice.decision)).tag(choice.decision)
@@ -439,6 +451,7 @@ struct NewDeviceSection: View {
                 Text(texts.decision(decision: card.decision))
             }
             .segmentedChoice()
+            .openQuiet()
             if card.decision == .Add {
                 AppTextField(label: texts.deviceNameLabel, model: name, state: card.name, layout: .row)
                 AppPickerRow(
@@ -496,6 +509,8 @@ struct NewDeviceSection: View {
                     .padding(.vertical, 4)
                 }
             }
+        } heading: {
+            EmptyView()
         }
         .disabled(!enabled)
     }

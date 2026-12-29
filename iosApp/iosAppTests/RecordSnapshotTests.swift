@@ -66,6 +66,31 @@ struct RecordSnapshotTests {
             of: screen(state).environment(\.dynamicTypeSize, .accessibility2), named: "accessibility")
     }
 
+    /// The largest text of all, pulled up while recording and paused: every control keeps its label on one line, and the tiles, zones,
+    /// segments and laps read whole.
+    @Test(arguments: ["heartRate", "segments", "laps"])
+    func largestText(sample: String) throws {
+        let state = try #require(Samples.record[sample])
+        assertAppSnapshot(
+            of: screen(state, sheet: .up).environment(\.dynamicTypeSize, .accessibility5), size: CGSize(width: 393, height: 852),
+            named: "\(sample)Largest")
+    }
+
+    /// The groups of the sheet pulled up, whole at a large text.
+    @Test(arguments: ["heartRate", "segments", "laps"])
+    func sheetContentsAtLargeText(sample: String) throws {
+        let state = try #require(Samples.record[sample])
+        assertAppSnapshot(
+            of: RecordSheet(state: state, height: .up, perform: { _ in }).background(Color(.systemBackground))
+                .environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_700), named: "\(sample)Contents")
+    }
+
+    @Test(arguments: ["paused", "segmentDone", "onSegment"])
+    func middleHeightAtLargestText(sample: String) throws {
+        let state = try #require(Samples.record[sample])
+        assertAppSnapshot(of: screen(state).environment(\.dynamicTypeSize, .accessibility5), named: "\(sample)Middle")
+    }
+
     @Test func theSuiteCoversEverySample() {
         #expect(Set(Samples.record.keys) == Set(Self.samples))
         #expect(Set(Samples.recordVariants.keys) == Set(Self.variants))

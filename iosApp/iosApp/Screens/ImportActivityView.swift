@@ -63,10 +63,8 @@ struct ImportActivityView: View {
                         ImportPickSections(state: state) { picking = true }
                         ImportBatchSections(state: state, batch: batch, gridInPane: wide)
                     }
-                    .listStyle(.insetGrouped)
-                    .cardSpacing()
+                    .openPage()
                     if wide {
-                        Divider()
                         // Compare stands in the grid's place while it's open (D9).
                         if let compare = state.compare {
                             DuplicateComparePane(compare: compare, send: send).frame(width: SidePane.width)
@@ -109,7 +107,6 @@ struct ImportActivityView: View {
                             ImportPageSections(preview: preview, page: state.page, wide: true, kept: state.trimKept, lead: false)
                         }
                         .listStyle(.insetGrouped)
-                        .cardSpacing()
                         .formFoot(state.details?.mentions)
                         .frame(maxWidth: 900)
                     }
@@ -122,7 +119,6 @@ struct ImportActivityView: View {
                         ImportPageSections(preview: preview, page: state.page, wide: false, kept: state.trimKept, lead: false)
                     }
                     .listStyle(.insetGrouped)
-                    .cardSpacing()
                     .saveBar(
                         publishes: state, shown: state.showsSave, descriptions: state.details?.descriptions,
                         mentions: state.details?.mentions,
@@ -131,7 +127,7 @@ struct ImportActivityView: View {
             }
         } else {
             List { ImportPickSections(state: state) { picking = true } }
-                .listStyle(.insetGrouped)
+                .openPage()
         }
     }
 
@@ -165,7 +161,7 @@ struct ImportPickSections: View {
     @ViewBuilder private var pickSections: some View {
         let texts = ImportActivityTexts.shared
         let picked = state.picked
-        Section {
+        PageGroup(top: 16) {
             // Before anything is picked, choosing files is the screen's one act, with what it reads under it; after, Save is, so
             // choosing others steps back to outlined (DESIGN.md "Create actions").
             VStack(alignment: .leading, spacing: 8) {
@@ -177,45 +173,42 @@ struct ImportPickSections: View {
                 }
             }
             .disabled(state.reading || state.saving)
+            // No hairline to the note under it, in the form's grouped list too.
+            .listRowSeparator(.hidden)
             if state.reading {
                 ProgressLine(Text(texts.reading(progress: state.readProgress)).font(.subheadline).foregroundStyle(.secondary), small: true)
-                Button {
-                    state.eventSink(ImportActivityEvent.CancelReading.shared)
-                } label: {
-                    Text(texts.cancel)
-                }
+                    .openQuiet()
+                ActionRow(texts.cancel) { state.eventSink(ImportActivityEvent.CancelReading.shared) }
             }
             // Once files are read, errors are saving's, shown with the form.
             if !picked, let error = state.error {
-                ErrorMessage(error, layout: .row)
+                ErrorMessage(error, layout: .row).openQuiet()
             }
             if picked && state.originalTooLarge {
-                Text(texts.originalTooLarge).font(.footnote).foregroundStyle(.secondary)
+                Text(texts.originalTooLarge).font(.footnote).foregroundStyle(.secondary).listRowSeparator(.hidden)
             }
+        } heading: {
+            EmptyView()
         }
         if !picked {
             if let saving = state.savingImport {
-                Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(texts.savingTitle).font(.headline)
-                        Text(texts.savingProgress(saving: saving)).font(.subheadline)
-                    }
-                    Button {
-                        state.eventSink(ImportActivityEvent.Saved.ViewUploads.shared)
-                    } label: {
-                        Text(texts.viewUploads)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(texts.savingTitle).font(.headline)
+                    Text(texts.savingProgress(saving: saving)).font(.subheadline)
+                    AppTextButton(texts.viewUploads) { state.eventSink(ImportActivityEvent.Saved.ViewUploads.shared) }.padding(.top, 4)
                 }
+                .insetTile()
+                .openRow(top: PageRhythm.groupGap)
             }
             ForEach(state.stoppedImports.elements(as: StoppedImport.self), id: \.batchId) { stopped in
-                Section {
-                    Text(texts.stopped(stopped: stopped)).font(.subheadline)
-                    Button {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(texts.stopped(stopped: stopped)).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    AppTextButton(texts.stoppedDismiss) {
                         state.eventSink(ImportActivityEvent.StoppedImportDismissed(batchId: stopped.batchId))
-                    } label: {
-                        Text(texts.stoppedDismiss)
                     }
                 }
+                .insetTile()
+                .openRow(top: PageRhythm.groupGap)
             }
         }
     }
@@ -229,21 +222,24 @@ struct SharedImportSection: View {
 
     var body: some View {
         let texts = ImportActivityTexts.shared
-        Section {
+        PageGroup(top: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(texts.sharedFrom(shared: shared)).font(.headline)
                 Text(texts.sharedExplained).font(.subheadline)
             }
+            .openQuiet()
             if let note = shared.note {
-                Text(texts.sharedNote(note: note)).font(.footnote).foregroundStyle(.secondary)
+                Text(texts.sharedNote(note: note)).font(.footnote).foregroundStyle(.secondary).openQuiet()
             }
             if shared.loading {
-                ProgressLine(Text(texts.sharedReading).font(.subheadline).foregroundStyle(.secondary), small: true)
+                ProgressLine(Text(texts.sharedReading).font(.subheadline).foregroundStyle(.secondary), small: true).openQuiet()
             }
             // Once it's read, errors are saving's, shown with the form.
             if state.preview == nil, let error = state.error {
-                ErrorMessage(error, layout: .row) { state.eventSink(ImportActivityEvent.RetryShared.shared) }
+                ErrorMessage(error, layout: .row) { state.eventSink(ImportActivityEvent.RetryShared.shared) }.openQuiet()
             }
+        } heading: {
+            EmptyView()
         }
     }
 }
@@ -478,11 +474,13 @@ struct DuplicateBannerSection: View {
 
     var body: some View {
         if let banner {
-            Section {
-                Text(banner).font(.subheadline)
+            PageGroup {
+                Text(banner).font(.subheadline).openQuiet()
                 if ImportActivityTexts.shared.offersRetry(check: check) {
-                    Button(action: retry) { Text(ImportActivityTexts.shared.retry) }
+                    ActionRow(ImportActivityTexts.shared.retry, action: retry)
                 }
+            } heading: {
+                EmptyView()
             }
         }
     }
@@ -615,41 +613,27 @@ struct AfterImportList: View {
     var body: some View {
         let texts = ImportActivityTexts.shared
         List {
-            Section {
-                Text(texts.afterTitle).font(.headline)
+            OpenGroup(top: 16) {
                 if after.linksNotSaved {
-                    ErrorMessage(texts.afterLinksNotSaved, layout: .row).font(.subheadline)
+                    ErrorMessage(texts.afterLinksNotSaved, layout: .row).font(.subheadline).openQuiet()
                 }
-            }
-            if let past = after.pastImports {
-                Section {
-                    Text(texts.pastOffer(past: past)).font(.subheadline)
+                if let past = after.pastImports {
+                    Text(texts.pastOffer(past: past)).font(.subheadline).openQuiet()
                     if past.applying {
                         ProgressLine(Text(texts.pastProgress(past: past)).font(.footnote).foregroundStyle(.secondary), small: true)
+                            .openQuiet()
                     } else {
-                        Button {
-                            send(ImportActivityEvent.After.ApplyToPast.shared)
-                        } label: {
-                            Text(texts.pastApply)
-                        }
-                        Button {
-                            send(ImportActivityEvent.After.Done.shared)
-                        } label: {
-                            Text(texts.pastSkip)
-                        }
+                        ActionRow(texts.pastApply) { send(ImportActivityEvent.After.ApplyToPast.shared) }
+                        ActionRow(texts.pastSkip) { send(ImportActivityEvent.After.Done.shared) }
                     }
+                } else {
+                    ActionRow(texts.afterDone) { send(ImportActivityEvent.After.Done.shared) }
                 }
-            } else {
-                Section {
-                    Button {
-                        send(ImportActivityEvent.After.Done.shared)
-                    } label: {
-                        Text(texts.afterDone)
-                    }
-                }
+            } heading: {
+                SectionHeader(Text(texts.afterTitle))
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 }
 
@@ -665,13 +649,14 @@ struct SavedImportList: View {
         let suggestions = state.savedSuggestions?.elements(as: SavedSuggestion.self) ?? []
         List {
             if let result = state.batchSaved {
-                Section {
-                    Text(texts.batchSavedTitle).font(.headline)
+                OpenGroup(top: 16) {
                     Text(texts.batchSaved(result: result, mobile: true)).font(.subheadline)
+                } heading: {
+                    SectionHeader(Text(texts.batchSavedTitle))
                 }
             }
             if !suggestions.isEmpty {
-                Section {
+                PageGroup(top: PageRhythm.top(first: state.batchSaved == nil, titled: true)) {
                     ForEach(suggestions, id: \.uri.value) { suggestion in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(texts.suggestionCue(suggestion: suggestion)).font(.subheadline.weight(.semibold))
@@ -683,28 +668,20 @@ struct SavedImportList: View {
                         }
                         .padding(.vertical, 4)
                     }
-                } header: {
+                } heading: {
                     SectionHeader(Text(texts.suggestionsTitle))
                 } footer: {
                     Text(texts.suggestionsExplained)
                 }
             }
-            Section {
+            OpenGroup {
                 if state.batchSaved != nil {
-                    Button {
-                        send(ImportActivityEvent.Saved.ViewUploads.shared)
-                    } label: {
-                        Text(texts.viewUploads)
-                    }
+                    ActionRow(texts.viewUploads) { send(ImportActivityEvent.Saved.ViewUploads.shared) }
                 }
-                Button {
-                    send(ImportActivityEvent.Saved.Done.shared)
-                } label: {
-                    Text(texts.savedDone).fontWeight(.semibold)
-                }
+                ActionRow(Text(texts.savedDone).fontWeight(.semibold)) { send(ImportActivityEvent.Saved.Done.shared) }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     private func send(_ event: any ImportActivityEvent) {

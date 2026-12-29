@@ -107,7 +107,7 @@ struct OnboardingView: View {
 
     private var people: some View {
         PagedList(
-            state.suggestions, of: ProfileViewBasic.self, errorKind: .LoadBlueskySuggestions, id: { $0.did.value },
+            state.suggestions, of: ProfileViewBasic.self, errorKind: .LoadBlueskySuggestions, id: { $0.did.value }, open: true,
             retry: { send(OnboardingEvent.Retry.shared) }, loadMore: { send(OnboardingEvent.LoadMore.shared) }
         ) {
             Text(.onboardingPeopleIntro).foregroundStyle(.secondary).listStatusRow()
