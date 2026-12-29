@@ -124,10 +124,12 @@ def main():
     check(status >= 400, "a non-member's delete is refused", refused)
     print(f"     refused with {status} {refused.get('error')}")
 
+    # Found before the delete, so not finding it after says the delete worked.
+    status, found = call(HOST, "org.atgrp.internal.getGroup", params={"group": group})
+    check(status == 200, "the group is served to anyone", found)
     status, deleted = founder.to_host(host, "org.atgrp.internal.deleteGroup", {"group": group})
     check(status == 200, "the founder deletes the group", deleted)
     print(f"     {deleted}")
-    status, gone = founder.to_host(host, "org.atgrp.internal.getGroup", {"group": group})
     status, gone = call(HOST, "org.atgrp.internal.getGroup", params={"group": group})
     check(status >= 400, "the group is gone", gone)
     print(f"     getGroup now {status} {gone.get('error')}")
