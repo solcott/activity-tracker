@@ -63,6 +63,7 @@ class WebChromeTest {
                 CompositionLocalProvider(LocalWebChrome provides WebChrome()) {
                     Column(Modifier.requiredSize(1000.dp, 800.dp)) {
                         AppTopBar(title = "Ridge Trail", modifier = Modifier.testTag("named"), titleShown = false)
+                        AppTopBar(title = "", modifier = Modifier.testTag("untitled"))
                         AppTopBar(title = "Settings", modifier = Modifier.testTag("heading"))
                     }
                 }
@@ -70,6 +71,7 @@ class WebChromeTest {
         }
         val strip = onNodeWithTag("named").getUnclippedBoundsInRoot().height
         assertTrue(strip <= 60.dp, "no ranges over its map, only a strip: $strip")
+        assertTrue(onNodeWithTag("untitled").getUnclippedBoundsInRoot().height <= 60.dp, "nor over a page's own header")
         assertTrue(onNodeWithTag("heading").getUnclippedBoundsInRoot().height > 120.dp)
     }
 
