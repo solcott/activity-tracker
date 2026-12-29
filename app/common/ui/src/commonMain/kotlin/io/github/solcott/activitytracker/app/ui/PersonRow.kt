@@ -42,7 +42,7 @@ val PeopleFirstTop: Dp = 16.dp
  * with an optional relationship [badge] or [status] (a state such as Banned), the handle, then a muted line of their [sports] as icons and
  * their latest [activity], and one [trailing] action (Follow, Remove, Unblock, an Inbox's answers). The row opens the profile on [onClick]
  * (null: a row that opens nothing, like Join activity's inviter); the action takes its own taps. [placement] is where its highlight goes:
- * [HighlightPlacement.Fill] in a card of rows, the default.
+ * [HighlightPlacement.Row] in a group of rows, the default.
  */
 @Composable
 fun PersonRow(
@@ -53,7 +53,7 @@ fun PersonRow(
     status: StatusMark? = null,
     sports: ImmutableList<String> = PeopleTexts.sports(account),
     activity: AppText? = null,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val name = LabelText.name(account).string()

@@ -156,7 +156,7 @@ internal fun HandleSuggestionRow(
     onForget: () -> Unit,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
 ) {
     Row(
         modifier

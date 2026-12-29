@@ -129,7 +129,7 @@ private fun TrailRows(trails: ImmutableList<ApplicationTrail>, state: Stewardshi
             title = trail.name,
             summary = trail.line?.string(),
             onClick = { state.eventSink(StewardshipApplicationEvent.TogglePick(trail)) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
             trailing = { AppCheckbox(checked = trail.picked, onCheckedChange = null) },
         )
     }

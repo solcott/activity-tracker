@@ -79,9 +79,9 @@ fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, 
     AppRowGroup(lifts, modifier, title = stringResource(Res.string.detail_section_lifts), inset = 0.dp) { _, lift ->
         Row(
             Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Fill)
+                .highlight(placement = HighlightPlacement.Row)
                 .clickable { onOpen(lift) }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -117,9 +117,9 @@ fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession
     AppRowGroup(tracks, modifier, title = ActivityPageTexts.tracksHeading.string(), inset = 0.dp) { _, track ->
         Row(
             Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Fill)
+                .highlight(placement = HighlightPlacement.Row)
                 .clickable { onOpen(track) }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

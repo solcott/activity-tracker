@@ -74,7 +74,7 @@ internal fun RaceGroup(state: ClubEventEditState, modifier: Modifier = Modifier)
             state.race,
             { send(ClubEventEditEvent.RaceChanged(it)) },
             summary = RaceTexts.thisIsARaceLine.string(),
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
         if (state.raceOn) {
             AppStripDivider()
@@ -92,7 +92,7 @@ internal fun RaceGroup(state: ClubEventEditState, modifier: Modifier = Modifier)
                 CourseGrantTexts.title.string(),
                 summary = state.grantRowLine?.string(),
                 onClick = { send(ClubEventEditEvent.OpenCourseGrant) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!state.grantNeedsVerifying) StatusBadge(state.grantBadge)

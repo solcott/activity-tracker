@@ -268,13 +268,13 @@ fun Modifier.selectablePlace(
     onOpen: () -> Unit,
 ): Modifier {
     val touch = LocalUiPlatform.current.isMobile
-    return this.highlight(selected = selected, hovered = hover.uri == key, placement = HighlightPlacement.Fill)
+    return this.highlight(selected = selected, hovered = hover.uri == key, placement = HighlightPlacement.Row)
         .mapBrowseHover(hover, key)
         .semantics { this.selected = selected }
         .clickable(role = Role.Button, onClickLabel = MapBrowseTexts.rowAction(selected, touch).string()) {
             if (touch) onTap() else onOpen()
         }
-        .highlightInset(placement = HighlightPlacement.Fill)
+        .highlightInset(placement = HighlightPlacement.Row)
 }
 
 private val SITE_RING = 22.dp

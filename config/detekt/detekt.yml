@@ -65,15 +65,14 @@ Compose:
     # LocalLoginShellActions is the signed-out web shell's header reaching the sign-in page under it (ui/web-shell): its Sign in focuses
     # the page's field and its mark scrolls the page to the top, which LoginUi's contract has no parameter for.
     # LocalFocusVisibility is the web shell's :focus-visible (ui/web-shell): whether the last press was a key's, which every ringed
-    # control in the header and footer reads however deep it sits. LocalFocusRingClip (internal to ui/adaptive) is the card a ring sits
-    # in, which every focused row however deep in the card reads to round its ring with the card's corners where the card's clip meets it.
+    # control in the header and footer reads however deep it sits. LocalFocusRingClip (internal to ui/adaptive) is the tile a ring sits
+    # in, which every focused row however deep in the tile reads to round its ring with the tile's corners where the tile's clip meets it.
     # LocalFootCover is what a page draws over its own foot (the mentions' list, feed/mentions): its scroll container and the field being
-    # written in, however deep, keep clear of it. LocalOnPage (internal to ui/adaptive) tells a group's rows, however deep, that they sit
-    # on the page rather than in a card, so their highlight takes the page's shape (ui/card-pages).
+    # written in, however deep, keep clear of it.
     # LocalPageBleed is where the page's column ends: ReadableList tells an item's picture how far a phone's edge is from its text.
     # LocalPageFrame (internal to composeApp) is the web shell's frame for each page: the navigation decoration between the shell and the
     # pages puts it round each one, so a page keeps it while a full-screen flow opens over it.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility,LocalFocusRingClip,LocalFootCover,LocalOnPage,LocalPageBleed,LocalPageFrame
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility,LocalFocusRingClip,LocalFootCover,LocalPageBleed,LocalPageFrame
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true
@@ -96,8 +95,7 @@ activitytracker:
   # Screens use app.ui.adaptive's components (AppTopBar, AppButton…), which follow each platform, not the Material widgets they wrap.
   UseAdaptiveComponents:
     active: true
-  # Content sits on the page in AppGroup, not in outlined cards (ui/card-pages). These files haven't moved over yet: the list only shrinks
-  # (OpenSpec change open-page-redesign).
+  # Content sits on the page in AppGroup, not in outlined cards (ui/card-pages). No file is excepted.
   NoCardSurface:
     active: true
     allowed: []

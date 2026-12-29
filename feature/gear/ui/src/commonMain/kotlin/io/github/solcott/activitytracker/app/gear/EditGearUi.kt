@@ -395,7 +395,7 @@ private fun LifeGroup(state: EditGearState) {
             AppListRow(
                 mounted.string(),
                 onClick = { send(EditGearEvent.OpenMountedOn) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { RowChevron() },
             )
             AppStripDivider()

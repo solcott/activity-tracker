@@ -281,7 +281,7 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
                 onCheckedChange = { fields.eventSink(VisibilityEvent.ClubsShownChanged(it)) },
                 summary = ActivityFormTexts.clubsShownHelp.string(),
                 enabled = enabled,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
         // Another app's public copy stays whatever is chosen here (feed/formy-adoption): said first, under the rows.
@@ -319,7 +319,7 @@ private fun Recording(recording: EditRecording?, excluded: Boolean?, enabled: Bo
                 summary = link.summary?.string(),
                 onClick = { eventSink(link.event) },
                 enabled = rowsEnabled,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { RowChevron() },
             )
         }
@@ -371,9 +371,9 @@ private fun RowChevron() {
 private fun LeaderboardExclusion(excluded: Boolean, enabled: Boolean, eventSink: (EditActivityEvent) -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .toggleable(excluded, enabled = enabled, role = Role.Switch) { eventSink(EditActivityEvent.LeaderboardExclusionChanged(it)) }
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

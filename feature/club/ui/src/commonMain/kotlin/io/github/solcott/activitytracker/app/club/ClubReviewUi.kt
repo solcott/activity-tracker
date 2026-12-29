@@ -287,9 +287,9 @@ private fun Reasons(detail: ReviewDetail) {
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -495,9 +495,9 @@ private fun ReportsPane(state: ClubReviewState, reports: ImmutableList<OpenRepor
     AppRowGroup(reports, title = ClubModerationTexts.toReview(state.waitingCount).string(), top = 0.dp, inset = PANE_INSET) { _, report ->
         Column(
             Modifier.fillMaxWidth()
-                .highlight(selected = state.isCurrent(report), placement = HighlightPlacement.Fill)
+                .highlight(selected = state.isCurrent(report), placement = HighlightPlacement.Row)
                 .clickable(role = Role.Button) { state.eventSink(ClubReviewEvent.Select(report.subject)) }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(ClubModerationTexts.kindLabel(report.kind).string(), style = MaterialTheme.typography.bodyLarge)

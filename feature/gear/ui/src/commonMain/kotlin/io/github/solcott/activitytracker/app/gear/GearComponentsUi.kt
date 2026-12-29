@@ -184,9 +184,9 @@ internal fun YoursOnlyGroup(state: GearState) {
 internal fun CollectionCheckRow(collection: GearCollectionChoice, enabled: Boolean = true, onToggle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .toggleable(collection.member, enabled = enabled, role = Role.Checkbox) { onToggle() }
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(collection.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -223,9 +223,9 @@ private fun ComponentRow(
 ) {
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

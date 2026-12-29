@@ -33,8 +33,8 @@ import io.github.solcott.activitytracker.app.activitylist.EffortPicture
 import io.github.solcott.activitytracker.app.activitylist.ExerciseRow
 import io.github.solcott.activitytracker.app.activitylist.SetsPicture
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -118,7 +118,7 @@ fun EffortPictureTile(picture: EffortPicture, modifier: Modifier = Modifier, sha
 private fun Modifier.effortTile(shape: Shape?, onClick: (() -> Unit)?): Modifier =
     testTag(TestTags.EFFORT_PICTURE)
         .then(if (shape != null) Modifier.clip(shape) else Modifier)
-        .background(AppCardColors.tile)
+        .background(AppTileDefaults.color)
         .then(if (onClick != null) Modifier.clickable(role = Role.Image, onClick = onClick).handCursor() else Modifier)
 
 /** One image, its label the picture's kind and caption, in place of its texts and drawings. */

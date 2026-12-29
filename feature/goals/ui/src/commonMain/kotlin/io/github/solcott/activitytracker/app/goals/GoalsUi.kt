@@ -37,7 +37,6 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.WeekStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
@@ -49,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -143,7 +143,7 @@ private fun WeekGroup(state: GoalsState, page: GoalsPage, week: GoalWeek) {
         state.recentBars(page)?.let { bars ->
             // The last 8 weeks on the tile tone, set apart from this week's rows above.
             Column(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(AppCardColors.tile).padding(12.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(AppTileDefaults.color).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(

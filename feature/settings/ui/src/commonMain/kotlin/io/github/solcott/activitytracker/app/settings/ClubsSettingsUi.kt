@@ -83,7 +83,7 @@ fun ClubsSettingsUi(state: ClubsSettingsState, modifier: Modifier = Modifier) {
                         ClubStrip(state, club, open == club.did) { open = if (open == club.did) null else club.did }
                     }
                 }
-                AppSectionFooter(ClubsSettingsTexts.clubsNote.string(), Modifier.padding(top = 8.dp))
+                AppSectionFooter(ClubsSettingsTexts.clubsNote.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
             }
         }
     }
@@ -108,7 +108,7 @@ private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen
             club.shown,
             { state.eventSink(ClubsSettingsEvent.ClubShownChanged(club.did, it)) },
             enabled = state.canChangeClubs,
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
         AppSwitchRow(
             ClubsSettingsTexts.statsSwitch.string(),
@@ -116,7 +116,7 @@ private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen
             { state.eventSink(ClubsSettingsEvent.ClubListedChanged(club.did, it)) },
             summary = ClubsSettingsTexts.statsOffEverywhere.string().takeIf { state.listedInStats == false },
             enabled = state.canChangeClubStats,
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
         if (state.offersNonMembers(club)) {
             AppSwitchRow(
@@ -124,7 +124,7 @@ private fun ClubStrip(state: ClubsSettingsState, club: ClubFeedChoiceRow, isOpen
                 club.toNonMembers,
                 { state.eventSink(ClubsSettingsEvent.ClubNonMembersChanged(club.did, it)) },
                 enabled = state.canChangeClubs,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
         CalendarFeedRow(state.calendarFeeds, club.did)

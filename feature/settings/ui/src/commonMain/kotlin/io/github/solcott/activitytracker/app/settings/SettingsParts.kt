@@ -95,7 +95,7 @@ internal fun PageRow(title: String, summary: String?, onClick: () -> Unit, modif
         summary = summary,
         onClick = onClick,
         selected = selected,
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
         trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
     )
 }
@@ -115,7 +115,7 @@ internal fun SettingSwitch(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        AppSwitchRow(title, checked, onCheckedChange, enabled = enabled, placement = HighlightPlacement.Fill)
+        AppSwitchRow(title, checked, onCheckedChange, enabled = enabled, placement = HighlightPlacement.Row)
         SettingNote(explanation, note)
     }
 }

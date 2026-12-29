@@ -47,7 +47,6 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.StatusBadge
 import io.github.solcott.activitytracker.app.ui.activityItems
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
@@ -55,6 +54,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
@@ -187,7 +187,7 @@ private fun Identity(page: GearPage, wide: Boolean = false) {
     val gear = page.gear
     val photo =
         @Composable { photoModifier: Modifier ->
-            Box(photoModifier.clip(RoundedCornerShape(12.dp)).background(AppCardColors.tile), contentAlignment = Alignment.Center) {
+            Box(photoModifier.clip(RoundedCornerShape(12.dp)).background(AppTileDefaults.color), contentAlignment = Alignment.Center) {
                 val url = gear.photo
                 if (url != null) {
                     AsyncImage(

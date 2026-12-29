@@ -160,9 +160,9 @@ internal fun ClubThreadRow(
     Row(
         modifier
             .fillMaxWidth()
-            .highlight(selected = selected, placement = HighlightPlacement.Fill)
+            .highlight(selected = selected, placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill)
+            .highlightInset(placement = HighlightPlacement.Row)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button

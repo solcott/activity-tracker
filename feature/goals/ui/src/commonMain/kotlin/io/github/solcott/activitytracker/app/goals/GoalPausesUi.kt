@@ -99,11 +99,11 @@ private fun GoalTick(state: GoalPausesState, goal: GoalView) {
     val available = state.isAvailable(goal)
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .toggleable(chosen, enabled = available && !state.saving, role = Role.Checkbox) {
                 state.eventSink(GoalPausesEvent.Toggle(goal.uri.value))
             }
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

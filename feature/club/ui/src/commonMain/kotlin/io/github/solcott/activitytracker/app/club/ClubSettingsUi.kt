@@ -124,7 +124,7 @@ private fun LazyListScope.profile(state: ClubSettingsState) {
                 summary = ClubSettingsTexts.profileLine(club)?.string(),
                 onClick = { state.eventSink(ClubSettingsEvent.EditProfile) },
                 enabled = state.canAct,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { PlatformIcon(AppIcon.Chevron, null) },
             )
         }
@@ -139,7 +139,7 @@ private fun LazyListScope.verifiedOrganizations(state: ClubSettingsState) {
             AppListRow(
                 state.verifiedOrganizationsLine?.string() ?: VouchTexts.title.string(),
                 onClick = { state.eventSink(ClubSettingsEvent.OpenVerifiedOrganizations) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { PlatformIcon(AppIcon.Chevron, null) },
             )
         }
@@ -174,7 +174,7 @@ private fun LazyListScope.access(state: ClubSettingsState, open: String?, toggle
                 { state.eventSink(ClubSettingsEvent.AppAccessChanged(it)) },
                 summary = stringResource(Res.string.club_settings_app_access_help),
                 enabled = enabled,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
             AreaError(state, ClubSettingsArea.Access)
         }
@@ -209,7 +209,7 @@ private fun LazyListScope.features(state: ClubSettingsState) {
                 { if (it) state.eventSink(ClubSettingsEvent.TurnOnDiscussions) },
                 summary = ClubSettingsTexts.discussionsLine(on)?.string(),
                 enabled = state.canTurnOnDiscussions,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
             AreaError(state, ClubSettingsArea.Features)
         }
@@ -225,7 +225,7 @@ private fun LazyListScope.ownership(state: ClubSettingsState) {
                 summary = ClubSettingsTexts.handOverLine.string(),
                 onClick = { state.eventSink(ClubSettingsEvent.AskHandOver) },
                 enabled = state.canHandOver,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { PlatformIcon(AppIcon.Chevron, null) },
             )
             AppStripDivider()
@@ -234,7 +234,7 @@ private fun LazyListScope.ownership(state: ClubSettingsState) {
                 summary = ClubSettingsTexts.deleteLine.string(),
                 onClick = { state.eventSink(ClubSettingsEvent.AskDelete) },
                 enabled = state.canDelete && !state.saving,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 destructive = true,
             )
             AreaError(state, ClubSettingsArea.Ownership)

@@ -61,9 +61,9 @@ internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Mo
         PlaceRow(
             row.name,
             row.line,
-            Modifier.highlight(placement = HighlightPlacement.Fill)
+            Modifier.highlight(placement = HighlightPlacement.Row)
                 .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             mark = BrowseMark.Summit(pass = row.pass),
             value = row.elevation,
             note = row.note,
@@ -153,9 +153,9 @@ private fun SiteReachedCard(
         PlaceRow(
             row.name,
             row.line,
-            Modifier.highlight(placement = HighlightPlacement.Fill)
+            Modifier.highlight(placement = HighlightPlacement.Row)
                 .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             mark = mark,
             value = row.elevation,
         )

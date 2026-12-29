@@ -63,9 +63,9 @@ private fun GoalRow(goals: GoalGlance, goal: GoalView, onClick: () -> Unit) {
     val spoken = goals.spoken(goal).string()
     Column(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill)
+            .highlightInset(placement = HighlightPlacement.Row)
             .clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

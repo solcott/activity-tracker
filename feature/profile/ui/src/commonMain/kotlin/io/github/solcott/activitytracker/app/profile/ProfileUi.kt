@@ -396,7 +396,7 @@ internal fun ProfileActionsRow(state: ProfileState) {
                         AppListRow(
                             entry.label.string(),
                             onClick = { state.eventSink(entry.event) },
-                            placement = HighlightPlacement.Fill,
+                            placement = HighlightPlacement.Row,
                         ) {
                             PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

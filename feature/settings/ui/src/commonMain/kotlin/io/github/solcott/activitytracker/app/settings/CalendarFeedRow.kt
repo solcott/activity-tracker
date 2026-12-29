@@ -36,7 +36,7 @@ internal fun CalendarFeedRow(feeds: CalendarFeedFields, club: String) {
     AppListRow(
         CalendarFeedTexts.title.string(),
         onClick = { feeds.eventSink(CalendarFeedEvent.Toggle(club)) },
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
     )
     if (!open) return
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

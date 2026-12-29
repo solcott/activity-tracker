@@ -192,7 +192,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppTextField(state.about, Modifier.fillMaxWidth(), label = texts.about.string(), enabled = !state.saving)
         AppTextField(state.contact, Modifier.fillMaxWidth(), label = texts.contact.string(), enabled = !state.saving)
-        AppSectionFooter(texts.publicNote.string())
+        AppSectionFooter(texts.publicNote.string(), inset = 0.dp)
     }
     // The organizations this one verifies (clubs/delegated-verification), offered only while a trust lets it vouch.
     if (state.offersVerifiedOrganizations) {
@@ -201,7 +201,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
                 VouchTexts.title.string(),
                 summary = state.verifiedOrganizationsLine?.string(),
                 onClick = { state.eventSink(OrganizationSettingsEvent.OpenVerifiedOrganizations) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
     }
@@ -212,7 +212,7 @@ private fun OrganizationForm(state: OrganizationSettingsState) {
                 summary = texts.undeclareLine.string(),
                 onClick = { state.eventSink(OrganizationSettingsEvent.Undeclare) },
                 enabled = !state.saving,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 destructive = true,
             )
         }

@@ -29,9 +29,9 @@ internal fun SayWhenMetSwitch(on: Boolean, line: String, enabled: Boolean, onCha
         modifier
             .fillMaxWidth()
             .testTag(GoalTags.SAY_WHEN_MET)
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {

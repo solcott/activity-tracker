@@ -53,7 +53,7 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
                 ClubStewardTexts.domainTitle.string(),
                 summary = section.domainLine.string(),
                 onClick = if (section.verified) null else ({ send(ClubSettingsEvent.OpenDomainSetup) }),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = {
                     val domain = section.domain
                     if (domain != null) DomainBadge(domain) else PlatformIcon(AppIcon.Chevron, null)
@@ -64,7 +64,7 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
                 section.organizationTitle.string(),
                 summary = section.organizationLine.string(),
                 onClick = section.staffOf?.let { { send(ClubSettingsEvent.OpenOrganization) } },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { if (section.staffOf != null) PlatformIcon(AppIcon.Chevron, null) },
             )
             AppStripDivider()
@@ -73,7 +73,7 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
             AppListRow(
                 ClubStewardTexts.postersTitle.string(),
                 summary = ClubStewardTexts.postersLine.string(),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
             AppSectionFooter(ClubStewardTexts.sectionNote.string(), Modifier.padding(top = 8.dp), inset = 0.dp)
         }
@@ -85,7 +85,7 @@ internal fun LazyListScope.stewardship(state: ClubSettingsState) {
 private fun TrailsStrip(section: StewardshipSection, onApply: () -> Unit) {
     val line = section.trailsLine(LocalTimeZone.current).string()
     Row(
-        Modifier.fillMaxWidth().padding(vertical = AppHighlight.CardVertical),
+        Modifier.fillMaxWidth().padding(vertical = AppHighlight.RowVertical),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

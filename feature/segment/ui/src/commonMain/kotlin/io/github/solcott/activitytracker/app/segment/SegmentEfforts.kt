@@ -61,7 +61,7 @@ internal fun LazyListScope.efforts(state: SegmentState) {
                 AppListRow(
                     goal.line.string(),
                     onClick = { state.eventSink(SegmentEvent.TimeGoal) },
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                 )
             }
         }

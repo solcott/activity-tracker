@@ -12,17 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-
-/** Whether this content sits on the page ([AppGroup]) rather than in a surface, so a row takes the page's highlight, not a card's. */
-internal val LocalOnPage = compositionLocalOf { false }
 
 /**
  * A group of content on the page itself, with no outline, fill or shadow (ui/card-pages): the gap above it, its [title] when it has one
@@ -43,9 +38,7 @@ fun AppGroup(
 ) {
     Column(modifier.fillMaxWidth().padding(top = top)) {
         title?.let { AppGroupHeader(it, detail = detail, help = help, trailing = trailing, top = 0.dp, inset = inset) }
-        CompositionLocalProvider(LocalOnPage provides true) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = inset), verticalArrangement = verticalArrangement, content = content)
-        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = inset), verticalArrangement = verticalArrangement, content = content)
     }
 }
 

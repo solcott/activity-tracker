@@ -90,7 +90,7 @@ fun BoardChoiceChip(choice: BoardChoice, onSelect: (String?) -> Unit, modifier: 
  * One athlete's place on a board: [rank], as `RankBoardTexts.rank` writes it (in the accent colour when [accented]; a crown for a [crowned]
  * Mayor), avatar and name, [detail] under it and [note] under that, and [value] at the end in figures of equal width, kept whole while the
  * name wraps, with a muted [valueLabel] under it ("of 24 laps"). The viewer's [own] row is tinted, its name heavier, and it says "You" to
- * accessibility services. A row in a card of rows takes [HighlightPlacement.Fill] as its [placement], so its tint and highlight fill the
+ * accessibility services. A row in a group of rows takes [HighlightPlacement.Row] as its [placement], so its tint and highlight fill the
  * card's width. Without [showsRank] the rank cell is left out (a route's ascents, climbing/route-ticks). [trailing], when given, is drawn
  * at the end in [value]'s place (an ascent's result chip). A [badge] after [detail] marks the entry (a race effort's Race mark).
  */
@@ -123,7 +123,7 @@ fun RankRow(
             .then(if (own) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = OWN_ROW_TINT)) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { if (own) stateDescription = you }
-            .highlightInset(placement = if (placement == HighlightPlacement.Fill) placement else HighlightPlacement.Inside),
+            .highlightInset(placement = if (placement == HighlightPlacement.Row) placement else HighlightPlacement.Inside),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

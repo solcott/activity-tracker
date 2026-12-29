@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun AppChartPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().clip(PanelShape).background(AppCardColors.tile).padding(12.dp)) { content() }
+    Box(modifier.fillMaxWidth().clip(PanelShape).background(AppTileDefaults.color).padding(12.dp)) { content() }
 }
 
 private val PanelShape = RoundedCornerShape(8.dp)

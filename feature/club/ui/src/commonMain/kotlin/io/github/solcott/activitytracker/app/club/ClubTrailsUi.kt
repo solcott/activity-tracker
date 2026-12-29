@@ -98,7 +98,7 @@ private fun TrailRow(state: ClubState, row: ClubTrailRow) {
         title = row.name,
         summary = row.line.string(),
         onClick = { state.eventSink(ClubEvent.OpenTrail(row)) },
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
         // One stop for a screen reader: the row's sentence, and for posters a "Change status" action in place of the pill.
         modifier =
             Modifier.clearAndSetSemantics {

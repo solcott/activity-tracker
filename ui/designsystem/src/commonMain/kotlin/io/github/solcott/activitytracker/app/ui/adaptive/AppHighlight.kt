@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
@@ -40,14 +39,8 @@ object AppHighlight {
     /** How far a [HighlightPlacement.Gutter] highlight stays inside its row's edges. */
     val Gutter: Dp = 4.dp
 
-    /** A card's side padding: how far a [HighlightPlacement.Fill] highlight reaches past its row, and its content's inset. */
-    val CardHorizontal: Dp = 16.dp
-
-    /**
-     * Between a [HighlightPlacement.Fill] row's top and bottom and its content: 12dp, so a card's first and last rows keep the room from
-     * its edges that the card's own padding gave them before its rows filled it.
-     */
-    val CardVertical: Dp = 12.dp
+    /** Between a [HighlightPlacement.Row]'s top and bottom and its content, so rows split by hairlines keep their room. */
+    val RowVertical: Dp = 12.dp
 
     /** The content's padding inside the highlight. */
     val inset: PaddingValues = PaddingValues(horizontal = Horizontal, vertical = Vertical)
@@ -60,7 +53,7 @@ enum class HighlightPlacement {
 
     /**
      * Past the row's edges by the inset, so the content stays where the row starts and lines up with a heading or text beside it. For a row
-     * in a padded column or card.
+     * in a padded column.
      */
     Bleed,
 
@@ -71,13 +64,10 @@ enum class HighlightPlacement {
     Gutter,
 
     /**
-     * Past the row's edges by a card's side padding ([AppHighlight.CardHorizontal]), with square corners, for a row spanning a card's width
-     * in a card padded 16dp at the sides and nothing above or below (a card's toggle or header row, a strip, a row of a card of rows). It
-     * reaches the card's edges, the card's own clip rounds the corners it touches (DESIGN.md "Card rows"), and given the same placement its
-     * [highlightInset] keeps the content where the card's padding puts it. On the page itself ([AppGroup]) there is no card to fill, so it
-     * is drawn as [Bleed] is, rounded, with this placement's height.
+     * As [Bleed], for a row of a group ([AppGroup]) split from its neighbours by hairlines: given the same placement, its [highlightInset]
+     * leaves [AppHighlight.RowVertical] above and below the content.
      */
-    Fill,
+    Row,
 }
 
 /**
@@ -92,15 +82,14 @@ fun Modifier.highlight(
     placement: HighlightPlacement = HighlightPlacement.Inside,
 ): Modifier {
     val colors = MaterialTheme.colorScheme
-    val onPage = LocalOnPage.current
     val placed =
         when (placement) {
             HighlightPlacement.Inside -> this
-            HighlightPlacement.Bleed -> this.outdent(AppHighlight.Horizontal)
+            HighlightPlacement.Bleed,
+            HighlightPlacement.Row -> this.outdent(AppHighlight.Horizontal)
             HighlightPlacement.Gutter -> this.padding(horizontal = AppHighlight.Gutter)
-            HighlightPlacement.Fill -> this.outdent(if (onPage) AppHighlight.Horizontal else AppHighlight.CardHorizontal)
         }
-    val clipped = if (placement == HighlightPlacement.Fill && !onPage) placed.clipToBounds() else placed.clip(AppHighlight.shape)
+    val clipped = placed.clip(AppHighlight.shape)
     return when {
         selected -> clipped.background(colors.secondaryContainer)
         hovered -> clipped.background(colors.surfaceContainerHigh)
@@ -112,7 +101,7 @@ fun Modifier.highlight(
  * Pads a [highlight]ed row's content by [AppHighlight.inset] and, while it's [clickable], shows the hand cursor over it. It's at least the
  * minimum touch size tall unless [compact], which pads a line of text inside running content by [AppHighlight.CompactVertical] instead, so
  * it keeps its line. A row that opens nothing in some states keeps the same padding with [clickable] false, so it doesn't move. A
- * [HighlightPlacement.Fill] row passes its [placement] so its content keeps the card's 16dp at the sides and 12dp above and below.
+ * [HighlightPlacement.Row] passes its [placement] so its content keeps 12dp above and below.
  */
 @Composable
 fun Modifier.highlightInset(
@@ -121,13 +110,13 @@ fun Modifier.highlightInset(
     placement: HighlightPlacement = HighlightPlacement.Inside,
 ): Modifier {
     val pointer = if (clickable) handCursor() else this
-    val fill = placement == HighlightPlacement.Fill
-    val horizontal = if (fill && !LocalOnPage.current) AppHighlight.CardHorizontal else AppHighlight.Horizontal
     return if (compact) {
-        pointer.padding(horizontal = horizontal, vertical = AppHighlight.CompactVertical)
+        pointer.padding(horizontal = AppHighlight.Horizontal, vertical = AppHighlight.CompactVertical)
     } else {
-        val vertical = if (fill) AppHighlight.CardVertical else AppHighlight.Vertical
-        pointer.heightIn(min = LocalMinimumInteractiveComponentSize.current).padding(horizontal = horizontal, vertical = vertical)
+        val vertical = if (placement == HighlightPlacement.Row) AppHighlight.RowVertical else AppHighlight.Vertical
+        pointer
+            .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+            .padding(horizontal = AppHighlight.Horizontal, vertical = vertical)
     }
 }
 

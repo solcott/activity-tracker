@@ -37,7 +37,6 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -50,6 +49,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
@@ -91,7 +91,7 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
             item { EmptyListText(stringResource(Res.string.zones_history_empty)) }
         } else {
             // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names itself.
-            item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp)) }
+            item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp), inset = 0.dp) }
             itemsIndexed(groups, key = { _, group -> "group/${group.sport}" }) { index, group ->
                 Group(group, state, first = index == 0, Modifier.animateContentSize(StripMotion.size))
             }
@@ -149,7 +149,7 @@ private fun Overview(group: ThresholdHistoryGroup, modifier: Modifier = Modifier
 @Composable
 private fun OverviewTile(section: ThresholdHistorySection, modifier: Modifier = Modifier) {
     Column(
-        modifier.background(AppCardColors.tile, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.background(AppTileDefaults.color, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         AppStat(

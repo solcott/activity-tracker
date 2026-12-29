@@ -43,8 +43,8 @@ fun AppListSectionTitle(text: String, modifier: Modifier = Modifier) {
 /**
  * One row of a list: a [title] with an optional [summary] of its current value. With [onClick] it opens something. [trailing] holds a
  * control or the chevron of a row that opens a page. [selected] marks the row whose page shows beside the list. [placement] is `Gutter` in
- * a list spanning the window, `Fill` for a row spanning a card (DESIGN.md "Card rows") and `Bleed` for one inside a card's body. A row
- * holding a switch is [AppSwitchRow]. A [destructive] row (Delete club) sets its title in the error colour.
+ * a list spanning the window, `Row` for a row of a group (DESIGN.md "Card rows") and `Bleed` for one in a padded column. A row holding a
+ * switch is [AppSwitchRow]. A [destructive] row (Delete club) sets its title in the error colour.
  */
 @Composable
 fun AppListRow(

@@ -66,27 +66,7 @@ fun Modifier.stripToggle(open: Boolean, onToggle: () -> Unit, onClickLabel: Stri
     }
 }
 
-/**
- * A card of strips split by [AppStripDivider]s, as Edit profile's details, the zone pages and the activity page's strips are: an [AppCard]
- * with the 16dp side padding a strip's text lines up with, and none above or below, so each strip's highlight fills the card to its edges
- * ([HighlightPlacement.Fill]; DESIGN.md "Card rows"). A row of its own in one takes that placement too.
- */
-@Composable
-fun AppStripCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    AppCard(modifier) { Column(Modifier.padding(horizontal = AppHighlight.CardHorizontal), content = content) }
-}
-
-/** An [AppStripCard] of [items], each drawn by [row] and split from the one before by an [AppStripDivider]. */
-@Composable
-inline fun <T> AppStripCard(
-    items: Iterable<T>,
-    modifier: Modifier = Modifier,
-    crossinline row: @Composable ColumnScope.(index: Int, item: T) -> Unit,
-) {
-    AppStripCard(modifier) { AppStripRows(items) { index, item -> row(index, item) } }
-}
-
-/** [items] as rows of an [AppStripCard], each drawn by [row] and split from the one before by an [AppStripDivider]. */
+/** [items] as rows of an [AppGroup], each drawn by [row] and split from the one before by an [AppStripDivider]. */
 @Composable
 inline fun <T> ColumnScope.AppStripRows(items: Iterable<T>, row: @Composable ColumnScope.(index: Int, item: T) -> Unit) {
     items.forEachIndexed { index, item ->
@@ -95,20 +75,20 @@ inline fun <T> ColumnScope.AppStripRows(items: Iterable<T>, row: @Composable Col
     }
 }
 
-/** The 1dp `outlineVariant` line between two strips of an [AppStripCard]. */
+/** The 1dp `outlineVariant` line between two rows of an [AppGroup]. */
 @Composable
 fun AppStripDivider(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
 }
 
 /**
- * One strip of an [AppStripCard]: anything [leading] (a report's author's avatar), [title] in `bodyLarge` over [summary], muted and at most
+ * One strip of an [AppGroup]: anything [leading] (a report's author's avatar), [title] in `bodyLarge` over [summary], muted and at most
  * [summaryMaxLines] lines (two unless the whole of it matters: an author's note), anything [trailing] (who sees it), and an
- * [AppStripChevron]. The whole row is one control ([stripToggle]) with a highlight filling the card to its edges. A [note] about the group
- * (a warning that it changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone
- * wouldn't, and [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no
- * [content], what it opens lives outside the card (the trail page's detail cards). A strip that has nothing to open yet ([opens] false: a
- * dive site with no conditions) is the title and summary alone, with no chevron and no control.
+ * [AppStripChevron]. The whole row is one control ([stripToggle]) with a row's highlight. A [note] about the group (a warning that it
+ * changed) shows under the row whether it's open or not. [onClickLabel] says what a tap does where "expand" alone wouldn't, and
+ * [rowModifier] reaches the row itself (a test tag). Open, [content] grows out from under the row on [StripMotion]; with no [content], what
+ * it opens lives outside the group (the trail page's detail cards). A strip that has nothing to open yet ([opens] false: a dive site with
+ * no conditions) is the title and summary alone, with no chevron and no control.
  */
 @Composable
 fun AppSummaryStrip(
@@ -128,11 +108,11 @@ fun AppSummaryStrip(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Column(modifier) {
-        val row = rowModifier.fillMaxWidth().highlight(placement = HighlightPlacement.Fill)
+        val row = rowModifier.fillMaxWidth().highlight(placement = HighlightPlacement.Row)
         Row(
             (if (opens) row.stripToggle(isOpen, onToggle, onClickLabel) else row.semantics(mergeDescendants = true) {}).highlightInset(
                 clickable = opens,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,

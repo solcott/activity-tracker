@@ -50,10 +50,10 @@ internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
     Row(
         Modifier.fillMaxWidth()
             .then(
-                if (opens) Modifier.highlight(placement = HighlightPlacement.Fill).clickable(role = Role.Button, onClick = open)
+                if (opens) Modifier.highlight(placement = HighlightPlacement.Row).clickable(role = Role.Button, onClick = open)
                 else Modifier,
             )
-            .highlightInset(placement = HighlightPlacement.Fill)
+            .highlightInset(placement = HighlightPlacement.Row)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 if (opens) role = Role.Button

@@ -151,10 +151,10 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
     // The toggle row's highlight reaches past the page's text, rounded (DESIGN.md "Card rows").
     val toggle =
         onToggle?.let {
-            Modifier.highlight(placement = HighlightPlacement.Fill)
+            Modifier.highlight(placement = HighlightPlacement.Row)
                 .stripToggle(open, it, onClickLabel = FigureTexts.cardToggle(open).string())
-                .highlightInset(placement = HighlightPlacement.Fill)
-        } ?: Modifier.padding(vertical = AppHighlight.CardVertical)
+                .highlightInset(placement = HighlightPlacement.Row)
+        } ?: Modifier.padding(vertical = AppHighlight.RowVertical)
     Row(
         Modifier.fillMaxWidth().then(toggle),
         horizontalArrangement = Arrangement.spacedBy(ROW_GAP),
@@ -218,9 +218,9 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
             if (gear != null && onOpenGear != null) {
                 FigureRow(
                     figure,
-                    Modifier.highlight(placement = HighlightPlacement.Fill)
+                    Modifier.highlight(placement = HighlightPlacement.Row)
                         .clickable { onOpenGear(gear) }
-                        .highlightInset(compact = true, placement = HighlightPlacement.Fill),
+                        .highlightInset(compact = true, placement = HighlightPlacement.Row),
                 )
             } else {
                 FigureRow(figure, Modifier.padding(vertical = AppHighlight.CompactVertical))

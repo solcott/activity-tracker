@@ -97,7 +97,7 @@ private fun ColumnScope.SensorsBody(state: SensorsState) {
         )
     }
     state.groups.forEachIndexed { index, group -> Group(state, group, first = index == 0 && state.notice == null) }
-    AppSectionFooter(SensorsTexts.footer.string())
+    AppSectionFooter(SensorsTexts.footer.string(), inset = 0.dp)
 }
 
 @Composable
@@ -112,7 +112,7 @@ private fun Group(state: SensorsState, group: SensorGroup, first: Boolean) {
                 SensorsTexts.pairedName(group.kind, paired).string(),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 summary = SensorsTexts.pairedLine(paired).string(),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = {
                     AppSecondaryButton({ state.eventSink(SensorsEvent.Forget(group.kind)) }) { Text(SensorsTexts.forget.string()) }
                 },
@@ -133,7 +133,7 @@ private fun Scan(state: SensorsState, group: SensorGroup, start: () -> Unit) {
         AppListRow(
             SensorsTexts.foundName(group.kind, found).string(),
             onClick = { state.eventSink(SensorsEvent.Choose(group.kind, found.identifier)) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
         AppStripDivider()
     }
@@ -155,9 +155,9 @@ private fun Scan(state: SensorsState, group: SensorGroup, start: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            AppListRow(SensorsTexts.lookAgain.string(), onClick = start, enabled = state.canLook, placement = HighlightPlacement.Fill)
+            AppListRow(SensorsTexts.lookAgain.string(), onClick = start, enabled = state.canLook, placement = HighlightPlacement.Row)
         }
         SensorScan.Idle ->
-            AppListRow(SensorsTexts.look(group).string(), onClick = start, enabled = state.canLook, placement = HighlightPlacement.Fill)
+            AppListRow(SensorsTexts.look(group).string(), onClick = start, enabled = state.canLook, placement = HighlightPlacement.Row)
     }
 }

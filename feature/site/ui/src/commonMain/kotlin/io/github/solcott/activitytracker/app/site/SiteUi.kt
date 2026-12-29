@@ -456,7 +456,7 @@ private fun RoutesCard(card: CragRoutesCard, eventSink: (SiteEvent) -> Unit, mod
             title = card.allText.string(),
             modifier = Modifier.testTag(CragRoutesTags.ALL),
             onClick = { eventSink(SiteEvent.OpenCragRoutes) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
             trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         )
     }

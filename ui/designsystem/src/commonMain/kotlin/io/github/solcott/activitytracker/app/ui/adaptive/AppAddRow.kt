@@ -14,9 +14,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /**
- * The last row of a card whose list the athlete grows (DESIGN.md "Create actions"): the add icon and [label] in violet, an action, with an
- * optional muted [help] line under the label when the row needs one (what Add a sport does). It fills the card as a card row. iOS draws
- * `AddRow`.
+ * The last row of a group whose list the athlete grows (DESIGN.md "Create actions"): the add icon and [label] in violet, an action, with an
+ * optional muted [help] line under the label when the row needs one (what Add a sport does). iOS draws `AddRow`.
  */
 @Composable
 fun AppAddRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, help: String? = null, enabled: Boolean = true) {
@@ -24,9 +23,9 @@ fun AppAddRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     Row(
         modifier
             .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         // The plus stays beside its label, the help wrapping under it.
         verticalAlignment = if (help == null) Alignment.CenterVertically else Alignment.Top,

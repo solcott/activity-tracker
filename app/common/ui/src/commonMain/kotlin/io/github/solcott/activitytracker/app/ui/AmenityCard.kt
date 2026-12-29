@@ -105,9 +105,9 @@ private fun ShowAll(list: AmenityList, modifier: Modifier = Modifier) {
     Text(
         label.string(),
         modifier
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button) { list.eventSink(list.showAllEvent) }
-            .highlightInset(placement = HighlightPlacement.Fill)
+            .highlightInset(placement = HighlightPlacement.Row)
             .wrapContentHeight(Alignment.CenterVertically),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
@@ -142,7 +142,7 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
         PlaceRow(
             row.title,
             row.line,
-            Modifier.highlight(selected = open, placement = HighlightPlacement.Fill)
+            Modifier.highlight(selected = open, placement = HighlightPlacement.Row)
                 .clickable(role = Role.Button, onClick = select)
                 .clearAndSetSemantics {
                     testTag = TestTags.AMENITY_ROW
@@ -166,7 +166,7 @@ private fun AmenityRowItem(list: AmenityList, row: AmenityRow, modifier: Modifie
                         }
                     }
                 }
-                .highlightInset(placement = HighlightPlacement.Fill),
+                .highlightInset(placement = HighlightPlacement.Row),
             mark = row.mark,
             value = row.value,
             control = row.end?.let { end -> { Text(end.string(), style = MaterialTheme.typography.titleSmall) } },

@@ -138,6 +138,6 @@ private fun BoardRow(state: ClubState, entry: ClubLeaderEntry, modifier: Modifie
         onClick = { state.eventSink(ClubEvent.OpenMember(entry.actor.did.value)) },
         modifier = modifier,
         own = state.isOwn(entry),
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
     )
 }

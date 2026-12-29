@@ -104,9 +104,9 @@ private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
     val joined = state.isJoined(goal)
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -136,9 +136,9 @@ internal fun LazyListScope.visitorGoals(state: ClubState) {
         AppGroupRow(first = index == 0, if (index == 0) Modifier.padding(top = PageRhythm.HeadingGap) else Modifier) {
             Column(
                 Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Fill)
+                    .highlight(placement = HighlightPlacement.Row)
                     .clickable(role = Role.Button) { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }
-                    .highlightInset(placement = HighlightPlacement.Fill),
+                    .highlightInset(placement = HighlightPlacement.Row),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 GoalKicker(ClubPageTexts.visitorKicker(goal))

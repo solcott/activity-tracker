@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.GoalKicker
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -50,7 +50,7 @@ fun GoalDateBlock(month: AppText?, day: AppText?, modifier: Modifier = Modifier)
         modifier
             .widthIn(min = 48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(AppCardColors.tile)
+            .background(AppTileDefaults.color)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -105,7 +105,7 @@ fun GoalRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
     content: @Composable () -> Unit,
 ) {
     Box(

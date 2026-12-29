@@ -151,7 +151,7 @@ internal fun OrganizationUpdates(state: ProfileState, modifier: Modifier = Modif
                 title = row.name,
                 summary = row.line.string(),
                 onClick = { state.eventSink(ProfileEvent.OpenTrail(row)) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 modifier =
                     Modifier.clearAndSetSemantics {
                         contentDescription = description

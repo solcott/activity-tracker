@@ -106,7 +106,7 @@ fun ZonesUi(state: ZonesState, modifier: Modifier = Modifier) {
                 )
                 ThresholdField(state, state.functionalThresholdPower, ZoneThreshold.Power, Res.string.zones_ftp)
             }
-            AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp))
+            AppSectionFooter(stringResource(Res.string.zones_auto_update_help), Modifier.padding(top = 8.dp), inset = 0.dp)
         }
         ZoneKindsGroup {
             zoneKindStrip(

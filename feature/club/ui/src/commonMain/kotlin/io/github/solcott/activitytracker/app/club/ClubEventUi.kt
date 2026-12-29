@@ -323,8 +323,8 @@ private fun PaceGroups(state: ClubEventState) {
             },
             // The tint takes a row's highlight shape, reaching past the text as it does.
             modifier =
-                Modifier.highlight(selected = own, placement = HighlightPlacement.Fill)
-                    .highlightInset(clickable = false, placement = HighlightPlacement.Fill),
+                Modifier.highlight(selected = own, placement = HighlightPlacement.Row)
+                    .highlightInset(clickable = false, placement = HighlightPlacement.Row),
             placement = null,
             trailing = {
                 AppStat(ClubEventTexts.goingCount(group).string(), ClubEventTexts.going.string(), horizontalAlignment = Alignment.End)

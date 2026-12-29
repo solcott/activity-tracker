@@ -82,7 +82,7 @@ private fun ComingUp(side: FeedSide, eventSink: (FeedEvent) -> Unit, first: Bool
                     upcoming.event.name,
                     summary = FeedSideTexts.summary(upcoming, zone).string(),
                     onClick = { eventSink(side.openEvent(upcoming)) },
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                 )
             }
         }
@@ -144,10 +144,10 @@ private fun ClubLine(club: ClubViewBasic, onClick: () -> Unit) {
     val hovered by interactions.collectIsHoveredAsState()
     Row(
         Modifier.fillMaxWidth()
-            .highlight(hovered = hovered, placement = HighlightPlacement.Fill)
+            .highlight(hovered = hovered, placement = HighlightPlacement.Row)
             .hoverable(interactions)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

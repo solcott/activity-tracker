@@ -24,7 +24,7 @@ class NoCardSurfaceTest {
     }
 
     @Test
-    fun allowsTheAdaptivePackageAndFilesStillToMove() {
+    fun allowsTheAdaptivePackageAndNamedFiles() {
         assertEquals(0, findings("AppCard { }", pkg = "app.ui.adaptive"))
         assertEquals(0, findings("AppCard { }", TestConfig("allowed" to listOf("GearUi"))))
     }

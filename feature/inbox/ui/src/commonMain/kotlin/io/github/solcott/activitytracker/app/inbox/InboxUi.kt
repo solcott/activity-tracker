@@ -305,7 +305,7 @@ private fun ClubInviteCard(state: InboxState, invite: ClubInvite, divider: Boole
                 invite.club,
                 ClubRowKind.Invite,
                 onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         },
         asks = InboxTexts.clubInviteAsks.string(),
@@ -331,7 +331,7 @@ private fun ClubReportsCard(state: InboxState, waiting: ClubReportsWaiting, divi
                     club,
                     ClubRowKind.Member,
                     onClick = { state.eventSink(InboxEvent.OpenClub(club.did)) },
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                 )
             } else {
                 Text(
@@ -434,7 +434,7 @@ private fun Declined(state: InboxState, open: Boolean, onToggle: () -> Unit) {
                         invite.club,
                         ClubRowKind.Invite,
                         onClick = { state.eventSink(InboxEvent.OpenClub(invite.club.did)) },
-                        placement = HighlightPlacement.Fill,
+                        placement = HighlightPlacement.Row,
                     ) {
                         if (state.offersClubAccept) {
                             AppSecondaryButton(

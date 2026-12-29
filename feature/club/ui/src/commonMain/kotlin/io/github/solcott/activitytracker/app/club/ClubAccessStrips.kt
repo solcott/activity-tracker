@@ -53,7 +53,7 @@ internal fun ClubAccessStrips(
             onMembersShownChange,
             summary = CreateClubTexts.membersShownLine.string(),
             enabled = enabled,
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
     }
 }

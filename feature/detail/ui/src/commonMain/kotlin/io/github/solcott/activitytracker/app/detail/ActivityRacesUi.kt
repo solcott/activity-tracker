@@ -34,7 +34,7 @@ internal fun RaceCards(state: ActivityDetailPage, modifier: Modifier = Modifier)
                 race.name,
                 summary = race.finished.string(),
                 onClick = { state.eventSink(ActivityDetailEvent.OpenRace(race.event)) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             ) {
                 PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -44,7 +44,7 @@ internal fun RaceCards(state: ActivityDetailPage, modifier: Modifier = Modifier)
                 race.shown,
                 { state.eventSink(ActivityDetailEvent.ShowOnResults(race.event, it)) },
                 enabled = state.canSwitch(race),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
         state.raceError?.let { ErrorText(it) }

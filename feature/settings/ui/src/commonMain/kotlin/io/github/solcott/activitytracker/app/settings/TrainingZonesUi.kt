@@ -156,7 +156,7 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
                 AppListRow(
                     stringResource(Res.string.zones_history),
                     onClick = { state.eventSink(TrainingZonesEvent.History) },
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                     trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
             }

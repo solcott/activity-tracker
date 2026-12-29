@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
@@ -76,13 +75,11 @@ fun AppPageItem(
                     .handCursor()
                     .padding(horizontal = reach)
             }
-        CompositionLocalProvider(LocalOnPage provides true) {
-            Column(
-                item.fillMaxWidth().padding(top = if (divider) DIVIDED_TOP else ITEM_TOP),
-                verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
-                content = content,
-            )
-        }
+        Column(
+            item.fillMaxWidth().padding(top = if (divider) DIVIDED_TOP else ITEM_TOP),
+            verticalArrangement = Arrangement.spacedBy(ITEM_SPACING),
+            content = content,
+        )
     }
 }
 

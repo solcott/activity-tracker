@@ -117,7 +117,7 @@ private fun CollectionsGroup(lists: GearLists, eventSink: (GearListEvent) -> Uni
                 row.name,
                 summary = GearListTexts.collectionCount(row).string(),
                 onClick = { eventSink(GearListEvent.OpenCollection(row.rkey)) },
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = { RowChevron() },
             )
             AppStripDivider()
@@ -156,7 +156,7 @@ private fun MoreGroup(lists: GearLists, first: Boolean, eventSink: (GearListEven
         AppListRow(
             stringResource(Res.string.gear_ignored_sensors),
             onClick = { eventSink(GearListEvent.OpenIgnoredSensors) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     GearListTexts.ignoredCount(lists.ignoredSensors)?.let {

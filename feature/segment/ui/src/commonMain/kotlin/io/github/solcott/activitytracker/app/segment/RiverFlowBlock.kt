@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
 
@@ -139,7 +138,7 @@ internal class RiverFlowColors(
                 track = MaterialTheme.colorScheme.surfaceContainerHighest,
                 range = MaterialTheme.colorScheme.outlineVariant,
                 marker = MaterialTheme.colorScheme.onSurface,
-                ring = AppCardColors.container,
+                ring = MaterialTheme.colorScheme.surface,
             )
     }
 }

@@ -24,9 +24,9 @@ import io.github.solcott.activitytracker.app.media.PhotoLabels
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ItemRowTitle
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -42,7 +42,7 @@ private val GearThumbnail = 44.dp
  * out as [photoAlt], or "Photo of [name]" without one), or [type]'s icon ([GearTexts.iconSport]) on a tonal tile without one; the [name] in
  * semibold; its [kind] and, for the owner, its [visibility] as an [AudienceMark]; the small Retired badge when [retired]; and its main
  * total trailing as [totalValue] over [totalUnit] (none while unknown). The row opens the item on [onClick] (null: it opens nothing);
- * [trailing] goes after the total and takes its own taps. [placement] is where its highlight goes: [HighlightPlacement.Fill] in a card of
+ * [trailing] goes after the total and takes its own taps. [placement] is where its highlight goes: [HighlightPlacement.Row] in a group of
  * rows, the default.
  */
 @Composable
@@ -58,7 +58,7 @@ fun GearItemRow(
     retired: Boolean = false,
     totalValue: String? = null,
     totalUnit: String? = null,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -105,7 +105,7 @@ fun GearItemRow(
 @Composable
 private fun GearTile(type: String, photoUrl: String?, label: String) {
     Box(
-        Modifier.size(GearThumbnail).clip(RoundedCornerShape(8.dp)).background(AppCardColors.tile),
+        Modifier.size(GearThumbnail).clip(RoundedCornerShape(8.dp)).background(AppTileDefaults.color),
         contentAlignment = Alignment.Center,
     ) {
         if (photoUrl != null) {

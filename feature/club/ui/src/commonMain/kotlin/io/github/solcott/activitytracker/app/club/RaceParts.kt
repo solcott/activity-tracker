@@ -100,7 +100,7 @@ internal fun RaceCourse(state: ClubEventState, modifier: Modifier = Modifier) {
         AppItemRow(
             title = { Text(segment.name, style = MaterialTheme.typography.bodyLarge) },
             onClick = { state.eventSink(ClubEventEvent.OpenSegment(segment.uri.value)) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
             leading = {
                 Text(
                     RaceTexts.position(index).string(),
@@ -141,7 +141,7 @@ internal fun RaceResults(state: ClubEventState, modifier: Modifier = Modifier) {
                 value = RaceTexts.time(entry.finish).string(),
                 onClick = { state.eventSink(ClubEventEvent.OpenResult(entry.finish.activity.value)) },
                 own = state.isOwnResult(entry),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
         state.ownResult?.let { own ->
@@ -173,6 +173,6 @@ internal fun OwnFinishRow(viewerDid: String, rank: Int, finish: RaceFinish, day:
         onClick = onClick,
         own = true,
         note = gap,
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
     )
 }

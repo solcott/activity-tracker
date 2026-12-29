@@ -203,7 +203,7 @@ private fun EventStrips(state: ClubEventEditState, modifier: Modifier = Modifier
                 state.weekly,
                 { state.eventSink(ClubEventEditEvent.WeeklyChanged(it)) },
                 summary = stringResource(Res.string.club_event_field_weekly_line),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
             )
         }
     }

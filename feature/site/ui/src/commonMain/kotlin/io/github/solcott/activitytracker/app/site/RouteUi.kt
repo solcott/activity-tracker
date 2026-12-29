@@ -154,7 +154,7 @@ private fun LazyListScope.ascents(state: RouteState) {
                 modifier = Modifier.testTag(RouteTags.ASCENT),
                 own = state.isOwn(ascent),
                 note = state.ascentNote(ascent)?.string(),
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 showsRank = false,
                 trailing = { ResultChip(ascent.tick.result, boulder = state.boulder) },
             )

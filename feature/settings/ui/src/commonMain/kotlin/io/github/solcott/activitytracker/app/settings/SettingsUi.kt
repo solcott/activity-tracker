@@ -223,10 +223,10 @@ private fun AccountCard(state: SettingsState, selected: Boolean, onClick: () -> 
         state.accountName,
         state.handle,
         Modifier.fillMaxWidth()
-            .highlight(selected = selected, placement = HighlightPlacement.Fill)
+            .highlight(selected = selected, placement = HighlightPlacement.Row)
             .semantics(mergeDescendants = true) { this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         summary = SettingsTexts.accountSummary(state)?.string(),
     ) {
         PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

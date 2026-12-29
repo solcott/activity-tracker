@@ -46,7 +46,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
  * reads as one element: name, badge, line.
  *
  * [trailing] takes the badge's place where the list has its own control (a declined invite's Accept), which stays reachable on its own.
- * [placement] is the list's ([HighlightPlacement.Gutter]) or, inside a card of rows, the card's ([HighlightPlacement.Fill]).
+ * [placement] is the list's ([HighlightPlacement.Gutter]) or, in a group of rows, the group's ([HighlightPlacement.Row]).
  */
 @Composable
 @Suppress("LongParameterList") // The club, what list it's in, its click, and where its highlight sits.
@@ -55,7 +55,7 @@ fun ClubRow(
     kind: ClubRowKind,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
     ranked: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {

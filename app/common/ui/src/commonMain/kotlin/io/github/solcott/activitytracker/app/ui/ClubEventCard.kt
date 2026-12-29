@@ -92,9 +92,9 @@ fun ClubEventCard(
         event,
         modifier
             .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Fill),
+            .highlightInset(placement = HighlightPlacement.Row),
         past = past,
         club = club,
         onMoreDates = onMoreDates,
@@ -230,7 +230,7 @@ fun ClubEventDateRow(
     event: ClubEventView,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     AppItemRow(

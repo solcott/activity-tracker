@@ -181,7 +181,7 @@ private fun RiderRow(state: ClubGoalState, page: ClubGoalContent, entry: ClubLea
         value = state.riderValue(page, entry).string(),
         onClick = { state.eventSink(ClubGoalEvent.OpenRider(entry.actor.did.value)) },
         own = state.isOwn(page, entry),
-        placement = HighlightPlacement.Fill,
+        placement = HighlightPlacement.Row,
     )
 }
 

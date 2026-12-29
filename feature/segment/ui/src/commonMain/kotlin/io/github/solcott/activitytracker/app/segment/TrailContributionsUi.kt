@@ -83,7 +83,7 @@ private fun TrailDetailSheet(sheet: TrailSheet, fields: TrailFields) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppSectionHeader(text("trail_suggested_heading").string(), inset = 0.dp)
                     Column { sheet.suggestions.forEachIndexed { index, row -> SuggestionCard(row, first = index == 0, send) } }
-                    AppSectionFooter(text("trail_votes_private").string())
+                    AppSectionFooter(text("trail_votes_private").string(), inset = 0.dp)
                 }
             }
             fields.error?.let { ErrorText(it) }
@@ -169,9 +169,9 @@ private fun PickRow(option: TrailPickOption, selected: Boolean, onPick: () -> Un
     Row(
         // A row of the options (DESIGN.md "Card rows").
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .selectable(selected = selected, enabled = !option.current, role = Role.RadioButton, onClick = onPick)
-            .highlightInset(clickable = !option.current, placement = HighlightPlacement.Fill)
+            .highlightInset(clickable = !option.current, placement = HighlightPlacement.Row)
             .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

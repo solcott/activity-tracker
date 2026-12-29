@@ -166,7 +166,7 @@ internal fun AllDataRow(state: ActivityDetailPage, inPane: Boolean) {
             ActivityDataTexts.rowTitle.string(),
             summary = ActivityDataTexts.rowSummary(state.data).string(),
             onClick = { state.eventSink(ActivityDetailEvent.OpenAllData(null, inPane)) },
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
             trailing = { PlatformIcon(AppIcon.Chevron, null) },
         )
     }
@@ -236,7 +236,7 @@ internal fun CardGrid(
                 placed += Placed(divider, 0, y)
                 y += divider.height
             } else if (!row.heading) {
-                y += (if (index == 0) top else OPEN_GAP - AppHighlight.CardVertical).roundToPx()
+                y += (if (index == 0) top else OPEN_GAP - AppHighlight.RowVertical).roundToPx()
             }
             if (row.heading) {
                 val heading = measurables[next++].measure(Constraints.fixedWidth(width))
@@ -274,7 +274,7 @@ private fun List<CardRow>.splitAt(index: Int): Boolean {
 }
 
 /** A group's gap over a card, less what its first row's highlight already keeps above its title. */
-private val CARD_GAP = PageRhythm.SectionGap - AppHighlight.CardVertical
+private val CARD_GAP = PageRhythm.SectionGap - AppHighlight.RowVertical
 
 /** A group's gap after an open card, less the space the card keeps at its foot. */
 private val OPEN_GAP = PageRhythm.SectionGap - CARD_PADDING

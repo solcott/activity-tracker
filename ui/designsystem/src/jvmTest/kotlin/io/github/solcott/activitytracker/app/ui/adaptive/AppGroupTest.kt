@@ -65,17 +65,17 @@ class AppGroupTest {
     }
 
     @Test
-    fun aCardsFillRowTakesThePagesHighlight() = runComposeUiTest {
+    fun aGroupsRowKeepsItsTextOnTheGutter() = runComposeUiTest {
         setContent {
             AppTheme {
                 AppGroup(Modifier.width(360.dp), top = 0.dp) {
-                    Box(Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Fill).testTag("row")) {
-                        Text("Heart rate", Modifier.highlightInset(placement = HighlightPlacement.Fill))
+                    Box(Modifier.fillMaxWidth().highlight(placement = HighlightPlacement.Row).testTag("row")) {
+                        Text("Heart rate", Modifier.highlightInset(placement = HighlightPlacement.Row))
                     }
                 }
             }
         }
-        // 12dp past the text rather than the card's 16dp, the text still on the gutter.
+        // The highlight reaches 12dp past the text, which stays on the gutter.
         assertEquals(4f, onNodeWithTag("row", useUnmergedTree = true).getUnclippedBoundsInRoot().left.value, 0.5f)
     }
 }

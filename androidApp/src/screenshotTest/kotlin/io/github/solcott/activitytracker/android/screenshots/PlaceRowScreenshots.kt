@@ -67,8 +67,8 @@ private fun PlaceRows() {
                     PlaceRow(
                         ExploreTexts.name(place),
                         ExploreTexts.line(place, units),
-                        Modifier.highlight(selected = index == 1, placement = HighlightPlacement.Fill)
-                            .highlightInset(placement = HighlightPlacement.Fill),
+                        Modifier.highlight(selected = index == 1, placement = HighlightPlacement.Row)
+                            .highlightInset(placement = HighlightPlacement.Row),
                         mark = ExploreTexts.mark(place),
                         value = ExploreTexts.value(place, metersAway, units),
                     )
@@ -79,8 +79,8 @@ private fun PlaceRows() {
                 PlaceRow(
                     ExploreTexts.name(site),
                     ExploreTexts.line(site, units),
-                    Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
+                    Modifier.highlight(selected = false, placement = HighlightPlacement.Row)
+                        .highlightInset(placement = HighlightPlacement.Row),
                     mark = BrowseMark.Site(),
                     value = ExploreTexts.value(site, metersAway, units),
                 )
@@ -102,8 +102,8 @@ private fun CavePlaceRows() {
                     PlaceRow(
                         AppText.written(cave.currentName),
                         SiteBrowseTexts.line(cave),
-                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
-                            .highlightInset(placement = HighlightPlacement.Fill),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Row)
+                            .highlightInset(placement = HighlightPlacement.Row),
                         mark = SiteBrowseTexts.mark(cave),
                         value = SiteBrowseTexts.awayParts(400 + index * 900, units),
                     )
@@ -133,8 +133,8 @@ private fun CragPlaceRows() {
                     PlaceRow(
                         AppText.written(crag.currentName),
                         SiteBrowseTexts.line(crag),
-                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
-                            .highlightInset(placement = HighlightPlacement.Fill),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Row)
+                            .highlightInset(placement = HighlightPlacement.Row),
                         mark = SiteBrowseTexts.mark(crag),
                         value = SiteBrowseTexts.cragValue(crag),
                     )
@@ -162,8 +162,8 @@ private fun SpotPlaceRows() {
                     PlaceRow(
                         AppText.written(spot.currentName),
                         SiteBrowseTexts.line(spot),
-                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
-                            .highlightInset(placement = HighlightPlacement.Fill),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Row)
+                            .highlightInset(placement = HighlightPlacement.Row),
                         mark = SiteBrowseTexts.mark(spot),
                         value = SiteBrowseTexts.awayParts(600 + index * 1_400, UnitSystem.Metric),
                     )
@@ -192,8 +192,8 @@ private fun VenuePlaceRows() {
                     PlaceRow(
                         AppText.written(place.currentName),
                         SiteBrowseTexts.line(place),
-                        Modifier.highlight(selected = false, placement = HighlightPlacement.Fill)
-                            .highlightInset(placement = HighlightPlacement.Fill),
+                        Modifier.highlight(selected = false, placement = HighlightPlacement.Row)
+                            .highlightInset(placement = HighlightPlacement.Row),
                         mark = SiteBrowseTexts.mark(place),
                         value = SiteBrowseTexts.awayParts(800 + index * 1_200, UnitSystem.Imperial),
                     )
@@ -240,8 +240,8 @@ private fun AmenityRows(glyphs: ImmutableList<AmenityGlyph>, selected: Int, grad
                 PlaceRow(
                     title,
                     null,
-                    Modifier.highlight(selected = index == selected, placement = HighlightPlacement.Fill)
-                        .highlightInset(placement = HighlightPlacement.Fill),
+                    Modifier.highlight(selected = index == selected, placement = HighlightPlacement.Row)
+                        .highlightInset(placement = HighlightPlacement.Row),
                     mark = mark,
                     value = ValueParts(AppText.written("${index + 1}.2"), AppText.named("amenity_km_in")),
                 )

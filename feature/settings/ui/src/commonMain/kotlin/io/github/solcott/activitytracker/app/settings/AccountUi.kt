@@ -93,7 +93,7 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
                     stringResource(Res.string.profile_sign_out),
                     onClick = { state.eventSink(AccountEvent.SignOut()) },
                     enabled = !state.ending,
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                 )
                 AppStripDivider()
                 // Signs out the same way, then stops offering the account at sign-in on this device (auth/handle-typeahead).
@@ -101,7 +101,7 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
                     stringResource(Res.string.account_sign_out_forget),
                     onClick = { state.eventSink(AccountEvent.SignOut(forget = true)) },
                     enabled = !state.ending,
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                 )
             }
             // Apart from Sign out and from the server's page, where the account itself is deleted (auth/leaving).
@@ -111,7 +111,7 @@ fun AccountUi(state: AccountState, modifier: Modifier = Modifier) {
                     summary = stringResource(Res.string.account_leave_summary, state.handle),
                     onClick = { state.eventSink(AccountEvent.Leave) },
                     enabled = !state.ending,
-                    placement = HighlightPlacement.Fill,
+                    placement = HighlightPlacement.Row,
                     trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                 )
             }
@@ -173,16 +173,16 @@ private fun Identity(state: AccountState) {
     SettingsGroup(stringResource(Res.string.account_section_identity), first = true) {
         AccountHeader(state.avatar, state.accountName, state.handle, Modifier.fillMaxWidth().padding(vertical = 12.dp))
         AppStripDivider()
-        AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Fill)
+        AppListRow(stringResource(Res.string.account_handle), summary = state.handle, placement = HighlightPlacement.Row)
         AppStripDivider()
-        AppListRow(stringResource(Res.string.account_server), summary = state.pdsHost, placement = HighlightPlacement.Fill)
+        AppListRow(stringResource(Res.string.account_server), summary = state.pdsHost, placement = HighlightPlacement.Row)
         AppStripDivider()
         // The DID, which few athletes need, folded away as the account's ID (auth/account-page).
         AppSummaryStrip(stringResource(Res.string.account_technical_details), null, technicalOpen, { technicalOpen = !technicalOpen }) {
             AppListRow(
                 stringResource(Res.string.account_did),
                 summary = state.did,
-                placement = HighlightPlacement.Fill,
+                placement = HighlightPlacement.Row,
                 trailing = {
                     AppSecondaryButton(
                         onClick = {

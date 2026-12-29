@@ -18,7 +18,7 @@ internal fun GearRowItem(
     modifier: Modifier = Modifier,
     showRetired: Boolean = false,
     showTotal: Boolean = true,
-    placement: HighlightPlacement = HighlightPlacement.Fill,
+    placement: HighlightPlacement = HighlightPlacement.Row,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val parts = if (showTotal) GearListTexts.totalParts(row, LocalUnitSystem.current) else null

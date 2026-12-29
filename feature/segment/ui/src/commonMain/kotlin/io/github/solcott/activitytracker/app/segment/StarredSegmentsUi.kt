@@ -77,9 +77,9 @@ private fun StarredRow(starred: StarredSegment, canOpen: Boolean, removing: Bool
     PlaceRow(
         segment?.let { AppText.written(it.currentName) } ?: AppText.named("starred_segment_unavailable"),
         segment?.let(StarredSegmentsTexts::line),
-        Modifier.highlight(placement = HighlightPlacement.Fill)
+        Modifier.highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button, enabled = canOpen, onClick = onOpen)
-            .highlightInset(clickable = canOpen, placement = HighlightPlacement.Fill),
+            .highlightInset(clickable = canOpen, placement = HighlightPlacement.Row),
         mark = segment?.let { BrowseMark.Line(StarredSegmentsTexts.rating(it)) },
         value = segment?.let { StarredSegmentsTexts.lengthParts(it, units) },
     ) {

@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
  * or mark, its [title] with [lines] under it [lineSpacing] apart, taking the room left, then [trailing] (a summary figure, a control that
  * takes its own taps), centred on the row 12dp apart.
  *
- * The row opens what it shows on [onClick] (null: it opens nothing). It draws its own highlight at [placement] ([HighlightPlacement.Fill]
- * in a card of rows, [HighlightPlacement.Gutter] across a list), [modifier] outside it; with a null [placement] the caller gives the
+ * The row opens what it shows on [onClick] (null: it opens nothing). It draws its own highlight at [placement] ([HighlightPlacement.Row] in
+ * a group of rows, [HighlightPlacement.Gutter] across a list), [modifier] outside it; with a null [placement] the caller gives the
  * highlight, click and inset through [modifier] (a browse row's selection and hover).
  */
 @Composable
@@ -28,7 +28,7 @@ fun AppItemRow(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    placement: HighlightPlacement? = HighlightPlacement.Fill,
+    placement: HighlightPlacement? = HighlightPlacement.Row,
     lineSpacing: Dp = 2.dp,
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,

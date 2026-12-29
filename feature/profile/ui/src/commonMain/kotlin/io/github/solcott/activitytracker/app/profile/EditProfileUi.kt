@@ -255,7 +255,7 @@ private fun ApproveFollowers(state: EditProfileState, modifier: Modifier = Modif
             state.approveFollowers,
             { state.eventSink(EditProfileEvent.ApproveFollowersChanged(it)) },
             enabled = state.loaded && !state.saving,
-            placement = HighlightPlacement.Fill,
+            placement = HighlightPlacement.Row,
         )
         Text(
             stringResource(Res.string.edit_profile_approve_followers_help),

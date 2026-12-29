@@ -91,9 +91,9 @@ fun ConditionsCard(
         Row(
             if (card.opensReports)
                 Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Fill)
+                    .highlight(placement = HighlightPlacement.Row)
                     .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
-                    .highlightInset(placement = HighlightPlacement.Fill)
+                    .highlightInset(placement = HighlightPlacement.Row)
             else Modifier.fillMaxWidth().padding(vertical = HEADING_INSET),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

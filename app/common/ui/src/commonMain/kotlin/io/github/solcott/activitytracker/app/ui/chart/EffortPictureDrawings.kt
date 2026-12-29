@@ -23,7 +23,7 @@ import io.github.solcott.activitytracker.app.activitylist.BarsPicture
 import io.github.solcott.activitytracker.app.activitylist.ExerciseRow
 import io.github.solcott.activitytracker.app.activitylist.RoutesPicture
 import io.github.solcott.activitytracker.app.activitylist.SetsPicture
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.string
 
 /** An exercise's sets as blocks [BLOCK_HEIGHT] tall, each as long as its weight or reps. */
@@ -85,7 +85,7 @@ internal fun RoutesUi(picture: RoutesPicture, labelled: Boolean, modifier: Modif
     val color = MaterialTheme.colorScheme.primary
     val ground = MaterialTheme.colorScheme.onSurfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
-    val tile = AppCardColors.tile
+    val tile = AppTileDefaults.color
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val labels = picture.lines.map { line -> line.label?.string()?.takeIf { labelled } }

@@ -63,9 +63,9 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
             if (index > 0) AppStripDivider()
             Row(
                 Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Fill)
+                    .highlight(placement = HighlightPlacement.Row)
                     .clickable { send(PathEvent.Open(AtUri(row.uri))) }
-                    .highlightInset(placement = HighlightPlacement.Fill),
+                    .highlightInset(placement = HighlightPlacement.Row),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

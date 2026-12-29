@@ -62,7 +62,7 @@ internal fun LazyListScope.yourClubs(state: InboxState) {
 private fun ApprovedClubCard(state: InboxState, club: ClubViewBasic, divider: Boolean) {
     val open = { state.eventSink(InboxEvent.OpenApprovedClub(club.did)) }
     DecisionCard(
-        lead = { ClubRow(club, ClubRowKind.Invite, onClick = open, placement = HighlightPlacement.Fill) },
+        lead = { ClubRow(club, ClubRowKind.Invite, onClick = open, placement = HighlightPlacement.Row) },
         asks = InboxClubTexts.approved.string(),
         enabled = true,
         decline = null,
@@ -84,9 +84,9 @@ private fun ClubUpdateRow(state: InboxState, update: ClubEventUpdate) {
     val club = InboxClubTexts.club(update).string()
     Row(
         Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Fill)
+            .highlight(placement = HighlightPlacement.Row)
             .clickable(role = Role.Button) { state.eventSink(InboxEvent.OpenEvent(update)) }
-            .highlightInset(placement = HighlightPlacement.Fill)
+            .highlightInset(placement = HighlightPlacement.Row)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button

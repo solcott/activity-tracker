@@ -82,9 +82,9 @@ object FocusRing {
 @Composable fun Modifier.focusRing(source: InteractionSource, shape: Shape): Modifier = indication(source, FocusRing.ringOnly(shape))
 
 /**
- * A rounded container that clips the controls inside it to its [corner]s ([AppCard]). A ring whose control reaches one of the container's
- * corners (a [HighlightPlacement.Fill] row at the top or bottom of a card) takes that corner, concentric with it, where its own shape's
- * smaller corner would be cut off by the clip; its other corners keep the control's shape.
+ * A rounded container that clips the controls inside it to its [corner]s ([AppTile]). A ring whose control reaches one of the container's
+ * corners (a control spanning a tile, at its top or bottom) takes that corner, concentric with it, where its own shape's smaller corner
+ * would be cut off by the clip; its other corners keep the control's shape.
  */
 @Stable
 internal class FocusRingClip(val corner: Dp) {
