@@ -18,7 +18,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.dp
 
 /**
  * Whether the web shell's site footer ends the page drawn here. A full-window map (map browse, an enlarged map, a `MapSheetLayout` page)
@@ -34,7 +33,8 @@ val LocalShowsFooter = staticCompositionLocalOf { true }
  * `Scaffold`'s, inside the scroll so it scrolls under the bars), then the space left, then the footer across the window. A page taller than
  * the window ends with the footer after its content; a shorter one leaves the page's background between them. [centered] puts the content
  * in the middle of the space above the footer instead of at its top (a loading spinner). Outside the web shell it's a plain scrolling
- * column with no footer.
+ * column with no footer. As one part of a page that already scrolls (a club tab's loading spinner, an item of its list) it has no window to
+ * fill, so it is [content] alone and the page ends with the footer itself.
  */
 @Composable
 fun FooterAtFoot(
@@ -47,11 +47,13 @@ fun FooterAtFoot(
     val footer = showsWebFooter()
     val direction = LocalLayoutDirection.current
     BoxWithConstraints(modifier) {
+        val fills = constraints.hasBoundedHeight
         Column(
-            Modifier.verticalScroll(state)
-                // At least the window's height, so the spacer below can push the footer to its foot.
-                .heightIn(min = if (constraints.hasBoundedHeight) maxHeight else 0.dp)
-                .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()),
+            // At least the window's height, so the spacer below can push the footer to its foot.
+            (if (fills) Modifier.verticalScroll(state).heightIn(min = maxHeight) else Modifier).padding(
+                top = contentPadding.calculateTopPadding(),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
         ) {
             if (centered) Spacer(Modifier.weight(1f))
             Column(
@@ -60,7 +62,7 @@ fun FooterAtFoot(
                 content = content,
             )
             Spacer(Modifier.weight(1f))
-            if (footer) WebChromeFooter()
+            if (footer && fills) WebChromeFooter()
         }
     }
 }

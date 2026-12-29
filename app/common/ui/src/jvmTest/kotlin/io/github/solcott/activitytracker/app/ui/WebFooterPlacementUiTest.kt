@@ -156,6 +156,19 @@ class WebFooterPlacementUiTest {
         }
     }
 
+    /** A club tab loads inside its page's list (clubs/trail-stewards): the spinner is a row, and the page keeps the one footer. */
+    @Test
+    fun aFirstLoadInsideAListIsARow() = runComposeUiTest {
+        framed {
+            val listState = rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                item { ContentStateLayout(ContentState(""), UiError.Kind.LoadClubTrails, onRetry = {}) { Text(it) } }
+                webFooterItem(listState, 16.dp, PaddingValues())
+            }
+        }
+        assertFooterAtFoot()
+    }
+
     @Test
     fun aLongListEndsWithTheFooterAfterItsLastRow() = runComposeUiTest {
         val listState = LazyListState()
