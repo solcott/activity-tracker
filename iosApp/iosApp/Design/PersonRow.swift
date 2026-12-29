@@ -128,7 +128,7 @@ extension PersonRow where Trailing == EmptyView {
 }
 
 /// A person row's follow action (graph/people-lists, Following from a row; the shared `PersonFollowButton`): Follow as a bordered button
-/// with the app's colour, Following and Requested quiet in the secondary colour, a spinner and held while the write runs. Never filled,
+/// with the app's colour, Following and Requested in ink, which reads on the button's grey, a spinner and held while the write runs. Never filled,
 /// which every row would repeat. Nothing on the viewer's own row.
 struct PersonFollowButton: View {
     let account: ProfileViewBasic
@@ -145,9 +145,8 @@ struct PersonFollowButton: View {
                     Text(PeopleTexts.shared.follow(follow: follow)).opacity(pending ? 0 : 1)
                     if pending { AppProgress(small: true) }
                 }
-                // Following and Requested in every row's status colour (`personRowStatus`), in the bordered button's own small type, which
-                // the status's matches; Follow in the app's colour.
-                .foregroundStyle(follow == .Follow ? AnyShapeStyle(.tint) : AnyShapeStyle(PersonRowStatus.color))
+                // In the bordered button's own small type, which a row's status (`personRowStatus`) matches.
+                .foregroundStyle(follow == .Follow ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(.label)))
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -156,18 +155,16 @@ struct PersonFollowButton: View {
     }
 }
 
-/// A person row's status at its trailing end (Invited, Member, Pending, Joined; Following and Requested on `PersonFollowButton`): one
-/// quiet type and colour on every list of people, the type a small bordered button's label has.
+/// A person row's status at its trailing end (Invited, Member, Pending, Joined): one quiet type and colour on every list of
+/// people, the type a small bordered button's label has.
 enum PersonRowStatus {
     static let font = Font.subheadline
-    /// The secondary label colour itself: inside a tinted bordered button `.secondary` resolves to the tint.
-    static let color = Color(.secondaryLabel)
 }
 
 extension View {
     /// This text as a person row's status (`PersonRowStatus`).
     func personRowStatus() -> some View {
-        font(PersonRowStatus.font).foregroundStyle(PersonRowStatus.color)
+        font(PersonRowStatus.font).foregroundStyle(.secondary)
     }
 }
 

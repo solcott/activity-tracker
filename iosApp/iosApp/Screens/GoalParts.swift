@@ -31,7 +31,7 @@ struct GoalAudience: View {
     let visibility: String?
 
     var body: some View {
-        AudienceMark(visibility: visibility ?? "self")
+        AudienceMark(visibility: visibility ?? "self", columned: false)
     }
 }
 

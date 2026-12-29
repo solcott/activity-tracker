@@ -231,6 +231,7 @@ struct ClubPage: View {
             OpenGroup(top: top) {
                 if let next = week.next {
                     ClubEventCardView(event: next) { send(ClubEvent.OpenEvent(uri: next.uri.value)) }
+                        .openQuiet()
                 }
                 if week.showsStrip || line != nil {
                     VStack(alignment: .leading, spacing: 12) {
@@ -246,6 +247,7 @@ struct ClubPage: View {
                             Text(line).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+                    .openQuiet()
                 }
                 ForEach(week.goals.elements(as: ClubGoalView.self), id: \.uri.value) { goalRow($0, today: week.today) }
                 if week.offersSetGoal {
@@ -367,6 +369,7 @@ struct ClubPage: View {
                         AppTextButton(ClubPageTexts.shared.allMembers(count: state.memberCount)) {
                             send(ClubEvent.ShowAllMembers.shared)
                         }
+                        .openQuiet()
                     }
                 } heading: {
                     SectionHeader(ClubPageTexts.shared.membersHeading(count: state.memberCount))

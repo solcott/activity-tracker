@@ -80,9 +80,9 @@ struct ClubReviewView: View {
                 ClubSignInRows(signingIn: state.signingIn) { send(ClubReviewEvent.SignInAsClub.shared) }
             }
             if let error = state.error {
-                Section {
-                    ErrorMessage(error, layout: .row)
-                    AppTextButton(.actionOk) { send(ClubReviewEvent.DismissError.shared) }
+                OpenGroup(top: 12) {
+                    ErrorMessage(error, layout: .row).openInsets(vertical: 0).openQuiet()
+                    AppTextButton(.actionOk) { send(ClubReviewEvent.DismissError.shared) }.openInsets(top: 8, bottom: 0).openQuiet()
                 }
             }
             if let current = state.current {
@@ -90,7 +90,7 @@ struct ClubReviewView: View {
                 clock.text(texts.reportedIn(clubName: state.clubName, firstReportedAt: current.firstReportedAt, now: clock.now))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .listStatusRow()
+                    .openRow(top: 12)
             }
             ContentStateRows(state.detailShown, retry: retry) {
                 if let detail = state.shownDetail {
@@ -98,7 +98,7 @@ struct ClubReviewView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     /// All reviewed, with how many were answered and skipped, and Done back to where the review was opened.
@@ -123,9 +123,10 @@ struct ClubReviewView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 24)
             }
+            .openInsets()
             .listRowSeparator(.hidden)
         }
-        .listStyle(.insetGrouped)
+        .openPage()
     }
 
     private func confirming(_ answer: ReviewAnswer) -> Bool {
@@ -147,9 +148,9 @@ struct ClubReviewView: View {
     }
 }
 
-/// The report in one card, its rows split by the list's hairlines: the subject as the club shows it, why it was reported with the rule
-/// the reporters cite, and the earlier answers as a strip opening in place; then the reporters' notes in a card of their own, the first
-/// quoted under its count.
+/// The report in parts, each a group's gap under the one before: the subject as the club shows it, why it was reported with the rule the
+/// reporters cite, then the rows to open, split by a hairline: the earlier answers in place, and the reporters' notes, the first quoted
+/// under its count.
 private struct ClubReviewDetailSections: View {
     let detail: ReviewDetail
     let historyOpen: Bool
@@ -161,16 +162,21 @@ private struct ClubReviewDetailSections: View {
         let reasons = detail.reasons.elements(as: ReviewReason.self)
         let notes = detail.notes.elements(as: ReviewNote.self)
         let history = detail.history.elements(as: ReviewHistoryEntry.self)
-        Section {
-            ClubReviewSubjectCard(subject: detail.subject)
-            if let appeal = detail.appeal {
+        let earlier = texts.historySummary(history: history, zone: clock.kotlinZone)
+        OpenGroup(top: PageRhythm.gutter) {
+            ClubReviewSubjectCard(subject: detail.subject).openInsets(vertical: 0)
+        }
+        if let appeal = detail.appeal {
+            OpenGroup {
                 AppItemRow(
                     clock.text(texts.appealed(appeal: appeal, now: clock.now)),
                     lines: texts.appealQuote(appeal: appeal).map { [Text($0)] } ?? []
                 )
-                .padding(.vertical, 4)
+                .openInsets(vertical: 0)
             }
-            if !reasons.isEmpty || detail.citedRule != nil {
+        }
+        if !reasons.isEmpty || detail.citedRule != nil {
+            OpenGroup {
                 VStack(alignment: .leading, spacing: 8) {
                     if !reasons.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
@@ -189,26 +195,29 @@ private struct ClubReviewDetailSections: View {
                         Text(texts.cited(rule: rule)).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 4)
-            }
-            if let summary = texts.historySummary(history: history, zone: clock.kotlinZone) {
-                DisclosureGroup(isExpanded: .strip(isOpen: { historyOpen }, toggle: { send(ClubReviewEvent.ToggleHistory.shared) })) {
-                    ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
-                        Text(texts.historyLine(entry: entry, zone: clock.kotlinZone)).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                } label: {
-                    Text(summary)
-                }
+                .openInsets(vertical: 0)
             }
         }
-        if let first = notes.first {
-            Section {
-                AppListRow(opens: { send(ClubReviewEvent.ShowNotes.shared) }) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(texts.notes(count: Int32(notes.count)))
-                        Text(texts.quoted(note: first.text)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+        if earlier != nil || !notes.isEmpty {
+            // Less the rows' own room over their words.
+            OpenGroup(top: PageRhythm.groupGap - 11) {
+                if let earlier {
+                    DisclosureGroup(isExpanded: .strip(isOpen: { historyOpen }, toggle: { send(ClubReviewEvent.ToggleHistory.shared) })) {
+                        ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
+                            Text(texts.historyLine(entry: entry, zone: clock.kotlinZone)).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } label: {
+                        Text(earlier)
                     }
-                    .accessibilityElement(children: .combine)
+                }
+                if let first = notes.first {
+                    AppListRow(opens: { send(ClubReviewEvent.ShowNotes.shared) }) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(texts.notes(count: Int32(notes.count)))
+                            Text(texts.quoted(note: first.text)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
             }
         }
@@ -252,7 +261,6 @@ private struct ClubReviewSubjectCard: View {
                 Text(ClubModerationTexts.shared.unavailable(kind: gone.kind)).foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }

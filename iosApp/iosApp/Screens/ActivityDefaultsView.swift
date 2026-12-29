@@ -37,6 +37,7 @@ struct ActivityDefaultsView: View {
             ) {
                 Text(PhotoDescriptionTexts.shared.setting)
             }
+            .tint(.accentColor)
         } footer: {
             Text(PhotoDescriptionTexts.shared.settingNote)
         }
@@ -102,9 +103,11 @@ struct ActivityDefaultsView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if let followers = VisibilityTexts.shared.followersExplanation(fields: defaults) {
-                    Explanation(followers)
+                    Explanation(followers, style: .primary)
                 }
-                SettingNote(explanation: texts.defaultsExplanation, note: texts.defaultsStatus(defaults: defaults, saving: state.saving))
+                SettingNote(
+                    explanation: texts.defaultsExplanation, note: texts.defaultsStatus(defaults: defaults, saving: state.saving),
+                    style: .primary)
             }
         }
     }

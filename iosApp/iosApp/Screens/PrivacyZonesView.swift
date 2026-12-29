@@ -38,12 +38,12 @@ struct PrivacyZonesView: View {
                     Section {
                         ZonesMapView(map: map).listRowInsets(EdgeInsets())
                     } footer: {
-                        Explanation(PrivacyZonesTexts.shared.helpExplanation)
+                        Explanation(PrivacyZonesTexts.shared.helpExplanation, style: .primary)
                     }
                 } else {
                     Section {
                     } footer: {
-                        Explanation(PrivacyZonesTexts.shared.helpExplanation)
+                        Explanation(PrivacyZonesTexts.shared.helpExplanation, style: .primary)
                     }
                 }
                 Section {
@@ -104,7 +104,7 @@ struct PrivacyZonesView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text(.privacyZonesFromActivity)
-                Explanation(PrivacyZonesTexts.shared.othersExplanation)
+                Explanation(PrivacyZonesTexts.shared.othersExplanation, style: .primary)
             }
         }
     }

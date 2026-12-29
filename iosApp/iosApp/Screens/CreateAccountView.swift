@@ -10,6 +10,7 @@ struct CreateAccountView: View {
     let state: CreateAccountState
     /// The address as typed. It starts on the state's field and the field moves it when the presenter replaces that.
     @State private var address: TextFieldModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(state: CreateAccountState) {
         self.state = state
@@ -47,7 +48,7 @@ struct CreateAccountView: View {
                     }
                 }
                 OpenGroup {
-                    HStack(alignment: .bottom, spacing: 8) {
+                    beside(alignment: .bottom, spacing: 8) {
                         AppTextField(
                             label: texts.addressLabel, model: address, state: state.address,
                             options: TextFieldOptions(keyboard: .URL, capitalization: .never, autocorrection: false, submitLabel: .go),
@@ -77,9 +78,19 @@ struct CreateAccountView: View {
         }
     }
 
+    /// A row's words or field with its button beside it, or under it at accessibility sizes, so a host's address has the whole width.
+    private func beside<Content: View>(
+        alignment: VerticalAlignment, spacing: CGFloat, @ViewBuilder content: () -> Content
+    ) -> some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        return layout { content() }
+    }
+
     /// One host: its name, what its check found and how sign-up works there, and Sign up.
     private func hostRow(_ row: HostRow) -> some View {
-        HStack(spacing: 12) {
+        beside(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: row.host.name).font(.headline)
                 Text(texts.privateData(row: row)).font(.subheadline)

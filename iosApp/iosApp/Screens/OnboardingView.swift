@@ -101,7 +101,7 @@ struct OnboardingView: View {
         } header: {
             SectionHeader(Text(.settingsDefaultsActivity))
         } footer: {
-            if locked == nil { Explanation(texts.audienceExplanation(audience: audience)) }
+            if locked == nil { Explanation(texts.audienceExplanation(audience: audience), style: .primary) }
         }
     }
 

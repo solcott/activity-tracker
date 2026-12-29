@@ -129,7 +129,7 @@ struct ProfilePage: View {
         }
     }
 
-    /// An athlete's header: who they are, the counts, their goals, the actions and the About card.
+    /// An athlete's header: who they are, the counts, Follow on anyone else's, their goals and climbing, the athlete's own entries and the About card.
     @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
         OpenGroup(top: headerTop) {
             ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide)
@@ -141,6 +141,9 @@ struct ProfilePage: View {
                 .openQuiet()
             ProfileCounts(state: state, send: send)
         }
+        // Follow sits by the counts it changes; the athlete's own entries come after what the page shows.
+        let own = state.actions == .Own
+        if !own { actions }
         if state.goals.showsAny {
             ProfileGoalsCard(
                 goals: state.goals, onAll: { send(ProfileEvent.OpenGoals.shared) }, onGoal: { send(ProfileEvent.OpenGoal(uri: $0)) })
@@ -149,7 +152,7 @@ struct ProfilePage: View {
         if state.showsClimbing {
             ProfileClimbingCard(state: state) { send(ProfileEvent.OpenClimbing.shared) }
         }
-        actions
+        if own { actions }
         ProfileAbout(state: state)
     }
 
@@ -496,6 +499,7 @@ struct ProfileAbout: View {
     let state: ProfileState
     @Environment(\.clock) private var clock
     @Environment(\.stats) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let country = state.profile?.details?.location?.country.flatMap { CountryNames.name(of: $0) }
@@ -523,8 +527,9 @@ struct ProfileAbout: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(fact.label)
-                // Two lines at most, as edit profile's strip summaries (DESIGN.md "Read and edit").
-                Text(fact.value).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                // Two lines at most below the accessibility sizes, as edit profile's strip summaries (DESIGN.md "Read and edit").
+                Text(fact.value).font(.subheadline).foregroundStyle(.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
             Spacer(minLength: 8)
             if let audience = fact.audience {

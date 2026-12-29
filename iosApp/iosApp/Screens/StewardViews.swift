@@ -9,14 +9,20 @@ import SwiftUI
 struct StewardLineView: View {
     let line: StewardLine
     let open: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button {
             open(line.club)
         } label: {
-            HStack(spacing: 8) {
-                ClubAvatar(did: line.club, name: line.name, avatar: line.avatar, size: 24)
-                Text(line.text).font(.subheadline).foregroundStyle(.primary)
+            // At accessibility sizes the domain goes under the words, where it fits whole rather than breaking inside its name.
+            let large = typeSize.isAccessibilitySize
+            let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                HStack(spacing: 8) {
+                    ClubAvatar(did: line.club, name: line.name, avatar: line.avatar, size: 24)
+                    Text(line.text).font(.subheadline).foregroundStyle(.primary)
+                }
                 if let domain = line.domain {
                     DomainBadge(domain: domain, organizationClass: line.organizationClass)
                 }
@@ -39,7 +45,8 @@ struct StewardLines: View {
         if !lines.isEmpty {
             OpenGroup(top: top) {
                 ForEach(lines, id: \.club) { line in
-                    StewardLineView(line: line, open: open).openInsets(vertical: 8).openQuiet()
+                    // The last keeps no room of its own under it, which the next group's gap is.
+                    StewardLineView(line: line, open: open).openInsets(top: 8, bottom: line.club == lines.last?.club ? 0 : 8).openQuiet()
                 }
             }
         }

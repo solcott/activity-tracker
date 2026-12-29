@@ -130,7 +130,7 @@ struct ClubEventCardView: View {
     }
 }
 
-/// "Your time" with the viewer's own span of an event, when their clock differs from the event's: the span trails the label on one line, or
+/// "Your time" with the viewer's own span of an event, when their clock differs from the event's: the span follows the label on one line, or
 /// sits under it in a column too narrow for both.
 struct OwnTimeLine: View {
     let event: ClubEventView
@@ -141,12 +141,11 @@ struct OwnTimeLine: View {
         if let span = texts.ownTimeSpan(event: event, viewerZone: clock.kotlinZone) {
             let label = Text(verbatim: clock.string(texts.ownTimeLabel))
             let own = Text(verbatim: noBreaks(clock.string(span))).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-            // The span trails the label on one line where both fit; in a column too narrow for that the label sits over it, never
+            // The span follows the label on one line where both fit; in a column too narrow for that the label sits over it, never
             // squeezed to a letter a line.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     label.lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                    Spacer(minLength: 8)
                     own
                 }
                 VStack(alignment: .leading, spacing: 0) {

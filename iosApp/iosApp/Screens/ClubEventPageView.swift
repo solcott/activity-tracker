@@ -198,7 +198,7 @@ struct ClubEventPageView: View {
                 value: Text(ClubEventTexts.shared.goingCount(group: group)), label: Text(ClubEventTexts.shared.going), alignment: .trailing,
                 font: .headline)
         }
-        .listRowBackground(own ? Color.secondaryContainer : nil)
+        .rowBand(own ? Color.secondaryContainer : nil)
         .accessibilityAddTraits(own ? .isSelected : [])
     }
 

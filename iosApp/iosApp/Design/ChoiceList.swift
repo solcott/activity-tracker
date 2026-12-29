@@ -77,7 +77,8 @@ struct ChoiceGroup {
 /// deletes or keeps. What it says is Kotlin's `ExplanationText`.
 ///
 /// A footnote in the secondary colour by default, as under a setting; a notice's line (`NoticeCard`) and a promise's (sign-in) give
-/// their own `font` and `style`.
+/// their own `font` and `style`. In a section's footer, whose text is muted already, the style is `.primary`: a second `.secondary` would
+/// fade it past reading.
 struct Explanation: View {
     private let line: Text
     private let more: Text?

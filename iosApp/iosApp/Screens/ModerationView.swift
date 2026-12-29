@@ -42,7 +42,9 @@ struct ModerationView: View {
             } heading: {
                 EmptyView()
             } footer: {
-                Explanation(ExplanationText(line: ModerationSubjectTexts.shared.help, more: ModerationSubjectTexts.shared.helpMore))
+                Explanation(
+                    ExplanationText(line: ModerationSubjectTexts.shared.help, more: ModerationSubjectTexts.shared.helpMore)
+                )
             }
             if let subject = state.subject {
                 self.subject(subject)

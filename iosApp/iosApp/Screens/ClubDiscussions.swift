@@ -75,6 +75,7 @@ struct ClubThreadRow: View {
     var clubName = ""
     let open: () -> Void
     @Environment(\.clock) private var clock
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         switch shown {
@@ -111,7 +112,7 @@ struct ClubThreadRow: View {
                         }
                         Text(verbatim: thread.title)
                             .font(.body.weight(isNew ? .semibold : .regular))
-                            .lineLimit(2)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     }
                     if let badge = texts.badge(thread: thread) {
                         MarkBadge(text: badge)
@@ -136,7 +137,7 @@ struct ClubThreadRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .listRowBackground(selected ? Color.selectedRow : nil)
+        .rowBand(selected ? Color.selectedRow : nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Text(

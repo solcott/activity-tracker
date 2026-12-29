@@ -167,16 +167,18 @@ extension ExplainedSection where After == EmptyView {
     }
 }
 
-/// Under a setting: `note` while one applies, else its explanation; nothing when neither.
+/// Under a setting: `note` while one applies, else its explanation; nothing when neither. In a section's footer its `style` is `.primary`,
+/// as an `Explanation`'s is.
 struct SettingNote: View {
     let explanation: ExplanationText?
     let note: (any AppText)?
+    var style: HierarchicalShapeStyle = .secondary
 
     var body: some View {
         if let note {
-            Text(note).font(.footnote).foregroundStyle(.secondary)
+            Text(note).font(.footnote).foregroundStyle(style)
         } else if let explanation {
-            Explanation(explanation)
+            Explanation(explanation, style: style)
         }
     }
 }

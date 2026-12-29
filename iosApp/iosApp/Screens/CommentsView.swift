@@ -133,7 +133,7 @@ struct CommentsPreviewRows: View {
             .openQuiet()
         }
         if let viewAll = preview.viewAll {
-            Button(action: open) { Text(viewAll).frame(maxWidth: .infinity, alignment: .trailing) }
+            AppTextButton(viewAll, action: open).frame(maxWidth: .infinity, alignment: .trailing)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .openQuiet()
         }

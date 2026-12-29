@@ -10,6 +10,8 @@ struct MorePhotosOverlay: View {
         ZStack {
             Color.black.opacity(0.45)
             Text(more).font(font.weight(.semibold)).foregroundStyle(.white)
+                // The tile keeps its size, so a count too wide for it at a large text size shrinks rather than being cut.
+                .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal, 4)
         }
     }
 }

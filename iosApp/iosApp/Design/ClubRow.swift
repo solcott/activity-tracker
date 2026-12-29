@@ -167,7 +167,7 @@ struct OrganizationRow: View {
 
 /// A member's club folded into one row at the top of its page (clubs/club-page, design D2), as the shared `ClubIdentityRow`: the 40-point
 /// club avatar, the name in semibold over one muted line (Kotlin's `ClubPageTexts.compactLine`), and `trailing` (the Member menu) at the
-/// end, kept on one line. The avatar, name and line read as one element, `spoken`; the trailing control stays reachable on its own.
+/// end, kept on one line, or under them at accessibility text sizes. The avatar, name and line read as one element, `spoken`; the trailing control stays reachable on its own.
 struct ClubIdentityRow<Trailing: View>: View {
     let club: ClubViewBasic
     let line: (any AppText)?
@@ -176,13 +176,17 @@ struct ClubIdentityRow<Trailing: View>: View {
     var domain: String?
     var steward: (any AppText)?
     @ViewBuilder let trailing: () -> Trailing
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        // Under the club at accessibility sizes, as a club row's badge is.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             HStack(spacing: 12) {
                 ClubAvatar(club: club)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: club.displayName).font(.body.weight(.semibold)).lineLimit(2)
+                    Text(verbatim: club.displayName).font(.body.weight(.semibold)).lineLimit(large ? nil : 2)
                     if let line {
                         Text(line).font(.footnote).foregroundStyle(.secondary)
                     }

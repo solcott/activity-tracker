@@ -66,7 +66,7 @@ struct GoalDetailView: View {
     /// This period: its figure large, how it stands, and its bar.
     @ViewBuilder private func thisPeriod(_ detail: GoalHistory) -> some View {
         if let progress = state.progress(detail: detail) {
-            OpenGroup(top: PageRhythm.top(first: true, titled: true)) {
+            OpenGroup {
                 GoalFigureCard(figure: progress, line: state.periodLine(detail: detail)) {
                     if state.showsBar(detail: detail) {
                         GoalBar(
@@ -91,7 +91,7 @@ struct GoalDetailView: View {
         let first = state.firstPeriodLine(detail: detail)
         let figures = state.figures(detail: detail)
         if bars != nil || pace != nil || marks != nil || first != nil || !figures.isEmpty {
-            OpenGroup(top: PageRhythm.top(first: state.progress(detail: detail) == nil, titled: true)) {
+            OpenGroup {
                 // Only with something to draw, so a goal with no finished period shows no empty row.
                 if bars != nil || pace != nil || marks != nil || first != nil {
                     VStack(alignment: .leading, spacing: 12) {
@@ -128,7 +128,7 @@ struct GoalDetailView: View {
                     .openQuiet()
                 }
                 if !figures.isEmpty {
-                    FigureRow(figures, font: .headline).padding(.vertical, 4)
+                    FigureRow(figures, font: .headline).padding(.vertical, 4).openQuiet()
                 }
             } heading: {
                 SectionHeader(Text(.goalHistory))

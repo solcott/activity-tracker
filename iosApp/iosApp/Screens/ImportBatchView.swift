@@ -52,7 +52,7 @@ struct ImportBatchView: View {
         return ImportBatchTexts.shared.months(activities: shown, zone: clock.kotlinZone).flatMap { month in
             month.activities.elements(as: ActivityView.self).enumerated().map { index, activity in
                 var section = PagedSection(
-                    id: activity.uri.value, title: index == 0 ? clock.text(month.heading) : nil, top: PageRhythm.sectionGap,
+                    id: activity.uri.value, title: index == 0 ? clock.text(month.heading) : nil, top: PageRhythm.groupGap,
                     items: [activity])
                 section.isItem = true
                 return section

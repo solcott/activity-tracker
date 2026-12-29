@@ -644,7 +644,8 @@ private struct RecordLiveSegment: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         VStack(alignment: .leading, spacing: 12) {
             heading {
-                Text(card.name).font(.headline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(card.name).font(.headline).lineLimit(typeSize.isAccessibilitySize ? nil : 2).frame(
+                    maxWidth: .infinity, alignment: .leading)
                 Text(texts.segmentProgress(card: card, units: stats.units)).font(.subheadline).foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -669,7 +670,8 @@ private struct RecordSegmentDone: View {
             Text(texts.segmentDone).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             line {
                 Text(texts.segmentTime(row: row)).font(.system(size: timeSize, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(row.name).font(.headline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(row.name).font(.headline).lineLimit(typeSize.isAccessibilitySize ? nil : 2).frame(
+                    maxWidth: .infinity, alignment: .leading)
             }
             if let versus = texts.versusBest(row: row) { Text(versus).font(.subheadline).foregroundStyle(.secondary) }
         }

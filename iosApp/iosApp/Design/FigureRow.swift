@@ -19,6 +19,7 @@ struct FigureRow: View {
     private let ink: Color
     private let muted: Color
     private let detailFont: Font
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// `font` sizes the values (`StatBlock`'s); `stacksWhenTight` puts the figures one under another when the columns can't hold them
     /// (an activity card's, at large type sizes).
@@ -71,6 +72,12 @@ struct FigureRow: View {
                 }
             } else {
                 EqualColumns(columns: columns, spacing: spacing) { blocks }
+            }
+        } else if typeSize.isAccessibilitySize {
+            // A value stays whole: one under another where they don't fit side by side.
+            ViewThatFits(in: .horizontal) {
+                EqualColumns(spacing: spacing) { blocks }
+                VStack(alignment: .leading, spacing: 8) { blocks }
             }
         } else {
             HStack(alignment: .top, spacing: spacing) {

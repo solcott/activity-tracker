@@ -34,12 +34,12 @@ struct ClubInvitePeopleView: View {
     private var list: some View {
         PagedList(
             state.results, of: ProfileViewBasic.self, errorKind: .SearchAthletes, id: { $0.did.value }, keepsTop: true,
-            sections: { _ in PagedSection.people(state.sections) }, open: true, retry: { send(ClubInvitePeopleEvent.Retry.shared) },
+            sections: { _ in sections }, open: true, retry: { send(ClubInvitePeopleEvent.Retry.shared) },
             loadMore: { send(ClubInvitePeopleEvent.LoadMore.shared) }
         ) {
             AppTextField(label: .clubInviteMessage, model: message, state: state.message, layout: .multiline)
                 .fieldBox()
-                .openRow(top: 12, bottom: 8)
+                .openRow(top: 12)
             if let error = state.error {
                 ErrorMessage(error).listStatusRow()
             }
@@ -48,6 +48,13 @@ struct ClubInvitePeopleView: View {
         } empty: {
             EmptyMessage(state.emptyText)
         }
+    }
+
+    /// The relationship groups, the first as far under the message as each is under the one before.
+    private var sections: [PagedSection<ProfileViewBasic>] {
+        var sections = PagedSection.people(state.sections)
+        if !sections.isEmpty { sections[0].top = PageRhythm.sectionGap }
+        return sections
     }
 
     /// Invite while it can be sent; Invited, Member or Needs to open Clubs first in its place otherwise.

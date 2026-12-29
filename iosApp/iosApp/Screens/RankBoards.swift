@@ -189,7 +189,6 @@ struct RankRow: View {
 
     @ScaledMetric(relativeTo: .headline) private var rankWidth: CGFloat = 26
     @ScaledMetric(relativeTo: .headline) private var crownSize: CGFloat = 26
-    @Environment(\.columnEdges) private var column
 
     var body: some View {
         let name = self.name ?? athlete.map { AppStrings.string(LabelText.shared.name(account: $0)) } ?? ""
@@ -215,7 +214,7 @@ struct RankRow: View {
             }
         }
         .accessibilityValue(own ? Text(.rankBoardYou) : Text(verbatim: ""))
-        .listRowBackground(own ? Color.accentColor.opacity(0.12) : column == nil ? nil : Color.clear)
+        .rowBand(own ? Color.accentColor.opacity(0.12) : nil)
     }
 
     /// The rank (or the Mayor's crown, or nothing) and the avatar.

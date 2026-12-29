@@ -205,7 +205,7 @@ private struct ConfirmVouchSheet: View {
                 if !kinds.isEmpty {
                     Section {
                         ForEach(kinds, id: \.self) { kind in
-                            Toggle(isOn: mayVouchBinding(kind)) { Text(draft.mayVerifyText(kind: kind)) }
+                            Toggle(isOn: mayVouchBinding(kind)) { Text(draft.mayVerifyText(kind: kind)) }.tint(.accentColor)
                         }
                     }
                 }

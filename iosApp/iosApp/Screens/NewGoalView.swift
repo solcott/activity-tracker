@@ -45,16 +45,19 @@ struct NewGoalView: View {
                 Section { Text(state.changesTitle).foregroundStyle(Color.error) }
             }
             Section {
-                segmented(state.kinds.elements(as: String.self), chosen: state.kind, enabled: state.canChangeKind, name: state.kindName) {
-                    send(NewGoalEvent.KindChosen(kind: $0))
-                }
-            } header: {
-                SectionHeader(Text(.goalKindLabel))
+                // The kinds' names don't fit an iPhone's segmented picker, so the choice is a menu row.
+                AppPickerRow(
+                    String(localized: .goalKindLabel),
+                    selection: Binding(get: { state.kind }, set: { send(NewGoalEvent.KindChosen(kind: $0)) }),
+                    options: state.kinds.elements(as: String.self),
+                    optionLabel: { AppStrings.string(state.kindName(kind: $0)) }
+                )
+                .disabled(!state.canChangeKind)
             }
             if state.showsSports { sportsSection }
             if state.showsMeasure {
                 Section {
-                    segmented(state.measures.elements(as: String.self), chosen: state.measure, name: state.measureName) {
+                    SegmentedKeys(keys: state.measures.elements(as: String.self), chosen: state.measure, name: state.measureName) {
                         send(NewGoalEvent.MeasureChosen(measure: $0))
                     }
                 } header: {
@@ -132,8 +135,8 @@ struct NewGoalView: View {
     /// A mark (goals/goal-marks): its subject, then a segment time's segment or a distance time's distance.
     private var markFields: some View {
         Section {
-            segmented(
-                state.subjects.elements(as: String.self), chosen: state.subject, enabled: state.canChangeKind, name: state.subjectName
+            SegmentedKeys(
+                keys: state.subjects.elements(as: String.self), chosen: state.subject, enabled: state.canChangeKind, name: state.subjectName
             ) {
                 send(NewGoalEvent.SubjectChosen(subject: $0))
             }
@@ -177,10 +180,10 @@ struct NewGoalView: View {
             } label: {
                 Text(.goalSpanLabel)
             }
-            .segmentedChoice()
+            .segmentedChoice(alignment: .trailing)
             if state.span == .Repeating {
                 LabeledContent {
-                    segmented(state.everyOptions.elements(as: String.self), chosen: state.every, name: state.everyName) {
+                    SegmentedKeys(keys: state.everyOptions.elements(as: String.self), chosen: state.every, name: state.everyName) {
                         send(NewGoalEvent.EveryChosen(every: $0))
                     }
                 } label: {
@@ -214,20 +217,6 @@ struct NewGoalView: View {
         }
     }
 
-    /// A choice among a few, as a segmented picker of Kotlin's names for them.
-    private func segmented(
-        _ keys: [String], chosen: String, enabled: Bool = true, name: @escaping (String) -> any AppText, choose: @escaping (String) -> Void
-    ) -> some View {
-        Picker(selection: Binding(get: { chosen }, set: { choose($0) })) {
-            ForEach(keys, id: \.self) { key in Text(name(key)).tag(key) }
-        } label: {
-            EmptyView()
-        }
-        .segmentedChoice(alignment: .trailing)
-        .labelsHidden()
-        .disabled(!enabled)
-    }
-
     private func send(_ event: any NewGoalEvent) {
         state.eventSink(event)
     }
@@ -253,5 +242,6 @@ struct SayWhenMetToggle: View {
                 Text(line).font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .tint(.accentColor)
     }
 }

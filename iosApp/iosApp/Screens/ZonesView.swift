@@ -81,6 +81,7 @@ struct ZonesView: View {
         ) {
             Text(.zonesAutoUpdate)
         }
+        .tint(.accentColor)
         // Named by its threshold, so VoiceOver tells the four switches apart.
         .accessibilityLabel(Text(ZoneTexts.shared.autoUpdateName(threshold: threshold)))
         .disabled(!state.loaded)

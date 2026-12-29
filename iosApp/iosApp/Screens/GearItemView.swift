@@ -441,7 +441,7 @@ private struct GearIdentity: View {
             if (page.isOwner && page.visibility != nil) || page.retired {
                 HStack(spacing: 8) {
                     if page.isOwner, let visibility = page.visibility {
-                        AudienceMark(visibility: visibility)
+                        AudienceMark(visibility: visibility, columned: false)
                     }
                     if page.retired {
                         StatusBadge(mark: GearTexts.shared.retired)

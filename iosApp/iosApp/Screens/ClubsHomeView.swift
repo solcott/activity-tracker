@@ -38,6 +38,8 @@ struct ClubsHomeView: View {
 
     // MARK: The views
 
+    private static let pickerFoot: CGFloat = 4
+
     /// The two views, Kotlin's labels in its order, leading each view's list in every load state, so the athlete can switch while Your
     /// clubs loads or after it failed.
     private var picker: some View {
@@ -55,7 +57,7 @@ struct ClubsHomeView: View {
             EmptyView()
         }
         .segmentedChoice()
-        .openRow(top: PageRhythm.gutter, bottom: 4)
+        .openRow(top: PageRhythm.gutter, bottom: Self.pickerFoot)
     }
 
     /// What leads each view under the picker: signing in again, or what clubs are for a new athlete.
@@ -96,7 +98,10 @@ struct ClubsHomeView: View {
                 // The clubs are read from the state's typed getters, never from the content's erased value.
                 RefreshStatusView(state: state.content, errorKind: .LoadClubs, retry: retry).listStatusRow()
                 if let title = state.inviteTitle {
-                    OpenGroup(top: 12) { InviteRow(state: state, title: title) { send(ClubsHomeEvent.OpenInvites.shared) } }
+                    // With the picker's own foot, a group's gap.
+                    OpenGroup(top: PageRhythm.groupGap - Self.pickerFoot) {
+                        InviteRow(state: state, title: title) { send(ClubsHomeEvent.OpenInvites.shared) }
+                    }
                 }
                 comingUp
                 yourClubs
@@ -172,7 +177,7 @@ private struct InviteRow: View {
         .accessibilityLabel(state.inviteLabel.map { Text($0) } ?? Text(title))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, open)
-        .listRowBackground(Color.accentColor.opacity(0.12))
+        .rowBand(Color.accentColor.opacity(0.12))
     }
 
     /// One club's avatar, or up to three overlapped, each ringed in the row's background so the edges read.

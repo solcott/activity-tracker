@@ -37,16 +37,13 @@ struct RiverFlowView: View {
     @ViewBuilder private var gaugeLine: some View {
         let line = Text(block.line).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.leading)
         if let url = block.gaugeUrl.flatMap(URL.init(string:)) {
-            // Borderless, so in a list row only the line takes the tap.
+            // Plain, so in a list row only the line takes the tap, and it stays muted, as a quiet link: a tint would fade it twice.
             Button {
                 openURL(url)
             } label: {
-                line
+                line.contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
-            // Muted, as a quiet link: never the accent colour a borderless button takes.
-            .tint(.secondary)
-            .foregroundStyle(.secondary)
+            .buttonStyle(.plain)
             .accessibilityAddTraits(.isLink)
         } else {
             line

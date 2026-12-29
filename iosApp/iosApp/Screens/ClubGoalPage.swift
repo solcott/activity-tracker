@@ -65,6 +65,7 @@ struct ClubGoalPage: View {
                         LineChartView(chart: chart, height: 160).chartPanel()
                     }
                 }
+                .openInsets(top: 11, bottom: 0)
             }
             if state.isMember(page: page) {
                 figures(page)
@@ -86,16 +87,22 @@ struct ClubGoalPage: View {
     /// You gave (or Join, or not listed with List me), how many counted (named by the goal's sport) and Joined.
     private func figures(_ page: ClubGoalContent) -> some View {
         OpenGroup {
-            EqualColumns(spacing: 12, centered: true) {
-                firstFigure(page)
-                StatBlock(
-                    value: Text(state.contributors(page: page)), label: Text(state.countedLabel(page: page)), alignment: .leading,
-                    font: .headline)
-                StatBlock(value: Text(state.joined(page: page)), label: Text(.clubGoalJoinedLabel), alignment: .leading, font: .headline)
+            // One under another where large text can't hold them side by side.
+            ViewThatFits(in: .horizontal) {
+                EqualColumns(spacing: 12, centered: true) { figureColumns(page) }
+                VStack(alignment: .leading, spacing: 8) { figureColumns(page) }
             }
-            .padding(.vertical, 4)
+            .openInsets(top: 0, bottom: 0)
+            .openQuiet()
             notListedRow(page)
         }
+    }
+
+    @ViewBuilder private func figureColumns(_ page: ClubGoalContent) -> some View {
+        firstFigure(page)
+        StatBlock(
+            value: Text(state.contributors(page: page)), label: Text(state.countedLabel(page: page)), alignment: .leading, font: .headline)
+        StatBlock(value: Text(state.joined(page: page)), label: Text(.clubGoalJoinedLabel), alignment: .leading, font: .headline)
     }
 
     /// Join, or You gave, or, while the member isn't listed, an empty first column so the other two keep their places.
@@ -124,7 +131,7 @@ struct ClubGoalPage: View {
             OpenGroup {
                 ForEach(shown, id: \.actor.did.value) { riderRow(page, $0) }
                 if state.offersAllRiders(page: page) {
-                    AppTextButton(state.allLabel(page: page)) { send(ClubGoalEvent.AllRiders.shared) }
+                    AppTextButton(state.allLabel(page: page)) { send(ClubGoalEvent.AllRiders.shared) }.openQuiet()
                 }
             } heading: {
                 SectionHeader(Text(state.topTitle(page: page)))

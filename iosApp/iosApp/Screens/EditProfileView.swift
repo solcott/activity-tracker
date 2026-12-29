@@ -108,6 +108,7 @@ struct EditProfileView: View {
                 ) {
                     Text(.editProfileApproveFollowers)
                 }
+                .tint(.accentColor)
                 .disabled(state.saving)
             } footer: {
                 Text(.editProfileApproveFollowersHelp)

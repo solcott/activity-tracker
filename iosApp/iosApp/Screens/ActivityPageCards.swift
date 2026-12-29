@@ -230,7 +230,7 @@ struct MetricCardRows: View {
             LapTableView(table: table, maxRows: maxRows).openQuiet()
         }
         if let showAll {
-            Button(action: openAll) { Text(showAll) }.openQuiet()
+            AppTextButton(showAll, action: openAll).openQuiet()
         }
     }
 }

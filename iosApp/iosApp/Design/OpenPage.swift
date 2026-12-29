@@ -61,6 +61,12 @@ extension View {
         modifier(OpenInsets(top: top, bottom: bottom))
     }
 
+    /// A marked row's `color` behind it (the viewer's own place, the one chosen), else, with nil, the list's own ground: from edge to edge on
+    /// a phone, a map's sheet or a grouped list, else around the text's column.
+    func rowBand(_ color: Color?) -> some View {
+        modifier(RowBand(color: color))
+    }
+
     /// This list's look: an open page's, or, not `open`, the system's grouped list.
     @ViewBuilder func pageList(open: Bool) -> some View {
         if open { openPage() } else { listStyle(.insetGrouped) }
@@ -116,6 +122,29 @@ private struct ColumnGround: ViewModifier {
 
     func body(content: Content) -> some View {
         if clears { content.listRowBackground(Color.clear) } else { content }
+    }
+}
+
+private struct RowBand: ViewModifier {
+    let color: Color?
+    @Environment(\.openEdges) private var edges
+    @Environment(\.columnEdges) private var column
+
+    /// How far the band stands outside the column's text, so the words don't touch its edge.
+    private static let outset: CGFloat = 12
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(ground)
+    }
+
+    /// Nil leaves the list's own background; a map's sheet shows through its rows.
+    private var ground: AnyView? {
+        guard let color else { return column == nil ? nil : AnyView(Color.clear) }
+        guard let edges, !edges.bleeds, column == nil else { return AnyView(color) }
+        return AnyView(
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color)
+                .padding(.leading, max(edges.leading - Self.outset, 0))
+                .padding(.trailing, max(edges.trailing - Self.outset, 0)))
     }
 }
 

@@ -104,7 +104,7 @@ struct RaceResultsSection: View {
                             send(ClubEventEvent.OpenResult(activity: finish.activity.value))
                         }
                     }
-                    AppTextButton(RaceTexts.shared.allResults) { send(ClubEventEvent.OpenRaceBoard.shared) }
+                    AppTextButton(RaceTexts.shared.allResults) { send(ClubEventEvent.OpenRaceBoard.shared) }.openQuiet()
                 }
             } heading: {
                 SectionHeader(RaceTexts.shared.results)

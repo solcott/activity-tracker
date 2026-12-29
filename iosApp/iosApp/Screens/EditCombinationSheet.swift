@@ -103,6 +103,7 @@ private struct DataSourcesSection: View {
                             Text(texts.include(row: row))
                         }
                         .labelsHidden()
+                        .tint(.accentColor)
                         .disabled(!idle)
                     }
                     .fixedSize()
