@@ -17,15 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeaderGap
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionInset
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -35,9 +35,9 @@ import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * The Trail details section (segments/trail-attributes): its heading when [titled], then one card per [groups] entry (Difficulty, Surface &
- * width, Access & season) under that group's heading, a row's label beside what the data says. A Website row is a link that opens its URL
- * in the system browser, only after [TrailTexts.website] checks its scheme again. Nothing when [groups] is empty.
+ * The Trail details section (segments/trail-attributes): its heading when [titled], then one table per [groups] entry (Difficulty, Surface
+ * & width, Access & season) under that group's subheading, a row's label beside what the data says. A Website row is a link that opens its
+ * URL in the system browser, only after [TrailTexts.website] checks its scheme again. Nothing when [groups] is empty.
  */
 @Composable
 internal fun TrailDetailGroups(
@@ -53,15 +53,13 @@ internal fun TrailDetailGroups(
     onOpen: (String) -> Unit = {},
 ) {
     if (groups.isEmpty()) return
-    // Cards 12dp apart and each heading 8dp above its card (DESIGN.md "Card pages"), so a heading reads as its card's.
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         if (titled || lastConfirmed != null) {
             Column {
-                if (titled) AppSectionHeader(title.string())
+                if (titled) AppGroupHeader(title.string(), inset = 0.dp, gap = if (lastConfirmed != null) 2.dp else 0.dp)
                 // The check mark stays with the line, so it sits under the heading rather than as its plain help.
                 lastConfirmed?.let {
                     Row(
-                        Modifier.padding(horizontal = AppSectionInset),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -72,16 +70,13 @@ internal fun TrailDetailGroups(
             }
         }
         for (group in groups) {
-            Column {
-                AppSectionHeader(group.title.string(), gap = AppSectionHeaderGap)
-                AppCard(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(AppSectionInset),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        for (row in group.rows) TrailDetailRow(row, onOpen, onOpenSegment)
-                    }
-                }
+            AppGroup(top = 0.dp, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    group.title.string(),
+                    Modifier.padding(bottom = 4.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                for (row in group.rows) TrailDetailRow(row, onOpen, onOpenSegment)
             }
         }
     }

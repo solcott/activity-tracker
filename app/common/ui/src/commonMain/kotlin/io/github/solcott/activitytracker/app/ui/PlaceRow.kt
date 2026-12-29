@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -21,14 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -40,7 +31,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
@@ -49,7 +39,6 @@ import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.segment.CragTexts
 import io.github.solcott.activitytracker.app.segment.SpotGlyph
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCardColors
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -66,9 +55,9 @@ import org.jetbrains.compose.resources.vectorResource
 /**
  * A place in a list (DESIGN.md "Place row"): its [mark] (a trail's rating swatch or a dive site's ring), its [name], the muted [line] of
  * what it is (none for a place that's gone), how far away it is or its length trailing as [value] over unit, then any trailing [control].
- * It fills its card (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]). [showUnrated] gives
- * an unrated trail the map's grey line, where its row stands among other places' marks (places/explore). A [note] sits muted under the line
- * ("First time", sites/summits).
+ * It is a row of its group (Card rows): give the click, selection and hover modifiers through [modifier] ([selectablePlace]). [showUnrated]
+ * gives an unrated trail the map's grey line, where its row stands among other places' marks (places/explore). A [note] sits muted under
+ * the line ("First time", sites/summits).
  */
 @Composable
 fun PlaceRow(
@@ -267,8 +256,8 @@ private fun SiteRing(overhead: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * A browse row's click, selection and hover, filling its card (Card rows): marked while [selected], highlighted while the map's pointer is
- * on its line ([hover] holds [key]); a tap selects it on a touch screen ([onTap]) and a click opens it with a pointer ([onOpen]).
+ * A browse row's click, selection and hover (Card rows): marked while [selected], highlighted while the map's pointer is on its line
+ * ([hover] holds [key]); a tap selects it on a touch screen ([onTap]) and a click opens it with a pointer ([onOpen]).
  */
 @Composable
 fun Modifier.selectablePlace(
@@ -288,42 +277,6 @@ fun Modifier.selectablePlace(
         .highlightInset(placement = HighlightPlacement.Fill)
 }
 
-/**
- * One row of a card of rows drawn a row at a time in a lazy list: the card's ground and hairline, its corners rounded on the [first] and
- * [last] rows, a divider over every row but the first, and the card's 16dp side padding, so a [HighlightPlacement.Fill] row reaches its
- * edges. It sits [side] in from the list's sides: 16dp, or none in a list that already insets its content (a page's own padding).
- */
-@Composable
-fun Modifier.lazyCardRow(first: Boolean, last: Boolean, side: Dp = CARD_SIDE): Modifier {
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    val ground = AppCardColors.container
-    val radius = CARD_RADIUS
-    val shape =
-        RoundedCornerShape(
-            topStart = if (first) radius else 0.dp,
-            topEnd = if (first) radius else 0.dp,
-            bottomStart = if (last) radius else 0.dp,
-            bottomEnd = if (last) radius else 0.dp,
-        )
-    return this.padding(horizontal = side)
-        .clip(shape)
-        .background(ground)
-        .drawWithContent {
-            drawContent()
-            // The card's hairline: its sides on every row, its top on the first and its bottom on the last, as one card's border; the
-            // rows between keep the card's dividers.
-            val stroke = 1.dp.toPx()
-            val reach = if (first) 0f else stroke * 2
-            val below = if (last) 0f else stroke * 2
-            val outer = shape.createOutline(Size(size.width, size.height + reach + below), layoutDirection, this)
-            clipRect {
-                translate(top = -reach) { drawOutline(outer, outline, style = Stroke(stroke * 2)) }
-                if (!first) drawLine(outline, Offset(0f, 0f), Offset(size.width, 0f), stroke)
-            }
-        }
-        .padding(horizontal = CARD_SIDE)
-}
-
 private val SITE_RING = 22.dp
 private val SITE_RING_WIDTH = 2.5.dp
 private val LINE_ARROW = 14.dp
@@ -332,5 +285,3 @@ private val CRAG_GLYPH = 15.dp
 
 /** The mark's slot, as wide as the widest mark (a site's ring), so every row's name lines up. */
 private val MARK_SLOT = maxOf(SWATCH_LENGTH, SITE_RING)
-private val CARD_RADIUS = 16.dp
-private val CARD_SIDE = 16.dp

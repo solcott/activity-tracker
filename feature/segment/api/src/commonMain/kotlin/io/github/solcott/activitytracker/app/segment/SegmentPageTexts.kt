@@ -19,7 +19,10 @@ object SegmentPageTexts {
     /** The star's label: Star segment, or Unstar segment when [starred]. */
     fun star(starred: Boolean): AppText = AppText.named(if (starred) "segment_unstar" else "segment_star")
 
-    /** The [profile]'s high and low points in [units], over its card (segments/segment-elevation). */
+    /** The heading over the profile, as on a trail's page: Elevation. */
+    val profileTitle: AppText = AppText.named("path_profile_title")
+
+    /** The [profile]'s high and low points in [units], over its chart (segments/segment-elevation). */
     fun extremes(profile: SegmentProfile, units: UnitSystem): AppText =
         AppText.named("segment_elevation_range", StatText.elevation(profile.highM, units), StatText.elevation(profile.lowM, units))
 

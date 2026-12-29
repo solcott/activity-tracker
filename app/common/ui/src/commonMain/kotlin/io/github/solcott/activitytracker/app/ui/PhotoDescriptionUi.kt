@@ -36,10 +36,10 @@ import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptions
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionsEvent
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.AppTile
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -137,7 +137,7 @@ fun PhotoDescriptionSheet(
 fun PhotoReminderNote(descriptions: PhotoDescriptions, modifier: Modifier = Modifier) {
     if (!descriptions.remind) return
     val send = descriptions.eventSink
-    AppCard(modifier.fillMaxWidth().testTag(TestTags.PHOTO_REMINDER)) {
+    AppTile(modifier.testTag(TestTags.PHOTO_REMINDER)) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
             Text(PhotoDescriptionTexts.reminder(descriptions).string(), style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

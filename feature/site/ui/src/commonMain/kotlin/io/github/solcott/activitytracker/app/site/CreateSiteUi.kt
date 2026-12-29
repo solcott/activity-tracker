@@ -10,7 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.RouteEnds
-import io.github.solcott.activitytracker.app.segment.CreatePlaceMapCard
+import io.github.solcott.activitytracker.app.segment.CreatePlaceMap
 import io.github.solcott.activitytracker.app.segment.CreatePlaceMessage
 import io.github.solcott.activitytracker.app.segment.CreatePlaceNameStrip
 import io.github.solcott.activitytracker.app.segment.CreatePlaceNotices
@@ -20,8 +20,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PublishBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSlider
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.string
@@ -64,7 +64,7 @@ fun CreateSiteUi(state: CreateSiteState, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ColumnScope.Form(state: CreateSiteState, outline: String) {
-    CreatePlaceMapCard(Modifier.fillMaxWidth()) {
+    CreatePlaceMap(Modifier.fillMaxWidth()) {
         ActivityMap(outline, Modifier.fillMaxWidth(), height = MAP_HEIGHT, ends = RouteEnds.HIDDEN)
     }
     CreatePlaceNotices(
@@ -83,7 +83,7 @@ private fun Strips(state: CreateSiteState) {
     val units = LocalUnitSystem.current
     val toggle = { strip: CreateSiteStrip -> state.eventSink(CreateSiteEvent.ToggleStrip(strip)) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    AppStripCard(Modifier.fillMaxWidth()) {
+    AppGroup(top = 0.dp, inset = 0.dp) {
         AppSummaryStrip(
             title = CreateSiteTexts.radiusTitle.string(),
             summary = null,

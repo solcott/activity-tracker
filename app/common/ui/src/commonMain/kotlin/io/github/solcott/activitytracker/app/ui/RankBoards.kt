@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -43,13 +44,13 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.text.LabelText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -304,11 +305,11 @@ fun <E : Any> RankBoardScreen(
 
 /**
  * A board in brief on its place's page: [title], the [leader] and their [leaderValue], or [noneText] while it has none (nothing when
- * [noneText] is null too, a board that hasn't loaded), and [viewerText], the viewer's own place, when they're on it. Tapping it opens the
- * board. [stacked] puts the value under the name, for a card that shares its row with another.
+ * [noneText] is null too, a board that hasn't loaded), and [viewerText], the viewer's own place, when they're on it. It is one control on
+ * the page, opening the board. [stacked] puts the value under the name, for a board that shares its row with another ([LeaderCardGap]).
  */
 @Composable
-@Suppress("LongParameterList") // A summary card's parts.
+@Suppress("LongParameterList") // A summary's parts.
 fun LeaderCard(
     title: String,
     leader: ProfileViewBasic?,
@@ -319,30 +320,40 @@ fun LeaderCard(
     modifier: Modifier = Modifier,
     stacked: Boolean = false,
 ) {
-    AppCard(onClick, modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (leader == null) {
-                noneText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            } else {
-                val name = LabelText.name(leader).string()
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(leader, 36.dp)
-                    if (stacked) {
-                        Column(Modifier.weight(1f)) {
-                            Text(leaderValue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    } else {
-                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text(leaderValue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    Column(
+        modifier.highlight(placement = HighlightPlacement.Bleed).clickable(role = Role.Button, onClick = onClick).highlightInset(),
+        verticalArrangement = Arrangement.spacedBy(PageRhythm.HeadingGap),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f, fill = false).semantics { heading() }, style = PageRhythm.heading)
+            PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
+        }
+        if (leader == null) {
+            noneText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } else {
+            val name = LabelText.name(leader).string()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Avatar(leader, 36.dp)
+                if (stacked) {
+                    Column(Modifier.weight(1f)) {
+                        Text(leaderValue, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                } else {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(leaderValue, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
-            viewerText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
+        viewerText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
+
+/** Between two [LeaderCard]s side by side: room for both rounded highlights. */
+val LeaderCardGap: Dp = 24.dp
+
+/** Over a [LeaderCard], whose highlight keeps some of [PageRhythm.SectionGap] itself. */
+val LeaderCardTop: Dp = PageRhythm.SectionGap - 8.dp
 
 /**
  * The viewer's own place, fixed under a board's list while it isn't among the rows loaded: "Your place" over [row], their row, on the next

@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexBox
@@ -26,19 +27,22 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.AmenityCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LeaderCard
+import io.github.solcott.activitytracker.app.ui.LeaderCardGap
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
-import io.github.solcott.activitytracker.app.ui.PlaceListPadding
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.colors
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
+import io.github.solcott.activitytracker.app.ui.placeListPadding
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
@@ -149,7 +153,7 @@ private fun Loaded(state: SegmentState, segment: SegmentView, padding: PaddingVa
     PlacePageLayout(
         sign = sign,
         map = { m, covered -> SegmentMap(state, covered, m) },
-        list = { m, _ -> SheetList(state, segment, onRetry, m) },
+        list = { m, inSheet -> SheetList(state, segment, onRetry, inSheet, m) },
         modifier = Modifier.fillMaxSize().padding(padding),
         lines = { SignLines(state, sign.look.colors().muted) },
     )
@@ -178,22 +182,23 @@ private fun SegmentMap(state: SegmentState, coveredBottom: Dp, modifier: Modifie
 
 /** The sheet under the sign, in the order segments/segment-page gives; a part with nothing to show is left out. */
 @Composable
-private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> Unit, inSheet: Boolean, modifier: Modifier = Modifier) {
     // A lift is matched but never ranked or renamed (segments/segment-lifts): no leaderboard, Mayor or names.
     val lift = state.isLift
     LazyColumn(
         modifier,
-        contentPadding = PlaceListPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = placeListPadding(inSheet),
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadSegment, onRetry, showProgress = state.showsRefreshProgress) }
         // Who looks after it (segments/trail-updates), under the sign: the land manager, the race organizer, then the steward.
         listOfNotNull(state.landManager, state.raceOrganizer, state.steward).forEach { line ->
             item { StewardLineRow(line, onOpen = { state.eventSink(SegmentEvent.OpenClub(it)) }) }
         }
-        state.group?.takeIf { it.offered }?.let { group -> item { GroupChoices(group, state.eventSink) } }
+        state.group
+            ?.takeIf { it.offered }
+            ?.let { group -> item { Box(Modifier.padding(vertical = 8.dp)) { GroupChoices(group, state.eventSink) } } }
         // The middle sheet shows the sign and the boards, or the first effort without them (ui/card-pages).
-        if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead()) }
+        if (state.showsBoards) item { Boards(state, Modifier.mapSheetLead().padding(top = 4.dp)) }
         // Shared with someone who isn't signed in: the page's one call to sign in, where their place would be.
         state.signedOut?.let { viewer ->
             item(key = "signedOut") {
@@ -201,6 +206,7 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
                     viewer,
                     SignInReason.Leaderboard,
                     onAsk = { reason, create -> state.eventSink(SegmentEvent.AskSignIn(reason, create)) },
+                    modifier = Modifier.padding(top = PageRhythm.GroupGap),
                 )
             }
         }
@@ -236,15 +242,13 @@ private fun SheetList(state: SegmentState, segment: SegmentView, onRetry: () -> 
 @Composable
 private fun ProfileCard(profile: SegmentProfile) {
     val units = LocalUnitSystem.current
-    AppCard {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                SegmentPageTexts.extremes(profile, units).string(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SegmentProfileChart(profile, Modifier.padding(top = 8.dp))
-        }
+    AppGroup(title = SegmentPageTexts.profileTitle.string(), inset = 0.dp) {
+        Text(
+            SegmentPageTexts.extremes(profile, units).string(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AppChartPanel(Modifier.padding(top = 8.dp)) { SegmentProfileChart(profile) }
     }
 }
 
@@ -259,10 +263,11 @@ private fun Boards(state: SegmentState, modifier: Modifier = Modifier) {
         config = {
             wrap(FlexWrap.Wrap)
             maxItemsInEachLine(2)
-            gap(12.dp)
+            columnGap(LeaderCardGap)
+            rowGap(PageRhythm.GroupGap)
         },
     ) {
-        // Each card at least BOARD_CARD_MIN_WIDTH and sharing what's left; two that don't fit wrap rather than shrink.
+        // Each at least BOARD_CARD_MIN_WIDTH and sharing what's left; two that don't fit wrap rather than shrink.
         val card = Modifier.flex {
             basis(BOARD_CARD_MIN_WIDTH)
             grow(1f)
@@ -312,7 +317,7 @@ private fun LeaderboardCard(
  */
 @Composable
 private fun Footer(state: SegmentState, segment: SegmentView) {
-    Column(Modifier.padding(top = 8.dp)) {
+    Column(Modifier.padding(top = PageRhythm.GroupGap)) {
         CreatedBy(segment.creator.handle.value)
         state.credit?.let { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
         PlaceStatus(
@@ -327,7 +332,7 @@ private fun Footer(state: SegmentState, segment: SegmentView) {
 /** The pane beside the map on a wide window, headed by the sign, as the Trail page's list pane is. */
 
 /** The narrowest a board card gets before the row wraps it under the other. */
-private val BOARD_CARD_MIN_WIDTH = 160.dp
+private val BOARD_CARD_MIN_WIDTH = 148.dp
 
 /** The segment's community names (segments/segment-names), through the shared names list: Propose, the open proposals and the history. */
 @Composable
@@ -340,6 +345,7 @@ private fun SegmentNames(state: SegmentState, segment: SegmentView) {
         canPropose = state.canPropose,
         canVote = state.canVote,
         fields = state.names,
+        modifier = Modifier.padding(top = 12.dp),
     )
 }
 

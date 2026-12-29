@@ -30,7 +30,6 @@ import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -87,34 +86,35 @@ fun SegmentMapUi(state: SegmentMapState, modifier: Modifier = Modifier) {
                     val pinned = state.pinnedAmenity
                     val creditLines = credit?.let { SegmentCreditTexts.lines(it).toImmutableList() }
                     if (pinned != null) {
-                        // The amenity tapped, in place of the figures (places/amenities): the card holds its row, open lines and
-                        // Directions alone, and the page's credit goes under it.
-                        AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) { PinnedAmenity(pinned, Modifier.padding(16.dp)) }
+                        // The amenity tapped, in place of the figures (places/amenities): its row, open lines and Directions,
+                        // then the page's credit.
+                        PinnedAmenity(pinned, Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES))
                         creditLines?.let { lines ->
-                            Column(Modifier.padding(start = 32.dp, end = 32.dp, bottom = 16.dp)) { CreditLines(lines) }
+                            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { CreditLines(lines) }
                         }
                     } else if (figures.isNotEmpty() || creditLines != null) {
-                        AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (figures.isNotEmpty()) {
-                                    Row(Modifier.fillMaxWidth()) {
-                                        for (figure in figures) {
-                                            Column(Modifier.weight(1f)) {
-                                                AppStat(figure.value.string(), figure.label.string())
-                                                figure.detail?.let {
-                                                    Text(
-                                                        it.string(),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp).testTag(TestTags.MAP_FIGURES),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (figures.isNotEmpty()) {
+                                Row(Modifier.fillMaxWidth()) {
+                                    for (figure in figures) {
+                                        Column(Modifier.weight(1f)) {
+                                            AppStat(figure.value.string(), figure.label.string())
+                                            figure.detail?.let {
+                                                Text(
+                                                    it.string(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
                                             }
                                         }
-                                        repeat(MAP_FIGURES - figures.size) { Spacer(Modifier.weight(1f)) }
                                     }
+                                    repeat(MAP_FIGURES - figures.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                                creditLines?.let { CreditLines(it) }
                             }
+                            creditLines?.let { CreditLines(it) }
                         }
                     }
                 }

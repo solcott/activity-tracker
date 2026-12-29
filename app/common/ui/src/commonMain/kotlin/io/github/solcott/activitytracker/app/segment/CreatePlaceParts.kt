@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,11 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
@@ -69,14 +70,12 @@ fun CreatePlaceNotices(
     }
 }
 
-/** A create form's map card: [map] across the card, then anything [under] it (a segment's figures). */
+/** A create form's map: [map] in a rounded frame, then anything [under] it (a segment's figures). */
 @Composable
-fun CreatePlaceMapCard(modifier: Modifier = Modifier, under: (@Composable () -> Unit)? = null, map: @Composable () -> Unit) {
-    AppCard(modifier) {
-        Column {
-            map()
-            under?.invoke()
-        }
+fun CreatePlaceMap(modifier: Modifier = Modifier, under: (@Composable () -> Unit)? = null, map: @Composable () -> Unit) {
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)) { map() }
+        under?.invoke()
     }
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -66,31 +67,38 @@ import io.github.solcott.activitytracker.app.ui.BoardChips
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LeaderCard
+import io.github.solcott.activitytracker.app.ui.LeaderCardGap
+import io.github.solcott.activitytracker.app.ui.LeaderCardTop
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
-import io.github.solcott.activitytracker.app.ui.PlaceListPadding
+import io.github.solcott.activitytracker.app.ui.PlaceFirstTop
 import io.github.solcott.activitytracker.app.ui.PlacePageLayout
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuChip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
+import io.github.solcott.activitytracker.app.ui.placeListPadding
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -151,7 +159,7 @@ private fun Loaded(state: SiteState, site: SiteView, padding: PaddingValues, she
     PlacePageLayout(
         sign = sign,
         map = { m, covered -> SiteMap(state, covered, m) },
-        list = { m, _ -> SheetList(state, site, listState, onRetry, m) },
+        list = { m, inSheet -> SheetList(state, site, listState, onRetry, inSheet, m) },
         modifier = Modifier.fillMaxSize().padding(padding),
         sheetState = rememberMapSheetState(sheet),
     )
@@ -185,20 +193,28 @@ private fun SheetList(
     site: SiteView,
     listState: LazyListState,
     onRetry: () -> Unit,
+    inSheet: Boolean,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier,
         state = listState,
-        contentPadding = PlaceListPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = placeListPadding(inSheet),
     ) {
         item { RefreshStatus(state.content, UiError.Kind.LoadDiveSite, onRetry) }
         // The middle sheet shows the sign and this card (ui/card-pages).
         if (state.hasReports) {
             // Its official or steward band first, then climbers' or surfers' word (sites/crags, sites/water-spots).
             state.reports.card?.let { card ->
-                item { ConditionsCard(card, state.reports.eventSink, onOpenWorkday = {}, modifier = Modifier.mapSheetLead()) }
+                item {
+                    ConditionsCard(
+                        card,
+                        state.reports.eventSink,
+                        modifier = Modifier.mapSheetLead(),
+                        onOpenWorkday = {},
+                        top = PlaceFirstTop,
+                    )
+                }
             }
         } else if (state.isSummitOrPass || state.isVenue) {
             state.yourVisits?.let { visits -> item { YourVisitsCard(state, visits, Modifier.mapSheetLead()) } }
@@ -208,7 +224,9 @@ private fun SheetList(
         // A venue's Sports here, its sport choice, then one Regulars card for the chosen sport (sites/venues).
         if (state.isVenue) {
             if (state.sportRows.isNotEmpty()) item { SportsHereCard(state) }
-            state.sportChoice?.let { choice -> item { SportChoice(choice, state.sportSegmented, state.eventSink) } }
+            state.sportChoice?.let { choice ->
+                item { Box(Modifier.padding(top = PageRhythm.GroupGap)) { SportChoice(choice, state.sportSegmented, state.eventSink) } }
+            }
             state.regulars?.let { regulars -> item { VenueRegularsCard(regulars, state) } }
         }
         if (state.photos.isNotEmpty()) item { Photos(state) }
@@ -216,7 +234,10 @@ private fun SheetList(
             ?.takeUnless { state.isVenue }
             ?.let { regulars ->
                 item {
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        Modifier.padding(top = LeaderCardTop).height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(LeaderCardGap),
+                    ) {
                         TopRegularCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
                         YourDivesCard(regulars, state, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -239,18 +260,21 @@ private fun SheetList(
 private fun ConditionsCard(state: SiteState, modifier: Modifier = Modifier) {
     val units = LocalUnitSystem.current
     val conditions = state.conditions
-    AppCard(modifier.fillMaxWidth().testTag(SiteTags.CONDITIONS)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(SitePageTexts.conditionsTitle.string(), style = MaterialTheme.typography.titleSmall)
-            val figures = state.conditionFigures(units)
-            if (conditions == null || figures.isEmpty()) {
-                Text(SitePageTexts.conditionsNone.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Row(Modifier.fillMaxWidth()) {
-                    figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-                }
-                ConditionsDetail(conditions)
+    AppGroup(
+        modifier.testTag(SiteTags.CONDITIONS),
+        SitePageTexts.conditionsTitle.string(),
+        top = PlaceFirstTop,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val figures = state.conditionFigures(units)
+        if (conditions == null || figures.isEmpty()) {
+            Text(SitePageTexts.conditionsNone.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                figures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
             }
+            ConditionsDetail(conditions)
         }
     }
 }
@@ -261,15 +285,18 @@ private fun ConditionsCard(state: SiteState, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun YourVisitsCard(state: SiteState, visits: SiteViewerVisits, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth().testTag(SiteTags.YOUR_VISITS)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(state.yourVisitsTitle.string(), style = MaterialTheme.typography.titleSmall)
-            Row(Modifier.fillMaxWidth()) {
-                state.yourVisitFigures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
-            }
-            SitePageTexts.firstThisYear(visits)?.let {
-                Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    AppGroup(
+        modifier.testTag(SiteTags.YOUR_VISITS),
+        state.yourVisitsTitle.string(),
+        top = PlaceFirstTop,
+        inset = 0.dp,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            state.yourVisitFigures.forEach { AppStat(it.value.string(), it.label.string(), Modifier.weight(1f)) }
+        }
+        SitePageTexts.firstThisYear(visits)?.let {
+            Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -277,25 +304,24 @@ private fun YourVisitsCard(state: SiteState, visits: SiteViewerVisits, modifier:
 /** A venue's Sports here (sites/venues): each sport's icon, its name over the facility it is done on, and its visits trailing. */
 @Composable
 private fun SportsHereCard(state: SiteState, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth().testTag(SiteTags.SPORTS_HERE)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(VenuePageTexts.sportsTitle.string(), style = MaterialTheme.typography.titleSmall)
-            state.sportRows.forEach { row ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ActivityTypeIcon(row.icon, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(Modifier.weight(1f)) {
-                        Text(row.title.string(), style = MaterialTheme.typography.bodyLarge)
-                        row.line?.let {
-                            Text(
-                                it.string(),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Text(row.visits.string(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+    AppRowGroup(state.sportRows, modifier.testTag(SiteTags.SPORTS_HERE), VenuePageTexts.sportsTitle.string(), inset = 0.dp) { _, row ->
+        Row(
+            Modifier.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ActivityTypeIcon(row.icon, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                Text(row.title.string(), style = MaterialTheme.typography.bodyLarge)
+                row.line?.let {
+                    Text(
+                        it.string(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+            Text(row.visits.string(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -319,7 +345,7 @@ private fun SportChoice(choice: BoardChoice, segmented: Boolean, eventSink: (Sit
     }
 }
 
-/** A venue's Regulars for the chosen sport, in one card: its top regular and the viewer's place; tapping it opens the whole board. */
+/** A venue's Regulars for the chosen sport, in one block: its top regular and the viewer's place; tapping it opens the whole board. */
 @Composable
 private fun VenueRegularsCard(regulars: RegularsSummary, state: SiteState) {
     LeaderCard(
@@ -329,7 +355,7 @@ private fun VenueRegularsCard(regulars: RegularsSummary, state: SiteState) {
         noneText = VenuePageTexts.regularsNone.string(),
         viewerText = SitePageTexts.yourRank(regulars.viewer)?.string(),
         onClick = { state.eventSink(SiteEvent.OpenRegulars) },
-        modifier = Modifier.fillMaxWidth().testTag(SiteTags.VENUE_REGULARS),
+        modifier = Modifier.padding(top = PageRhythm.GroupGap).fillMaxWidth().testTag(SiteTags.VENUE_REGULARS),
     )
 }
 
@@ -340,8 +366,7 @@ private fun VenueRegularsCard(regulars: RegularsSummary, state: SiteState) {
 private fun Photos(state: SiteState) {
     val photos = state.photos
     val more = state.morePhotos
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSectionHeader(SitePageTexts.photosTitle.string(), inset = 0.dp)
+    AppGroup(title = SitePageTexts.photosTitle.string(), inset = 0.dp) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(photos, key = { _, photo -> "${photo.dive.value} ${photo.index}" }) { index, photo ->
                 val open = { state.eventSink(SiteEvent.OpenPhoto(photo)) }
@@ -400,51 +425,50 @@ private fun YourDivesCard(regulars: RegularsSummary, state: SiteState, modifier:
  */
 @Composable
 private fun RoutesCard(card: CragRoutesCard, eventSink: (SiteEvent) -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth().testTag(CragRoutesTags.CARD)) {
-        Column(Modifier.padding(vertical = 12.dp)) {
+    AppGroup(modifier.testTag(CragRoutesTags.CARD), AppText.named("route_crag_routes").string(), inset = 0.dp) {
+        // The chips scroll to the page's edges.
+        StyleChips(
+            card.summary.chips,
+            card::isChosen,
+            onChoose = { eventSink(SiteEvent.RouteStyleChosen(it)) },
+            Modifier.outdent(PageRhythm.Gutter),
+        )
+        card.bands.forEach { band ->
             Text(
-                AppText.named("route_crag_routes").string(),
-                Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.titleSmall,
+                band.heading.string(),
+                Modifier.padding(top = 12.dp, bottom = 4.dp).testTag(CragRoutesTags.BAND),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            StyleChips(card.summary.chips, card::isChosen, onChoose = { eventSink(SiteEvent.RouteStyleChosen(it)) })
-            card.bands.forEach { band ->
-                Text(
-                    band.heading.string(),
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).testTag(CragRoutesTags.BAND),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            AppStripRows(band.routes) { _, route ->
+                val view = card.viewOf(route)
+                RouteRow(
+                    route,
+                    onClick = { eventSink(SiteEvent.OpenRoute(route)) },
+                    best = view?.viewer?.best,
+                    ascents = view?.ascents,
+                    modifier = Modifier.testTag(CragRoutesTags.ROW),
                 )
-                band.routes.forEach { route ->
-                    val view = card.viewOf(route)
-                    RouteRow(
-                        route,
-                        onClick = { eventSink(SiteEvent.OpenRoute(route)) },
-                        best = view?.viewer?.best,
-                        ascents = view?.ascents,
-                        // A Fill row draws its highlight out to the card's edges from inside its padding.
-                        modifier = Modifier.padding(horizontal = 16.dp).testTag(CragRoutesTags.ROW),
-                    )
-                }
             }
-            AppListRow(
-                title = card.allText.string(),
-                modifier = Modifier.padding(horizontal = 16.dp).testTag(CragRoutesTags.ALL),
-                onClick = { eventSink(SiteEvent.OpenCragRoutes) },
-                placement = HighlightPlacement.Fill,
-                trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            )
         }
+        AppStripDivider()
+        AppListRow(
+            title = card.allText.string(),
+            modifier = Modifier.testTag(CragRoutesTags.ALL),
+            onClick = { eventSink(SiteEvent.OpenCragRoutes) },
+            placement = HighlightPlacement.Fill,
+            trailing = { PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        )
     }
 }
 
-/** Names and About in one card, each opening in place, one at a time. */
+/** Names and About, each opening in place, one at a time. */
 @Composable
 private fun Strips(state: SiteState, site: SiteView, modifier: Modifier = Modifier) {
     val toggle = { strip: SiteStrip -> state.eventSink(SiteEvent.ToggleStrip(strip)) }
     val proposals = remember(site.nameProposals) { state.proposals }
     val history = remember(site.nameHistory) { state.history }
-    AppStripCard(modifier.fillMaxWidth()) {
+    AppGroup(modifier, inset = 0.dp) {
         AppSummaryStrip(
             title = SitePageTexts.namesTitle.string(),
             summary = PlaceNameTexts.summary(site.currentName, proposals.size, state.canPropose).string(),
@@ -540,19 +564,22 @@ private fun About(state: SiteState, site: SiteView) {
 
 /** The dives at the site, newest first, each opening its page, then the next page's spinner or failure, or that there are none. */
 private fun LazyListScope.dives(state: SiteState) {
-    item { AppSectionHeader(SiteTexts.visitsHeading(state.kind).string(), Modifier.padding(top = 8.dp), inset = 0.dp) }
+    item { AppGroupHeader(SiteTexts.visitsHeading(state.kind).string(), inset = 0.dp) }
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(SiteEvent.RetryDives) }
     itemsIndexed(state.dives.items, key = { _, item -> item.uri.value }) { i, dive ->
         val open = { state.eventSink(SiteEvent.OpenDive(dive.uri)) }
-        ActivityCard(
-            dive,
-            onClick = open,
-            onAuthorClick = null,
-            onLike = null,
-            onOpenMedia = { open() },
-            showActions = false,
-            divider = i > 0,
-        )
+        // The sheet runs to the edges, so the band between two activities does too.
+        CompositionLocalProvider(LocalPageBleed provides PageRhythm.Gutter) {
+            ActivityCard(
+                dive,
+                onClick = open,
+                onAuthorClick = null,
+                onLike = null,
+                onOpenMedia = { open() },
+                showActions = false,
+                divider = i > 0,
+            )
+        }
     }
     pagedFooter(state.dives, UiError.Kind.LoadDiveSiteDives, onRetry = { state.eventSink(SiteEvent.RetryDives) }) {
         EmptyListText(SiteTexts.noVisits(state.kind).string(), color = MaterialTheme.colorScheme.onSurfaceVariant)

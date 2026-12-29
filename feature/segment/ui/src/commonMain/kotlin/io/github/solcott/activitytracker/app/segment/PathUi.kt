@@ -1,10 +1,10 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.MapInsets
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.login.SignInReason
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.EmptyListText
-import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.MapBrowseHover
 import io.github.solcott.activitytracker.app.ui.MapSheetDetent
@@ -50,16 +47,15 @@ import io.github.solcott.activitytracker.app.ui.SelectableRow
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
 import io.github.solcott.activitytracker.app.ui.TestTags
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
@@ -70,13 +66,13 @@ import io.github.solcott.activitytracker.app.ui.bringToTop
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.mapBrowseHover
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
+import io.github.solcott.activitytracker.app.ui.placeListRoom
 import io.github.solcott.activitytracker.app.ui.reducesMotion
 import io.github.solcott.activitytracker.app.ui.rememberMapBrowseHover
 import io.github.solcott.activitytracker.app.ui.rememberMapSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GetPath
 import io.github.solcott.activitytracker.location.GeoPoint
 import kotlinx.collections.immutable.persistentSetOf
@@ -164,7 +160,7 @@ private fun PathProfileChart(state: PathState, hover: MapBrowseHover, onScrub: (
         Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 16.dp).testTag(TestTags.PATH_PROFILE),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AppSectionHeader(state.profileTitle.string(), inset = 0.dp)
+        AppGroupHeader(state.profileTitle.string(), top = 0.dp, inset = 0.dp)
         // How much it climbs, which the sign leaves to the profile (segments/path-profile).
         state.climb(LocalUnitSystem.current)?.let {
             Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -215,75 +211,23 @@ private fun PathList(
     listState: LazyListState,
     hover: MapBrowseHover,
     modifier: Modifier = Modifier,
-    profile: @Composable () -> Unit = {},
+    profile: (@Composable () -> Unit)? = null,
 ) {
     val units = LocalUnitSystem.current
-    LazyColumn(modifier, state = listState) {
+    // What follows the header sits right under the sign when nothing comes before it, else a group's gap below.
+    val opens = state.headerIsEmpty && (profile == null || state.profileChart == null)
+    LazyColumn(modifier, state = listState, contentPadding = PaddingValues(bottom = placeListRoom(inSheet = profile != null))) {
         // Always a row, empty while the profile is docked under the map, so the rows after it keep their indexes (HEADER_ROWS).
         // The middle sheet shows the sign and the conditions card, or the profile without one (ui/card-pages).
-        item(key = "profile") { Box(if (!state.showsConditions) Modifier.mapSheetLead() else Modifier) { profile() } }
-        item(key = "header") {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
-                // Who looks after it (segments/trail-updates), under the sign.
-                listOfNotNull(state.landManager, state.raceOrganizer, state.steward).forEach { line ->
-                    StewardLineRow(line, onOpen = { state.eventSink(PathEvent.OpenClub(it)) }, Modifier.padding(bottom = 8.dp))
-                }
-                // What its segments are like now (segments/trail-reports), at the head of the list.
-                // A section's flow leads it, after any official status (segments/path-page).
-                if (state.showsConditions) {
-                    PathConditions(
-                        state.conditions,
-                        state.eventSink,
-                        Modifier.padding(bottom = 12.dp).mapSheetLead(),
-                        flow = state.flow(LocalClock.current.now(), units),
-                    )
-                }
-                // The land manager's photo and description (segments/path-media); its numbers are on the sign.
-                OfficialPhoto(state, Modifier.padding(top = 12.dp))
-                OfficialDescription(state, Modifier.padding(top = 12.dp, bottom = 4.dp))
-                // Shared with someone who isn't signed in: the page's one call to sign in, in the header so the rows keep their indexes.
-                state.signedOut?.let { viewer ->
-                    SignedOutPlaceCard(
-                        viewer,
-                        SignInReason.Open,
-                        onAsk = { reason, create -> state.eventSink(PathEvent.AskSignIn(reason, create)) },
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-            }
-        }
+        item(key = "profile") { Box(if (!state.showsConditions) Modifier.mapSheetLead() else Modifier) { profile?.invoke() } }
+        item(key = "header") { PathHeader(state) }
         // A section's rapids down the river (segments/path-page), then what's along the way (places/amenities), after the description
-        // and before Trail details, a row at a time on their cards.
-        amenityCardItems(state.rapids, top = 8.dp)
-        amenityCardItems(state.amenities, top = 8.dp)
-        item(key = DETAILS_KEY) {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                if (state.offersDetails) DetailsFold(state)
-                PathFilterBar(state, Modifier.padding(vertical = 8.dp))
-                if (state.offersAllSections) {
-                    AppTextButton(onClick = { state.eventSink(state.allSectionsEvent) }, Modifier.testTag(TestTags.PATH_ALL_SECTIONS)) {
-                        Text(PathTexts.allSections(state.allSectionsExpanded).string())
-                    }
-                }
-            }
-        }
+        // and before Trail details, a row at a time.
+        amenityCardItems(state.rapids, top = if (opens) FIRST_TOP else PageRhythm.SectionGap)
+        amenityCardItems(state.amenities, top = if (opens && state.rapids == null) FIRST_TOP else PageRhythm.SectionGap)
+        item(key = DETAILS_KEY) { DetailsAndFilters(state, first = opens && state.rapids == null && state.amenities == null) }
         item(key = REFRESH_KEY) { RefreshStatus(state.content, UiError.Kind.LoadPath, { state.eventSink(PathEvent.Retry) }) }
-        for (entry in state.shown.items) {
-            when (entry) {
-                is PathListItem.Group -> item(key = entry.key) { GroupRow(state, entry.group, hover, units) }
-                is PathListItem.Section -> {
-                    val expanded = state.isExpanded(entry)
-                    item(key = entry.key) { SectionRow(state, entry, expanded, hover, units) }
-                    // The land manager's photo and description of the section, over its rows (segments/path-page).
-                    if (expanded && entry.hasMedia) item(key = "${entry.key}:media") { SectionMedia(state, entry, SECTION_INDENT) }
-                    if (expanded) {
-                        items(entry.rows, key = { it.shown.uri.value }) { group ->
-                            GroupRow(state, group, hover, units, indent = SECTION_INDENT)
-                        }
-                    }
-                }
-            }
-        }
+        segmentRows(state, hover, units)
         if (state.empty) item(key = "none") { EmptyListText(PathTexts.noneHere.string()) }
         if (state.noMatches) {
             item(key = "noMatches") {
@@ -300,6 +244,29 @@ private fun PathList(
     }
 }
 
+/** Over the first group under the sign, below the header row's own padding. */
+private val FIRST_TOP = 8.dp
+
+/** The path's segments, under their sections when it has any, a collapsed section's rows left out. */
+private fun LazyListScope.segmentRows(state: PathState, hover: MapBrowseHover, units: UnitSystem) {
+    for (entry in state.shown.items) {
+        when (entry) {
+            is PathListItem.Group -> item(key = entry.key) { GroupRow(state, entry.group, hover, units) }
+            is PathListItem.Section -> {
+                val expanded = state.isExpanded(entry)
+                item(key = entry.key) { SectionRow(state, entry, expanded, hover, units) }
+                // The land manager's photo and description of the section, over its rows (segments/path-page).
+                if (expanded && entry.hasMedia) item(key = "${entry.key}:media") { SectionMedia(state, entry, SECTION_INDENT) }
+                if (expanded) {
+                    items(entry.rows, key = { it.shown.uri.value }) { group ->
+                        GroupRow(state, group, hover, units, indent = SECTION_INDENT)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The data credits that end the sheet, one after another, when there are any. */
 private fun LazyListScope.creditItem(credits: List<SegmentCredit>) {
     if (credits.isEmpty()) return
@@ -307,33 +274,6 @@ private fun LazyListScope.creditItem(credits: List<SegmentCredit>) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
             credits.forEach { CreditLines(SegmentCreditTexts.lines(it).toImmutableList()) }
         }
-    }
-}
-
-/**
- * The Trail details folded to the shared summary strip in a card of its own (segments/trail-attributes): its title over up to three values,
- * opening the detail cards, each under its heading, beneath that card.
- */
-@Composable
-private fun DetailsFold(state: PathState) {
-    val expanded = state.detailsExpanded
-    AppStripCard(Modifier.padding(top = 12.dp)) {
-        AppSummaryStrip(
-            state.trailTitle.string(),
-            state.detailsSummary()?.string().orEmpty(),
-            expanded,
-            onToggle = { state.eventSink(PathEvent.ToggleDetails) },
-            onClickLabel = TrailTexts.toggleLabel(expanded).string(),
-            rowModifier = Modifier.testTag(TestTags.PATH_DETAILS_TOGGLE),
-        )
-    }
-    AnimatedVisibility(visible = expanded, enter = StripMotion.enter, exit = StripMotion.exit) {
-        TrailDetailGroups(
-            state.trailGroups().toImmutableList(),
-            Modifier.padding(top = 12.dp),
-            titled = false,
-            onOpenSegment = { state.eventSink(PathEvent.Open(AtUri(it))) },
-        )
     }
 }
 
@@ -355,7 +295,7 @@ private fun GroupRow(state: PathState, group: SegmentGroupRow, hover: MapBrowseH
             trailing = leader?.let { { LeaderColumn(it) } },
             closed = state.conditions?.closedLine(group.shown.uri.value),
         )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
     }
 }
 
@@ -417,7 +357,7 @@ private fun SectionRow(
                 )
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        AppStripDivider(Modifier.padding(horizontal = PageRhythm.Gutter))
     }
 }
 

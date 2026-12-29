@@ -31,7 +31,7 @@ import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
@@ -109,7 +109,7 @@ private fun ColumnScope.Notices(state: CreateRouteState) {
 private fun Strips(state: CreateRouteState) {
     val toggle = { strip: CreateRouteStrip -> state.eventSink(CreateRouteEvent.ToggleStrip(strip)) }
     val enabled = !state.publishing
-    AppStripCard(Modifier.fillMaxWidth()) {
+    AppGroup(top = 0.dp, inset = 0.dp) {
         CreatePlaceNameStrip(
             title = CreatePlaceTexts.nameTitle.string(),
             name = state.name,

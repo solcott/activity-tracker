@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +24,10 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.RouteRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -104,18 +107,19 @@ internal fun LazyListScope.routeBands(
 ) {
     bands.forEach { band ->
         item(key = "band ${band.routes.first().uri.value}") {
-            // Rows fill from the list's padding, so the heading lines up with their chips.
-            AppSectionHeader(band.heading.string(), Modifier.padding(top = 8.dp).testTag(CragRoutesTags.BAND), inset = 0.dp)
+            AppGroupHeader(band.heading.string(), Modifier.testTag(CragRoutesTags.BAND), top = PageRhythm.GroupGap, inset = 0.dp)
         }
-        items(band.routes, key = { it.uri.value }) { route ->
+        itemsIndexed(band.routes, key = { _, route -> route.uri.value }) { index, route ->
             val view = viewOf(route)
-            RouteRow(
-                route,
-                onClick = { onOpen(route) },
-                best = view?.viewer?.best,
-                ascents = view?.ascents,
-                modifier = Modifier.testTag(CragRoutesTags.ROW),
-            )
+            AppGroupRow(first = index == 0, inset = 0.dp) {
+                RouteRow(
+                    route,
+                    onClick = { onOpen(route) },
+                    best = view?.viewer?.best,
+                    ascents = view?.ascents,
+                    modifier = Modifier.testTag(CragRoutesTags.ROW),
+                )
+            }
         }
     }
 }

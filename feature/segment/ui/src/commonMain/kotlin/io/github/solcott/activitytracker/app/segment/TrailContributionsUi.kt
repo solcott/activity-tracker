@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,14 +23,17 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppFilterChip
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
+import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSheetHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -79,8 +81,8 @@ private fun TrailDetailSheet(sheet: TrailSheet, fields: TrailFields) {
             }
             if (sheet.suggestions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppSectionHeader(text("trail_suggested_heading").string())
-                    sheet.suggestions.forEach { SuggestionCard(it, send) }
+                    AppSectionHeader(text("trail_suggested_heading").string(), inset = 0.dp)
+                    Column { sheet.suggestions.forEachIndexed { index, row -> SuggestionCard(row, first = index == 0, send) } }
                     AppSectionFooter(text("trail_votes_private").string())
                 }
             }
@@ -101,9 +103,9 @@ private fun Answer(label: AppText, chosen: Boolean, onClick: () -> Unit, modifie
 }
 
 @Composable
-private fun SuggestionCard(row: SuggestionRow, send: (TrailEvent) -> Unit) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun SuggestionCard(row: SuggestionRow, first: Boolean, send: (TrailEvent) -> Unit) {
+    AppGroupRow(first, inset = 0.dp) {
+        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(row.value.string(), style = MaterialTheme.typography.titleMedium)
@@ -149,18 +151,12 @@ private fun TrailPickerSheet(picker: TrailPicker, send: (TrailEvent) -> Unit) {
             Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            picker.current?.let { Text(it.string(), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium) }
-            AppCard(Modifier.fillMaxWidth()) {
-                Column {
-                    picker.options.forEachIndexed { index, option ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        PickRow(option, selected = picker.selected == index) { send(TrailEvent.Pick(index)) }
-                    }
-                }
+            picker.current?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
+            AppRowGroup(picker.options, top = 0.dp, inset = 0.dp) { index, option ->
+                PickRow(option, selected = picker.selected == index) { send(TrailEvent.Pick(index)) }
             }
             Text(
                 text("trail_suggest_public").string(),
-                Modifier.padding(horizontal = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -171,9 +167,8 @@ private fun TrailPickerSheet(picker: TrailPicker, send: (TrailEvent) -> Unit) {
 @Composable
 private fun PickRow(option: TrailPickOption, selected: Boolean, onPick: () -> Unit) {
     Row(
-        // A row of the card of options, filling it on hover (DESIGN.md "Card rows").
+        // A row of the options (DESIGN.md "Card rows").
         Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
             .highlight(placement = HighlightPlacement.Fill)
             .selectable(selected = selected, enabled = !option.current, role = Role.RadioButton, onClick = onPick)
             .highlightInset(clickable = !option.current, placement = HighlightPlacement.Fill)
@@ -210,43 +205,34 @@ private fun PickRow(option: TrailPickOption, selected: Boolean, onPick: () -> Un
 /** The quick check after a recent ride: each detail with Still right and It's changed, then All still right and Not now. */
 @Composable
 internal fun QuickCheckCard(check: QuickCheck, send: (TrailEvent) -> Unit, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text("trail_quick_title").string(), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text("trail_quick_body").string(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            check.rows.forEach { row ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val value = row.value.string()
-                Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    AppIconButton(
-                        AppIcon.Check,
-                        text("trail_answer_still", row.value).string(),
-                        onClick = { send(TrailEvent.Answer(row.key, still = true)) },
-                        tint = if (row.stillRight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    AppIconButton(
-                        AppIcon.Close,
-                        text("trail_answer_changed", row.value).string(),
-                        onClick = { send(TrailEvent.Answer(row.key, still = false)) },
-                        tint = if (row.changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    AppGroup(modifier, text("trail_quick_title").string(), help = text("trail_quick_body").string(), inset = 0.dp) {
+        AppStripRows(check.rows) { _, row ->
+            val value = row.value.string()
+            Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                AppIconButton(
+                    AppIcon.Check,
+                    text("trail_answer_still", row.value).string(),
+                    onClick = { send(TrailEvent.Answer(row.key, still = true)) },
+                    tint = if (row.stillRight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                AppIconButton(
+                    AppIcon.Close,
+                    text("trail_answer_changed", row.value).string(),
+                    onClick = { send(TrailEvent.Answer(row.key, still = false)) },
+                    tint = if (row.changed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                AppTextButton(onClick = { send(TrailEvent.NotNow) }) { Text(text("trail_quick_later").string()) }
-                AppSecondaryButton(onClick = { send(TrailEvent.AllStillRight) }) { Text(text("trail_quick_all").string()) }
-            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            AppTextButton(onClick = { send(TrailEvent.NotNow) }) { Text(text("trail_quick_later").string()) }
+            AppSecondaryButton(onClick = { send(TrailEvent.AllStillRight) }) { Text(text("trail_quick_all").string()) }
         }
     }
 }
 
 /**
- * The regular's ways to add details: the invitation in place of the cards when the segment has none ([invite]), else an "Add a missing
+ * The regular's ways to add details: the invitation in place of the details when the segment has none ([invite]), else an "Add a missing
  * detail" control under them, each missing detail a chip that opens its picker.
  */
 @Composable
@@ -270,24 +256,16 @@ internal fun MissingDetails(fields: TrailFields, invite: Boolean, modifier: Modi
         }
     }
     if (invite) {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AppSectionHeader(TrailTexts.title.string())
-            AppCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(text("trail_empty_title").string(), style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text("trail_empty_body").string(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    chips()
-                }
-            }
-        }
-    } else {
-        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            AppSectionHeader(text("trail_add_missing").string(), inset = 0.dp)
+        AppGroup(modifier, TrailTexts.title.string(), inset = 0.dp, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text("trail_empty_title").string(), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text("trail_empty_body").string(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             chips()
         }
+    } else {
+        AppGroup(modifier, text("trail_add_missing").string(), inset = 0.dp) { chips() }
     }
 }

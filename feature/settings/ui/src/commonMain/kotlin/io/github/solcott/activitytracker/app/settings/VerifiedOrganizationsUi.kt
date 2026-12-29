@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +28,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
 import io.github.solcott.activitytracker.app.ui.adaptive.AppCheckbox
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDialogAction
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
@@ -39,7 +39,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.handleLabel
-import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -109,7 +108,7 @@ private fun LazyListScope.results(state: VerifiedOrganizationsState) {
     pagedRefreshStatus(state.results, UiError.Kind.SearchVouchable, retry)
     val shown = state.shownResults
     itemsIndexed(shown, key = { _, found -> "found:${found.organization.did.value}" }) { index, found ->
-        Box(Modifier.lazyCardRow(first = index == 0, last = index == shown.lastIndex, side = 0.dp)) { ResultRow(found, state) }
+        AppGroupRow(first = index == 0, inset = 0.dp) { ResultRow(found, state) }
     }
     pagedFooter(state.results, UiError.Kind.SearchVouchable, retry) {
         Text(
@@ -148,7 +147,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
     }
     val vouches = state.vouches.items
     itemsIndexed(vouches, key = { _, vouch -> "vouch:${vouch.subject.value}" }) { index, vouch ->
-        Box(Modifier.lazyCardRow(first = index == 0, last = index == vouches.lastIndex, side = 0.dp)) { VouchRow(vouch, state) }
+        AppGroupRow(first = index == 0, inset = 0.dp) { VouchRow(vouch, state) }
     }
     pagedFooter(state.vouches, UiError.Kind.LoadVouches, retry) {
         Text(state.listEmpty.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

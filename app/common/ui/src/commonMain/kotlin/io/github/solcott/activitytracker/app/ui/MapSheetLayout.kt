@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
@@ -120,6 +121,9 @@ fun rememberMapSheetState(initial: MapSheetDetent = MapSheetDetent.Middle): MapS
  * Explore (places/explore) keeps [top], its search and chips over the map, clear of the sheet even at full height, and has a [card], which
  * takes the sheet in the list's place while it's shown: the sheet slides away and one as tall as the card rests at the bottom, pulled down
  * to close it. The list's sheet comes back where it was.
+ *
+ * [under] runs the sheet that far past the space's foot, for a page whose space ends above the shell's floating Add: the sheet's heights
+ * stay clear of Add, and its ground shows behind it. The list leaves the same room at its end.
  */
 @OptIn(ExperimentalMaterial3Api::class) // BottomSheetDefaults: the standard sheet's shape, colour and elevation.
 @Composable
@@ -135,6 +139,7 @@ fun MapSheetLayout(
     grabberColor: Color? = null,
     top: Dp = 0.dp,
     card: MapSheetCard = MapSheetCard.None,
+    under: Dp = 0.dp,
 ) {
     val cardShown = card.shown
     // A full-window map: no site footer under it (ui/web-shell).
@@ -170,8 +175,10 @@ fun MapSheetLayout(
             // How far the sheet has slid away for the card: none while the list shows, whole once the card has taken its place.
             val away by animateFloatAsState(if (cardShown) 1f else 0f, StripMotion.turn)
             Surface(
-                Modifier.fillMaxWidth()
-                    .height(maxHeight - with(density) { full.toDp() })
+                // Past the space's foot by [under], where the sheet's ground shows behind the shell's Add.
+                Modifier.wrapContentHeight(Alignment.Top, unbounded = true)
+                    .fillMaxWidth()
+                    .height(maxHeight - with(density) { full.toDp() } + under)
                     .offset {
                         val at = draggable.offset.takeUnless { it.isNaN() } ?: anchors.positionOf(draggable.targetValue)
                         IntOffset(0, (at + (height - at) * away).roundToInt())

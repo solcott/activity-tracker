@@ -20,7 +20,6 @@ import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
@@ -68,10 +67,8 @@ fun RouteMapUi(state: RouteMapState, modifier: Modifier = Modifier) {
                     }
                     // The feed card's three figures under the map (feed/route-map-viewer); none when the viewer may see none of them.
                     if (figures.isNotEmpty()) {
-                        AppCard(Modifier.padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
-                            Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                                for (figure in figures) AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
-                            }
+                        Row(Modifier.fillMaxWidth().padding(16.dp).testTag(TestTags.MAP_FIGURES)) {
+                            for (figure in figures) AppStat(figure.value.string(), figure.label.string(), Modifier.weight(1f))
                         }
                     }
                 }

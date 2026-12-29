@@ -65,6 +65,23 @@ inline fun <T> AppRowGroup(
     AppGroup(modifier, title, detail, help, trailing, top, inset) { AppStripRows(items) { index, item -> row(index, item) } }
 }
 
+/**
+ * One row of an [AppRowGroup] drawn a row at a time in a lazy list, on the page as the group draws it: a hairline over every row but the
+ * [first]. An [inset] of 0dp suits a list that already insets its content.
+ */
+@Composable
+fun AppGroupRow(
+    first: Boolean,
+    modifier: Modifier = Modifier,
+    inset: Dp = PageRhythm.Gutter,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AppGroup(modifier, top = 0.dp, inset = inset) {
+        if (!first) AppStripDivider()
+        content()
+    }
+}
+
 /** A group heading's text button ("All goals", "Clear"), as [AppGroupHeader]'s `trailing`: its label ends where the page's text does. */
 @Composable
 fun AppGroupAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {

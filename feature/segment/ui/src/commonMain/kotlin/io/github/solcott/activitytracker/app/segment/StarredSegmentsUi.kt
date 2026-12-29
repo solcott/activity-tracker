@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,12 +14,12 @@ import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PlaceRow
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
-import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
@@ -47,9 +46,9 @@ fun StarredSegmentsUi(state: StarredSegmentsState, modifier: Modifier = Modifier
         signInAgainItem(state.actionError, state.needsSignIn) { state.eventSink(StarredSegmentsEvent.SignInAgain) }
         val segments = state.segments
         pagedRefreshStatus(segments, UiError.Kind.LoadStarredSegments) { state.eventSink(StarredSegmentsEvent.Retry) }
-        // One card of place rows, newest star first (DESIGN.md "Place row").
+        // One group of place rows, newest star first (DESIGN.md "Place row").
         itemsIndexed(segments.items, key = { _, starred -> starred.uri.value }) { index, starred ->
-            Box(Modifier.lazyCardRow(first = index == 0, last = index == segments.items.lastIndex)) {
+            AppGroupRow(first = index == 0) {
                 StarredRow(
                     starred,
                     canOpen = state.canOpen(starred),

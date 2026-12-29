@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +23,7 @@ import io.github.solcott.activitytracker.app.browse.MapBrowseEvent
 import io.github.solcott.activitytracker.app.browse.MapBrowseState
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.uistate.ContentState
@@ -67,9 +67,9 @@ fun <T : Any> LazyListScope.mapBrowseAreaRows(
     row: @Composable (T) -> Unit,
 ) {
     if (capped) item(key = "capped") { ListNote(cappedText.string()) }
-    // One card of place rows (DESIGN.md "Place row", Card rows).
+    // One group of place rows (DESIGN.md "Place row", Card rows).
     itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
-        Box(Modifier.lazyCardRow(first = index == 0, last = index == items.lastIndex)) { row(item) }
+        AppGroupRow(first = index == 0) { row(item) }
     }
     if (items.isEmpty()) item(key = "none") { EmptyListText(noneText.string()) }
 }
@@ -92,9 +92,9 @@ fun <T : Any> MapBrowseNameResults(
 ) {
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
         pagedRefreshStatus(results, errorKind, onRetry)
-        // One card of place rows, as an area's (DESIGN.md "Place row").
+        // One group of place rows, as an area's (DESIGN.md "Place row").
         itemsIndexed(results.items, key = { _, item -> key(item) }) { index, item ->
-            Box(Modifier.lazyCardRow(first = index == 0, last = index == results.items.lastIndex)) { row(item) }
+            AppGroupRow(first = index == 0) { row(item) }
         }
         pagedFooter(
             results,

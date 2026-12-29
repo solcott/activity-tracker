@@ -63,6 +63,25 @@ class MapSheetHeadUiTest {
         assertEquals(175f, onNodeWithTag("head").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
+    @Test
+    fun theSheetRunsOnUnderTheShellsAdd() = runComposeUiTest {
+        setContent {
+            AppPreview {
+                Box(Modifier.size(400.dp, 600.dp)) {
+                    MapSheetLayout(
+                        map = {},
+                        sheet = { Box(Modifier.fillMaxSize().testTag("body")) },
+                        state = rememberMapSheetState(MapSheetDetent.Full),
+                        head = { Box(Modifier.fillMaxWidth().height(120.dp).testTag("head")) },
+                        under = 88.dp,
+                    )
+                }
+            }
+        }
+        assertEquals(0f, onNodeWithTag("head").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(688f, onNodeWithTag("body").getUnclippedBoundsInRoot().bottom.value, 1f)
+    }
+
     @Composable
     private fun LeadPage(leadHeight: Int) {
         AppPreview {

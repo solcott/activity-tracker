@@ -26,11 +26,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
@@ -40,38 +38,38 @@ import io.github.solcott.activitytracker.app.amenity.AmenityDetailLine
 import io.github.solcott.activitytracker.app.amenity.AmenityList
 import io.github.solcott.activitytracker.app.amenity.AmenityRow
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 
 /**
- * A page's card of amenities (places/amenities; DESIGN.md "Place row"): its heading with the count ("Along the way · 8"), a place row per
+ * A page's group of amenities (places/amenities; DESIGN.md "Place row"): its heading with the count ("Along the way · 8"), a place row per
  * amenity shown (its glyph's neutral tile, title, muted line and trailing figure, read as one phrase), the open one followed by its detail
  * lines, its source and an outlined Directions, then Show all while folded, and the OpenStreetMap credit at its foot when the page gives
  * none of its own ([AmenityList.credit]). A tap on a row opens or closes it, and the open row is brought into view, so a mark tapped on the
- * map shows its row. Its parts are drawn as [amenityCardItems] draws them in a lazy list ([lazyCardRow]: one card ground, full-width
- * dividers, the open row's band reaching the card's sides), so the card reads the same on every page.
+ * map shows its row. Its parts are drawn as [amenityCardItems] draws them in a lazy list, so it reads the same on every page.
  */
 @Composable
 fun AmenityCard(list: AmenityList, modifier: Modifier = Modifier) {
-    val keys = amenityItemKeys(list)
     Column(modifier.fillMaxWidth().testTag(TestTags.AMENITY_CARD)) {
-        keys.forEachIndexed { index, key -> AmenityPart(list, key, last = index == keys.lastIndex, side = 0.dp) }
+        amenityItemKeys(list).forEach { key -> AmenityPart(list, key, side = 0.dp, top = PageRhythm.SectionGap) }
     }
 }
 
 /**
- * [AmenityCard] as items of a lazy list, a row at a time on the card's ground ([lazyCardRow], [side] in from the list's sides, [top] under
- * what comes before), keyed by [amenityItemKeys]: the heading, each row with its open lines, Show all while folded, and the credit when the
- * list has one. Nothing without [list].
+ * [AmenityCard] as items of a lazy list, a row at a time ([side] in from the list's sides, [top] under what comes before), keyed by
+ * [amenityItemKeys]: the heading, each row with its open lines, Show all while folded, and the credit when the list has one. Nothing
+ * without [list].
  */
-fun LazyListScope.amenityCardItems(list: AmenityList?, side: Dp = CARD_SIDE, top: Dp = 0.dp) {
-    val keys = amenityItemKeys(list)
+fun LazyListScope.amenityCardItems(list: AmenityList?, side: Dp = PageRhythm.Gutter, top: Dp = PageRhythm.SectionGap) {
     if (list == null) return
-    keys.forEachIndexed { index, key -> item(key = key) { AmenityPart(list, key, last = index == keys.lastIndex, side, top) } }
+    amenityItemKeys(list).forEach { key -> item(key = key) { AmenityPart(list, key, side, top) } }
 }
 
 /** The keys of [amenityCardItems]' items, in order: none without [list]. A page counts them to find what follows. */
@@ -85,31 +83,22 @@ fun amenityItemKeys(list: AmenityList?): List<String> =
 /** The lazy item key of [row] in [amenityCardItems]. */
 fun amenityRowKey(row: AmenityRow): String = "amenity:${row.id}"
 
-/** The card's part keyed [key] ([amenityItemKeys]) on the card's ground, [last] closing the card; the heading [top] under what's above. */
+/** The group's part keyed [key] ([amenityItemKeys]), [side] in from the list's sides; the heading [top] under what's above. */
 @Composable
-private fun AmenityPart(list: AmenityList, key: String, last: Boolean, side: Dp, top: Dp = 0.dp) {
+private fun AmenityPart(list: AmenityList, key: String, side: Dp, top: Dp) {
     when (key) {
-        list.headingKey ->
-            AmenityHeading(
-                list,
-                Modifier.padding(top = top).fillMaxWidth().lazyCardRow(first = true, last = last, side).padding(top = 12.dp, bottom = 4.dp),
-            )
-        list.showAllKey -> ShowAll(list, Modifier.fillMaxWidth().lazyCardRow(first = false, last = last, side))
-        list.creditKey ->
-            AmenityCredit(list, Modifier.fillMaxWidth().lazyCardRow(first = false, last = last, side).padding(top = 8.dp, bottom = 12.dp))
+        list.headingKey -> AppGroupHeader(list.heading.string(), top = top, inset = side)
+        list.showAllKey -> AppGroupRow(first = false, inset = side) { ShowAll(list, Modifier.fillMaxWidth()) }
+        list.creditKey -> AmenityCredit(list, Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 8.dp))
         else ->
             list.visibleRows
-                .firstOrNull { amenityRowKey(it) == key }
-                ?.let { row -> AmenityRowItem(list, row, Modifier.lazyCardRow(first = false, last = last, side)) }
+                .indexOfFirst { amenityRowKey(it) == key }
+                .takeIf { it >= 0 }
+                ?.let { index -> AppGroupRow(first = index == 0, inset = side) { AmenityRowItem(list, list.visibleRows[index]) } }
     }
 }
 
-@Composable
-private fun AmenityHeading(list: AmenityList, modifier: Modifier = Modifier) {
-    Text(list.heading.string(), modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-}
-
-/** Show all, the app's text action (the primary colour at label weight) across the card's width, its band reaching the card's sides. */
+/** Show all, the app's text action (the primary colour at label weight) across the group's width. */
 @Composable
 private fun ShowAll(list: AmenityList, modifier: Modifier = Modifier) {
     val label = list.showAll ?: return
@@ -246,5 +235,3 @@ private val AmenityList.showAllKey: String
 
 private val AmenityList.creditKey: String
     get() = "amenities:$card:credit"
-
-private val CARD_SIDE = 16.dp

@@ -9,10 +9,9 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.VouchTexts
-import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.lexicon.app.VouchedOrganization
 import io.github.solcott.uistate.PagedState
@@ -35,8 +34,7 @@ fun LazyListScope.vouchedOrganizations(
         Column {
             heading?.let { AppGroupHeader(it.string(), top = if (index == 0) 8.dp else PageRhythm.SectionGap, inset = 0.dp) }
             val name = LabelText.name(VouchTexts.memberName(org)).string()
-            AppGroup(top = 0.dp, inset = 0.dp) {
-                if (index > 0 && heading == null) AppStripDivider()
+            AppGroupRow(first = index == 0 || heading != null, inset = 0.dp) {
                 AppItemRow(
                     title = { Text(name, style = MaterialTheme.typography.bodyLarge) },
                     onClick = { onOpen(org.did.value, member.isClub) },

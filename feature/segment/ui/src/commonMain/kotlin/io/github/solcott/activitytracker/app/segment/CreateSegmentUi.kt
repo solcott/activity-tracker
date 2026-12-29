@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -16,9 +15,9 @@ import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.PublishBar
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRangeSlider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.string
@@ -62,7 +61,7 @@ fun CreateSegmentUi(state: CreateSegmentState, modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnScope.Form(state: CreateSegmentState, route: String) {
     val units = LocalUnitSystem.current
-    CreatePlaceMapCard(Modifier.fillMaxWidth(), under = { Figures(state) }) {
+    CreatePlaceMap(Modifier.fillMaxWidth(), under = { Figures(state) }) {
         ActivityMap(route, Modifier.fillMaxWidth(), height = MAP_HEIGHT, gaps = state.routeGaps, highlight = state.highlight)
     }
     CreatePlaceNotices(
@@ -79,14 +78,13 @@ private fun ColumnScope.Form(state: CreateSegmentState, route: String) {
 @Composable
 private fun Figures(state: CreateSegmentState) {
     val figures = CreateSegmentTexts.figures(state, LocalUnitSystem.current)
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp).testTag(CreateSegmentTags.FIGURES)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag(CreateSegmentTags.FIGURES)) {
         figures.forEach { figure ->
             AppStat(
                 figure.value.string(),
                 figure.label.string(),
                 Modifier.weight(1f),
                 valueStyle = MaterialTheme.typography.titleMedium,
-                horizontalAlignment = Alignment.CenterHorizontally,
             )
         }
     }
@@ -97,7 +95,7 @@ private fun Figures(state: CreateSegmentState) {
 private fun Strips(state: CreateSegmentState) {
     val units = LocalUnitSystem.current
     val toggle = { strip: CreateSegmentStrip -> state.eventSink(CreateSegmentEvent.ToggleStrip(strip)) }
-    AppStripCard(Modifier.fillMaxWidth()) {
+    AppGroup(top = 0.dp, inset = 0.dp) {
         AppSummaryStrip(
             title = CreateSegmentTexts.stretchTitle.string(),
             summary = null,

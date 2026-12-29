@@ -35,8 +35,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.solcott.activitytracker.app.media.PhotoLabels
@@ -47,11 +49,12 @@ import io.github.solcott.activitytracker.app.ui.BlurredMedia
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButtonRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
@@ -80,103 +83,102 @@ fun ConditionsCard(
     send: (ReportEvent) -> Unit,
     modifier: Modifier = Modifier,
     onOpenWorkday: (String) -> Unit = {},
+    /** Over its heading: less right under a place's sign. */
+    top: Dp = PageRhythm.SectionGap,
 ) {
-    AppCard(modifier.fillMaxWidth().testTag(CONDITIONS_CARD_TAG)) {
-        // The title row is the card's header, so it fills the card on hover (DESIGN.md "Card rows"); the rest pads itself.
-        Column {
-            val header = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            Row(
-                if (card.opensReports)
-                    header
-                        .highlight(placement = HighlightPlacement.Fill)
-                        .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
-                        .highlightInset(placement = HighlightPlacement.Fill)
-                else header.padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(Res.string.trail_conditions_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                card.count?.let {
-                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (card.opensReports) PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
+    // The heading keeps some of the gap in its own touch height.
+    AppGroup(modifier.testTag(CONDITIONS_CARD_TAG), top = (top - HEADING_INSET).coerceAtLeast(0.dp), inset = 0.dp) {
+        Row(
+            if (card.opensReports)
+                Modifier.fillMaxWidth()
+                    .highlight(placement = HighlightPlacement.Fill)
+                    .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
+                    .highlightInset(placement = HighlightPlacement.Fill)
+            else Modifier.fillMaxWidth().padding(vertical = HEADING_INSET),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(Res.string.trail_conditions_title), Modifier.weight(1f).semantics { heading() }, style = PageRhythm.heading)
+            card.count?.let {
+                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // A trail organization's word leads (segments/trail-updates); the land manager's band stays unless the steward's lines
-                // carry it.
-                card.steward?.let { StewardCardBlock(it, onOpenWorkday) }
-                card.official?.let { OfficialBand(it) }
-                // Under a steward's word the riders' lead steps down to a title, so the band stays the card's headline (DESIGN.md "The One
-                // Authority Rule").
-                card.lead
-                    ?.takeIf { card.leadLine != null }
-                    ?.let { lead ->
-                        Lead(lead, card.closed, card.leadLine, quiet = card.quietLead)
-                    }
-                // A water spot's cells, one per group, and whose word they are (sites/water-spots).
-                if (card.hasCells) {
-                    ConditionCells(card.cells)
-                    card.leadLine?.let {
-                        Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+            if (card.opensReports) PlatformIcon(AppIcon.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp)
+        }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // A trail organization's word leads (segments/trail-updates); the land manager's band stays unless the steward's lines
+            // carry it.
+            card.steward?.let { StewardCardBlock(it, onOpenWorkday) }
+            card.official?.let { OfficialBand(it) }
+            // Under a steward's word the riders' lead steps down to a title, so the band stays the card's headline (DESIGN.md "The One
+            // Authority Rule").
+            card.lead
+                ?.takeIf { card.leadLine != null }
+                ?.let { lead ->
+                    Lead(lead, card.closed, card.leadLine, quiet = card.quietLead)
                 }
-                card.empty?.let { empty ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(empty.string(), style = MaterialTheme.typography.titleSmall)
-                        card.emptyDetail?.let {
-                            Text(
-                                it.string(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+            // A water spot's cells, one per group, and whose word they are (sites/water-spots).
+            if (card.hasCells) {
+                ConditionCells(card.cells)
+                card.leadLine?.let {
+                    Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (card.tags.isNotEmpty() && card.empty == null) {
-                    FlexBox(
-                        config = {
-                            wrap(FlexWrap.Wrap)
-                            gap(8.dp)
-                        },
-                    ) {
-                        card.tags.forEach { ConditionChip(it) }
-                    }
-                }
-                card.note?.let { note ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(mentionString(note.text), style = MaterialTheme.typography.bodyMedium)
+            }
+            card.empty?.let { empty ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(empty.string(), style = MaterialTheme.typography.titleSmall)
+                    card.emptyDetail?.let {
                         Text(
-                            note.byline.string(),
-                            style = MaterialTheme.typography.bodySmall,
+                            it.string(),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                if (card.photos.isNotEmpty()) {
-                    // See all sits close under the strip it opens.
-                    Column {
-                        PhotoStrip(card.photos, card.morePhotos, onOpen = { send(ReportEvent.OpenPhoto(it)) })
-                        card.seeAll?.let { seeAll -> AppTextButton(onClick = { send(ReportEvent.OpenPhoto(0)) }) { Text(seeAll.string()) } }
-                    }
+            }
+            if (card.tags.isNotEmpty() && card.empty == null) {
+                FlexBox(
+                    config = {
+                        wrap(FlexWrap.Wrap)
+                        gap(8.dp)
+                    },
+                ) {
+                    card.tags.forEach { ConditionChip(it) }
                 }
-                card.ask?.let { Text(it.string(), style = MaterialTheme.typography.bodyLarge) }
-                if (card.offersReport || card.offersStatus) {
-                    // Side by side while every label fits its share, else stacked: a label never wraps.
-                    AppButtonRow {
-                        if (card.offersReport) {
-                            AppButton(onClick = { send(ReportEvent.Open) }) {
-                                Text(stringResource(Res.string.trail_report_conditions), maxLines = 1)
-                            }
+            }
+            card.note?.let { note ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(mentionString(note.text), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        note.byline.string(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (card.photos.isNotEmpty()) {
+                // See all sits close under the strip it opens.
+                Column {
+                    PhotoStrip(card.photos, card.morePhotos, onOpen = { send(ReportEvent.OpenPhoto(it)) })
+                    card.seeAll?.let { seeAll -> AppTextButton(onClick = { send(ReportEvent.OpenPhoto(0)) }) { Text(seeAll.string()) } }
+                }
+            }
+            card.ask?.let { Text(it.string(), style = MaterialTheme.typography.bodyLarge) }
+            if (card.offersReport || card.offersStatus) {
+                // Side by side while every label fits its share, else stacked: a label never wraps.
+                AppButtonRow {
+                    if (card.offersReport) {
+                        AppButton(onClick = { send(ReportEvent.Open) }) {
+                            Text(stringResource(Res.string.trail_report_conditions), maxLines = 1)
                         }
-                        if (card.offersStatus) {
-                            AppSecondaryButton(onClick = { send(ReportEvent.OpenStatus) }) {
-                                Text(stringResource(Res.string.steward_change_status), maxLines = 1)
-                            }
+                    }
+                    if (card.offersStatus) {
+                        AppSecondaryButton(onClick = { send(ReportEvent.OpenStatus) }) {
+                            Text(stringResource(Res.string.steward_change_status), maxLines = 1)
                         }
-                        if (card.offersReport && card.offersAddPhotos) {
-                            AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }) {
-                                Text(stringResource(Res.string.trail_add_photos), maxLines = 1)
-                            }
+                    }
+                    if (card.offersReport && card.offersAddPhotos) {
+                        AppSecondaryButton(onClick = { send(ReportEvent.OpenAddPhotos) }) {
+                            Text(stringResource(Res.string.trail_add_photos), maxLines = 1)
                         }
                     }
                 }
@@ -374,6 +376,7 @@ fun PhotoThumbTile(photo: PhotoThumb, onOpen: (() -> Unit)?, modifier: Modifier 
 /** Where a test finds an official status band. */
 const val OFFICIAL_BAND_TAG = "official-band"
 
+private val HEADING_INSET = 12.dp
 private val BAND_SHAPE = RoundedCornerShape(8.dp)
 
 /** Where a test finds the Conditions card. */

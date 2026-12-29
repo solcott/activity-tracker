@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,13 +31,14 @@ import io.github.solcott.activitytracker.app.ui.Avatar
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.ListScreen
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.errorItem
-import io.github.solcott.activitytracker.app.ui.lazyCardRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.string
@@ -53,9 +53,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Every report on a segment (segments/trail-reports), or on a crag or water spot (sites/crags): "Last 14 days · 5 reports", then "Older ·
- * 3" muted, each over one card of report strips (the author's avatar, name and age, its tags and photo count) that open in place one at a
- * time to the tags, note and photos, the newest open at first; each with a menu offering Report and Block on someone else's and Delete on
- * the viewer's own.
+ * 3" muted, each over its report strips (the author's avatar, name and age, its tags and photo count) that open in place one at a time to
+ * the tags, note and photos, the newest open at first; each with a menu offering Report and Block on someone else's and Delete on the
+ * viewer's own.
  */
 @CircuitInject(TrailReportsScreen::class, SessionScope::class)
 @Composable
@@ -84,8 +84,8 @@ fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
         itemsIndexed(state.reports.items, key = { _, row -> row.uri }) { index, row ->
             val heading = state.heading(index)
             Column {
-                heading?.let { text -> AppSectionHeader(text.string(), Modifier.padding(top = if (index == 0) 0.dp else 16.dp)) }
-                Box(Modifier.lazyCardRow(first = heading != null, last = state.endsSection(index))) { ReportStrip(row, state) }
+                heading?.let { text -> AppGroupHeader(text.string(), top = if (index == 0) 8.dp else PageRhythm.SectionGap) }
+                AppGroupRow(first = heading != null) { ReportStrip(row, state) }
             }
         }
         pagedFooter(state.reports, UiError.Kind.LoadTrailReports, retry) { EmptyListText(stringResource(Res.string.trail_conditions_none)) }

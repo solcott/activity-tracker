@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.ui.adaptive.AppCard
+import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
@@ -42,10 +41,14 @@ internal fun PathConditions(
     modifier: Modifier = Modifier,
     flow: RiverFlowBlock? = null,
 ) {
-    // The group's heading and how much of the trail it covers sit above the card, as every group's do (AppSectionHeader).
-    Column(modifier.fillMaxWidth().testTag(PATH_CONDITIONS_TAG)) {
-        AppSectionHeader(stringResource(Res.string.trail_conditions_title), help = card?.summary?.string())
-        AppCard(Modifier.fillMaxWidth()) { ConditionsCardBody(card ?: NO_CONDITIONS, send, flow) }
+    AppGroup(
+        modifier.testTag(PATH_CONDITIONS_TAG),
+        stringResource(Res.string.trail_conditions_title),
+        help = card?.summary?.string(),
+        top = 0.dp,
+        inset = 0.dp,
+    ) {
+        ConditionsCardBody(card ?: NO_CONDITIONS, send, flow)
     }
 }
 
@@ -54,15 +57,12 @@ private val NO_CONDITIONS = PathConditionsCard(summary = null)
 
 @Composable
 private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Unit, flow: RiverFlowBlock?) {
-    // Each segment's row fills the card on hover (DESIGN.md "Card rows"); the band and photos pad themselves.
-    val endsWithFlow = flow != null && card.segments.isEmpty() && card.photos.isEmpty()
-    Column(Modifier.padding(bottom = if (card.photos.isNotEmpty() || endsWithFlow) 12.dp else 0.dp)) {
+    Column {
         ConditionsLead(card, send, flow)
         card.segments.forEachIndexed { index, row ->
-            if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            if (index > 0) AppStripDivider()
             Row(
                 Modifier.fillMaxWidth()
-                    .padding(horizontal = 16.dp)
                     .highlight(placement = HighlightPlacement.Fill)
                     .clickable { send(PathEvent.Open(AtUri(row.uri))) }
                     .highlightInset(placement = HighlightPlacement.Fill),
@@ -85,7 +85,7 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
             }
         }
         if (card.photos.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(Res.string.path_photos_title), style = MaterialTheme.typography.labelLarge)
                 Column {
                     PhotoStrip(
@@ -108,12 +108,12 @@ private fun ConditionsLead(card: PathConditionsCard, send: (PathEvent) -> Unit, 
         StewardCardBlock(
             steward,
             onOpenWorkday = { send(PathEvent.OpenWorkday(it)) },
-            Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp),
+            Modifier.padding(bottom = 12.dp),
         )
     }
-    card.official?.let { OfficialBand(it, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)) }
+    card.official?.let { OfficialBand(it, Modifier.padding(bottom = 12.dp)) }
     // A section's flow, after any official status and before its reports (segments/path-page).
-    flow?.let { RiverFlowBlock(it, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)) }
+    flow?.let { RiverFlowBlock(it, Modifier.padding(bottom = 12.dp)) }
 }
 
 /** "Closed by Draper City" under a row's name, in the error colour behind the closed icon, so it reads without colour too. */
