@@ -328,7 +328,7 @@ class PrivacyZonesTest {
         val uri = s.activities.publish(draft())
         val record = stored(uri.rkey!!)
         assertEquals(3336L, record.distance)
-        val track = s.tracks.read(uri)
+        val track = s.tracks.read(uri)?.path()
         assertEquals(route.size, track?.size, "the track in self keeps every point")
         assertEquals(0.0, track!!.first().longitude, 1e-9)
     }

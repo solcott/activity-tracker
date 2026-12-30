@@ -102,7 +102,7 @@ class RouteTrimmer(
         }
         for (chunk in candidates.chunked(CONCURRENT_TRACKS)) {
             val routes = coroutineScope {
-                chunk.map { (_, entry) -> async { tracks.read(AtUri.of(clients.did, Nsid.FEED_ACTIVITY, entry.key)) } }.awaitAll()
+                chunk.map { (_, entry) -> async { tracks.read(AtUri.of(clients.did, Nsid.FEED_ACTIVITY, entry.key))?.path() } }.awaitAll()
             }
             for ((candidate, route) in chunk.zip(routes)) {
                 val (at, entry) = candidate
@@ -187,9 +187,9 @@ class RouteTrimmer(
         val rkey = requireNotNull(activity.rkey)
         val queued = db.outbox().pending(clients.did.value, rkey).lastOrNull { it.collection == Nsid.FEED_ACTIVITY_TRACK }
         return when {
-            queued == null -> tracks.readOrThrow(activity)
+            queued == null -> tracks.readOrThrow(activity)?.path()
             queued.operation != OutboxProcessor.OP_PUT -> null
-            else -> db.outbox().inlineBlob(queued.id)?.let(::readGpxTrack) ?: tracks.readOrThrow(activity)
+            else -> db.outbox().inlineBlob(queued.id)?.let(::readGpxTrack) ?: tracks.readOrThrow(activity)?.path()
         }
     }
 

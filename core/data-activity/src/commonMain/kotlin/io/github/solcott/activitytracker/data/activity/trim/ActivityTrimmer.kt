@@ -23,8 +23,9 @@ import kotlin.time.Instant
  * start and every time is re-based to it; samples, points, lengths and laps outside it go, and a lap across a boundary is cut there.
  * Distance, moving time, gain and loss are the original less what was cut ([TrimCut]); averages and maxima come from what's kept
  * ([KeptStats]); totals only a device can measure (calories, training load) scale with the kept share of moving time. Figures typed by hand
- * stay marked (feed/figure-corrections): a corrected distance's recorded one shrinks by the same share as it. The title, description,
- * photos, gear, sport, devices, visibility and source stay as they are.
+ * stay marked (feed/figure-corrections): a corrected distance's recorded one shrinks by the same share as it, and a corrected start's
+ * recorded one moves by what was cut before it (feed/time-correction). The title, description, photos, gear, sport, devices, visibility and
+ * source stay as they are.
  */
 object ActivityTrimmer {
     /** [data] over [span] only, its times re-based to the span's start. */
@@ -85,6 +86,7 @@ object ActivityTrimmer {
         return CardPreviewData.summarized(
             record.copy(
                 startedAt = record.startedAt + span.from.seconds,
+                recordedStart = record.recordedStart?.let { start -> start.copy(at = start.at?.plus(span.from.seconds)) },
                 elapsedTime = elapsed,
                 movingTime = moving,
                 distance = distance,

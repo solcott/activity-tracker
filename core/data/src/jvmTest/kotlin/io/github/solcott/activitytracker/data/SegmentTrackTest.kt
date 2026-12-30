@@ -400,7 +400,7 @@ class SegmentTrackTest {
         s.matching(true)
         val uri = s.activities.publish(draft())
 
-        val full = assertNotNull(s.tracks.read(uri))
+        val full = assertNotNull(s.tracks.read(uri)).path()
         assertEquals(route.size, full.size, "the full track keeps every point, inside the zone included")
         assertTrue(pds.stored.getValue(Visibility.SELF).getValue(segmentTrackKey(uri.rkey!!)).jsonObject.containsKey("data"))
     }

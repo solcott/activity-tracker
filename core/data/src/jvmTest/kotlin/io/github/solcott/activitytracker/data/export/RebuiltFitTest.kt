@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.activityfile.GarminJavaFitDecoder
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.PlaceRecords
+import io.github.solcott.activitytracker.data.activity.RecordedTrack
 import io.github.solcott.activitytracker.data.activity.StoredActivity
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -63,7 +64,7 @@ class RebuiltFitTest {
                 ),
             )
 
-        val fit = assertNotNull(s.exporter.rebuiltFit(stored, track))
+        val fit = assertNotNull(s.exporter.rebuiltFit(stored, RecordedTrack(track)))
         assertEquals(ExportFormat.FIT.mimeType, fit.mimeType)
         assertEquals("Lunch run 2026-10-14.fit", fit.name)
         val read = ActivityFileReader(GarminJavaFitDecoder()).read(fit.bytes).single()
@@ -77,7 +78,7 @@ class RebuiltFitTest {
     fun aManualEntryHasNoFile() = runTest {
         val s = pds.session()
         val stored = StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record)))
-        assertNull(s.exporter.rebuiltFit(stored, track = null))
+        assertNull(s.exporter.rebuiltFit(stored, recorded = null))
     }
 
     @Test
@@ -94,6 +95,6 @@ class RebuiltFitTest {
     @Test
     fun noRecordAnywhereHasNoFile() = runTest {
         val s = pds.session()
-        assertNull(s.exporter.rebuiltFit(StoredActivity(uri, emptyMap()), track))
+        assertNull(s.exporter.rebuiltFit(StoredActivity(uri, emptyMap()), RecordedTrack(track)))
     }
 }

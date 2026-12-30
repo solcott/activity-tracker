@@ -27,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.client.HttpClient
@@ -84,8 +85,10 @@ class OwnActivitySearchTest {
                 val since = Instant.parse(request.url.parameters["since"]!!)
                 val until = Instant.parse(request.url.parameters["until"]!!)
                 val offset = request.url.parameters["cursor"]?.toInt() ?: 0
-                queried += since
-                val inRange = log.filter { it.record.startedAt >= since && it.record.startedAt < until }.sortedBy { it.record.startedAt }
+                val recorded = request.url.parameters["recorded"] == "true"
+                if (!recorded) queried += since
+                fun ActivityView.at() = if (recorded) record.recordedStart?.at else record.startedAt
+                val inRange = log.filter { view -> view.at()?.let { it >= since && it < until } == true }.sortedBy { it.at() }
                 val page = inRange.drop(offset).take(pageSize)
                 val reached = page.lastOrNull()?.record?.startedAt ?: since
                 if (failFrom?.let { reached >= it } == true) return@MockEngine respondError(HttpStatusCode.ServiceUnavailable)
@@ -373,5 +376,34 @@ class OwnActivitySearchTest {
                 (later.startedAt - margin)..<(later.startedAt + 1.hours + margin),
             )
         assertEquals(expected, windows)
+    }
+
+    /** feed/import-duplicates: a file from before the correction is an exact copy where it was recorded, however far it was moved. */
+    @Test
+    fun aMovedActivityIsFoundWhereItWasRecordedToo() = runTest {
+        val recorded = Instant.parse("2000-01-01T00:10:00Z")
+        val now = Instant.parse("2024-05-01T07:00:00Z")
+        val moved = view("3km", now).let { it.copy(record = it.record.copy(recordedStart = RecordedStart(at = recorded))) }
+        log = listOf(moved, view("3kx", now + 30.days))
+
+        for ((file, exact) in listOf(recorded to true, now to true, recorded + 5.minutes to null)) {
+            val spans = listOf(span(file), span(now + 60.days))
+            val search = feed().ownActivitiesAround(spans)
+            assertEquals(listOf("3km"), search.activities.map { it.uri.rkey })
+            assertEquals(exact, ActivityMatcher.matchSpans(spans, search.activities).first()?.exactCopy, "a file from $file")
+        }
+    }
+
+    @Test
+    fun aMoveThisDeviceAloneKnowsIsFoundWhereItWasRecorded() = runTest {
+        val recorded = Instant.parse("2000-01-01T00:10:00Z")
+        failFrom = Instant.DISTANT_PAST
+        val (db, clients) = session()
+        val moved = record(Instant.parse("2024-05-01T07:00:00Z")).copy(recordedStart = RecordedStart(at = recorded))
+        OutboxWriter(db, clients, Clock.System).put(Nsid.FEED_ACTIVITY, "3km", ActivityRecord.serializer(), moved)
+        val repository = FeedRepository(db, clients, LocalLikes(), Logger)
+
+        assertEquals(listOf("3km"), repository.ownActivitiesAround(listOf(span(recorded))).activities.map { it.uri.rkey })
+        assertEquals(emptyList(), repository.localOwnActivitiesInRange(recorded - 1.days, recorded + 1.days), "a list shows it where it is")
     }
 }

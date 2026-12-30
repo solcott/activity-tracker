@@ -12,13 +12,13 @@ import com.github.michaelbull.retry.retry
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.solcott.activitytracker.activityfile.SourceFile
-import io.github.solcott.activitytracker.activityfile.readGpxTrack
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.coroutines.throwIf
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.PlaceRecords
+import io.github.solcott.activitytracker.data.activity.RecordedTrack
 import io.github.solcott.activitytracker.data.activity.StoredActivity
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.DataExportEntity
@@ -338,7 +338,7 @@ class DataExporter(
         staged(id, AthleteSpace.SELF, Nsid.FEED_ACTIVITY_TRACK, rkey)
             ?.let { AtJson.decodeFromJsonElement(ActivityTrackRecord.serializer(), it).track?.ref?.link }
             ?.let { files.read(id, blobPath(AthleteSpace.SELF, it)) }
-            ?.let(::readGpxTrack)
+            ?.let(RecordedTrack::of)
 
     private suspend fun sourceOf(id: String, rkey: String): ActivitySourceRecord? =
         staged(id, AthleteSpace.SELF, Nsid.FEED_ACTIVITY_SOURCE, rkey)?.let { AtJson.decodeOrNull(ActivitySourceRecord.serializer(), it) }

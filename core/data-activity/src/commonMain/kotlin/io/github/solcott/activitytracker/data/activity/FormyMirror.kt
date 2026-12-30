@@ -216,7 +216,7 @@ internal class FormyReads(
      */
     suspend fun projection(uri: AtUri, record: ActivityRecord, source: FormySource): FormyActivityRecord? {
         if (record.recordingOf != null) return null
-        val track = if (record.polyline != null) tracks.read(uri) else null
+        val track = if (record.polyline != null) tracks.read(uri)?.on(record) else null
         return FormyProjection.of(record, !FormyProjection.hidesStart(record), source, clients.formyClientId, track)
     }
 

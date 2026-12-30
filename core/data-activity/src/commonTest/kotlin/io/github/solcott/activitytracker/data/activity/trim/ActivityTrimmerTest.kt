@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Length
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
@@ -23,6 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -247,5 +249,15 @@ class ActivityTrimmerTest {
         val trimmed = ActivityTrimmer.record(record.copy(recordedDistance = null, typedFigures = null), input, KeptSpan(0, 2160))
         assertNull(trimmed.recordedDistance)
         assertNull(trimmed.typedFigures)
+    }
+
+    @Test
+    fun aMovedStartStaysAsFarFromTheRecordedOne() {
+        val moved = record.copy(recordedStart = RecordedStart(at = record.startedAt - 7.hours, utcOffset = 60))
+        val cut = ActivityTrimmer.record(moved, input, KeptSpan(STANDING_START, RIDE_END))
+        assertEquals(cut.startedAt - 7.hours, cut.recordedStart?.at)
+        assertEquals(60, cut.recordedStart?.utcOffset)
+        assertEquals(moved.recordedStart, ActivityTrimmer.record(moved, input, KeptSpan(0, RIDE_END)).recordedStart, "only its end was cut")
+        assertNull(ActivityTrimmer.record(record, input, KeptSpan(STANDING_START, RIDE_END)).recordedStart)
     }
 }

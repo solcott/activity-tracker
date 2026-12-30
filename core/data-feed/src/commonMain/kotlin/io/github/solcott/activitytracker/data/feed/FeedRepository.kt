@@ -529,9 +529,15 @@ class FeedRepository(
     /**
      * The signed-in athlete's own activities that started in [since, until), oldest first, optionally of one [sport], as this device knows
      * them without the network: still in the outbox, in the cached feeds, or logged in the upload queue (kept 7 days), one per URI in that
-     * order of precedence. Never throws: a source that can't be read adds nothing.
+     * order of precedence. With [orRecorded], also those recorded then whose start was corrected since (feed/time-correction). Never
+     * throws: a source that can't be read adds nothing.
      */
-    suspend fun localOwnActivitiesInRange(since: Instant, until: Instant, sport: String? = null): List<OwnActivity> {
+    suspend fun localOwnActivitiesInRange(
+        since: Instant,
+        until: Instant,
+        sport: String? = null,
+        orRecorded: Boolean = false,
+    ): List<OwnActivity> {
         val did = clients.did
         val pending = localRead("outbox") { db.outbox().pending(did.value).pendingActivities(did) }
         val cached =
@@ -553,7 +559,8 @@ class FeedRepository(
                 }
             }
         return mergeOwn(pending, cached, logged).filter { (_, _, record) ->
-            record.startedAt >= since && record.startedAt < until && (sport == null || record.sport == sport)
+            val starts = listOfNotNull(record.startedAt, record.recordedStart?.at?.takeIf { orRecorded })
+            starts.any { it >= since && it < until } && (sport == null || record.sport == sport)
         }
     }
 
@@ -604,9 +611,16 @@ class FeedRepository(
 
     /**
      * One page, as large as the AppView gives, of the signed-in athlete's activities it serves that started in
-     * [since, until), oldest first by the served record's start (its local day's when the start time is hidden), of [sport] if given.
+     * [since, until), oldest first by the served record's start (its local day's when the start time is hidden), of [sport] if given. With
+     * [recorded], those with a corrected start that were recorded then instead, by when they were.
      */
-    internal suspend fun viewsStartedPage(since: Instant, until: Instant, sport: String?, cursor: String?): Page<ActivityView, Unit> {
+    internal suspend fun viewsStartedPage(
+        since: Instant,
+        until: Instant,
+        sport: String?,
+        cursor: String?,
+        recorded: Boolean = false,
+    ): Page<ActivityView, Unit> {
         val page =
             clients.appView.query(
                 GetAuthorActivitiesByStart.method,
@@ -615,6 +629,7 @@ class FeedRepository(
                     since = since,
                     until = until,
                     sport = sport,
+                    recorded = true.takeIf { recorded },
                     limit = Paging.MAX_LIMIT,
                     cursor = cursor,
                 ),

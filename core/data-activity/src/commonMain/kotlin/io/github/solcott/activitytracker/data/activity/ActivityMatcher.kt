@@ -61,9 +61,10 @@ enum class Pairing {
  * whatever their sport: the athlete decides whether a run that overlaps a walk is the same thing.
  *
  * Two activities are the same when their times overlap by at least half the shorter one: devices' clocks drift by minutes, not by half an
- * activity. For a file whose times have no zone ([ImportedActivity.localStart], a dive log's), one of the same length (within 10%) a whole
- * number of hours off is likely the same one read in another zone, so it matches too, flagged by [ActivityMatch.hoursApart]. A file in UTC
- * (FIT, TCX) hours off is another activity.
+ * activity. An activity whose start was corrected (feed/time-correction) is compared where it is now; where it was recorded, only an exact
+ * copy of it counts, since it didn't happen then. For a file whose times have no zone ([ImportedActivity.localStart], a dive log's), one of
+ * the same length (within 10%) a whole number of hours off is likely the same one read in another zone, so it matches too, flagged by
+ * [ActivityMatch.hoursApart]. A file in UTC (FIT, TCX) hours off is another activity.
  */
 object ActivityMatcher {
     /** For each of [activities] (placed in the zone the athlete picked), what it duplicates, or null. */
@@ -81,15 +82,16 @@ object ActivityMatcher {
         val keys = imports.map { it.key() }
         val logged = Nearby(loggedKeys.map { it.span })
         val batch = Nearby(keys.map { it.span })
+        val recorded = Recorded(existing, loggedKeys)
         return imports.indices.map { i ->
             val key = keys[i]
             val near = logged.near(key.span)
             fun of(of: DuplicateOf, other: Key, hoursApart: Int = 0) =
                 ActivityMatch(of, hoursApart, hoursApart == 0 && key.copyOf(other), key.sameSport(other))
-            near
-                .filter { key.span.sameAs(logged.spans[it]) }
-                .preferringCopies(key, loggedKeys)
-                ?.let { of(DuplicateOf.Existing(existing[it]), loggedKeys[it]) }
+            val same = near.filter { key.span.sameAs(logged.spans[it]) }
+            same.firstOrNull { key.copyOf(loggedKeys[it]) }?.let { of(DuplicateOf.Existing(existing[it]), loggedKeys[it]) }
+                ?: recorded.copyOf(key)?.let { (activity, other) -> of(DuplicateOf.Existing(activity), other) }
+                ?: same.firstOrNull()?.let { of(DuplicateOf.Existing(existing[it]), loggedKeys[it]) }
                 ?: near
                     .takeIf { imports[i].zoneless }
                     ?.firstNotNullOfOrNull { j ->
@@ -121,7 +123,23 @@ object ActivityMatcher {
             return if (a == null || b == null) a == b else abs(a - b) <= maxOf(a, b) * COPY_DISTANCE_TOLERANCE
         }
 
+        /** The same recording, started at [start] instead. */
+        fun at(start: Instant) = Key(Span(start, span.length), sport, distanceMeters, device)
+
         fun sameSport(other: Key): Boolean = sport == null || other.sport == null || sport == other.sport
+    }
+
+    /** Those of [existing] whose start was corrected, where they were recorded; [keys] are theirs where they are now. */
+    private class Recorded(existing: List<OwnActivity>, keys: List<Key>) {
+        private val moved =
+            existing.zip(keys).mapNotNull { (activity, key) ->
+                activity.record.takeIf { it.isMoved }?.recordedStart?.at?.let { activity to key.at(it) }
+            }
+        private val nearby = Nearby(moved.map { (_, key) -> key.span })
+
+        /** The first that [key] is an exact copy of, with its key as recorded. */
+        fun copyOf(key: Key): Pair<OwnActivity, Key>? =
+            nearby.near(key.span).map { moved[it] }.firstOrNull { (_, other) -> key.copyOf(other) }
     }
 
     private fun MatchSpan.key() = Key(Span(startedAt, elapsed), sport, distanceMeters, device)

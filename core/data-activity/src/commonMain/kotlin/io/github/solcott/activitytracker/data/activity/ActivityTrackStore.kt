@@ -3,7 +3,6 @@ package io.github.solcott.activitytracker.data.activity
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import io.github.solcott.activitytracker.activityfile.readGpxTrack
 import io.github.solcott.activitytracker.atproto.space.SpaceRead
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.db.AppDatabase
@@ -18,7 +17,6 @@ import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.TRACK_FIELD
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.Gpx
-import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
 
 /**
@@ -39,10 +37,10 @@ interface ActivityTrackStore {
      * [activity]'s track as stored now, every point: only the athlete reads it. Null when it has none or it hasn't been sent yet. Throws
      * when it can't be read (offline, a blob that won't parse), so a screen can tell that apart from none.
      */
-    suspend fun readOrThrow(activity: AtUri): List<LocationSample>?
+    suspend fun readOrThrow(activity: AtUri): RecordedTrack?
 
     /** [readOrThrow], with a track that can't be read as null too. Never throws but for cancellation. */
-    suspend fun read(activity: AtUri): List<LocationSample>? = runSuspendCatching { readOrThrow(activity) }.getOrNull()
+    suspend fun read(activity: AtUri): RecordedTrack? = runSuspendCatching { readOrThrow(activity) }.getOrNull()
 }
 
 /** Writes tracks as `feed.activityTrack` records under the activity's rkey, with the GPX as a blob, in the athlete's `self` space. */
@@ -77,13 +75,13 @@ class PdsActivityTrackStore(
         else clients.readOwn(Nsid.FEED_ACTIVITY_TRACK, rkey, self) != null
     }
 
-    override suspend fun readOrThrow(activity: AtUri): List<LocationSample>? {
+    override suspend fun readOrThrow(activity: AtUri): RecordedTrack? {
         val link =
             clients.readOwn(Nsid.FEED_ACTIVITY_TRACK, requireNotNull(activity.rkey), self)?.let { value ->
                 AtJson.decodeFromJsonElement(ActivityTrackRecord.serializer(), value).track?.ref?.link
             } ?: return null
         return when (val blob = clients.spaces.getBlob(self, clients.did, Cid(link))) {
-            is SpaceRead.Found -> readGpxTrack(blob.value.bytes)
+            is SpaceRead.Found -> RecordedTrack.of(blob.value.bytes)
             SpaceRead.NotFound,
             SpaceRead.NoAccess -> null
         }

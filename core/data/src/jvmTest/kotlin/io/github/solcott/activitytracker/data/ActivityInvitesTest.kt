@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
@@ -332,4 +333,18 @@ class ActivityInvitesTest {
     }
 
     private suspend fun FakeAthletePds.Session.drain() = outbox.drain()
+
+    /** feed/time-correction, Invite: the copy starts at the corrected time and says nothing of its having been moved. */
+    @Test
+    fun theCopyOfAMovedActivityStartsAtItsCorrectedTimeAlone() = runTest {
+        val s = pds.session()
+        val view = inviteView()
+        val moved = view.copy(record = view.record.copy(recordedStart = RecordedStart(at = Instant.parse("2000-01-01T00:10:00Z"))))
+        val uri = repository(s).accept(GetActivityInvite.Output(moved), VisibilityChoice(Visibility.PUBLIC), null)
+        s.drain()
+        val stored = pds.stored.getValue(pds.repo).getValue("${Nsid.FEED_ACTIVITY}/${uri.rkey}")
+        val record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), stored)
+        assertEquals(view.record.startedAt, record.startedAt)
+        assertNull(record.recordedStart)
+    }
 }

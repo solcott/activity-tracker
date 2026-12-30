@@ -571,13 +571,13 @@ class ActivityRepository(
     }
 
     /** The signed-in athlete's own [activity]'s full route, from its track in `self`; null when it has none or it can't be read now. */
-    suspend fun ownRoute(activity: AtUri): List<LocationSample>? = tracks.read(activity)
+    suspend fun ownRoute(activity: AtUri): List<LocationSample>? = tracks.read(activity)?.path()
 
     /**
      * [ownRoute] as a screen loads it: loading, then the route, null when the activity has none, or why it couldn't be read, so a track
      * that can't be read now isn't taken for none.
      */
-    fun ownRouteOutcome(activity: AtUri): Flow<Outcome<List<LocationSample>?>> = outcomeFlow { tracks.readOrThrow(activity) }
+    fun ownRouteOutcome(activity: AtUri): Flow<Outcome<List<LocationSample>?>> = outcomeFlow { tracks.readOrThrow(activity)?.path() }
 
     /**
      * The athlete's privacy settings as last read or saved this session, read first when none has been, so the owner's map can mark where

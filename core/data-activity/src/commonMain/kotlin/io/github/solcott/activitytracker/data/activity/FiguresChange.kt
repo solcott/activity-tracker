@@ -11,8 +11,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * The figures of a manual entry an edit changed (record/manual-entry), or those typed into a recording (feed/figure-corrections), each null
- * when it didn't, so two devices' changes to different figures both last. Units are the record's: seconds, meters, tenths of a degree,
- * beats per minute, watts, kilocalories, and centimeters for the pool.
+ * when it didn't, so two devices' changes to different figures both last. A recording's start moves by [start] (feed/time-correction), a
+ * manual entry's is [startedAt]. Units are the record's: seconds, meters, tenths of a degree, beats per minute, watts, kilocalories, and
+ * centimeters for the pool.
  */
 @Serializable
 data class FiguresChange(
@@ -31,6 +32,8 @@ data class FiguresChange(
     /** A typed swim's pool and its number of lengths; the distance they come to is [distance], set beside them. */
     val poolLength: FigureEdit? = null,
     val lengthCount: FigureEdit? = null,
+    /** A recording's corrected start or time zone; null when neither changed. */
+    val start: StartCorrection? = null,
 ) {
     val isEmpty: Boolean
         get() = this == NONE
@@ -51,6 +54,7 @@ data class FiguresChange(
             dive = later.dive?.let { dive?.then(it) ?: it } ?: dive,
             poolLength = later.poolLength ?: poolLength,
             lengthCount = later.lengthCount ?: lengthCount,
+            start = later.start ?: start,
         )
 
     private companion object {

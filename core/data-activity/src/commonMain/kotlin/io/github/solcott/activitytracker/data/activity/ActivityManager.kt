@@ -43,6 +43,7 @@ import io.github.solcott.activitytracker.lexicon.keepingUnknown
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -240,7 +241,10 @@ class ActivityManager(
                 val record = (corrected?.record ?: typed.withFigures(figures)).withGear(gear).withSetsChange(sets)
                 val charts = if (corrected != null) corrected.data else data.member.streams
                 val streams = if (sets == null) charts else sets.over(charts, combined = false)
-                MemberData(data.member.copy(record = record, streams = streams), choice.capped().tiers)
+                // Its track, read on the clock it had, goes with its start (feed/time-correction).
+                val moved = record.startedAt - stored.startedAt
+                val track = data.member.track?.map { if (moved == Duration.ZERO) it else it.copy(time = it.time + moved) }
+                MemberData(data.member.copy(record = record, streams = streams, track = track), choice.capped().tiers)
             }
         val visibility = rebuild.reads.current?.recordTiers?.lastOrNull() ?: activity.visibilityOrPublic
         build(rebuild.combined, base = members.first().member.uri, members, visibility, reads = rebuild.reads, beforeWrites = queue)
@@ -520,7 +524,7 @@ class ActivityManager(
         val stored = places.read(uri)
         val record = stored.full ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No activity $uri")
         val (summary, channels) = stored.narrowestTiers()
-        return MemberData(CombineMember(uri, record, stored.data, tracks.read(uri)), summary + channels)
+        return MemberData(CombineMember(uri, record, stored.data, tracks.read(uri)?.on(record)), summary + channels)
     }
 
     /** This draft, just queued at [uri], as a member: its own data, not yet readable anywhere else. */
@@ -616,7 +620,7 @@ class ActivityManager(
         drainBeforeTrim(uri)
         val stored = places.read(uri)
         val record = stored.full ?: throw XrpcException(NOT_FOUND_STATUS, "RecordNotFound", "No activity $uri")
-        val route = tracks.readOrThrow(uri).orEmpty()
+        val route = tracks.readOrThrow(uri)?.on(record).orEmpty()
         val isMember = activity.combinedInto != null
         require(TrimRules.canTrim(record, isOwner = true, isMember, stored.data, hasTrack = route.isNotEmpty())) {
             "This activity can't be trimmed"
@@ -662,7 +666,8 @@ class ActivityManager(
             visibility,
             categories,
             keptRoute,
-            listOf(keptRoute),
+            // Stored on the clock it was recorded by, as the whole one was (feed/time-correction).
+            listOf(RecordedTrack.stored(keptRoute, trimmed)),
             trim,
             combined = false,
             replacing = true,

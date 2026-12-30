@@ -35,14 +35,16 @@ internal data class RescalePlan(
 
 /**
  * This recording, whole and exact, and its [data] with [change]'s figures typed into it: only those [FigureCorrections] offers, so what a
- * device recorded stays, and never its start or duration. A distance typed over a recorded one keeps that in `recordedDistance` and
- * rescales what comes from distance ([DistanceRescale]); typing the recorded one again, or clearing the typed one, restores it.
+ * device recorded stays, and never its duration. Its start moves as [change] says (feed/time-correction), a dive's too. A distance typed
+ * over a recorded one keeps that in `recordedDistance` and rescales what comes from distance ([DistanceRescale]); typing the recorded one
+ * again, or clearing the typed one, restores it.
  */
 fun ActivityRecord.corrected(change: FiguresChange, hasTrack: Boolean, data: ActivityStreamData?): CorrectedActivity {
     val offered = FigureCorrections.offered(this, hasTrack, data)
     fun edit(figure: String, edit: FigureEdit?) = edit.takeIf { figure in offered }
     val filled =
-        copy(
+        withStart(change.start)
+            .copy(
                 elevationGain = edit(TypedFigure.ELEVATION_GAIN, change.elevationGain).over(elevationGain),
                 avgTemperature = edit(TypedFigure.AVG_TEMPERATURE, change.avgTemperature).over(avgTemperature),
                 avgHeartRate = edit(TypedFigure.AVG_HEART_RATE, change.avgHeartRate).over(avgHeartRate),
@@ -128,11 +130,15 @@ internal fun ActivityRecord.finishing(
 
 /**
  * This record, about to be queued behind a correction of its recording, with the figures [change] typed as the correction left them on
- * [edited]: so sending it doesn't undo the correction. A figure this record says a device recorded since stays.
+ * [edited]: so sending it doesn't undo the correction. The start comes from [edited] whole, since this record may hold only the day of a
+ * hidden one. A figure this record says a device recorded since stays.
  */
 internal fun ActivityRecord.withCorrectionsOf(edited: ActivityRecord, change: FiguresChange): ActivityRecord {
     val offered = FigureCorrections.offered(this, hasTrack = false, streams = null)
-    val filled = corrected(change.copy(distance = null), hasTrack = false, data = null).record
+    val typed = corrected(change.copy(distance = null, start = null), hasTrack = false, data = null).record
+    val filled =
+        if (change.start == null) typed
+        else typed.copy(startedAt = edited.startedAt, utcOffset = edited.utcOffset, recordedStart = edited.recordedStart)
     if (change.distance == null || TypedFigure.DISTANCE !in offered) return filled
     return filled
         .copy(

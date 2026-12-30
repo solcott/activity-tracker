@@ -131,7 +131,7 @@ class CombineSuggestions(
      * maybe not where they really were) with its streams' first and last altitude.
      */
     private suspend fun ends(uri: AtUri, record: ActivityRecord): ActivityEnds =
-        tracks.read(uri)?.takeIf { it.isNotEmpty() }?.let(::trackEnds) ?: routeEnds(uri, record)
+        tracks.read(uri)?.on(record)?.takeIf { it.isNotEmpty() }?.let(::trackEnds) ?: routeEnds(uri, record)
 
     private suspend fun routeEnds(uri: AtUri, record: ActivityRecord): ActivityEnds {
         val line = record.polyline?.let(TrackMath::decodePolylineOrNull).orEmpty()

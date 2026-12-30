@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
@@ -284,5 +285,21 @@ class ActivityMatcherTest {
             own(8_200).let { it.copy(record = it.record.copy(combined = CombinedActivity(members = emptyList(), sources = emptyList()))) }
         assertEquals(copy, same(file, both)?.copy(of = DuplicateOf.InBatch(0)))
         assertTrue(copy != null && bare != null)
+    }
+
+    @Test
+    fun aMovedActivityMatchesWhereItWasRecordedOnlyByAnExactCopy() {
+        val moved =
+            logged("3km", "2026-12-26T07:10:00Z", sport = Sport.RIDE).let {
+                it.copy(record = it.record.copy(recordedStart = RecordedStart(at = Instant.parse("2000-01-01T00:10:00Z"))))
+            }
+        fun match(start: String, length: Duration = 45.minutes) =
+            ActivityMatcher.match(listOf(imported(start, length, sport = Sport.RIDE)), listOf(moved)).single()
+
+        assertEquals(true, match("2000-01-01T00:10:00Z")?.exactCopy, "the original file")
+        assertEquals(true, match("2026-12-26T07:10:00Z")?.exactCopy, "a file exported since")
+        assertEquals(null, match("2000-01-01T00:14:00Z"), "another ride there only overlaps where nothing happened")
+        assertEquals(null, match("2000-01-01T00:10:00Z", 20.minutes))
+        assertEquals(ActivityMatch(DuplicateOf.Existing(moved)), match("2026-12-26T07:14:00Z"), "another device's recording")
     }
 }

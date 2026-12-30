@@ -63,7 +63,7 @@ class ActivityExporter(
      */
     suspend fun export(view: ActivityView, format: ExportFormat): ExportedFile {
         requireSent(view)
-        val track = readTrack(view)
+        val track = readTrack(view)?.on(view.effectiveRecord())
         val streams = readStreams(view)
         if (format !in formats(track, streams != null, view.effectiveRecord())) throw ExportUnreadableException()
         // Every category, whatever its visibility: the owner's own view has every tier's details.
@@ -72,11 +72,12 @@ class ActivityExporter(
 
     /**
      * [stored] (the athlete's activity as their PDS holds it, every tier's details and streams merged) rebuilt as FIT with its full
-     * [track], for a data export (auth/data-export); null when there's nothing to write (no track, no streams) or no record. Reads nothing:
-     * the training load, which only the AppView serves, is left out.
+     * [recorded] track, for a data export (auth/data-export); null when there's nothing to write (no track, no streams) or no record. Reads
+     * nothing: the training load, which only the AppView serves, is left out.
      */
-    suspend fun rebuiltFit(stored: StoredActivity, track: List<LocationSample>?): ExportedFile? {
+    suspend fun rebuiltFit(stored: StoredActivity, recorded: RecordedTrack?): ExportedFile? {
         val record = stored.full ?: return null
+        val track = recorded?.on(record)
         val data = stored.data
         val fits = ExportFormat.FIT in formats(track, data != null, record)
         return if (fits) build(record, zoneOf(record), ExportFormat.FIT, track, data, trainingLoad = null) else null
@@ -117,7 +118,7 @@ class ActivityExporter(
         .getOrElse { throw ExportUnreadableException(it) }
 
     // `read` says null both for no track and for one it couldn't read, so a null asks whether there's one to read.
-    private suspend fun readTrack(view: ActivityView): List<LocationSample>? {
+    private suspend fun readTrack(view: ActivityView): RecordedTrack? {
         tracks.read(view.uri)?.let {
             return it
         }

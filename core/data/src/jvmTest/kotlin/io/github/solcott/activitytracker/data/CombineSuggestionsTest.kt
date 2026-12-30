@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityTrackStore
 import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.CombineSubject
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.RecordedTrack
 import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
@@ -19,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
@@ -109,7 +111,7 @@ class CombineSuggestionsTest {
 
             override suspend fun delete(activity: AtUri) = Unit
 
-            override suspend fun readOrThrow(activity: AtUri) = ownTracks[activity]
+            override suspend fun readOrThrow(activity: AtUri) = ownTracks[activity]?.let(::RecordedTrack)
         }
 
     private suspend fun suggestions(): CombineSuggestions {
@@ -193,6 +195,20 @@ class CombineSuggestionsTest {
         assertEquals(CombineCue.Break, suggestions().forActivity(phone)!!.cue)
 
         ownTracks[watch.uri] = listOf(at(45.98, 7.0), stop)
+        assertEquals(CombineCue.SwitchedDevices, suggestions().forActivity(phone)!!.cue)
+    }
+
+    /** feed/time-correction: the track says when it was on the clock it was recorded by, which the moved start isn't. */
+    @Test
+    fun aMovedRideIsComparedAtItsCorrectedTime() = runTest {
+        val recorded = today - 9_000.days
+        fun at(time: Instant, lat: Double) = LocationSample(lat, 7.0, 400.0, null, null, time)
+        val watch = view("3kw", record(today, 1.hours, Sport.RIDE).copy(recordedStart = RecordedStart(at = recorded)))
+        served = listOf(watch)
+        ownTracks[watch.uri] = listOf(at(recorded, 45.98), at(recorded + 1.hours, 46.0))
+        val phone = CombineSubject(uri("3kp"), record(today + 1.hours + 2.minutes, 1.hours, Sport.RIDE))
+        ownTracks[phone.uri] = listOf(at(today + 1.hours + 2.minutes, 46.0), at(today + 2.hours + 2.minutes, 46.02))
+
         assertEquals(CombineCue.SwitchedDevices, suggestions().forActivity(phone)!!.cue)
     }
 }

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.CombinedChannel
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Leg
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.TypedFigureMarks
@@ -160,7 +161,13 @@ internal object CombinedSummary {
                 ),
                 streams,
             )
-            .let { it.copy(typedFigures = TypedFigureMarks.ordered(typed).ifEmpty { null }) }
+            .let {
+                it.copy(
+                    typedFigures = TypedFigureMarks.ordered(typed).ifEmpty { null },
+                    // Its time was edited while any member's moment was, with no one recorded start to say (feed/time-correction).
+                    recordedStart = if (members.any { member -> member.record.isMoved }) RecordedStart() else null,
+                )
+            }
     }
 
     /**

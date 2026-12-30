@@ -95,7 +95,7 @@ class SegmentTrackSweeper(
         if (due.isEmpty()) return
         val combined = combinedRkeys()
         for (chunk in due.chunked(CONCURRENT_TRACKS)) {
-            val routes = coroutineScope { chunk.map { async { tracks.read(activityUri(it)) } }.awaitAll() }
+            val routes = coroutineScope { chunk.map { async { tracks.read(activityUri(it))?.path() } }.awaitAll() }
             for ((rkey, route) in chunk.zip(routes)) {
                 if (route.isNullOrEmpty()) continue
                 val pieces = zones.settings.pieces(route, combined = rkey in combined)
