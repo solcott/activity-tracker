@@ -255,6 +255,7 @@
             return [
                 "none": samples.none, "twoTanks": samples.twoTanks, "more": samples.more, "imperial": samples.imperial,
                 "wrong": samples.allWrong, "freediving": samples.freediving, "sparseTanks": samples.sparseTanks,
+                "recorded": samples.recorded, "recordedCorrected": samples.recordedCorrected, "recordedGaps": samples.recordedGaps,
             ]
         }
         /// The activity forms' Pool strip (record/manual-entry) in each state it shows.
@@ -285,7 +286,8 @@
             return [
                 "existing": samples.sheet, "new": samples.sheetNew, "storedSize": samples.sheetStoredSize,
                 "otherMix": samples.sheetOtherMix,
-                "imperial": samples.sheetImperial, "wrong": samples.sheetWrong,
+                "imperial": samples.sheetImperial, "wrong": samples.sheetWrong, "recorded": samples.sheetRecorded,
+                "recordedOther": samples.sheetRecordedOther, "recordedStart": samples.sheetRecordedStart,
             ]
         }
         static var setsStrips: [String: SetsField] {

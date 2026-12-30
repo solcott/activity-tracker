@@ -15269,6 +15269,39 @@
         }
       }
     },
+    "dive_computer_gas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive computer was set to %1$@"
+          }
+        }
+      }
+    },
+    "dive_computer_gas_unsaid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive computer didn’t say which gas"
+          }
+        }
+      }
+    },
+    "dive_computer_said" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive computer said %1$@"
+          }
+        }
+      }
+    },
     "dive_cubic_feet" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15320,6 +15353,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Air"
+          }
+        }
+      }
+    },
+    "dive_gas_alone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add its size and pressures"
           }
         }
       }
@@ -15386,6 +15430,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Helium (%)"
+          }
+        }
+      }
+    },
+    "dive_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your dive computer recorded the %1$@, so those stay as they are."
+          }
+        }
+      }
+    },
+    "dive_kept_depth" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "depth"
+          }
+        }
+      }
+    },
+    "dive_kept_one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your dive computer recorded the %1$@, so it stays as it is."
+          }
+        }
+      }
+    },
+    "dive_kept_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "time"
           }
         }
       }
@@ -15489,6 +15577,17 @@
         }
       }
     },
+    "dive_name_tank" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tank %1$@"
+          }
+        }
+      }
+    },
     "dive_name_visibility" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15496,6 +15595,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "visibility"
+          }
+        }
+      }
+    },
+    "dive_name_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "water type"
           }
         }
       }
@@ -15577,6 +15687,28 @@
         }
       }
     },
+    "dive_pressures_recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, recorded"
+          }
+        }
+      }
+    },
+    "dive_pressures_transmitter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, recorded by your transmitter"
+          }
+        }
+      }
+    },
     "dive_rated_psi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15606,6 +15738,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove tank %1$@"
+          }
+        }
+      }
+    },
+    "dive_restore_gas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded gas"
+          }
+        }
+      }
+    },
+    "dive_restore_number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded dive number"
+          }
+        }
+      }
+    },
+    "dive_restore_size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded size"
+          }
+        }
+      }
+    },
+    "dive_restore_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded visibility"
           }
         }
       }
@@ -16838,6 +17014,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a pressure over 0, at most %1$@"
+          }
+        }
+      }
+    },
+    "dive_wrong_start_below" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start can’t be below the end"
           }
         }
       }
@@ -59577,6 +59764,83 @@
         }
       }
     },
+    "typed_dive_deco" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its deco and oxygen figures are for %1$@."
+          }
+        }
+      }
+    },
+    "typed_dive_gas" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gas edited, the dive computer was set to %1$@."
+          }
+        }
+      }
+    },
+    "typed_dive_gases" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gases edited, the dive computer was set to %1$@."
+          }
+        }
+      }
+    },
+    "typed_dive_number_recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive number edited, the dive computer said %1$@."
+          }
+        }
+      }
+    },
+    "typed_dive_rmv" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RMV worked out from the tanks, average depth and time."
+          }
+        }
+      }
+    },
+    "typed_dive_size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tank %1$@ size edited."
+          }
+        }
+      }
+    },
+    "typed_dive_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility edited."
+          }
+        }
+      }
+    },
     "typed_first_avg_heart_rate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -59606,6 +59870,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Distance"
+          }
+        }
+      }
+    },
+    "typed_first_dive_number" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dive number"
           }
         }
       }
@@ -59643,6 +59918,17 @@
         }
       }
     },
+    "typed_first_tank_details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tank %1$@ details"
+          }
+        }
+      }
+    },
     "typed_first_temperature" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -59650,6 +59936,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Temperature"
+          }
+        }
+      }
+    },
+    "typed_first_visibility" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visibility"
+          }
+        }
+      }
+    },
+    "typed_first_water" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water type"
+          }
+        }
+      }
+    },
+    "typed_first_water_temp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water temperature"
           }
         }
       }
@@ -59672,6 +59991,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lengths edited, recorded as %1$@."
+          }
+        }
+      }
+    },
+    "typed_tank_details" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tank %1$@ details"
           }
         }
       }
@@ -61454,6 +61784,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skipped: the file couldn't be read again"
+          }
+        }
+      }
+    },
+    "uploads_state_tanks_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploaded without your tank changes. The dive’s tanks changed on another device first."
           }
         }
       }

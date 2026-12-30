@@ -155,8 +155,8 @@ private struct EditActivityForm: View {
                 if let site = details.diveSite {
                     ActivityFormDiveSiteStrip(site: site, isOpen: .strip(Self.diveSiteStrip, of: $open), enabled: enabled)
                 }
-                // A typed dive's figures and tanks (feed/dive-editor).
-                if let dive = state.entry?.dive {
+                // A dive's figures and tanks (feed/dive-editor).
+                if let dive = state.dive {
                     ActivityFormDiveStrip(field: dive, isOpen: .strip(Self.diveStrip, of: $open), enabled: enabled)
                 }
             } header: {

@@ -47,7 +47,7 @@ struct ActivityFormsTextTests {
         #expect(field.offers(figure: .BottomTime) && field.waters.elements(as: WaterChoice.self).count == 3)
         let tank = try #require(field.tanks.elements(as: TankRow.self).last)
         #expect(read(tank.title) == "AL40 · EAN50")
-        #expect(read(tank.pressures(units: .Metric)) == "190 → 120 bar")
+        #expect(read(tank.summary(units: .Metric)) == "190 → 120 bar")
         #expect(read(tank.removeLabel) == "Remove tank 2")
         let freediving = try #require(Samples.diveStrips["freediving"])
         #expect(!freediving.offersTanks && !freediving.offers(figure: .BottomTime))
@@ -59,6 +59,25 @@ struct ActivityFormsTextTests {
         #expect(!(try #require(Samples.tankSheets["wrong"])).canConfirm)
         let card = try #require(try #require(Samples.manualActivityVariants["dive"]).entry)
         #expect(!card.offers(figure: .Temperature) && !card.offers(figure: .Distance) && card.offers(figure: .Calories))
+    }
+
+    /// feed/dive-editor: a recorded dive says what its computer said, what stays, and offers only what can change.
+    @Test func aRecordedDiveSaysWhatItsComputerSaid() throws {
+        let texts = DiveTexts.shared
+        let field = try #require(Samples.diveStrips["recordedCorrected"])
+        #expect(!field.groupsMore && !field.offers(figure: .MaxDepth) && !field.offers(figure: .WaterTemp) && !field.offersWater)
+        #expect(read(texts.recorded(field: field, figure: .DiveNumber)) == "Dive computer said 14")
+        #expect(read(texts.restoreSpoken(figure: .DiveNumber)) == "Restore the recorded dive number")
+        #expect(
+            read(texts.kept(field: field))
+                == "Your dive computer recorded the depth, time, water temperature and water type, so those stay as they are.")
+        let tanks = field.tanks.elements(as: TankRow.self)
+        #expect(tanks.map(\.canRemove) == [false, true])
+        #expect(read(tanks[0].summary(units: .Metric)) == "200 → 60 bar, recorded")
+        let sheet = try #require(Samples.tankSheets["recorded"])
+        #expect(!sheet.typesStart && !sheet.typesEnd && !sheet.offersRemove)
+        #expect(read(texts.recordedGas(sheet: sheet)) == "Dive computer was set to Air")
+        #expect(read(texts.recordedPressures(sheet: sheet)) == "200 → 60 bar, recorded by your transmitter")
     }
 
     /// record/manual-entry: a swim's pools are read with their units in full, and its lengths give a distance that can't be typed.

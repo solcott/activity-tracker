@@ -18,6 +18,7 @@ struct ActivityFormsSnapshotTests {
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
         "strength", "strengthSheet", "strengthUnreadable", "swim", "swimCorrected", "swimUnreadable",
+        "recordedDive", "recordedDiveCorrected",
         "figuresChanged", "figuresWrong", "figuresUnreadable", "corrected", "correctedUnreadable", "typedDive", "typedDiveTank",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]

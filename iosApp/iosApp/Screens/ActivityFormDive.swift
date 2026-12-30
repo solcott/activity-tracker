@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// A typed dive's figures as a strip of the form (feed/dive-editor; the shared `ActivityFormDiveStrip`): "30.2 m · 26° · 2 tanks" on its
+/// A dive's figures as a strip of the form (feed/dive-editor; the shared `ActivityFormDiveStrip`): "30.2 m · 26° · 2 tanks" on its
 /// line, opening to the common figures, the rest under More dive figures, then a row per tank, which opens its sheet (`TankSheetView`) and
-/// is removed by swiping, Add tank, and the air use they give. What each says, and what is wrong, is Kotlin's (`DiveTexts`).
+/// is removed by swiping, Add tank, and the air use they give. A recorded dive has only the figures its computer left out or was set for,
+/// each with what it said and Restore, and names what stays. What each says, and what is wrong, is Kotlin's (`DiveTexts`).
 struct ActivityFormDiveStrip: View {
     let field: DiveField
     @Binding var isOpen: Bool
@@ -10,22 +11,31 @@ struct ActivityFormDiveStrip: View {
 
     private static let main: [DiveFigure] = [.MaxDepth, .AvgDepth, .WaterTemp, .Visibility]
     private static let more: [DiveFigure] = [.BottomTime, .DiveNumber]
+    private static let recorded: [DiveFigure] = [.Visibility, .DiveNumber, .WaterTemp]
 
     var body: some View {
         let texts = DiveTexts.shared
         DisclosureGroup(isExpanded: $isOpen) {
             Group {
-                figures(Self.main)
-                Button {
-                    withAnimation { send(DiveEvent.MoreChanged(open: !field.moreOpen)) }
-                } label: {
-                    Text(field.moreOpen ? texts.less : texts.more)
-                }
-                if field.moreOpen {
-                    figures(Self.more.filter { field.offers(figure: $0) })
-                    water
+                if field.groupsMore {
+                    figures(Self.main)
+                    Button {
+                        withAnimation { send(DiveEvent.MoreChanged(open: !field.moreOpen)) }
+                    } label: {
+                        Text(field.moreOpen ? texts.less : texts.more)
+                    }
+                    if field.moreOpen {
+                        figures(Self.more.filter { field.offers(figure: $0) })
+                        water
+                    }
+                } else {
+                    figures(Self.recorded.filter { field.offers(figure: $0) })
+                    if field.offersWater { water }
                 }
                 if field.offersTanks { tanks }
+                if let kept = texts.kept(field: field) {
+                    Text(kept).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .disabled(!enabled)
         } label: {
@@ -41,8 +51,13 @@ struct ActivityFormDiveStrip: View {
         ForEach(figures, id: \.self) { figure in
             TypedFigureRow(
                 label: DiveTexts.shared.label(figure: figure, units: field.units),
-                spoken: DiveTexts.shared.spokenLabel(figure: figure, units: field.units), field: field.field(figure: figure),
+                spoken: DiveTexts.shared.spokenLabel(figure: figure, field: field), field: field.field(figure: figure),
                 keyboard: keyboard(figure))
+            if let recorded = DiveTexts.shared.recorded(field: field, figure: figure) {
+                RecordedRow(recorded: Text(recorded), spoken: DiveTexts.shared.restoreSpoken(figure: figure)) {
+                    send(DiveEvent.RestoreFigure(figure: figure))
+                }
+            }
         }
     }
 
@@ -71,15 +86,17 @@ struct ActivityFormDiveStrip: View {
         Text(texts.tanks).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
         ForEach(Array(field.tanks.elements(as: TankRow.self).enumerated()), id: \.offset) { index, tank in
             AppListRow(opens: { send(DiveEvent.OpenTank(index: Int32(index))) }) {
-                StripLabel(Text(tank.title), summary: tank.pressures(units: field.units).map { Text($0) })
+                StripLabel(Text(tank.title), summary: tank.summary(units: field.units).map { Text($0) })
             }
             .swipeActions(edge: .trailing) {
-                Button(role: .destructive) {
-                    send(DiveEvent.RemoveTank(index: Int32(index)))
-                } label: {
-                    Text(texts.removeTank)
+                if tank.canRemove {
+                    Button(role: .destructive) {
+                        send(DiveEvent.RemoveTank(index: Int32(index)))
+                    } label: {
+                        Text(texts.removeTank)
+                    }
+                    .accessibilityLabel(Text(tank.removeLabel))
                 }
-                .accessibilityLabel(Text(tank.removeLabel))
             }
         }
         if field.canAddTank {
@@ -105,6 +122,7 @@ struct ActivityFormDiveStrip: View {
 
 /// One tank's sheet (feed/dive-editor; the shared `TankSheetContent`), committing from its bar: Cancel, Tank, Add or Done. Its gas and its
 /// size as the system's inline choices, a mix or a size of its own typed under them, its pressures, and Remove tank in a group of its own.
+/// Of a tank a dive computer recorded, the pressures it has are text and it can't be removed.
 /// A drag down doesn't close it, since that would drop what was typed: Cancel does.
 struct TankSheetView: View {
     let sheet: TankSheet
@@ -120,6 +138,9 @@ struct TankSheetView: View {
                         row(texts.oxygen, texts.oxygenSpoken, sheet.oxygen, .numberPad)
                         row(texts.helium, texts.heliumSpoken, sheet.helium, .numberPad)
                     }
+                    if let recorded = texts.recordedGas(sheet: sheet) {
+                        RecordedRow(recorded: Text(recorded), spoken: texts.restoreGas) { send(DiveEvent.RestoreGas.shared) }
+                    }
                 } header: {
                     SectionHeader(Text(texts.gas))
                 }
@@ -131,16 +152,24 @@ struct TankSheetView: View {
                     } else if sheet.typesSize {
                         row(texts.liters, texts.litersSpoken, sheet.liters)
                     }
+                    if let recorded = texts.recordedSize(sheet: sheet) {
+                        RecordedRow(recorded: Text(recorded), spoken: texts.restoreSize) { send(DiveEvent.RestoreSize.shared) }
+                    }
                 } header: {
                     SectionHeader(Text(texts.size))
                 }
                 Section {
-                    row(texts.startLabel(units: sheet.units), texts.startSpoken(units: sheet.units), sheet.start)
-                    row(texts.endLabel(units: sheet.units), texts.endSpoken(units: sheet.units), sheet.end)
+                    if let recorded = texts.recordedPressures(sheet: sheet) { Text(recorded) }
+                    if sheet.typesStart {
+                        row(texts.startLabel(units: sheet.units), texts.startSpoken(units: sheet.units), sheet.start)
+                    }
+                    if sheet.typesEnd {
+                        row(texts.endLabel(units: sheet.units), texts.endSpoken(units: sheet.units), sheet.end)
+                    }
                 } header: {
                     SectionHeader(Text(texts.pressure))
                 }
-                if !sheet.isNew {
+                if sheet.offersRemove {
                     Section {
                         Button(role: .destructive) {
                             send(DiveEvent.Remove.shared)

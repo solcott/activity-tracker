@@ -72,6 +72,8 @@ Chosen Dec 29, 2026. Leaving the computer on Air while diving nitrox is the comm
 
 Alternatives: a gas only when none was recorded (the common mistake stays), and hiding the deco figures of a corrected dive (removes what was recorded). Rewriting the switch stream would need a second blob write and a copy to restore from.
 
+A dive on exactly one recorded gas, whose recorded tanks name none, has that gas in every recorded tank: nothing else could be in them, and without it the gas would be listed as a row of its own beside the tank that holds it.
+
 ### 5. Air use
 
 SAC is pressure alone and never depends on a tank's size, so a recorded SAC always stays.
@@ -104,7 +106,7 @@ A corrected size drops the tank's `volumeUsed`, as the tank sheet does today, an
 
 ### 8. The page's line
 
-The line under the stats, for everyone who sees the dive: "Dive number and visibility edited. Tank 2 added by hand." A replaced dive number and gas say what the computer had. A worked-out RMV already says so in its row. Feed cards say nothing. An invite's copy takes the values and no marks.
+The line under the stats, for everyone who sees the dive: "Dive number and visibility edited. Tank 2 added by hand." A replaced dive number and gas say what the computer had. A worked-out RMV says so there too ("RMV worked out from the tanks, average depth and time."), since its row reads only "RMV". Feed cards say nothing. An invite's copy holds no dive figures at all, so no marks.
 
 ### 9. Saving
 

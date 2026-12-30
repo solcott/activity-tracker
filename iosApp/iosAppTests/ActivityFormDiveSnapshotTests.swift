@@ -8,8 +8,12 @@ import Testing
 @MainActor
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ActivityFormDiveSnapshotTests {
-    nonisolated private static let strips = ["none", "twoTanks", "more", "imperial", "wrong", "freediving", "sparseTanks"]
-    nonisolated private static let sheets = ["existing", "new", "storedSize", "otherMix", "imperial", "wrong"]
+    nonisolated private static let strips = [
+        "none", "twoTanks", "more", "imperial", "wrong", "freediving", "sparseTanks", "recorded", "recordedCorrected", "recordedGaps",
+    ]
+    nonisolated private static let sheets = [
+        "existing", "new", "storedSize", "otherMix", "imperial", "wrong", "recorded", "recordedOther", "recordedStart",
+    ]
 
     @Test(arguments: strips)
     func strip(sample: String) throws {
@@ -19,7 +23,7 @@ struct ActivityFormDiveSnapshotTests {
             named: sample)
     }
 
-    @Test(arguments: ["more", "wrong"])
+    @Test(arguments: ["more", "wrong", "recordedCorrected"])
     func stripLargeText(sample: String) throws {
         let field = try #require(Samples.diveStrips[sample])
         assertAppSnapshot(
@@ -33,7 +37,7 @@ struct ActivityFormDiveSnapshotTests {
         assertAppSnapshot(of: TankSheetView(sheet: sheet) { _ in }, size: CGSize(width: 393, height: 1_250), named: sample)
     }
 
-    @Test(arguments: ["otherMix", "imperial"])
+    @Test(arguments: ["otherMix", "imperial", "recorded"])
     func sheetLargeText(sample: String) throws {
         let sheet = try #require(Samples.tankSheets[sample])
         assertAppSnapshot(
