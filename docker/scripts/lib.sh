@@ -61,7 +61,7 @@ sign_in() {
 # Usage: create_account <name> <base-url>
 create_account() {
   local name=$1 base=$2 invite
-  invite=$(scripts/invite-code.sh) || return 1
+  invite=$(scripts/invite-code.sh "$base") || return 1
   post "$base" com.atproto.server.createAccount -d "$(jq -n --argjson invite "{${invite%,}}" --arg name "$name" \
     --arg pw "$TEST_ACCOUNT_PASSWORD" '$invite + {handle: "\($name).test", email: "\($name)@example.test", password: $pw}')"
 }
