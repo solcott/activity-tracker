@@ -243,6 +243,10 @@
                 "long": samples.long, "unreadable": samples.unreadable,
                 "swim": samples.swim(pool: RecordPackage.PoolSamples.shared.yards, units: .Metric),
                 "corrected": samples.corrected, "gaps": samples.gaps, "correctedWrong": samples.correctedWrong,
+                "recording": samples.recording, "moved": samples.moved, "movedByAmount": samples.movedByAmount,
+                "wrongAmount": samples.wrongAmount, "movedFromReset": samples.movedFromReset, "zoneQuestion": samples.zoneQuestion,
+                "movedTooLate": samples.movedTooLate, "movedAndCorrected": samples.movedAndCorrected,
+                "movableUnreadable": samples.movableUnreadable,
             ]
         }
         /// The activity forms' Dive strip and a tank's sheet (feed/dive-editor) in each state they show.

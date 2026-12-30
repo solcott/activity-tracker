@@ -45,6 +45,11 @@ struct RaceBoardView: View {
         if let day = state.sharedDay {
             Text(day).font(.subheadline).foregroundStyle(.secondary).listStatusRow()
         }
+        if state.showsMoved {
+            OpenGroup(top: 8) {
+                NoticeCard(title: RaceTexts.shared.moved, line: RaceTexts.shared.movedLine).openQuiet()
+            }
+        }
         if let line = state.noticeLine {
             OpenGroup(top: 8) {
                 if let signIn = state.signInNotice {

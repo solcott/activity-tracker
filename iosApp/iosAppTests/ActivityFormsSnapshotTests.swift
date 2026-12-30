@@ -145,6 +145,18 @@ struct ActivityFormsSnapshotTests {
             of: form.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_800), named: "\(sample)-largeText")
     }
 
+    /// A recording's When strip opened (feed/time-correction): as recorded, moved, by an amount, wrong, and a zone's question.
+    @Test(arguments: [
+        "recording", "moved", "movedByAmount", "wrongAmount", "movedFromReset", "zoneQuestion", "movedTooLate", "movableUnreadable",
+    ])
+    func recordingWhen(sample: String) throws {
+        let fields = try #require(Samples.entries[sample])
+        let form = Form { EntryWhenStrip(fields: fields, isOpen: .constant(true)) }.environment(\.clock, Samples.clock)
+        assertAppSnapshot(of: form, size: CGSize(width: 393, height: 800), named: sample)
+        assertAppSnapshot(
+            of: form.environment(\.dynamicTypeSize, .accessibility2), size: CGSize(width: 393, height: 1_800), named: "\(sample)-largeText")
+    }
+
     @Test(arguments: siteSamples + siteVariants)
     func createDiveSite(sample: String) throws {
         let state = try #require(Samples.createDiveSite[sample] ?? Samples.createDiveSiteVariants[sample])

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// A manual entry's date and figures as rows of a grouped form (record/manual-entry; DESIGN.md "Activity form"): Add activity's figures card,
-/// and Edit activity's When and Figures strips, the second also a recording's (feed/figure-corrections). The labels, limits, summaries and what is wrong are Kotlin's (`EntryTexts`), shared with the
-/// Compose form; the date and start are the system's pickers, the duration its wheels, and each figure's value sits at the trailing edge.
+/// and Edit activity's When and Figures strips, also a recording's (feed/time-correction, feed/figure-corrections). The labels, limits,
+/// summaries and what is wrong are Kotlin's (`EntryTexts`, `StartMoveTexts`), shared with the Compose form; the date and start are the system's pickers, the duration its wheels, and each figure's value sits at the trailing edge.
 
 /// Add activity's figures card: the units, when, how long and how far, with the rest under More figures.
 struct EntryFormSection: View {
@@ -30,7 +30,7 @@ struct EntryFormSection: View {
     }
 }
 
-/// Edit activity's When strip: a manual entry's date and start.
+/// Edit activity's When strip: a manual entry's date and start, or how a recording's are corrected (feed/time-correction).
 struct EntryWhenStrip: View {
     let fields: EntryFields
     @Binding var isOpen: Bool
@@ -38,10 +38,15 @@ struct EntryWhenStrip: View {
 
     var body: some View {
         EntryStrip(
-            title: EntryTexts.shared.whenTitle, summary: EntryTexts.shared.whenSummary(fields: fields), fields: fields, isOpen: $isOpen,
-            enabled: enabled
+            title: EntryTexts.shared.whenTitle, summary: EntryTexts.shared.whenSummary(fields: fields), fields: fields,
+            unreadable: fields.whenUnreadable, isOpen: $isOpen, enabled: enabled
         ) {
-            EntryWhenRows(fields: fields)
+            if let move = fields.move {
+                MoveRows(fields: fields, move: move, enabled: enabled)
+            } else {
+                EntryWhenRows(fields: fields)
+                EntryFootLines(fields: fields)
+            }
         }
     }
 }
@@ -55,7 +60,7 @@ struct EntryFiguresStrip: View {
     var body: some View {
         EntryStrip(
             title: EntryTexts.shared.figuresTitle, summary: EntryTexts.shared.figuresSummary(fields: fields), fields: fields,
-            isOpen: $isOpen, enabled: enabled
+            unreadable: fields.unreadable, isOpen: $isOpen, enabled: enabled
         ) {
             EntryUnitsRow(fields: fields)
             if fields.offersTimes {
@@ -63,15 +68,17 @@ struct EntryFiguresStrip: View {
             }
             EntryFigureRows(
                 fields: fields, figures: (EntryFigureRows.main + EntryFigureRows.more).filter { fields.offers(figure: $0) })
+            EntryFootLines(fields: fields)
         }
     }
 }
 
-/// A strip of an entry's fields over when it ends and its pace. One that couldn't be read says so and opens nothing.
+/// A strip of an entry's fields. One that couldn't be read says so and opens nothing.
 private struct EntryStrip<Rows: View>: View {
     let title: any AppText
     let summary: any AppText
     let fields: EntryFields
+    let unreadable: Bool
     @Binding var isOpen: Bool
     let enabled: Bool
     @ViewBuilder let rows: () -> Rows
@@ -80,22 +87,117 @@ private struct EntryStrip<Rows: View>: View {
 
     var body: some View {
         let label = StripLabel(Text(title), summary: clock.text(summary))
-        if fields.unreadable {
+        if unreadable {
             label.accessibilityElement(children: .combine)
         } else {
             DisclosureGroup(isExpanded: $isOpen) {
-                Group {
-                    rows()
-                    EntryEndsLine(fields: fields)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    EntryKeptLines(fields: fields)
-                }
-                .disabled(!enabled)
+                Group { rows() }.disabled(!enabled)
             } label: {
                 label
             }
         }
+    }
+}
+
+/// Under a strip's fields, when it ends and its pace, and what stays as recorded.
+private struct EntryFootLines: View {
+    let fields: EntryFields
+
+    var body: some View {
+        EntryEndsLine(fields: fields)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        EntryKeptLines(fields: fields)
+    }
+}
+
+/// A recording's date and start, or how far off its clock was, with what was recorded to restore; its time zone, and which was right once a
+/// zone changes the clock; and what the correction does.
+private struct MoveRows: View {
+    let fields: EntryFields
+    let move: StartMove
+    let enabled: Bool
+
+    @Environment(\.clock) private var clock
+
+    var body: some View {
+        let texts = StartMoveTexts.shared
+        if move.byAmount {
+            MoveAmountRows(fields: fields, move: move)
+        } else {
+            EntryWhenRows(fields: fields)
+        }
+        if let recorded = texts.recorded(fields: fields) {
+            RecordedRow(recorded: clock.text(recorded), spoken: texts.restoreSpoken) {
+                fields.eventSink(EntryEvent.RestoreStart.shared)
+            }
+        }
+        TimeZoneRow(
+            value: texts.zone(move: move), chosen: move.zone?.id, zones: { texts.zones(move: move, query: $0) }, enabled: enabled
+        ) {
+            fields.eventSink(EntryEvent.ZonePicked(id: $0))
+        }
+        if let question = move.question {
+            Text(texts.question).font(.subheadline.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            answer(texts.moment(question: question), chosen: !question.keepsClock, keepsClock: false)
+            answer(texts.clock(question: question), chosen: question.keepsClock, keepsClock: true)
+        }
+        Button {
+            withAnimation { fields.eventSink(EntryEvent.ByAmountChanged(value: !move.byAmount)) }
+        } label: {
+            Text(move.byAmount ? texts.byTime : texts.byAmount)
+        }
+        if let line = texts.line(fields: fields) {
+            Text(line).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func answer(_ text: any AppText, chosen: Bool, keepsClock: Bool) -> some View {
+        AppCheckRow(checked: chosen) {
+            fields.eventSink(EntryEvent.KeepsClockChanged(value: keepsClock))
+        } label: {
+            clock.text(text)
+        }
+    }
+}
+
+/// Earlier or later than recorded, by how many hours and minutes, and the start that gives.
+private struct MoveAmountRows: View {
+    let fields: EntryFields
+    let move: StartMove
+
+    @State private var hours: TextFieldModel
+    @State private var minutes: TextFieldModel
+    @Environment(\.clock) private var clock
+
+    init(fields: EntryFields, move: StartMove) {
+        self.fields = fields
+        self.move = move
+        _hours = State(initialValue: TextFieldModel(move.hours))
+        _minutes = State(initialValue: TextFieldModel(move.minutes))
+    }
+
+    var body: some View {
+        let texts = StartMoveTexts.shared
+        Picker(selection: Binding(get: { move.later }, set: { fields.eventSink(EntryEvent.LaterChanged(value: $0)) })) {
+            Text(texts.earlier).tag(false)
+            Text(texts.later).tag(true)
+        } label: {
+            EmptyView()
+        }
+        .segmentedChoice()
+        field(EntryTexts.shared.hours, model: hours, state: move.hours)
+        field(EntryTexts.shared.minutes, model: minutes, state: move.minutes)
+        EntryProblem(problem: fields.startProblem)
+        if let result = texts.result(fields: fields) {
+            clock.text(result).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func field(_ label: any AppText, model: TextFieldModel, state: KotlinTextFieldState) -> some View {
+        AppTextField(
+            label: label, model: model, state: state, layout: .row, options: TextFieldOptions(keyboard: .numberPad, wrapsLabel: true),
+            hint: Text(verbatim: "0"), isError: fields.startProblem != nil)
     }
 }
 
@@ -128,38 +230,36 @@ private struct EntryKeptLines: View {
     }
 }
 
-/// Under a corrected distance, what the device recorded and the button that puts it back; nothing while it's as recorded.
-private struct EntryRecordedRow: View {
-    let fields: EntryFields
+/// What the device recorded and the button that puts it back, which VoiceOver calls `spoken`.
+private struct RecordedRow: View {
+    let recorded: Text
+    let spoken: any AppText
+    let onRestore: () -> Void
 
     var body: some View {
-        if let recorded = EntryTexts.shared.recordedDistance(fields: fields) {
-            // Beside each other, or the button under in the largest text sizes.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    Text(recorded).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    restore
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(recorded).foregroundStyle(.secondary)
-                    restore
-                }
+        // Beside each other, or the button under in the largest text sizes.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                recorded.foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                restore
             }
-            .font(.subheadline)
+            VStack(alignment: .leading, spacing: 4) {
+                recorded.foregroundStyle(.secondary)
+                restore
+            }
         }
+        .font(.subheadline)
     }
 
     private var restore: some View {
-        Button {
-            fields.eventSink(EntryEvent.RestoreDistance.shared)
-        } label: {
+        Button(action: onRestore) {
             // A finger's height to tap, without making the row taller.
             Text(EntryTexts.shared.restore).padding(.vertical, 13).contentShape(Rectangle())
         }
         .padding(.vertical, -13)
         // Its own button, not the whole row's.
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(EntryTexts.shared.restoreSpoken))
+        .accessibilityLabel(Text(spoken))
     }
 }
 
@@ -181,6 +281,8 @@ private struct EntryUnitsRow: View {
 private struct EntryWhenRows: View {
     let fields: EntryFields
 
+    @Environment(\.clock) private var clock
+
     /// The Gregorian calendar at UTC, which has every time of every day.
     private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -200,15 +302,22 @@ private struct EntryWhenRows: View {
             ) {
                 Text(EntryTexts.shared.date)
             }
+            .accessibilityLabel(spoken(EntryTexts.shared.date))
             VStack(alignment: .leading, spacing: 4) {
                 DatePicker(selection: start, displayedComponents: .hourAndMinute) {
                     Text(EntryTexts.shared.started).entryLabel(wrong: fields.startProblem != nil)
                 }
+                .accessibilityLabel(spoken(EntryTexts.shared.started))
                 EntryProblem(problem: fields.startProblem)
             }
         }
         .environment(\.calendar, calendar)
         .environment(\.timeZone, .gmt)
+    }
+
+    /// `label`, with what was recorded while a recording's start is another.
+    private func spoken(_ label: any AppText) -> Text {
+        clock.text(StartMoveTexts.shared.spoken(label: label, fields: fields))
     }
 
     private var start: Binding<Date> {
@@ -287,8 +396,11 @@ private struct EntryFigureRows: View {
             } else {
                 EntryFigureRow(figure: figure, field: fields.field(figure: figure), fields: fields)
             }
-            if figure == .Distance {
-                EntryRecordedRow(fields: fields)
+            // Under a corrected distance; nothing while it's as recorded.
+            if figure == .Distance, let recorded = EntryTexts.shared.recordedDistance(fields: fields) {
+                RecordedRow(recorded: Text(recorded), spoken: EntryTexts.shared.restoreSpoken) {
+                    fields.eventSink(EntryEvent.RestoreDistance.shared)
+                }
             }
         }
     }
@@ -390,6 +502,12 @@ private struct EntryProblem: View {
                 EntryWhenStrip(fields: fields, isOpen: .constant(true))
                 EntryFiguresStrip(fields: fields, isOpen: .constant(true))
             }
+        }
+    }
+
+    #Preview("Moved recording") {
+        if let fields = Samples.entries["zoneQuestion"] {
+            Form { EntryWhenStrip(fields: fields, isOpen: .constant(true)) }
         }
     }
 #endif

@@ -1116,6 +1116,10 @@ typealias EntryFigure = RecordPackage.EntryFigure
 typealias EntryFigureField = RecordPackage.EntryFigureField
 typealias EntryEvent = RecordPackage.EntryEvent
 typealias EntryTexts = RecordPackage.EntryTexts
+// How a recording's start is corrected (feed/time-correction).
+typealias StartMove = RecordPackage.StartMove
+typealias StartMoveTexts = RecordPackage.StartMoveTexts
+typealias ZoneQuestion = RecordPackage.ZoneQuestion
 typealias ActivityTypeField = RecordPackage.ActivityTypeField
 typealias ActivityTypeEvent = RecordPackage.ActivityTypeEvent
 typealias GearField = RecordPackage.GearField
@@ -1183,6 +1187,7 @@ typealias FilterChoice = RecordPackage.FilterChoice
 typealias BatchExport = RecordPackage.BatchExport
 typealias ImportClock = RecordPackage.ImportClock
 typealias TimeZoneOption = RecordPackage.TimeZoneOption
+typealias TimeZoneTexts = RecordPackage.TimeZoneTexts
 typealias FileClock = RecordPackage.FileClock
 typealias ExistingActivityPreview = RecordPackage.ExistingActivityPreview
 // Bringing in another app's shared workout (feed/formy-adoption).

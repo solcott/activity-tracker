@@ -117,9 +117,25 @@ struct ActivityFormsTextTests {
         #expect(read(texts.recordedDistance(fields: corrected)) == "Recorded 8.20 km")
         #expect(read(texts.spokenLabel(figure: .Distance, fields: corrected)) == "Distance in kilometers, recorded as 8.20 km")
         #expect(read(texts.restoreSpoken) == "Restore the recorded distance")
-        #expect(read(texts.keptLine(fields: corrected)) == "Your device recorded the time and heart rate, so those stay as they are.")
+        #expect(read(texts.keptLine(fields: corrected)) == "Your device recorded the duration and heart rate, so those stay as they are.")
         let manual = try #require(Samples.entries["run"])
         #expect(manual.offersTimes && texts.keptLine(fields: manual) == nil && texts.recordedDistance(fields: manual) == nil)
+    }
+
+    /// feed/time-correction: what the When strip says of a moved recording, and which strips a recording has.
+    @Test func aMovedRecordingSaysWhatWasRecordedAndWhatMoves() throws {
+        let texts = StartMoveTexts.shared
+        let moved = try #require(Samples.entries["moved"])
+        #expect(moved.offersWhen && !moved.offersFigures)
+        #expect(read(texts.recorded(fields: moved))?.hasPrefix("Recorded Sun, May 31 · ") == true)
+        #expect(read(texts.line(fields: moved))?.hasPrefix("Moves the whole ride 7 hours later.") == true)
+        let recording = try #require(Samples.entries["recording"])
+        #expect(texts.recorded(fields: recording) == nil && texts.line(fields: recording) == nil)
+        let question = try #require(Samples.entries["zoneQuestion"]?.move)
+        #expect(texts.zones(move: question, query: "tokyo").map(\.id) == ["Asia/Tokyo"])
+        #expect(read(texts.zone(move: question)) == "Asia/Tokyo (UTC+09:00)")
+        let unreadable = try #require(Samples.entries["movableUnreadable"])
+        #expect(unreadable.unreadable && !unreadable.whenUnreadable)
     }
 
     @Test func theTypePickerOffersTheRidesSubSportsAndMatchesASearch() throws {

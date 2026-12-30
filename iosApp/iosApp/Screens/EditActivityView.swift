@@ -107,13 +107,15 @@ private struct EditActivityForm: View {
                         ActivityTypeRow(field: sport, enabled: enabled)
                     },
                     isOpen: .strip(Self.sportStrip, of: $open), enabled: enabled)
-                // A manual entry's date and figures, after its sport (record/manual-entry), or a recording's figures alone
-                // (feed/figure-corrections).
+                // A manual entry's date and figures, after its sport (record/manual-entry), or what of a recording's can be
+                // corrected (feed/time-correction, feed/figure-corrections).
                 if let entry = state.entry {
-                    if entry.offersTimes {
+                    if entry.offersWhen {
                         EntryWhenStrip(fields: entry, isOpen: .strip(Self.whenStrip, of: $open), enabled: enabled)
                     }
-                    EntryFiguresStrip(fields: entry, isOpen: .strip(Self.figuresStrip, of: $open), enabled: enabled)
+                    if entry.offersFigures {
+                        EntryFiguresStrip(fields: entry, isOpen: .strip(Self.figuresStrip, of: $open), enabled: enabled)
+                    }
                 }
                 ActivityFormTitleStrip(
                     title: state.title, titleHint: LabelText.shared.activityType(type: type), details: details,

@@ -77,7 +77,9 @@ struct ImportSnapshotTests {
     func zoneSheet(query: String) throws {
         let clock = try #require(Samples.importActivityVariants["diveZone"]?.preview?.clock)
         assertAppSnapshot(
-            of: TimeZoneSheet(clock: clock, query: query) { _ in }, size: CGSize(width: 393, height: 500),
+            of: TimeZoneSheet(
+                chosen: clock.zone.id, zones: { ImportActivityTexts.shared.zones(clock: clock, query: $0) }, query: query
+            ) { _ in }, size: CGSize(width: 393, height: 500),
             named: query.isEmpty ? "all" : "utc8")
     }
 

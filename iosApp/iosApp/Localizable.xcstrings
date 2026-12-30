@@ -18041,6 +18041,17 @@
         }
       }
     },
+    "entry_kept_duration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your device recorded the duration, so it stays as it is."
+          }
+        }
+      }
+    },
     "entry_kept_rest" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18048,17 +18059,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your device recorded the rest, so it stays as it is."
-          }
-        }
-      }
-    },
-    "entry_kept_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your device recorded the time, so it stays as it is."
           }
         }
       }
@@ -18224,17 +18224,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "temperature"
-          }
-        }
-      }
-    },
-    "entry_name_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "time"
           }
         }
       }
@@ -21865,6 +21854,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. It also leaves out bottom time, water type and air use."
+          }
+        }
+      }
+    },
+    "export_note_moved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its times are the corrected ones."
           }
         }
       }
@@ -36378,6 +36378,325 @@
         }
       }
     },
+    "move_amount_earlier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ earlier"
+          }
+        }
+      }
+    },
+    "move_amount_later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ later"
+          }
+        }
+      }
+    },
+    "move_by_amount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move by hours instead"
+          }
+        }
+      }
+    },
+    "move_by_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick the time instead"
+          }
+        }
+      }
+    },
+    "move_direction_earlier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier"
+          }
+        }
+      }
+    },
+    "move_direction_later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "move_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the whole %1$@ %2$@. Its length, laps and charts stay the same."
+          }
+        }
+      }
+    },
+    "move_line_dive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the whole %1$@ %2$@. Its length and charts stay the same."
+          }
+        }
+      }
+    },
+    "move_noun_dive" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dive"
+          }
+        }
+      }
+    },
+    "move_noun_hike" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hike"
+          }
+        }
+      }
+    },
+    "move_noun_other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "activity"
+          }
+        }
+      }
+    },
+    "move_noun_ride" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ride"
+          }
+        }
+      }
+    },
+    "move_noun_run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run"
+          }
+        }
+      }
+    },
+    "move_noun_swim" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "swim"
+          }
+        }
+      }
+    },
+    "move_noun_walk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "walk"
+          }
+        }
+      }
+    },
+    "move_races" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Race results leave it out."
+          }
+        }
+      }
+    },
+    "move_recorded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded %1$@"
+          }
+        }
+      }
+    },
+    "move_restore_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the recorded time"
+          }
+        }
+      }
+    },
+    "move_result" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts %1$@"
+          }
+        }
+      }
+    },
+    "move_seen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anyone who sees its start time also sees that you edited it."
+          }
+        }
+      }
+    },
+    "move_under_a_minute" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "less than a minute"
+          }
+        }
+      }
+    },
+    "move_wrong_amount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter up to %1$@ hours and %2$@ minutes"
+          }
+        }
+      }
+    },
+    "move_wrong_early" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a date from 1970 on"
+          }
+        }
+      }
+    },
+    "move_wrong_end" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It would end later than now"
+          }
+        }
+      }
+    },
+    "move_zone_clock" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same clock time, %1$@"
+          }
+        }
+      }
+    },
+    "move_zone_moment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same moment, %1$@"
+          }
+        }
+      }
+    },
+    "move_zone_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not recorded"
+          }
+        }
+      }
+    },
+    "move_zone_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the time zone changes."
+          }
+        }
+      }
+    },
+    "move_zone_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which was right?"
+          }
+        }
+      }
+    },
     "mute_commenter" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -41896,6 +42215,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Meet-up: %1$@"
+          }
+        }
+      }
+    },
+    "race_moved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your finish isn't on the results"
+          }
+        }
+      }
+    },
+    "race_moved_line" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You changed the activity's start time, and results only take recorded times. Restore it in Edit activity to be counted."
           }
         }
       }
@@ -58935,6 +59276,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Temperature"
+          }
+        }
+      }
+    },
+    "typed_time_edited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time edited."
+          }
+        }
+      }
+    },
+    "typed_time_recorded_at" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time edited, recorded at %1$@."
+          }
+        }
+      }
+    },
+    "typed_time_recorded_on" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time edited, recorded on %1$@."
+          }
+        }
+      }
+    },
+    "typed_zone_edited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time zone edited."
           }
         }
       }

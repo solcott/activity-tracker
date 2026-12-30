@@ -16,7 +16,7 @@ struct RaceSnapshotTests {
     nonisolated private static let boardSamples = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let boardVariants = ["notShown", "filtered", "signIn"]
+    nonisolated private static let boardVariants = ["notShown", "moved", "filtered", "signIn"]
     nonisolated private static let editSamples = ["race", "raceOff", "raceSearching", "raceNoCourse"]
     nonisolated private static let grantSamples = [
         "grantNotAsked", "grantWaiting", "grantApproved", "grantDeclined", "grantRevoked", "grantChanged", "grantNotVerified",

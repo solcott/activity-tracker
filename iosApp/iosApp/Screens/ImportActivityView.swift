@@ -555,48 +555,77 @@ struct TimeZoneRows: View {
     let enabled: Bool
     let onPick: (String) -> Void
 
-    @State private var choosing = false
-
     var body: some View {
         let texts = ImportActivityTexts.shared
         Text(notice).font(.footnote).foregroundStyle(.secondary)
-        AppListRow(Text(texts.timeZone), summary: Text(texts.zone(zone: clock.zone)), opens: { choosing = true })
-            .disabled(!enabled)
-            .sheet(isPresented: $choosing) {
-                TimeZoneSheet(clock: clock, onPick: onPick)
-            }
+        TimeZoneRow(
+            value: texts.zone(zone: clock.zone), chosen: clock.zone.id, zones: { texts.zones(clock: clock, query: $0) }, enabled: enabled,
+            onPick: onPick)
     }
 }
 
-/// Every zone to pick one from, found by part of its city or its offset (`ImportActivityTexts.zones`, the shared rule), the chosen one
-/// checked. Picking closes the sheet.
+/// A time zone as a row that opens a searchable list of zones: `value` is what it reads, `chosen` the zone checked in the list, if one is.
+struct TimeZoneRow: View {
+    let value: any AppText
+    let chosen: String?
+    let zones: (String) -> [TimeZoneOption]
+    let enabled: Bool
+    let onPick: (String) -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var choosing = false
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                // The zone under its label, since beside it an offset would break inside.
+                AppListRow(opens: { choosing = true }) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(TimeZoneTexts.shared.label)
+                        Text(value).foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                AppListRow(Text(TimeZoneTexts.shared.label), summary: Text(value), opens: { choosing = true })
+            }
+        }
+        .disabled(!enabled)
+        .sheet(isPresented: $choosing) {
+            TimeZoneSheet(chosen: chosen, zones: zones, onPick: onPick)
+        }
+    }
+}
+
+/// Every zone to pick one from, found by part of its city or its offset (`TimeZoneTexts.find`, the shared rule), the chosen one checked.
+/// Picking closes the sheet.
 struct TimeZoneSheet: View {
-    let clock: ImportClock
+    let chosen: String?
+    let zones: (String) -> [TimeZoneOption]
     let onPick: (String) -> Void
 
     @State private var query: String
     @Environment(\.dismiss) private var dismiss
 
-    init(clock: ImportClock, query: String = "", onPick: @escaping (String) -> Void) {
-        self.clock = clock
+    init(chosen: String?, zones: @escaping (String) -> [TimeZoneOption], query: String = "", onPick: @escaping (String) -> Void) {
+        self.chosen = chosen
+        self.zones = zones
         self.onPick = onPick
         _query = State(initialValue: query)
     }
 
     var body: some View {
-        let texts = ImportActivityTexts.shared
+        let texts = TimeZoneTexts.shared
         NavigationStack {
-            List(texts.zones(clock: clock, query: query), id: \.id) { zone in
-                let chosen = zone.id == clock.zone.id
-                AppCheckRow(checked: chosen) {
+            List(zones(query), id: \.id) { zone in
+                AppCheckRow(checked: zone.id == chosen) {
                     onPick(zone.id)
                     dismiss()
                 } label: {
-                    Text(texts.zone(zone: zone)).foregroundStyle(.primary)
+                    Text(texts.option(zone: zone)).foregroundStyle(.primary)
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-            .navigationTitle(Text(texts.timeZone))
+            .navigationTitle(Text(texts.label))
             .navigationBarTitleDisplayMode(.inline)
             .appToolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(.actionCancel) { dismiss() } }
