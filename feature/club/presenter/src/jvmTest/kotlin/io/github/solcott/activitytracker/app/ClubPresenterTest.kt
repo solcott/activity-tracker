@@ -3344,7 +3344,7 @@ class ClubPresenterTest {
             val week = assertNotNull(shown.week)
             assertEquals("3ks1", week.next?.rkey)
             assertEquals(listOf("3kt", "3ks1", "3ks2"), week.events.map { it.rkey })
-            assertTrue(shown.showsWeek(wide = false))
+            assertTrue(shown.showsWeekRows(wide = false))
             val days = shown.weekDays
             assertEquals(7, days.size)
             assertEquals(listOf(1, 5), days.withIndex().filter { it.value.marked }.map { it.index })
@@ -3352,11 +3352,11 @@ class ClubPresenterTest {
             assertEquals(ClubEvent.SelectTab(ClubTab.Events), shown.weekDayEvent(weekDay(5)))
             assertNull(shown.weekDayEvent(weekDay(2)))
             assertEquals(5, week.total?.count)
-            // About folds nothing: the full header stands alone there, except in a wide window's side pane.
+            // About leaves the week out, except in a wide window's trailing column.
             shown.eventSink(ClubEvent.SelectTab(ClubTab.About))
             val about = awaitUntil { it.tab == ClubTab.About }
-            assertFalse(about.showsWeek(wide = false))
-            assertTrue(about.showsWeek(wide = true))
+            assertFalse(about.showsWeekRows(wide = false))
+            assertTrue(about.showsWeekRows(wide = true))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -3372,7 +3372,7 @@ class ClubPresenterTest {
             assertNull(week.next)
             assertFalse(week.showsStrip)
             assertTrue(shown.weekDays.isEmpty())
-            assertTrue(shown.showsWeek(wide = false))
+            assertFalse(shown.showsWeekRows(wide = false), "the header shows the totals")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -3387,7 +3387,6 @@ class ClubPresenterTest {
             val shown = awaitUntil { it.week?.eventsKnown == true }
             val week = assertNotNull(shown.week)
             assertNull(week.total)
-            assertFalse(week.showsTotals)
             assertEquals("3ks", week.next?.rkey)
             assertTrue(week.showsStrip)
             cancelAndIgnoreRemainingEvents()
@@ -3405,8 +3404,7 @@ class ClubPresenterTest {
             val week = assertNotNull(shown.week)
             assertNull(week.next)
             assertFalse(week.eventsKnown)
-            assertTrue(week.showsTotals)
-            assertTrue(shown.showsWeek(wide = false))
+            assertFalse(shown.showsWeekRows(wide = false), "the header shows the totals")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -3419,9 +3417,9 @@ class ClubPresenterTest {
         val repository = clubs()
         presenterTestOf({ clubPage(repository) }) {
             val shown = awaitUntil { it.week?.eventsKnown == true && it.week?.total != null }
-            assertFalse(assertNotNull(shown.week).hasAnything)
-            assertFalse(shown.showsWeek(wide = false))
-            assertFalse(shown.showsWeek(wide = true))
+            assertFalse(shown.hasTrailingColumn)
+            assertFalse(shown.showsWeekRows(wide = false))
+            assertFalse(shown.showsWeekRows(wide = true))
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -3477,7 +3475,7 @@ class ClubPresenterTest {
         presenterTestOf({ clubPage(repository) }) {
             val admin = awaitUntil { it.week != null }
             assertTrue(assertNotNull(admin.week).offersSetGoal)
-            assertTrue(admin.week?.hasAnything == true)
+            assertTrue(admin.showsWeekRows(wide = true))
             assertTrue(admin.offersNewGoal)
             cancelAndIgnoreRemainingEvents()
         }
@@ -3503,7 +3501,7 @@ class ClubPresenterTest {
         presenterTestOf({ clubPage(repository) }) {
             val outsider = awaitUntil { it.view != null && it.eventsOn != null }
             assertNull(outsider.week)
-            assertFalse(outsider.showsWeek(wide = true))
+            assertFalse(outsider.showsWeekRows(wide = true))
             assertTrue(queries.none { GetClubStats.method.nsid in it }, "an outsider's page reads no totals")
             assertTrue(queries.none { Nsid.CLUB_GET_EVENTS in it }, "nor events while on About")
             cancelAndIgnoreRemainingEvents()

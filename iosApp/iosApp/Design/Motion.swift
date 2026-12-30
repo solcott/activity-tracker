@@ -9,6 +9,17 @@ func withMotion<Result>(_ animation: Animation? = .default, _ body: () throws ->
     try withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : animation, body)
 }
 
+/// `withMotion`, running `completion` once the change has settled, or at once with Reduce Motion on.
+@MainActor
+func withMotion(_ animation: Animation, _ body: () -> Void, completion: @escaping () -> Void) {
+    guard !UIAccessibility.isReduceMotionEnabled else {
+        body()
+        completion()
+        return
+    }
+    withAnimation(animation, completionCriteria: .logicallyComplete, body, completion: completion)
+}
+
 extension View {
     /// `animation(_:value:)`, with no animation while Reduce Motion is on.
     func motionAnimation<Value: Equatable>(_ animation: Animation?, value: Value) -> some View {

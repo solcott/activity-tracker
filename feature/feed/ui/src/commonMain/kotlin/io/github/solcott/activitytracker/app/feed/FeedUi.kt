@@ -219,8 +219,8 @@ private fun Timeline(
                 )
             }
             goalTiles(state, underWeek = week != null)
-            val leading = leadingItems(state, underWeek = week != null)
-            timelineItems(state, days, leading)
+            leadingItems(state, underWeek = week != null)
+            timelineItems(state, days, firstDayTop = state.firstDayTop(underWeek = week != null))
             emptyFeed(state)
             if (footer) webFooterItem(listState, 16.dp, listPadding, side)
         }
@@ -228,16 +228,31 @@ private fun Timeline(
 }
 
 /**
- * What failed and the feed's one-time questions, over the timeline. Returns whether anything leads the timeline, Your week ([underWeek]),
- * the uploads and the goals included; a question that opens the list has the list's own gap over it.
+ * What failed and the feed's one-time questions, over the timeline. A question that opens the list, with neither Your week ([underWeek])
+ * nor anything else over it, has the list's own gap over it.
  */
-private fun LazyListScope.leadingItems(state: FeedState, underWeek: Boolean): Boolean {
+private fun LazyListScope.leadingItems(state: FeedState, underWeek: Boolean) {
     state.error?.let { item { ErrorText(it, Modifier.padding(top = 12.dp)) } }
-    val uploads = FeedUploadTexts.refused(state.uploads) != null || FeedUploadTexts.uploading(state.uploads) != null
-    val above = underWeek || uploads || state.goals.showsAny || state.error != null
+    val above = underWeek || state.showsUploads || state.goals.showsAny || state.error != null
     if (state.askSegments) item { SegmentsPrompt(state, Modifier.padding(top = if (above) 12.dp else 0.dp)) }
     if (state.askGroups) item { GroupsPrompt(state, Modifier.padding(top = if (above || state.askSegments) 12.dp else 0.dp)) }
-    return above || state.askSegments || state.askGroups
+}
+
+private val FeedState.showsUploads: Boolean
+    get() = FeedUploadTexts.refused(uploads) != null || FeedUploadTexts.uploading(uploads) != null
+
+/**
+ * The gap over the timeline's first day: a band's right under the goals, a group's under anything else that leads it, Your week
+ * ([underWeek]) included, and none when nothing does, since the filter is over it.
+ */
+private fun FeedState.firstDayTop(underWeek: Boolean): Dp {
+    val asks = error != null || askSegments || askGroups
+    return when {
+        asks -> DAY_TOP
+        goals.showsAny -> DAY_UNDER_BAND
+        underWeek || showsUploads -> DAY_TOP
+        else -> 0.dp
+    }
 }
 
 /** Asks once whether to turn segment matching on; either answer is saved, so it isn't asked again. */
@@ -302,9 +317,9 @@ internal fun AddActivityMenu(state: FeedState, modifier: Modifier = Modifier) {
 /**
  * The timeline's activities, import cards, posts and reposted posts, in their order, each day's first under its day ([days]): the heading
  * and that item one lazy item. A grey band ([AppItemBand]) splits an item, or a day, from the item before it, and none comes under a
- * heading. A heading that opens the list (nothing [leading] it) has the filter over it, so it takes no gap of its own.
+ * heading. The first day's heading has [firstDayTop] over it, by what leads the list.
  */
-private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, leading: Boolean) {
+private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, firstDayTop: Dp) {
     state.items.forEachIndexed { index, item ->
         val key = state.keyOf(item)
         val day = days.header(key)
@@ -314,7 +329,7 @@ private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, lea
             item(key = key, contentType = "day") {
                 Column {
                     if (index > 0) AppItemBand()
-                    DayHeader(day.string(), top = if (index > 0) DAY_UNDER_BAND else if (leading) DAY_TOP else 0.dp)
+                    DayHeader(day.string(), top = if (index > 0) DAY_UNDER_BAND else firstDayTop)
                     TimelineCard(state, item, days.isUnderOwnDay(key), divider = false)
                 }
             }
@@ -367,19 +382,5 @@ private fun TimelineCard(state: FeedState, item: TimelineItem, underItsDay: Bool
                 divider = divider,
             )
         is TimelineItem.Unknown -> Unit
-    }
-}
-
-/** The athlete's goal tiles at the head of their Following feed, when they have goals in progress. */
-private fun LazyListScope.goalTiles(state: FeedState, underWeek: Boolean) {
-    if (!state.goals.showsAny) return
-    item(key = "goals") {
-        FeedGoalTiles(
-            state.goals,
-            onAll = { state.eventSink(FeedEvent.OpenGoals) },
-            onGoal = { state.eventSink(FeedEvent.OpenGoal(it)) },
-            // Under Your week it is a group after another; opening the list, the filter is over it.
-            Modifier.padding(top = if (underWeek) 12.dp else 0.dp),
-        )
     }
 }

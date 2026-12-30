@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.club
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -9,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -26,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSwitchRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -76,6 +80,8 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
                 )
             }
         }
+        val opens = state.opens
+        gapUnderTabs(opens)
         if (!state.canAct) {
             item(key = "session") { ClubSignInNote(state.signingIn, { state.eventSink(ClubSettingsEvent.SignInAsClub) }) }
         }
@@ -92,11 +98,11 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
         when (state.shownPart) {
             ClubSettingsPart.People -> {
                 requests(state)
-                invites(state)
+                invites(state, first = opens == SettingsOpens.Heading)
                 members(state)
             }
             ClubSettingsPart.Club -> {
-                if (state.canEditClub) profile(state)
+                if (state.canEditClub) profile(state, first = opens == SettingsOpens.Heading)
                 if (state.offersVerifiedOrganizations) verifiedOrganizations(state)
                 if (state.canEditAccess) access(state, open, toggle)
                 if (state.canEditClub) rules(state, open, toggle)
@@ -110,16 +116,56 @@ fun ClubSettingsUi(state: ClubSettingsState, modifier: Modifier = Modifier) {
     state.stewardship?.setup?.let { DomainSetupSheet(it, state.eventSink) }
 }
 
+/** What opens a part under the tabs, so that it is seen [PageRhythm.UnderTabs] under them. */
+private sealed interface SettingsOpens {
+    /** Something with [space] of its own over it. */
+    data class With(val space: Dp) : SettingsOpens
+
+    /** A group's heading, which takes its gap from the page. */
+    data object Heading : SettingsOpens
+}
+
+/** What opens the shown part, in the order [ClubSettingsUi] lays it out; null with no tabs over it. */
+private val ClubSettingsState.opens: SettingsOpens?
+    get() {
+        val people = shownPart == ClubSettingsPart.People
+        val requestsFailed = people && (requestsError != null || errorIn(ClubSettingsArea.Requests) != null)
+        return when {
+            !offersParts -> null
+            !canAct -> SettingsOpens.With(16.dp)
+            pageError != null -> SettingsOpens.With(NOTE_SPACE)
+            onlyOwner -> SettingsOpens.With(NOTICE_SPACE)
+            people && showsReportsBanner -> SettingsOpens.With(BANNER_SPACE)
+            people && showsNoRequests -> SettingsOpens.With(NOTE_SPACE)
+            people && requests.isNotEmpty() -> SettingsOpens.With(BANNER_SPACE)
+            requestsFailed -> SettingsOpens.With(NOTE_SPACE)
+            else -> SettingsOpens.Heading
+        }
+    }
+
+/** What is left of the gap under the tabs over something with some of its own. */
+private fun LazyListScope.gapUnderTabs(opens: SettingsOpens?) {
+    if (opens is SettingsOpens.With) item(key = "underTabs") { Spacer(Modifier.height(PageRhythm.UnderTabs - opens.space)) }
+}
+
+/** The space each has over it: a notice, a note or an error, and a waiting banner, whose tinted row keeps 8dp of its own. */
+private val NOTICE_SPACE = 6.dp
+private val NOTE_SPACE = 8.dp
+private val BANNER_SPACE = 14.dp
+
 /** A strip's key in [ClubSettingsUi]'s one open strip. */
 internal const val VISIBILITY = "visibility"
 internal const val JOIN = "join"
 internal const val RULES = "rules"
 
 /** Profile: one row naming the club, its sports and home, opening Edit club profile (design D3, D5). */
-private fun LazyListScope.profile(state: ClubSettingsState) {
+private fun LazyListScope.profile(state: ClubSettingsState, first: Boolean) {
     val club = state.view ?: return
     item(key = "profile") {
-        AppGroup(title = stringResource(Res.string.club_settings_profile)) {
+        AppGroup(
+            title = stringResource(Res.string.club_settings_profile),
+            top = if (first) PageRhythm.UnderTabs else PageRhythm.SectionGap,
+        ) {
             AppListRow(
                 club.basic.displayName,
                 summary = ClubSettingsTexts.profileLine(club)?.string(),

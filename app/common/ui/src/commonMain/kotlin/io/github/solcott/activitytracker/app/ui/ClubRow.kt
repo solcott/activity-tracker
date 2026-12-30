@@ -3,12 +3,9 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -104,54 +101,6 @@ fun ClubRow(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-/**
- * A club as one line at the top of its page (DESIGN.md "Club identity row"): the 40px club avatar with [ClubRow]'s corners, the name in
- * semibold, and a muted [line] with the place and member count, an approved steward's [domain] and [steward] badges under it, then
- * [trailing], the page's main action (the Member menu). The text reads as one element, [spoken] ("Lone Peak Riders, Draper, Utah, 37
- * members"); the action stays a control of its own.
- */
-@Composable
-fun ClubIdentityRow(
-    club: ClubViewBasic,
-    line: String?,
-    spoken: String?,
-    modifier: Modifier = Modifier,
-    domain: String? = null,
-    steward: String? = null,
-    trailing: @Composable () -> Unit = {},
-) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).clearAndSetSemantics { spoken?.let { contentDescription = it } },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ClubAvatar(club, CLUB_AVATAR)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    club.displayName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                line?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // An approved steward's "Steward of 14 trails" and verified domain (clubs/trail-stewards), as the full header shows them.
-                ClubBadges(visibility = null, steward = steward, domain = domain, Modifier.padding(top = 2.dp))
-            }
-        }
-        trailing()
     }
 }
 

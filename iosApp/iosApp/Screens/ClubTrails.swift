@@ -7,9 +7,9 @@ import SwiftUI
 // each granted race's course under the race's name and window, with Post for the course (segments/trail-updates). What it says is Kotlin's
 // (`ClubStewardTexts`, `ClubTrailGroups`, `ClubRaceTrails`, `ClubTrailRow`).
 extension ClubPage {
-    func trailsList(compact: Bool) -> some View {
+    func trailsList() -> some View {
         List {
-            topRows(compact: compact)
+            topRows
             ContentStateRows(state.trails, errorKind: .LoadClubTrails, retry: { send(ClubEvent.RetryTrails.shared) }) {
                 RefreshStatusView(state: state.trails, errorKind: .LoadClubTrails) { send(ClubEvent.RetryTrails.shared) }
                     .listStatusRow()

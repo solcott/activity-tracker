@@ -377,26 +377,6 @@ private struct TrailingColumn: View {
     }
 }
 
-/// Starts a view at the header's foot, or at the page's top once the header has scrolled away; not drawn until the header is placed. Its own
-/// modifier, so a scroll lays this alone out again.
-private struct UnderHeader: ViewModifier {
-    let header: ListHeadline
-
-    @State private var top: CGFloat = 0
-
-    func body(content: Content) -> some View {
-        content
-            .padding(.top, max(0, (header.maxY ?? 0) - top))
-            .frame(maxHeight: .infinity, alignment: .top)
-            .opacity(header.maxY == nil ? 0 : 1)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.frame(in: .global).minY
-            } action: {
-                top = $0
-            }
-    }
-}
-
 extension CardOpenings {
     /// Opens the strip the page's jump at `key` names (`ActivityPageTexts.jumps`), if it is shut, before the page scrolls to it; nothing
     /// for a key no jump has, or a jump to no card.

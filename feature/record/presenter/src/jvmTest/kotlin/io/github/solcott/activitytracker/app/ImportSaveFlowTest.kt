@@ -208,6 +208,26 @@ class ImportSaveFlowTest {
         assertEquals(1, repos.uploads.queue.first().imports.size, "one import, however often Save is tapped")
     }
 
+    /** The summary is up, but a tap on the Save drawn just before it still arrives. */
+    @Test
+    fun aSaveTappedAsTheImportFinishesImportsNothingMore() = runTest {
+        val repos = fixture.repos()
+        presenterTestOf(presenter(repos)) {
+            awaitItem().eventSink(ImportActivityEvent.FilesPicked(runs(2).toImmutableList()))
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            val saved = awaitUntil { it.batchSaved != null }
+            saved.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
+            // Its suggestions come last, once everything queued is sent: a second import would have been queued by then.
+            repos.activities.sync()
+            testScheduler.advanceUntilIdle()
+            repos.activities.sync()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, repos.uploads.queue.first().imports.size, "one import, however late Save is tapped")
+        assertEquals(2, savedTitles().size, "each activity saved once")
+    }
+
     @Test
     fun aSaveThatStopsShortSaysSoBySaveAndSavingAgainFinishesTheImport() = runTest {
         val repos = fixture.repos()

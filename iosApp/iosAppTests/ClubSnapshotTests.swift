@@ -25,6 +25,10 @@ struct ClubSnapshotTests {
     nonisolated private static let weekSamples = [
         "midweek", "noNextRide", "eventsOff", "nothingThisWeek", "memberOnAbout", "allMembers", "clubGoal", "clubGoalJoined", "setClubGoal",
     ]
+    /// The header in each of its looks (clubs/club-page).
+    nonisolated private static let headerSamples = [
+        "quiet", "busy", "eventToday", "cover", "coverFails", "sage", "sand", "slate", "clay", "badges", "longName",
+    ]
     /// A 13-inch iPad's width, upright: wide enough for the club's side pane.
     private let wide = CGSize(width: 1_032, height: 1_000)
     nonisolated private static let statsSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
@@ -88,7 +92,36 @@ struct ClubSnapshotTests {
         assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), named: sample)
     }
 
-    /// A wide window: the header, the main action and This week in the side pane beside the view, for a member on Feed and an outsider.
+    @Test(arguments: headerSamples)
+    func clubHeader(sample: String) throws {
+        let state = try #require(Samples.clubHeader[sample])
+        assertAppSnapshot(of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock), named: sample)
+    }
+
+    /// At an accessibility text size: the avatar over the name, the figures one under another and the ridge low.
+    @Test(arguments: ["busy", "cover"])
+    func clubHeaderLargeText(sample: String) throws {
+        let state = try #require(Samples.clubHeader[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.dynamicTypeSize, .accessibility2), named: sample)
+    }
+
+    /// An iPad each way up and beside the sidebar: an 11-inch one on its side, its page beside the sidebar, and upright, where there is no
+    /// room for the column; then with a cover, over the column, a visitor's goals in it, and the week beside About.
+    @Test(arguments: [
+        ("busy", "landscape", 1_180, 820), ("busy", "sidebar", 860, 820), ("busy", "upright", 820, 1_180), ("cover", "cover", 1_180, 820),
+        ("visitorGoal", "visitorGoal", 1_180, 820), ("memberOnAbout", "about", 1_180, 820),
+    ])
+    func clubIPad(sample: String, name: String, width: Int, height: Int) throws {
+        let state = try #require(Samples.clubHeader[sample] ?? Samples.clubVariants[sample] ?? Samples.clubWeek[sample])
+        assertAppSnapshot(
+            of: NavigationStack { ClubPage(state: state) }.environment(\.clock, Samples.clock)
+                .environment(\.horizontalSizeClass, .regular), size: CGSize(width: width, height: height), named: name)
+    }
+
+    /// A 13-inch iPad upright: the header across the page, a cover beside its words, and the week in the trailing column for a member on
+    /// Feed; an outsider, with nothing for a column, keeps one.
     @Test(arguments: ["loaded", "join"])
     func clubWide(sample: String) throws {
         let state = try #require(Samples.clubFeed[sample] ?? Samples.clubVariants[sample])
@@ -151,6 +184,7 @@ struct ClubSnapshotTests {
         #expect(Set(Samples.clubsHomeVariants.keys) == Set(Self.homeVariants))
         #expect(Set(Samples.club.keys) == Set(Self.clubSamples))
         #expect(Set(Samples.clubVariants.keys) == Set(Self.clubVariants))
+        #expect(Set(Samples.clubHeader.keys) == Set(Self.headerSamples))
         #expect(Set(Samples.clubFeed.keys) == Set(Self.feedSamples))
         #expect(Set(Samples.clubWeek.keys) == Set(Self.weekSamples))
         #expect(Set(Samples.clubStats.keys) == Set(Self.statsSamples))

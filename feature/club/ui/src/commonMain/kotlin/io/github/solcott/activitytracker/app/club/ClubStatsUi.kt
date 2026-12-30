@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.BoardChipRow
@@ -29,6 +30,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppSectionFooter
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.underTabs
 import io.github.solcott.activitytracker.app.ui.pagedCard
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
@@ -39,9 +41,14 @@ import io.github.solcott.activitytracker.lexicon.app.ClubLeaderEntry
 internal fun LazyListScope.stats(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryStats) }
     item(key = "stats-head") {
-        ContentStateLayout(state.stats, UiError.Kind.LoadClubStats, retry) { content ->
+        ContentStateLayout(state.stats, UiError.Kind.LoadClubStats, retry, spinnerTop(state.stats)) { content ->
             Column {
-                RefreshStatus(state.stats, UiError.Kind.LoadClubStats, retry, Modifier.padding(horizontal = 16.dp))
+                RefreshStatus(
+                    state.stats,
+                    UiError.Kind.LoadClubStats,
+                    retry,
+                    Modifier.padding(start = 16.dp, top = PageRhythm.UnderTabs, end = 16.dp),
+                )
                 when {
                     content == null -> Unit
                     !content.everCounted -> EmptyListText(ClubStatsTexts.never.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -59,7 +66,9 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BoardChipRow {
+        BoardChipRow(
+            Modifier.padding(top = (underTabs(MaterialTheme.typography.labelLarge, atLeast = CHIP) - CHIP_ROW_TOP).coerceAtLeast(0.dp)),
+        ) {
             state.statsChoices.forEachIndexed { index, choice ->
                 BoardChoiceChip(
                     choice,
@@ -141,3 +150,7 @@ private fun BoardRow(state: ClubState, entry: ClubLeaderEntry, modifier: Modifie
         placement = HighlightPlacement.Row,
     )
 }
+
+// A chip as it is drawn, and the space BoardChipRow keeps over it.
+private val CHIP = 32.dp
+private val CHIP_ROW_TOP = 8.dp

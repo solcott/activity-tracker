@@ -56,6 +56,7 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.GoalCelebrations
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -88,8 +89,18 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.app.GetAuthorActivitiesByStart
 import io.github.solcott.activitytracker.lexicon.app.GetClubs
+import io.github.solcott.activitytracker.lexicon.app.GetGoals
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.GetUpcomingEvents
+import io.github.solcott.activitytracker.lexicon.app.GoalEvery
+import io.github.solcott.activitytracker.lexicon.app.GoalKind
+import io.github.solcott.activitytracker.lexicon.app.GoalMeasure
+import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
+import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
+import io.github.solcott.activitytracker.lexicon.app.GoalRecord
+import io.github.solcott.activitytracker.lexicon.app.GoalState
+import io.github.solcott.activitytracker.lexicon.app.GoalTarget
+import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.ImportCardView
 import io.github.solcott.activitytracker.lexicon.app.PostEmbedView
 import io.github.solcott.activitytracker.lexicon.app.PostProposalStatus
@@ -232,6 +243,7 @@ class FeedPresenterTest {
                     blocks,
                     quotesOf(r.db, r.clients, r.feed),
                     r.goals,
+                    GoalCelebrations(r.db, r.clients),
                     r.units,
                     week,
                     r.clubs,
@@ -256,6 +268,26 @@ class FeedPresenterTest {
 
     /** Whether Coming up's read fails with a server error. */
     @Volatile private var upcomingFails = false
+
+    /** The athlete's goals the AppView serves (goals/goals-page), or null for a server error. */
+    @Volatile private var goalsServed: List<GoalView>? = emptyList()
+
+    private fun weeklyGoal(outcome: String) =
+        GoalView(
+            uri = AtUri.of(Did("did:plc:alice"), Nsid.GOAL_GOAL, "3kweekly"),
+            cid = Cid("bafygoal"),
+            record =
+                GoalRecord(
+                    kind = GoalKind.VOLUME,
+                    createdAt = Instant.parse("2026-03-01T09:00:00Z"),
+                    measure = GoalMeasure.DISTANCE,
+                    every = GoalEvery.WEEK,
+                    start = "2026-03-02",
+                    targets = listOf(GoalTarget(from = "2026-03-02", value = 40_000)),
+                ),
+            state = GoalState.ACTIVE,
+            current = GoalPeriodView(start = "2026-03-02", end = "2026-03-08", target = 40_000, value = 41_000, outcome = outcome),
+        )
 
     /** What Coming up's read answers. */
     private var upcomingEvents = emptyList<ClubEventView>()
@@ -325,6 +357,10 @@ class FeedPresenterTest {
                             AtJson.encodeToString(GetTimeline.Output.serializer(), GetTimeline.Output.ofActivities(activities)),
                             headers = json,
                         )
+                    }
+                    path == "/xrpc/${Nsid.GOAL_GET_GOALS}" -> {
+                        val served = goalsServed ?: return@MockEngine respond("", HttpStatusCode.InternalServerError)
+                        respond(AtJson.encodeToString(GetGoals.Output.serializer(), GetGoals.Output(served)), headers = json)
                     }
                     // The athlete's Bluesky follows, when a test gives them one (graph/bluesky-suggestions).
                     followsBob &&
@@ -503,6 +539,7 @@ class FeedPresenterTest {
                             blocksOf(db, clients, feed),
                             quotesOf(db, clients, feed),
                             GoalRepository(clients, Clock.System, zones.goalSaves),
+                            GoalCelebrations(db, clients),
                             UnitsRepository(profiles, Logger, UnitSystem.Metric),
                             AthleteWeek(db, clients, feed, Clock.System, Logger),
                             clubs,
@@ -1138,6 +1175,39 @@ class FeedPresenterTest {
             assertEquals(ImportActivityScreen(), navigator.awaitNextScreen())
             state.eventSink(FeedEvent.Add(ShellAddKind.Record))
             assertEquals(RecordScreen, navigator.awaitNextScreen())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aGoalMetSinceTheLastLoadIsCelebratedOnce() = runTest {
+        goalsServed = listOf(weeklyGoal(GoalOutcome.IN_PROGRESS))
+        presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), http = appView) {
+            assertTrue(awaitUntil { it.goals.showsAny }.goals.celebrating.isEmpty())
+
+            val met = weeklyGoal(GoalOutcome.MET)
+            goalsServed = listOf(met)
+            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.Refresh)
+            val due = awaitUntil { it.goals.celebrating.isNotEmpty() }
+            assertTrue(due.goals.celebrates(due.goals.shown.single()))
+            due.eventSink(FeedEvent.GoalMetPlayed(met.uri.value))
+            val played = awaitUntil { it.goals.celebrating.isEmpty() }
+            assertTrue(played.goals.isMet(played.goals.shown.single()))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedGoalsLoadKeepsTheTiles() = runTest {
+        goalsServed = listOf(weeklyGoal(GoalOutcome.MET))
+        presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), http = appView) {
+            awaitUntil { it.goals.showsAny }
+            goalsServed = null
+            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.Refresh)
+            awaitUntil { it.content.isLoading }
+            val after = awaitUntil { !it.content.isLoading }
+            assertTrue(after.goals.showsAny)
+            assertTrue(after.goals.celebrating.isEmpty())
             cancelAndIgnoreRemainingEvents()
         }
     }

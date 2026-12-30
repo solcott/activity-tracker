@@ -6,21 +6,21 @@ import SwiftUI
 // the club first when their session here predates events). What it says is Kotlin's (`ClubEventTexts`, `ClubState.eventsNote`).
 extension ClubPage {
     @ViewBuilder
-    func eventsList(compact: Bool) -> some View {
+    func eventsList() -> some View {
         if let note = state.eventsNote {
             List {
-                topRows(compact: compact)
+                topRows
                 eventsOff(note)
             }
             .openPage()
         } else {
             PagedList(
-                // The identity row and the picker stay over a first load or failure, so the other views are always one tap away.
+                // The header and the picker stay over a first load or failure, so the other views are always one tap away.
                 state.events, of: ClubEventView.self, errorKind: .LoadClubEvents, id: { "up-" + $0.uri.value }, keepsTop: true,
                 sections: { [PagedSection(id: "upcoming", title: Text(ClubEventTexts.shared.upcoming), items: $0)] }, open: true,
                 retry: { send(ClubEvent.RetryEvents.shared) }, loadMore: { send(ClubEvent.LoadMoreEvents.shared) }
             ) {
-                topRows(compact: compact)
+                topRows
                 eventsTop
             } row: { event in
                 ClubEventCardView(

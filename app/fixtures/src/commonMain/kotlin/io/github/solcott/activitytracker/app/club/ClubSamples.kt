@@ -376,6 +376,36 @@ object ClubSamples {
                 "setClubGoal" to onFeedWith(goalWeek(emptyList()).copy(offersSetGoal = true)),
             )
 
+    /**
+     * The page's header in each of its looks (clubs/club-page): a club with no photo on a quiet and a busy week and on a day with an event,
+     * one with a cover photo and one whose cover can't be loaded, each of the four colours, badges, and a long name. A visitor's main
+     * actions are [variants]'.
+     */
+    val header: Map<String, ClubState>
+        get() =
+            mapOf(
+                "quiet" to headed(fakeClub(members = 1), ClubWeek(today = thisWeek.today, eventsKnown = true)),
+                "busy" to headed(fakeClub()),
+                "eventToday" to headed(fakeClub(), thisWeek.copy(today = LocalDate(2026, 6, 2))),
+                "cover" to headed(fakeClub(), cover = "https://example.com/club/lonepeak/cover.jpg"),
+                // Not a URL that can be asked for, so it fails at once.
+                "coverFails" to headed(fakeClub(), cover = "http://["),
+                "sage" to headed(fakeClub("did:plc:draper", "Draper Trail Alliance")),
+                "sand" to headed(fakeClub("did:plc:dirt", "Draper Dirt")),
+                "slate" to headed(fakeClub("did:plc:alta", "Alta Skinners")),
+                "clay" to headed(fakeClub("did:plc:nordic", "Wasatch Nordic")),
+                "badges" to
+                    headed(
+                        fakeClub("did:plc:draper", "Draper Trail Alliance", visibility = ClubVisibility.PRIVATE)
+                            .copy(verifiedBy = listOf(VerificationFakes.bluesky)),
+                    ),
+                "longName" to headed(fakeClub("did:plc:alta", "Salt Lake Valley Backcountry Skiing and Splitboarding Association")),
+            )
+
+    /** A member on [basic]'s Feed, with [week] and [cover]. */
+    private fun headed(basic: ClubViewBasic, week: ClubWeek = thisWeek, cover: String? = null) =
+        onFeedWith(week).copy(club = basic.did.value, content = ContentStates.loaded(fakeClubView(basic, cover = cover)))
+
     /** December's goal, which the viewer hasn't joined. */
     private val notJoinedGoal: ClubGoalView
         get() = ClubGoalFixtures.december.copy(viewer = ClubGoalViewerState(listed = true))
@@ -655,10 +685,7 @@ object ClubSamples {
             )
 }
 
-/**
- * The shared club pieces' gallery (clubs/club-page): rows in each role, and the header mosaic with both tiles, the cover alone and the map
- * alone.
- */
+/** The shared club pieces' gallery (clubs/club-page): rows in each role. */
 object ClubPieceSamples {
     val rows: ImmutableList<ClubViewBasic>
         get() =
@@ -680,17 +707,6 @@ object ClubPieceSamples {
                     roles = null,
                 ),
             )
-
-    val mosaics: ImmutableList<ClubMosaic>
-        get() =
-            listOfNotNull(
-                    ClubMosaic.of(COVER, fakeClubArea),
-                    ClubMosaic.of(COVER, null),
-                    ClubMosaic.of(null, fakeClubArea),
-                )
-                .toImmutableList()
-
-    private const val COVER = "https://example.com/club/lonepeak/cover.jpg"
 }
 
 object CreateClubSamples {

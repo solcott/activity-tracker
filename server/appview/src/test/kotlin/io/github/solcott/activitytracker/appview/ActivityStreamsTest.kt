@@ -59,6 +59,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.Rule
 
@@ -66,6 +67,7 @@ import org.junit.Rule
  * `getActivityStreams` serves streams by where they're stored: the repo for anyone, a tier space for that tier's viewers. Their zones are a
  * record of their own, served the same way.
  */
+@Suppress("LargeClass") // One test per tier, fetch and zones case, over the same indexed activity and fake source.
 class ActivityStreamsTest {
     private val service = "did:web:localhost%3A8081"
     private val alice = "did:plc:alice"
@@ -311,6 +313,31 @@ class ActivityStreamsTest {
         assertEquals(data, first.await().data)
         assertEquals(data, second.await().data)
         assertEquals(1, fake.calls("bafkdata"))
+    }
+
+    @Test
+    fun aFetchThatCantBeStoredStillServesEveryViewWaitingOnIt() = runBlocking {
+        streams(Visibility.PUBLIC)
+        val gate = CompletableDeferred<Unit>()
+        val fake = FetchFake().apply { gates["bafkdata"] = gate }
+        val views = views(fake)
+
+        val first = async { views.of(null) }
+        val second = async { views.of(carol) }
+        withTimeout(5.seconds) { while (fake.calls("bafkdata") < 1) delay(10) }
+        // Long enough for the second view to reach the fetch the first one started.
+        delay(200)
+        db.tx { SchemaUtils.drop(StreamDataCache) }
+        try {
+            gate.complete(Unit)
+            assertEquals(data, first.await().data)
+            assertEquals(data, second.await().data)
+        } finally {
+            db.tx { SchemaUtils.create(StreamDataCache) }
+        }
+        // Nothing was kept, so the next view fetches it again.
+        assertEquals(data, views.of(null).data)
+        assertEquals(2, fake.calls("bafkdata"))
     }
 
     @Test

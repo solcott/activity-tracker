@@ -11,8 +11,8 @@ import io.github.solcott.activitytracker.app.interactions.CommentsState
 import io.github.solcott.activitytracker.app.interactions.CommentsTexts
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.AppText
-import io.github.solcott.activitytracker.app.text.DomainText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
@@ -25,6 +25,7 @@ import io.github.solcott.activitytracker.lexicon.app.hasDistance
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -57,13 +58,9 @@ data class ClubWeek(
     val showsStrip: Boolean
         get() = eventsKnown && events.isNotEmpty()
 
-    /** Whether the week line shows: something counted this week. */
-    val showsTotals: Boolean
-        get() = (total?.count ?: 0) > 0
-
-    /** Whether the card has anything to show; with nothing, it is left out. */
-    val hasAnything: Boolean
-        get() = next != null || showsStrip || showsTotals || goals.isNotEmpty() || offersSetGoal || goalsError != null
+    /** Whether the week has anything to show under the header, whose figures are the week's totals. */
+    val hasRows: Boolean
+        get() = next != null || showsStrip || goals.isNotEmpty() || offersSetGoal || goalsError != null
 
     /** This week's events on [day], in the order they start. */
     fun eventsOn(day: LocalDate): List<ClubEventView> = events.filter { ClubPageTexts.dayOf(it) == day }
@@ -106,28 +103,6 @@ object ClubPageTexts {
     /** The full header's line under the name: the club's sports and place, then its member count (design D2). */
     fun headerLine(state: ClubState): AppText? =
         AppText.dotted(listOfNotNull(state.view?.basic?.let(ClubTexts::summary), state.membersText))
-
-    /** The identity row's line: the club's place and member count, or the count alone. */
-    fun compactLine(state: ClubState): AppText? =
-        state.membersText?.let { members ->
-            state.view?.basic?.let(ClubTexts::place)?.let { place -> AppText.dotted(place, members) } ?: members
-        }
-
-    /**
-     * What the identity row reads as (design D9): "Lone Peak Riders, Draper, Utah, 37 members", then an approved steward's "Verified domain
-     * drapertrails.org, Steward of 14 trails" (clubs/trail-stewards).
-     */
-    fun identitySpoken(state: ClubState): AppText? =
-        state.view?.basic?.displayName?.let { name ->
-            val parts =
-                listOfNotNull(
-                    compactLine(state),
-                    state.domain?.let { DomainText.description(it, state.organizationClass) },
-                    state.stewardBadge,
-                    state.staffOf,
-                )
-            AppText.joined(listOf(AppText.written(name)) + parts)
-        }
 
     /** What the feed says with nothing in it. */
     val feedEmpty: AppText = AppText.named("club_feed_empty")
@@ -189,21 +164,28 @@ object ClubPageTexts {
     fun dayOf(event: ClubEventView): LocalDate = event.startsAt.toLocalDateTime(ClubEventTexts.zone(event)).date
 
     /**
-     * The week line under the strip (design D3): "9 members · 14 activities · 412 km" for [total] in [sport], the distance left out for a
-     * sport without one; null when nothing counted.
+     * The header's figures under "This week" (clubs/club-page): who counted this week, what they did, and how far for a [sport] with a
+     * distance. Empty when nothing counted.
      */
-    fun weekLine(total: ClubStatsTotal?, sport: String?, units: UnitSystem): AppText? {
-        if (total == null || total.count <= 0) return null
-        val members = AppText.count("club_stats_members", total.members)
-        val activities = AppText.count("club_stats_activities", total.count)
+    fun weekFigures(total: ClubStatsTotal?, sport: String?, units: UnitSystem): ImmutableList<LabeledText> {
+        if (total == null || total.count <= 0) return persistentListOf()
         val distance =
             total.distance
                 .takeIf { it > 0 && ClubStatSport.hasDistance(sport ?: ClubStatSport.RIDE) }
-                ?.let {
-                    StatText.distance(it.toDouble(), units, 0)
-                }
-        return AppText.dotted(listOfNotNull(members, activities, distance))
+                ?.let { LabeledText(AppText.named("stat_distance"), StatText.distance(it.toDouble(), units, 0)) }
+        return listOfNotNull(
+                LabeledText(AppText.plural("club_week_members", total.members.toLong()), AppText.whole(total.members)),
+                LabeledText(AppText.plural("club_week_activities", total.count.toLong()), AppText.whole(total.count)),
+                distance,
+            )
+            .toImmutableList()
     }
+
+    /** About's heading over the home area's map. */
+    val homeAreaHeading: AppText = AppText.named("club_home_area")
+
+    /** What a screen reader says of the header's cover photo: "Cover photo of Lone Peak Riders". */
+    fun coverDescription(name: String): AppText = AppText.named("club_cover_description", AppText.written(name))
 
     /** The week strip's days, Monday first, each day with one of [week]'s events ringed and named by them. */
     fun weekDays(week: ClubWeek): ImmutableList<WeekDay> {

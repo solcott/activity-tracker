@@ -9,19 +9,26 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import io.github.solcott.activitytracker.app.ui.theme.BrandDark
+import io.github.solcott.activitytracker.app.ui.theme.BrandLight
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
 
-/** Whether a page opens on a violet header (feed/activity-page-layout), and where it is beside the page's [AppTopBar]. */
+/**
+ * Whether a page opens on a coloured header (feed/activity-page-layout, clubs/club-page), and where it is beside the page's [AppTopBar].
+ */
 enum class PageHeader {
     /** The page has none: its bar is the page's own. */
     None,
 
-    /** The header is under the bar, which takes its violet. */
+    /** The header is under the bar, which takes its colour. */
     UnderBar,
+
+    /** The header's photo is under the bar, which is clear over it: its buttons stand on [OverPhoto]. */
+    UnderPhoto,
 
     /** The header has scrolled away, and the bar is the page's own again. */
     Gone,
@@ -36,15 +43,34 @@ fun headerGround(): Color = if (LocalWebChrome.current != null) webChromeColors(
  * Draws [content] for a violet header while [active]: white text, light violet marks and the header's violet as the surface, the same in
  * light and dark, so what draws on a page draws here unchanged. The caller paints the ground (`colorScheme.surface` inside). A map in the
  * header belongs to its basemap instead: draw it in [PageColors.Provide]. [active] only changes colours, so content keeps its state.
+ *
+ * A header on a [ground] of its own (a club's, clubs/club-page) is drawn in that instead, with white marks and buttons, since violet and
+ * amber read as neither the brand nor the ground there. What it opens over the page, a menu or a sheet, keeps the page's colours.
  */
 @Composable
-fun HeaderColors(active: Boolean = true, content: @Composable () -> Unit) {
-    val ground = headerGround()
-    val violet = remember(ground) { headerScheme(ground) }
-    val ink = if (active) violet.onSurface else LocalContentColor.current
+fun HeaderColors(active: Boolean = true, ground: Color? = null, content: @Composable () -> Unit) {
+    val drawnOn = ground ?: headerGround()
+    val scheme = remember(drawnOn, ground == null) { headerScheme(drawnOn, neutral = ground != null) }
+    val ink = if (active) scheme.onSurface else LocalContentColor.current
     val page = pageColors()
-    PageColors(if (active) violet else page.scheme, page.dark || active).Provide(ink, content)
+    val over = if (active && ground != null) LocalColorsOver.current ?: page else LocalColorsOver.current
+    PageColors(if (active) scheme else page.scheme, page.dark || active).Provide(ink) {
+        CompositionLocalProvider(LocalColorsOver provides over, content = content)
+    }
 }
+
+/** The page's colours inside a header on a ground of its own ([HeaderColors]), for what opens over the page; null elsewhere. */
+private val LocalColorsOver = staticCompositionLocalOf<PageColors?> { null }
+
+/** Draws a menu or sheet in the page's colours when it is opened from a header on a ground of its own. */
+@Composable
+internal fun ColorsOverPage(content: @Composable () -> Unit) {
+    val page = LocalColorsOver.current
+    if (page == null) content() else page.Provide { CompositionLocalProvider(LocalColorsOver provides null, content = content) }
+}
+
+/** Behind a button over a photo ([PageHeader.UnderPhoto]): black-violet, dark enough for its white label over a white picture. */
+val OverPhoto: Color = Color(red = 0.09f, green = 0.06f, blue = 0.16f, alpha = 0.66f)
 
 /** The page's own colours, read outside a header ([pageColors]) for what keeps them inside it. */
 @Immutable
@@ -66,39 +92,55 @@ class PageColors internal constructor(internal val scheme: ColorScheme, internal
 
 @Composable @ReadOnlyComposable fun pageColors(): PageColors = PageColors(MaterialTheme.colorScheme, LocalDarkTheme.current)
 
+/** The light theme's colours, for what is drawn in its light tone on every header (a club's avatar). */
+val LightPageColors: PageColors = PageColors(BrandLight, dark = false)
+
 /**
  * The roles on a header's [ground]: the dark scheme with white text and steps of the ground's own violet. The light sky is brighter than
- * dusk, so marks take a paler step there to keep reading as text.
+ * dusk, so marks take a paler step there to keep reading as text. A [neutral] scheme's marks and buttons are white.
  */
-internal fun headerScheme(ground: Color): ColorScheme {
+internal fun headerScheme(ground: Color, neutral: Boolean = false): ColorScheme {
     fun lift(alpha: Float) = Color.White.copy(alpha = alpha).compositeOver(ground)
     val bright = ground == WebChromeLight.sky
     val muted = lift(if (bright) MUTED_ON_BRIGHT else MUTED)
-    return BrandDark.copy(
-        primary = if (bright) BrandDark.onPrimaryContainer else BrandDark.primary,
-        onPrimary = ground,
-        secondary = muted,
-        onSecondary = ground,
-        secondaryContainer = lift(BADGE),
-        onSecondaryContainer = Color.White,
-        tertiary = if (bright) BrandDark.onTertiaryContainer else BrandDark.tertiary,
-        onTertiary = ground,
-        error = if (bright) BrandDark.onErrorContainer else BrandDark.error,
-        background = ground,
-        onBackground = Color.White,
-        surface = ground,
-        onSurface = Color.White,
-        surfaceVariant = lift(HIGH),
-        onSurfaceVariant = muted,
-        outline = lift(OUTLINE),
-        outlineVariant = lift(HAIRLINE),
-        surfaceDim = ground,
-        surfaceBright = lift(HIGHEST),
-        surfaceContainerLowest = ground,
-        surfaceContainerLow = lift(LOW),
-        surfaceContainer = lift(MIDDLE),
-        surfaceContainerHigh = lift(HIGH),
-        surfaceContainerHighest = lift(HIGHEST),
+    val violet =
+        BrandDark.copy(
+            primary = if (bright) BrandDark.onPrimaryContainer else BrandDark.primary,
+            onPrimary = ground,
+            secondary = muted,
+            onSecondary = ground,
+            secondaryContainer = lift(BADGE),
+            onSecondaryContainer = Color.White,
+            tertiary = if (bright) BrandDark.onTertiaryContainer else BrandDark.tertiary,
+            onTertiary = ground,
+            error = if (bright) BrandDark.onErrorContainer else BrandDark.error,
+            background = ground,
+            onBackground = Color.White,
+            surface = ground,
+            onSurface = Color.White,
+            surfaceVariant = lift(HIGH),
+            onSurfaceVariant = muted,
+            outline = lift(OUTLINE),
+            outlineVariant = lift(HAIRLINE),
+            surfaceDim = ground,
+            surfaceBright = lift(HIGHEST),
+            surfaceContainerLowest = ground,
+            surfaceContainerLow = lift(LOW),
+            surfaceContainer = lift(MIDDLE),
+            surfaceContainerHigh = lift(HIGH),
+            surfaceContainerHighest = lift(HIGHEST),
+        )
+    if (!neutral) return violet
+    return violet.copy(
+        primary = Color.White,
+        primaryContainer = lift(BADGE),
+        onPrimaryContainer = Color.White,
+        tertiary = Color.White,
+        tertiaryContainer = lift(BADGE),
+        onTertiaryContainer = Color.White,
+        error = BrandDark.onErrorContainer,
+        onError = ground,
+        surfaceTint = Color.White,
     )
 }
 

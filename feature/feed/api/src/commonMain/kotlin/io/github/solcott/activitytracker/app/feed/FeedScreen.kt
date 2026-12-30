@@ -138,6 +138,9 @@ sealed interface FeedEvent {
     /** A goal tile: its page. */
     data class OpenGoal(val uri: String) : FeedEvent
 
+    /** A goal tile's met moment started on screen ([GoalGlance.celebrates]), so it isn't played again this period. */
+    data class GoalMetPlayed(val uri: String) : FeedEvent
+
     data class SetScope(val scope: FeedScope) : FeedEvent
 
     /** The filter control changed the filter. */

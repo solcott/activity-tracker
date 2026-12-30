@@ -42,6 +42,10 @@ colors:
   web-near-range-dark: "#6E5AC8"
   web-dusk: "#2B2140"
   web-dusk-dark: "#1F1830"
+  club-sage: "#34503F"
+  club-sand: "#5A472B"
+  club-slate: "#2F4460"
+  club-clay: "#65333F"
 typography:
   display:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -169,7 +173,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Activity Tracker
-Colors: primary: ridgeline-violet #5B3FC4; secondary: dusk-slate #605B71; tertiary: blaze-amber #7C5800; neutral: paper-grey #FAFAFA; error: error #BA1A1A; semantic: trail-easiest #FFFFFF (+34 more in the sidecar)
+Colors: primary: ridgeline-violet #5B3FC4; secondary: dusk-slate #605B71; tertiary: blaze-amber #7C5800; neutral: paper-grey #FAFAFA; error: error #BA1A1A; semantic: trail-easiest #FFFFFF (+38 more in the sidecar)
 Fonts: Inter (display, headline, title, body, label)
 Type sizes: display 34px, headline 22px, title 15px, body 14px, label 12px
 Spacing: hairline 2px, xs 4px, sm 8px, md 12px, lg 16px, xl 24px, xxl 32px

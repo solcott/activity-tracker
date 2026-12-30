@@ -84,7 +84,7 @@ struct ActivityHeaderView: View {
 
 /// The words on the page's leading side and the picture at its trailing edge: as wide as the text of the column under it on a page with one
 /// (`paned`), else at most that and at most half. A `framed` picture is as tall as the words, within `heights`.
-private struct BesidePicture: Layout {
+struct BesidePicture: Layout {
     let leading: CGFloat
     let trailing: CGFloat
     let paned: Bool

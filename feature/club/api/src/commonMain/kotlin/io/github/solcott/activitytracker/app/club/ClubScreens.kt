@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
@@ -415,10 +416,6 @@ data class ClubState(
     val openStaffOf: ClubEvent?
         get() = content.data?.basic?.staffOf?.let { ClubEvent.OpenMember(it.did.value) }
 
-    /** The domain badge a member's compact identity row shows: only beside an approved steward's badge, unlike the full header. */
-    val compactDomain: String?
-        get() = stewardBadge?.let { domain }
-
     /** Our trails' groups, typed for Swift. */
     val trailGroups: ClubTrailGroups
         get() = trails.data
@@ -443,9 +440,24 @@ data class ClubState(
     val rules: ImmutableList<ClubRuleView>
         get() = content.data?.rules.orEmpty().toImmutableList()
 
-    /** The header's cover and home-area map, or null for a plain header (design D9). */
-    val mosaic: ClubMosaic?
-        get() = content.data?.let { ClubMosaic.of(it.cover, it.homeArea) }
+    /** The header's cover photo (clubs/club-page), or null for a club without one, whose header shows its ridge. */
+    val cover: String?
+        get() = content.data?.cover?.takeIf { it.isNotBlank() }
+
+    /** The home area's map on About, or null for a club without one. */
+    val homeArea: RouteMap?
+        get() = content.data?.homeArea?.let(ClubHomeArea::map)
+
+    /** [homeArea]'s box as the shared map draws it: an encoded polyline. */
+    val homeAreaLine: String?
+        get() = content.data?.homeArea?.let(ClubHomeArea::outline)
+
+    /**
+     * Whether the sun stands over the ridge: one of the club's events that isn't cancelled is on the member's today. Never for a viewer who
+     * isn't a member, whose week isn't read.
+     */
+    val eventToday: Boolean
+        get() = isMember && week?.let { it.eventsKnown && it.eventsOn(it.today).isNotEmpty() } == true
 
     /** What the page says instead of a club the AppView can't read in full, or null for a club it can. */
     val accessNote: AppText?
@@ -721,15 +733,18 @@ data class ClubState(
     /** Whether [entry] is the viewer's own. */
     fun isOwn(entry: ClubLeaderEntry): Boolean = entry.actor.did.value == viewerDid
 
-    /** Whether the header folds into the identity row: a member, on every view but About (design D1). Wide windows never fold it. */
-    val foldsHeader: Boolean
-        get() = action == ClubAction.Member && tab != ClubTab.About
+    /**
+     * Whether the club's week shows (clubs/club-page): to a member, when a part of it has something to show, under the header on every view
+     * but About, and in a [wide] window's trailing column on every view. Its figures are the header's.
+     */
+    fun showsWeekRows(wide: Boolean): Boolean = isMember && week?.hasRows == true && (wide || tab != ClubTab.About)
 
     /**
-     * Whether the This week card shows (design D3): to a member, when it has anything to show, on every view but About; in a [wide] window
-     * it stays in the side pane on every view.
+     * Whether a wide window sets a trailing column beside the view (clubs/club-feed): for the club's week, or while it is still being read,
+     * so the page doesn't change shape as it arrives, and for a visitor's goals.
      */
-    fun showsWeek(wide: Boolean): Boolean = isMember && week?.hasAnything == true && (wide || tab != ClubTab.About)
+    val hasTrailingColumn: Boolean
+        get() = if (isMember) week?.hasRows != false else visitorGoals.isNotEmpty()
 
     /** The week strip's days, Monday first; empty while the strip doesn't show. */
     val weekDays: ImmutableList<WeekDay>

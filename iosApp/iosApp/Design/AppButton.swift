@@ -113,11 +113,12 @@ private struct AppButtonLabel: View {
     /// Whether the label sits on the app's colour fill (a filled button), else it takes the button's own tint.
     let onAccent: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.headerGround) private var headerGround
 
     var body: some View {
         // A disabled button keeps the system's dimmed label.
         if isEnabled && onAccent {
-            content.foregroundStyle(Color(.onAccent))
+            content.foregroundStyle(headerGround ?? Color(.onAccent))
         } else {
             content
         }

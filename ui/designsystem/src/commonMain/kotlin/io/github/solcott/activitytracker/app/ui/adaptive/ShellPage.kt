@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -46,8 +47,12 @@ class ShellPage internal constructor() {
     var headlineGone: Boolean? by mutableStateOf(null)
         internal set
 
-    /** Where the page's violet header is, whose colours desktop's toolbar takes while it is under it. */
+    /** Where the page's coloured header is, whose colours desktop's toolbar takes while it is under it. */
     var header: PageHeader by mutableStateOf(PageHeader.None)
+        internal set
+
+    /** The header's own colour ([HeaderColors]), or null for the app's violet. */
+    var ground: Color? by mutableStateOf(null)
         internal set
 
     /** What the page's back does (a page may ask before leaving), or null at a tab's root or a pane's first page. */

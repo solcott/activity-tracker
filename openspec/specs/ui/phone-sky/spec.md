@@ -7,11 +7,11 @@ The violet sky over mountain ranges that a tab's first page and sign-in open wit
 ## Requirements
 
 ### Requirement: Where the sky shows
-On Android and iOS the first page of Feed, Clubs and You SHALL open in a violet sky that runs under the status bar and ends in two mountain ranges, holding the page's title and actions in white. Explore, pages opened over a tab's first page and full-screen flows SHALL keep their plain bars. Desktop and web SHALL look as they did.
+On Android and iOS the first page of Feed, Clubs and You SHALL open in a violet sky that runs under the status bar and ends in two mountain ranges, holding the page's title and actions in white. Explore, pages opened over a tab's first page and full-screen flows SHALL NOT open in the sky. Desktop and web SHALL look as they did.
 
 #### Scenario: A tab and a page over it
 - **WHEN** the athlete opens Clubs and then a club
-- **THEN** Clubs shows under the sky and the club's page has a plain bar
+- **THEN** Clubs shows under the violet sky, and the club's page opens on the club's own header (`clubs/club-page`)
 
 ### Requirement: The sky's colours
 The sky SHALL use the web sky's colours: #5B3FC4 with ranges #7C63DC and #B9A8FF, and in dark mode #33267A with ranges #4A3A9E and #6E5AC8. Text on the sky and on the near range SHALL meet WCAG AA contrast, and the status bar's icons SHALL be light over it.

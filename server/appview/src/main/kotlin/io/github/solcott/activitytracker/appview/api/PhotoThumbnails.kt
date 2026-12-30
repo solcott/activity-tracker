@@ -28,6 +28,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import net.coobird.thumbnailator.Thumbnails
+import org.slf4j.LoggerFactory
 
 /** A public blob from the athlete's PDS, checked against its CID; null when it can't be had or isn't the blob the CID names. */
 fun interface PublicBlobs {
@@ -59,14 +60,18 @@ class Thumbnail(val bytes: ByteArray, val contentType: ContentType)
  * for it and finished even if the first one leaves ([getOrFetchNullable]), and at most [permits] run at once; one that can't start within
  * [wait] gives up. [failures] hears each reason a resize didn't happen, for the metrics.
  */
-class PhotoThumbnails(
+class PhotoThumbnails
+internal constructor(
     cacheBytes: Long = DEFAULT_CACHE_BYTES,
     permits: Int = Runtime.getRuntime().availableProcessors(),
     private val wait: Duration = 5.seconds,
     private val failures: (reason: String) -> Unit = {},
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val scale: (bytes: ByteArray, bucket: Int) -> Resize = ::resize,
 ) {
     private data class Key(val did: String, val cid: String, val bucket: Int)
+
+    private val log = LoggerFactory.getLogger(PhotoThumbnails::class.java)
 
     private val cache =
         Caffeine.newBuilder()
@@ -79,12 +84,12 @@ class PhotoThumbnails(
 
     /**
      * [did]'s image [cid] at [bucket], from [source] (the blob's bytes, already checked against the CID) when it isn't cached. Null when
-     * the image isn't to be resized (already that small, too large or not decodable) or it couldn't be (no bytes, too busy): the caller
-     * then answers as without a size.
+     * the image isn't to be resized (already that small, too large or not decodable) or it couldn't be (no bytes, too busy, or scaling it
+     * threw): the caller then answers as without a size.
      */
     suspend fun thumbnail(did: String, cid: String, bucket: Int, source: suspend () -> ByteArray?): Thumbnail? {
         // Undecodable, too large and already small are facts about the content, so they're kept like a result; a null load (no bytes, too
-        // busy) is not, and the next request tries again.
+        // busy, an error) is not, and the next request tries again.
         val result = cache.getOrFetchNullable(Key(did, cid, bucket)) { load(it, source) }
         return (result as? Resize.Resized)?.let { Thumbnail(it.bytes, it.contentType) }
     }
@@ -104,7 +109,14 @@ class PhotoThumbnails(
                 held = true
             }
             if (held) {
-                runInterruptible(dispatcher) { resize(bytes, key.bucket) }.also { if (it is Resize.Refused) failures(it.reason) }
+                // Every request sharing this load would get what it throws, so a scaling that throws is a failure like the others.
+                runSuspendCatching { runInterruptible(dispatcher) { scale(bytes, key.bucket) } }
+                    .onSuccess { if (it is Resize.Refused) failures(it.reason) }
+                    .onFailure {
+                        log.warn("Couldn't resize {} of {}", key.cid, key.did, it)
+                        failures(ERROR)
+                    }
+                    .getOrNull()
             } else {
                 failures(BUSY)
                 null
@@ -118,6 +130,9 @@ class PhotoThumbnails(
         const val DEFAULT_CACHE_BYTES = 64L * 1024 * 1024
         const val FETCH = "fetch"
         const val BUSY = "busy"
+
+        /** The scaling threw. It isn't kept, so the next request tries again. */
+        const val ERROR = "error"
     }
 }
 

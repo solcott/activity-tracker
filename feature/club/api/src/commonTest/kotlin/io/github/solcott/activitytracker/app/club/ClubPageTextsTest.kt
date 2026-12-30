@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.club
 
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -57,33 +58,44 @@ class ClubPageTextsTest {
     private val saturday = event("sat", "2026-12-05T15:00:00Z")
 
     @Test
-    fun theWeekLineNamesMembersActivitiesAndDistance() {
-        val total = ClubStatsTotal(distance = 412_000, movingTime = 50_000, elevationGain = 3_000, count = 14, members = 9)
+    fun theHeadersFiguresAreMembersActivitiesAndDistance() {
+        val total = ClubStatsTotal(distance = 413_000, movingTime = 50_000, elevationGain = 3_000, count = 48, members = 17)
+        val members = LabeledText(AppText.plural("club_week_members", 17), AppText.whole(17))
+        val activities = LabeledText(AppText.plural("club_week_activities", 48), AppText.whole(48))
         assertEquals(
-            AppText.dotted(
-                AppText.count("club_stats_members", 9),
-                AppText.count("club_stats_activities", 14),
-                StatText.distance(412_000.0, UnitSystem.Metric, 0),
-            ),
-            ClubPageTexts.weekLine(total, ClubStatSport.RIDE, UnitSystem.Metric),
+            listOf(members, activities, LabeledText(AppText.named("stat_distance"), StatText.distance(413_000.0, UnitSystem.Metric, 0))),
+            ClubPageTexts.weekFigures(total, ClubStatSport.RIDE, UnitSystem.Metric),
         )
         // A sport without distance leaves it out.
+        assertEquals(listOf(members, activities), ClubPageTexts.weekFigures(total, ClubStatSport.OTHER, UnitSystem.Metric))
+    }
+
+    @Test
+    fun oneMemberAndOneActivityReadAsOne() {
+        val total = ClubStatsTotal(distance = 0, movingTime = 3_600, elevationGain = 0, count = 1, members = 1)
         assertEquals(
-            AppText.dotted(AppText.count("club_stats_members", 9), AppText.count("club_stats_activities", 14)),
-            ClubPageTexts.weekLine(total, ClubStatSport.OTHER, UnitSystem.Metric),
+            listOf(
+                LabeledText(AppText.plural("club_week_members", 1), AppText.whole(1)),
+                LabeledText(AppText.plural("club_week_activities", 1), AppText.whole(1)),
+            ),
+            ClubPageTexts.weekFigures(total, ClubStatSport.OTHER, UnitSystem.Metric),
         )
     }
 
     @Test
-    fun aWeekWithNothingCountedHasNoWeekLine() {
-        assertNull(
-            ClubPageTexts.weekLine(
-                ClubStatsTotal(0, movingTime = 0, elevationGain = 0, count = 0, members = 0),
-                ClubStatSport.RIDE,
-                UnitSystem.Metric,
-            ),
-        )
-        assertNull(ClubPageTexts.weekLine(null, null, UnitSystem.Metric))
+    fun aWeekWithNothingCountedHasNoFigures() {
+        val nothing = ClubStatsTotal(0, movingTime = 0, elevationGain = 0, count = 0, members = 0)
+        assertTrue(ClubPageTexts.weekFigures(nothing, ClubStatSport.RIDE, UnitSystem.Metric).isEmpty())
+        assertTrue(ClubPageTexts.weekFigures(null, null, UnitSystem.Metric).isEmpty())
+    }
+
+    /** Totals alone leave nothing under the header, which shows them as its figures. */
+    @Test
+    fun totalsAloneShowNoRowsUnderTheHeader() {
+        val totals = ClubWeek(today = thursday, total = ClubStatsTotal(1_000, movingTime = 600, elevationGain = 0, count = 1, members = 1))
+        assertFalse(totals.hasRows)
+        assertTrue(totals.copy(next = saturday).hasRows)
+        assertTrue(totals.copy(offersSetGoal = true).hasRows)
     }
 
     @Test
@@ -117,7 +129,7 @@ class ClubPageTextsTest {
         val week = ClubWeek(today = thursday, eventsKnown = true)
         assertEquals(AppText.named("club_week_spoken_none", AppText.named("weekday_long_4")), ClubPageTexts.weekSpoken(week))
         assertFalse(week.showsStrip)
-        assertFalse(week.hasAnything)
+        assertFalse(week.hasRows)
         assertTrue(ClubPageTexts.weekDays(week).none { it.marked })
     }
 

@@ -82,8 +82,9 @@ fun ClubReviewPresenter(
     val club = clubContent.data
     val clubDid = club?.basic?.did
     val rules = club?.rules.orEmpty().toImmutableList()
-    // Null until the club is read and this device's session as it is looked up.
-    val canReview by produceRetainedState<Boolean?>(null, clubDid, reload.key) { value = clubDid?.let { moderation.canReview(it) } }
+    // Null until the club is read and this device's session as it is looked up. Read once per composition: a loader that read the state
+    // itself could see the answer before the key below changes for it, and ask for the reports twice.
+    val canReview = produceRetainedState<Boolean?>(null, clubDid, reload.key) { value = clubDid?.let { moderation.canReview(it) } }.value
     val clubFailure = clubContent.errorOrNull?.takeIf { club == null }
 
     val queue =

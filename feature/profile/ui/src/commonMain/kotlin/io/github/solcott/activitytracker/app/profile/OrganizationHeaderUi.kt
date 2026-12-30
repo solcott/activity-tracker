@@ -147,6 +147,7 @@ internal fun LazyListScope.updatesSection(state: ProfileState) {
         item(key = NO_UPDATES_KEY) {
             Text(
                 OrganizationTexts.updatesEmpty.string(),
+                Modifier.padding(top = state.topOf(0.dp)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

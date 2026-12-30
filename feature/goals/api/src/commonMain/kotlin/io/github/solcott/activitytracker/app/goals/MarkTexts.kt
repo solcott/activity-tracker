@@ -66,16 +66,29 @@ object MarkTexts {
 
     /** "Best 4:05 · 5 s to go", "Now 248 W · 12 W to go", "Best 3:58" once met, or "No attempt yet". */
     fun progress(record: GoalRecord, period: GoalPeriodView?): AppText {
+        val best = best(record, period)
+        return toGo(record, period)?.let { AppText.dotted(best, it) } ?: best
+    }
+
+    /** Where the athlete stands, without the target: "Best 4:05", "Now 248 W", or "No attempt yet". */
+    fun best(record: GoalRecord, period: GoalPeriodView?): AppText {
         if (period == null || !hasBest(period)) return AppText.named("goal_mark_no_attempt")
         val subject = record.mark?.subject
-        val best =
-            AppText.named(
-                if (subject == MarkSubject.FTP) "goal_mark_now" else "goal_mark_best",
-                value(subject, period.value.toLong()),
-            )
-        val left = left(subject, period)
-        return if (left == null) best else AppText.dotted(best, AppText.named("goal_to_go", gap(subject, left)))
+        return AppText.named(
+            if (subject == MarkSubject.FTP) "goal_mark_now" else "goal_mark_best",
+            value(subject, period.value.toLong()),
+        )
     }
+
+    /** What's left to the target, "5 s to go"; null once reached and before the first attempt. */
+    fun toGo(record: GoalRecord, period: GoalPeriodView?): AppText? {
+        if (period == null || !hasBest(period)) return null
+        val subject = record.mark?.subject
+        return left(subject, period)?.let { AppText.named("goal_to_go", gap(subject, it)) }
+    }
+
+    /** That the target is reached: "Met". */
+    val met: AppText = AppText.named("goal_mark_met")
 
     /** What's left to the target, or null once reached. */
     private fun left(subject: String?, period: GoalPeriodView): Long? {
@@ -116,17 +129,6 @@ object MarkTexts {
     /** The trailing figure on the Marks card and a tile: the best, or a dash with none. */
     fun figure(goal: GoalView): AppText =
         goal.current?.takeIf(::hasBest)?.let { value(goal.record.mark?.subject, it.value.toLong()) } ?: AppText.written("–")
-
-    /** A tile's figure against the target: "248 of 260 W", "4:05 for 4:00". */
-    fun tile(goal: GoalView): AppText {
-        val subject = goal.record.mark?.subject
-        val period = goal.current?.takeIf(::hasBest) ?: return progress(goal.record, goal.current)
-        return if (subject == MarkSubject.FTP) {
-            AppText.named("goal_progress", AppText.whole(period.value.toLong()), value(subject, period.target.toLong()))
-        } else {
-            AppText.named("goal_mark_tile_time", value(subject, period.value.toLong()), value(subject, period.target.toLong()))
-        }
-    }
 
     /** The attempts chart's headline: "4 attempts · best 4:05"; null with none. */
     fun attemptsHeadline(record: GoalRecord, period: GoalPeriodView?): AppText? {

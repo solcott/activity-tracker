@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -102,7 +103,9 @@ fun rememberAppTopBarScrollBehavior(tabSky: Boolean = false): TopAppBarScrollBeh
  * On Android the first page of a tab opens in the sky too, with a [tabSky] ([TabSkyTopBar], ui/phone-sky); it's ignored elsewhere.
  *
  * A page that opens on a violet header says where it is with [header]: while it is under the bar, the bar and the status bar are its
- * violet, and the web's sky leaves out its ranges, since the header goes on with it (feed/activity-page-layout).
+ * violet, and the web's sky leaves out its ranges, since the header goes on with it (feed/activity-page-layout). A header on a colour of
+ * its own passes it as [ground] (a club's, clubs/club-page): the bar takes that, and the web draws no heading at all, so [actions] belong
+ * in the header there.
  *
  * In desktop's shell ([LocalDesktopChrome]) the bar is only the page's large title inline ([DesktopTopBar]); the shell's toolbar holds its
  * back, its actions and, once the title has scrolled away (or the page's own headline has gone), its title.
@@ -127,6 +130,7 @@ fun AppTopBar(
     skyWeek: SkyWeek? = null,
     tabSky: TabSky? = null,
     header: PageHeader = PageHeader.None,
+    ground: Color? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val back = onBack?.takeUnless { LocalIsNavRoot.current || LocalIsPaneRoot.current }
@@ -136,7 +140,20 @@ fun AppTopBar(
         PaneHeader.None if tabSky != null && showsTabSky() ->
             TabSkyTopBar(title, subtitle, titleMenu, scrollBehavior?.state, tabSky, actions, modifier)
         PaneHeader.None ->
-            ScreenTopBar(title, button, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, skyWeek, header, actions, modifier)
+            ScreenTopBar(
+                title,
+                button,
+                subtitle,
+                scrollBehavior,
+                titleMenu,
+                titleShown,
+                titleIcon,
+                skyWeek,
+                header,
+                ground,
+                actions,
+                modifier,
+            )
         // The heading over the split names the list and runs its back (ui/settings-layout), handed over once this composition applies
         // rather than written while composing.
         PaneHeader.Hidden -> {
@@ -214,6 +231,7 @@ private fun ScreenTopBar(
     titleIcon: (@Composable () -> Unit)?,
     skyWeek: SkyWeek?,
     header: PageHeader,
+    ground: Color?,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -231,23 +249,24 @@ private fun ScreenTopBar(
             titleShown,
             skyWeek,
             header,
+            ground,
         )
         return
     }
     val desktop = LocalDesktopChrome.current
     if (desktop != null) {
-        DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown, header)
+        DesktopTopBar(desktop, title, back, subtitle, scrollBehavior, titleMenu, titleIcon, actions, modifier, titleShown, header, ground)
         return
     }
     NameWebFlow(title)
-    val onHeader = header == PageHeader.UnderBar
+    val onHeader = header == PageHeader.UnderBar || header == PageHeader.UnderPhoto
     if (onHeader) LightStatusBarIcons()
-    HeaderColors(onHeader) {
-        MaterialTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, onHeader, actions, modifier)
+    HeaderColors(onHeader, ground) {
+        MaterialTopBar(title, back, subtitle, scrollBehavior, titleMenu, titleShown, titleIcon, header, actions, modifier)
     }
 }
 
-/** Material's top app bar on the theme's surface, the violet of a header under it included ([HeaderColors]). */
+/** Material's top app bar on the theme's surface, a header's colour under it included ([HeaderColors]), or clear over its photo. */
 @Composable
 private fun MaterialTopBar(
     title: String,
@@ -257,10 +276,12 @@ private fun MaterialTopBar(
     titleMenu: ImmutableList<AppMenuItem>?,
     titleShown: Boolean,
     titleIcon: (@Composable () -> Unit)?,
-    onHeader: Boolean,
+    header: PageHeader,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val overPhoto = header == PageHeader.UnderPhoto
+    val container = if (overPhoto) Color.Transparent else MaterialTheme.colorScheme.surface
     TopAppBar(
         title = {
             AnimatedVisibility(titleShown, enter = fadeIn(), exit = fadeOut()) {
@@ -278,14 +299,23 @@ private fun MaterialTopBar(
         // While the title is hidden, the bar still names the page to a screen reader.
         modifier = if (titleShown) modifier else modifier.semantics { paneTitle = title },
         navigationIcon = {
-            back?.let { AppIconButton(AppIcon.Back, stringResource(Res.string.action_back), it, Modifier.testTag(TestTags.BACK)) }
+            back?.let {
+                AppIconButton(
+                    AppIcon.Back,
+                    stringResource(Res.string.action_back),
+                    it,
+                    Modifier.testTag(TestTags.BACK),
+                    container = if (overPhoto) OverPhoto else Color.Unspecified,
+                )
+            }
         },
         actions = actions,
         colors =
             TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                // On a header the bar stays the header's own violet as the page scrolls under it.
-                scrolledContainerColor = if (onHeader) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = container,
+                // On a header the bar stays the header's own colour as the page scrolls under it.
+                scrolledContainerColor =
+                    if (header == PageHeader.None || header == PageHeader.Gone) MaterialTheme.colorScheme.surfaceContainer else container,
             ),
         scrollBehavior = scrollBehavior,
     )

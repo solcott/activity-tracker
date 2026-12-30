@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.fixtures.fakeQuoteOfQuote
 import io.github.solcott.activitytracker.app.fixtures.fakeRepostedPost
 import io.github.solcott.activitytracker.app.fixtures.fakeUnavailableQuote
 import io.github.solcott.activitytracker.app.goals.goalGlance
+import io.github.solcott.activitytracker.app.goals.goalGlanceMet
 import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.search.BlueskySuggestionsSamples
 import io.github.solcott.activitytracker.app.week.YourWeekSamples
@@ -266,6 +267,8 @@ object FeedSamples {
                 "goals" to loaded.copy(goals = goalGlance()),
                 // With two marks, whose tiles have no bar (goals/goal-marks).
                 "goalMarks" to loaded.copy(goals = goalGlance(withMarks = true)),
+                // Goals met this period, still: their moment has played.
+                "goalTilesMet" to loaded.copy(goals = goalGlanceMet()),
                 "goalClub" to loaded.copy(goals = goalGlance(withClub = true)),
                 // The filter of the bar's own narrowed sample, which the native snapshots draw over it.
                 "emptyFiltered" to

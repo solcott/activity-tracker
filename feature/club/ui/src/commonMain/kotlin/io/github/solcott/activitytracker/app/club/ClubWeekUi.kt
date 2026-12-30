@@ -2,9 +2,11 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -14,9 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.ClubEventCard
-import io.github.solcott.activitytracker.app.ui.ClubIdentityRow
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.GoalKicker
@@ -35,55 +39,40 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import kotlinx.datetime.LocalDate
 
-// The member's top of the club page (design D2, D3): the identity row and This week.
+// What a club's page has between its header and its views (clubs/club-page): a member's week, or a visitor's goals.
 
-/** A member's club as one identity row with the Member menu at its end (design D2), with what every header has around it. */
-internal fun LazyListScope.memberIdentity(state: ClubState, retry: () -> Unit, leave: () -> Unit) =
-    identityItems(state, retry, leave, showsAction = false) {
-        val basic = state.view?.basic ?: return@identityItems
-        ClubIdentityRow(
-            basic,
-            line = ClubPageTexts.compactLine(state)?.string(),
-            spoken = ClubPageTexts.identitySpoken(state)?.string(),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            domain = state.compactDomain,
-            steward = state.stewardBadge?.string(),
-        ) {
-            MemberMenu(state, !state.acting, leave)
-        }
-    }
-
-/** This week, when it shows: on every view but About, and in a [wide] window's side pane on every view. */
+/** The club's week, when it shows: on every view but About, and in a [wide] window's trailing column on every view. */
 internal fun LazyListScope.week(state: ClubState, wide: Boolean) {
-    if (!state.showsWeek(wide)) return
+    if (!state.showsWeekRows(wide)) return
     item(key = "week") { ThisWeek(state) }
 }
 
 /**
- * This week at the club (design D3): under its heading, the next ride as the Events view's row (opening the event), then the week strip
- * with its ringed event days and the week line of this week's totals, each only when it has something to show.
+ * This week at the club: the next ride as the Events view's row (opening the event), then the week strip with its ringed event days and the
+ * club's goals, each only when it has something to show. Its heading is only read out: the header's figures already say "This week".
  */
-@Suppress("CyclomaticComplexMethod") // The totals line, each goal row and the set-a-goal offer, each shown only when it has something.
 @Composable
 private fun ThisWeek(state: ClubState) {
     val week = state.week ?: return
-    val line = ClubPageTexts.weekLine(week.total, week.sport, LocalUnitSystem.current)?.string()
-    AppGroup(title = ClubPageTexts.weekHeading.string(), top = PageRhythm.GroupGap) {
+    val heading = ClubPageTexts.weekHeading.string()
+    Box(
+        Modifier.fillMaxWidth().height(PageRhythm.GroupGap).semantics {
+            heading()
+            contentDescription = heading
+        },
+    )
+    AppGroup(top = 0.dp) {
         week.next?.let { next -> ClubEventCard(next, onClick = { state.eventSink(ClubEvent.OpenEvent(next.uri.value)) }) }
-        if (week.next != null && (week.showsStrip || line != null)) AppStripDivider()
-        if (week.showsStrip || line != null) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (week.showsStrip) {
-                    WeekStrip(
-                        state.weekDays,
-                        spoken = ClubPageTexts.weekSpoken(week).string(),
-                        onDay = { day -> state.weekDayEvent(day.date)?.let(state.eventSink) },
-                    )
-                }
-                line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
+        if (week.next != null && week.showsStrip) AppStripDivider()
+        if (week.showsStrip) {
+            WeekStrip(
+                state.weekDays,
+                spoken = ClubPageTexts.weekSpoken(week).string(),
+                onDay = { day -> state.weekDayEvent(day.date)?.let(state.eventSink) },
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
         }
-        val above = week.next != null || week.showsStrip || line != null
+        val above = week.next != null || week.showsStrip
         week.goals.forEachIndexed { index, goal ->
             if (above || index > 0) AppStripDivider()
             GoalRow(state, goal, week.today)
@@ -131,8 +120,8 @@ private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
 }
 
 /**
- * A Public club's goals in progress for a non-member (goals/club-goals), under the main action: a row each with its span's kicker, its
- * name, total and pace, its bar, and where the total comes from; no Join, riders or joined count.
+ * A Public club's goals in progress for a non-member (goals/club-goals), under the header: a row each with its span's kicker, its name,
+ * total and pace, its bar, and where the total comes from; no Join, riders or joined count.
  */
 internal fun LazyListScope.visitorGoals(state: ClubState) {
     if (state.visitorGoals.isEmpty()) return

@@ -751,6 +751,8 @@ fun ImportActivityPresenter(
             is ImportActivityEvent.SaveBatch -> {
                 // Asked of the save as it is now: the tap may come from a state shown before it started.
                 if (savingBatch != null && (!stoppedShort || savingBatch in saves.running.value)) return@ImportActivityState
+                // Nor once it has saved: a tap on the page as it was just before its summary would import everything twice.
+                if (batchSaved != null || afterImport != null) return@ImportActivityState
                 flights.launch(ImportActivityEvent.Save::class) {
                     closeOpened()
                     val scan = scanned ?: return@launch

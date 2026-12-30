@@ -55,3 +55,23 @@ struct SidePaneStack<Pane: View, Main: View>: View {
         .frame(maxWidth: .infinity)
     }
 }
+
+/// Starts a trailing column under a header that runs across its page (an activity's, a club's): at the header's foot, or at the page's top once the header has scrolled away; not drawn until the header is placed. Its own
+/// modifier, so a scroll lays this alone out again.
+struct UnderHeader: ViewModifier {
+    let header: ListHeadline
+
+    @State private var top: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, max(0, (header.maxY ?? 0) - top))
+            .frame(maxHeight: .infinity, alignment: .top)
+            .opacity(header.maxY == nil ? 0 : 1)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .global).minY
+            } action: {
+                top = $0
+            }
+    }
+}

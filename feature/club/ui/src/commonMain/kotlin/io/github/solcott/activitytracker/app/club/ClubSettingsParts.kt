@@ -45,6 +45,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.adaptive.underTabs
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
@@ -148,11 +149,13 @@ private fun LazyListScope.readErrorItem(state: ClubSettingsState, error: UiError
 }
 
 /** "Invites waiting (n)" with Invite people as its trailing link, then each invite as a person row with Revoke (design D2). */
-internal fun LazyListScope.invites(state: ClubSettingsState) {
+internal fun LazyListScope.invites(state: ClubSettingsState, first: Boolean) {
     item(key = "invites") {
         AppRowGroup(
             state.invites,
             title = ClubSettingsTexts.invitesTitle(state.invites.size).string(),
+            // Its link is the taller of the two.
+            top = if (first) underTabs(PageRhythm.heading) else PageRhythm.SectionGap,
             trailing = {
                 AppGroupAction(
                     ClubSettingsTexts.invitePeople.string(),

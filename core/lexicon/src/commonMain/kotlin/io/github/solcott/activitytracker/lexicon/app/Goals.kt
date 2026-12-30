@@ -542,3 +542,12 @@ fun GoalRecord.resuming(on: LocalDate): GoalRecord {
         }
     return copy(pauses = kept.ifEmpty { null })
 }
+
+/**
+ * The start of the period this goal is met in now, a joined club goal's from its club goal; null while it isn't met. It names the period,
+ * so the next one's differs.
+ */
+val GoalView.metPeriod: String?
+    get() =
+        clubGoal?.let { club -> club.period.start.takeIf { club.status == ClubGoalStatus.MET } }
+            ?: current?.takeIf { it.outcome == GoalOutcome.MET }?.start

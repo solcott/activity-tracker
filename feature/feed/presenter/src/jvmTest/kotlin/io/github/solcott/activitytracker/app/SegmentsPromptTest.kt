@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.goals.GoalCelebrations
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.importsave.testImportSaves
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -208,6 +209,7 @@ class SegmentsPromptTest {
                     blocksOf(db, clients, feed),
                     quotesOf(db, clients, feed),
                     goals = GoalRepository(clients, Clock.System, zones.goalSaves),
+                    celebrations = GoalCelebrations(db, clients),
                     unitsRepository = UnitsRepository(profiles, Logger, UnitSystem.Metric),
                     athleteWeek = AthleteWeek(db, clients, feed, Clock.System, Logger),
                     clubs = clubs,
