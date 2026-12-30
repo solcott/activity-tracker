@@ -319,7 +319,8 @@
         "shownOnResults": { "type": "boolean", "description": "They have a feed.raceResultsOptIn naming the race in their self space." },
         "optIn": { "type": "string", "format": "at-uri", "description": "That record's URI, for turning the choice off." },
         "finish": { "type": "ref", "ref": "#raceFinish", "description": "Their fastest finish in the window. Absent when they have none." },
-        "rank": { "type": "integer", "minimum": 1, "description": "Their place on this board, when listed on it." }
+        "rank": { "type": "integer", "minimum": 1, "description": "Their place on this board, when listed on it." },
+        "movedFinish": { "type": "boolean", "description": "An activity of theirs would be a finish but for its start, which they moved: the results leave it out, and only they are told." }
       }
     },
     "raceFinish": {

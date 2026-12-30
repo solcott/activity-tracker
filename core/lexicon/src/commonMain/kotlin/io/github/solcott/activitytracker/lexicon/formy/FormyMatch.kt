@@ -47,9 +47,11 @@ object FormyMatch {
             if (exact != null) paired[x.rkey] = exact.first.rkey
             else rules.filter { it.second == Rule.SAME_TIME }.forEach { candidates += x to it.first }
         }
-        val byRecord = candidates.groupBy { it.first.rkey }
-        val byWorkout = candidates.groupBy { it.second.rkey }
-        for ((x, w) in candidates) {
+        // A workout given at more than one start (a corrected one, at both) is still one workout.
+        val distinct = candidates.distinctBy { (x, w) -> x.rkey to w.rkey }
+        val byRecord = distinct.groupBy { it.first.rkey }
+        val byWorkout = distinct.groupBy { it.second.rkey }
+        for ((x, w) in distinct) {
             if (byRecord.getValue(x.rkey).size == 1 && byWorkout.getValue(w.rkey).size == 1) paired[x.rkey] = w.rkey
         }
         return paired

@@ -36,6 +36,11 @@
           "normalizedPower": { "type": "integer", "minimum": 0, "description": "Watts." },
           "work": { "type": "integer", "minimum": 0, "description": "Kilojoules." },
           "calories": { "type": "integer", "minimum": 0, "description": "Kilocalories." },
+          "recordedStart": {
+            "type": "ref",
+            "ref": "app.activitytracker.feed.activity#recordedStart",
+            "description": "When the device said the activity started, as on app.activitytracker.feed.activity, when the start time is narrower than the activity."
+          },
           "typedFigures": {
             "type": "array",
             "maxLength": 32,

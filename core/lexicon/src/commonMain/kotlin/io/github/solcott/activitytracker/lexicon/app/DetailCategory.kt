@@ -69,6 +69,16 @@ object DetailCategory {
                 { it.startedAt != null },
             ),
             SummaryField(
+                "recordedStart",
+                START_TIME,
+                { it.recordedStart != null },
+                { it.copy(recordedStart = null) },
+                { d, r -> d.copy(recordedStart = r.recordedStart) },
+                // It belongs to the start beside it: a place with the exact start says whether that one was corrected.
+                { r, d -> if (d.startedAt != null) r.copy(recordedStart = d.recordedStart) else r },
+                { it.recordedStart != null },
+            ),
+            SummaryField(
                 "polyline",
                 MAP,
                 { it.polyline != null },

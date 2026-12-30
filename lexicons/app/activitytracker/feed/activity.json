@@ -49,6 +49,11 @@
           "normalizedPower": { "type": "integer", "minimum": 0, "description": "Watts." },
           "work": { "type": "integer", "minimum": 0, "description": "Kilojoules." },
           "calories": { "type": "integer", "minimum": 0, "description": "Kilocalories." },
+          "recordedStart": {
+            "type": "ref",
+            "ref": "#recordedStart",
+            "description": "When the device said the activity started, only while the athlete's correction in startedAt or utcOffset replaces it (feed/time-correction). In the Start time detail category, so never here when the start time is narrower than the activity."
+          },
           "typedFigures": {
             "type": "array",
             "maxLength": 32,
@@ -253,6 +258,23 @@
       "description": "Which indoor venue the athlete says an activity was at (sites/venues). A pick naming a live venue whose facilities admit the sport, within 2 km of the activity's usable track or with no track, gives its venue visit while the athlete's segment matching is on; a pick with no site says it was at no venue. A venue's visits come from picks alone.",
       "properties": {
         "site": { "type": "string", "format": "at-uri", "description": "The app.activitytracker.feed.site of kind venue picked. Absent means not at a venue." }
+      }
+    },
+    "recordedStart": {
+      "type": "object",
+      "description": "The start and UTC offset a device recorded, kept while the athlete's own replace them.",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "datetime",
+          "description": "The recorded start: the same moment as startedAt when only the UTC offset was corrected. Absent on a combined activity, whose members hold what was recorded."
+        },
+        "utcOffset": {
+          "type": "integer",
+          "minimum": -720,
+          "maximum": 840,
+          "description": "The recorded UTC offset, in minutes east of UTC. Absent when none was recorded."
+        }
       }
     },
     "cragPick": {

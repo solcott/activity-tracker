@@ -383,6 +383,7 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.RaceView
       - io.github.solcott.activitytracker.lexicon.app.RaceViewerState
       - io.github.solcott.activitytracker.lexicon.app.ReasonRepost
+      - io.github.solcott.activitytracker.lexicon.app.RecordedStart
       - io.github.solcott.activitytracker.lexicon.app.RecordingView
       - io.github.solcott.activitytracker.lexicon.app.RegularsPeriod
       - io.github.solcott.activitytracker.lexicon.app.ReplyRef

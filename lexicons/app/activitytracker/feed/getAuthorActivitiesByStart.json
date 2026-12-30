@@ -13,6 +13,7 @@
           "since": { "type": "string", "format": "datetime", "description": "Inclusive." },
           "until": { "type": "string", "format": "datetime", "description": "Exclusive." },
           "sport": { "type": "string", "description": "Only this sport, a feed.activity#sport value." },
+          "recorded": { "type": "boolean", "description": "The caller's own activities whose start was corrected and that were recorded in the range instead, by when they were recorded. Empty for anyone else's." },
           "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 },
           "cursor": { "type": "string" }
         }

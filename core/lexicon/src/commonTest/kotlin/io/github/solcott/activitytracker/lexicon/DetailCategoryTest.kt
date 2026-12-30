@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.LAP_CATEGORY_FIELDS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.StreamChannel
 import io.github.solcott.activitytracker.lexicon.app.Tick
@@ -33,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -351,6 +353,33 @@ class DetailCategoryTest {
             val category = if (mark == "avgPower") DetailCategory.POWER else DetailCategory.HEART_RATE
             assertEquals(tier, twoHidden[category], mark)
         }
+    }
+
+    @Test
+    fun theRecordedStartGoesWhereTheStartDoes() {
+        val recorded = RecordedStart(at = RIDE.startedAt - 7.hours, utcOffset = -420)
+        val ride = RIDE.copy(recordedStart = recorded)
+        val public = DetailCategory.all.associateWith { Visibility.PUBLIC }
+        assertEquals(recorded, DetailCategory.recordFor(ride, Visibility.PUBLIC, public).recordedStart)
+        assertEquals(emptyMap(), DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, public))
+
+        val hidden = public + (DetailCategory.START_TIME to Visibility.SELF)
+        val stored = DetailCategory.recordFor(ride, Visibility.PUBLIC, hidden)
+        assertNull(stored.recordedStart, "nothing wider says the time was changed")
+        val self = DetailCategory.detailsFor(ride, URI, Visibility.PUBLIC, hidden).getValue(Visibility.SELF)
+        assertEquals(recorded, self.recordedStart)
+
+        // Shown again, whole.
+        val whole = effectiveRecord(stored, listOf(self))
+        assertEquals(ride, DetailCategory.recordFor(whole, Visibility.PUBLIC, public))
+    }
+
+    @Test
+    fun aRestoredStartIsNotMarkedByAnOlderCopyOfTheRecord() {
+        // A move cut short: the narrower place already has the start as recorded, the record still the corrected one.
+        val old = RIDE.copy(recordedStart = RecordedStart(at = RIDE.startedAt - 7.hours))
+        val details = ActivityDetailsRecord(activity = URI, startedAt = RIDE.startedAt - 7.hours, createdAt = RIDE.createdAt)
+        assertNull(effectiveRecord(old, listOf(details)).recordedStart)
     }
 
     @Test
