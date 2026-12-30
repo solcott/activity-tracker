@@ -281,15 +281,15 @@ Manual entry SHALL offer the details form's description field under the title, o
 - **THEN** the saved activity has no description
 
 ### Requirement: Edit activity groups what it changes in three cards
-Edit activity SHALL show three headed cards on every platform, each row folded until opened, with its value on one line: About it (Sport, Title and description, Photos, Gear, a dive's Dive site, When, Figures, and a manual entry's Dive and Pool), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
+Edit activity SHALL show three headed cards on every platform, each row folded until opened, with its value on one line: About it (Sport, Title and description, Photos, Gear, a dive's Dive site and Dive, When, Figures, and a swim's Pool or Lengths), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
 
 #### Scenario: A ride with heart rate and power
 - **WHEN** alice opens Edit on her Followers ride with a route, heart rate and power, three photos and a bike
 - **THEN** About it shows Sport "Ride", Title and description, Photos "3 of 10" and Gear with the bike's name, and Who sees it shows the activity as Followers above rows for Start time, Map, Heart rate, Power and the other categories it has data in
 
 #### Scenario: A dive
-- **WHEN** alice opens Edit on a dive
-- **THEN** About it also shows Dive site, and The recording offers no Trim
+- **WHEN** alice opens Edit on a dive her dive computer recorded
+- **THEN** About it also shows Dive site, then Dive with what can be filled in or corrected (`feed/dive-editor`), and The recording offers no Trim
 
 #### Scenario: Nothing to open in The recording
 - **WHEN** alice's manual entry can't be trimmed, combined or ranked on leaderboards, and invites can't be sent from this session
@@ -314,6 +314,10 @@ Edit activity SHALL show three headed cards on every platform, each row folded u
 #### Scenario: Typed swim
 - **WHEN** an athlete opens Edit activity on a pool swim they entered by hand
 - **THEN** About it shows Venue, then Pool with its lengths and pool on one line
+
+#### Scenario: Recorded swim
+- **WHEN** an athlete opens Edit activity on a pool swim their watch recorded with its lengths
+- **THEN** About it shows Venue, then Lengths with its lengths and pool on one line (`feed/length-editor`)
 
 ### Requirement: Edit activity changes the sport
 Edit activity SHALL let the athlete choose the activity's sport with the same picker the activity form uses. A dive SHALL be offered only dive types, and an activity that isn't a dive SHALL NOT be offered a dive type. Saving a new sport SHALL rewrite the activity with it, and its segment efforts and group pairs SHALL follow the new sport.

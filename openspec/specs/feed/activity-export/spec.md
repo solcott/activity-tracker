@@ -502,3 +502,25 @@ A rebuilt file SHALL hold an activity's corrected start and UTC offset, with eve
 #### Scenario: Original file
 - **WHEN** she exports the original file instead
 - **THEN** it is the file she imported, starting at 12:10 AM
+
+### Requirement: Rebuilt files hold corrected lengths
+A rebuilt FIT or TCX file of a swim with corrected lengths SHALL hold the corrected totals and laps, and a FIT file the corrected lengths and pool. Export SHALL say the file holds figures the athlete edited. The original file SHALL stay as imported.
+
+#### Scenario: Corrected swim as FIT
+- **WHEN** alice exports as FIT a swim corrected from 60 to 62 lengths of 25 m, and imports the file
+- **THEN** the imported swim has 62 lengths, a 25 m pool and 1,550 m, with nothing saying it was edited
+
+#### Scenario: Original file
+- **WHEN** she exports the original file instead
+- **THEN** it is the file she imported, with 60 lengths
+
+### Requirement: Rebuilt files hold a recorded dive's typed values
+A rebuilt UDDF or FIT file of a recorded dive SHALL hold its typed values wherever that format holds the figure, with gases and switches to match. Export SHALL say the file holds figures the athlete edited. The original file SHALL stay as imported.
+
+#### Scenario: Corrected gas as UDDF
+- **WHEN** alice exports as UDDF a dive corrected from Air to EAN32 with a visibility of 25 m, and imports the file
+- **THEN** the imported dive has EAN32 from the start and a visibility of 25 m, with nothing saying it was edited
+
+#### Scenario: Original file
+- **WHEN** she exports the original file instead
+- **THEN** it is the file she imported, with Air
