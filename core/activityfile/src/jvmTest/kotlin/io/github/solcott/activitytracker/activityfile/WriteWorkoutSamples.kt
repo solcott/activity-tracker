@@ -27,10 +27,11 @@ import org.junit.Assume.assumeTrue
  * TCX. Three more FIT files, written with Garmin's encoder ([SensorFitFixtures]), carry sensor data: a pool swim whose heart rate is only
  * in `hr` messages, a run with HRV, Stryd developer fields and a UTC+2 clock, and an e-bike ride with cycling dynamics, CORE and Moxy
  * channels. A FIT dive from Garmin's encoder ([FitFixtures.dive]) carries alerts and computer settings, and a Shearwater dive and a
- * Subsurface logbook carry deco state and tank pressure. Only on request (see the activity-files rule): `./gradlew
- * :core-activityfile:jvmTest --tests "*.WriteWorkoutSamples" -PworkoutSamples` writes them to `build/workout-fixtures`, and without the
- * property it's skipped. Each sample is built from steady stretches, one value per second, and every lap, leg and summary average is taken
- * from the points written, so they agree; each file is read back through [ActivityFileReader] and checked before it's written.
+ * Subsurface logbook carry deco state and tank pressure; a dive typed by hand has no samples (UDDF and FIT). Only on request (see the
+ * activity-files rule): `./gradlew :core-activityfile:jvmTest --tests "*.WriteWorkoutSamples" -PworkoutSamples` writes them to
+ * `build/workout-fixtures`, and without the property it's skipped. Each sample is built from steady stretches, one value per second, and
+ * every lap, leg and summary average is taken from the points written, so they agree; each file is read back through [ActivityFileReader]
+ * and checked before it's written.
  */
 class WriteWorkoutSamples {
     private val reader = ActivityFileReader(GarminJavaFitDecoder())
@@ -56,9 +57,16 @@ class WriteWorkoutSamples {
                 "shearwater-dive.xml" to shearwaterDive().encodeToByteArray(),
                 "subsurface-dive.ssrf" to SubsurfaceFixtures.logbook(SubsurfaceFixtures.decoDive).encodeToByteArray(),
             )
+        // No samples to check: a dive typed by hand, whose files say only its summary, gases and tanks.
+        val typedDive =
+            listOf(
+                "typed-dive.uddf" to UddfExportFixtures.write(UddfExportFixtures.typedDive).encodeToByteArray(),
+                "typed-dive.fit" to fit(UddfExportFixtures.typedDive),
+            )
+        for ((name, bytes) in typedDive) assertNotNull(reader.read(bytes).single().dive, name)
         for ((name, bytes) in samples) checkConsistent(name, bytes)
         val out = File(dir).apply { mkdirs() }
-        for ((name, bytes) in samples) File(out, name).writeBytes(bytes)
+        for ((name, bytes) in samples + typedDive) File(out, name).writeBytes(bytes)
         println("Wrote ${samples.size} samples to $out")
     }
 

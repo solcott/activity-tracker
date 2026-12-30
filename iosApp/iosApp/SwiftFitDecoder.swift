@@ -443,7 +443,8 @@ nonisolated final class SwiftFitDecoder: KotlinBase, FitDecoder {
             // The SDK keeps fields its profile doesn't name in the message, so Garmin's own are read by number.
             physiology: SessionPhysiology.Companion.shared.read(exerciseLoad: m.getTrainingLoadPeak()) { number in
                 rawLong(m.getFieldValue(fieldNum: UInt8(number)))
-            }
+            },
+            minTemperatureCelsius: m.getMinTemperature().map(Double.init)
         )
     }
 
@@ -485,7 +486,8 @@ nonisolated final class SwiftFitDecoder: KotlinBase, FitDecoder {
             totalCycles: nil,
             avgStrokeDistanceMeters: nil,
             sportProfileName: nil,
-            physiology: nil
+            physiology: nil,
+            minTemperatureCelsius: nil
         )
     }
 

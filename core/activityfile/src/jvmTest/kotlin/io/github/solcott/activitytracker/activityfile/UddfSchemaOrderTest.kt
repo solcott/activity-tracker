@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.activityfile
 
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.decoDive
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.olderDive
+import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.typedDive
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.write
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
@@ -20,6 +21,8 @@ class UddfSchemaOrderTest {
 
     @Test fun anOlderDiveFollowsTheSchemasOrder() = assertSchemaOrder(write(olderDive))
 
+    @Test fun aTypedDiveFollowsTheSchemasOrder() = assertSchemaOrder(write(typedDive), "tankdata")
+
     @Test
     fun theRootIsInTheUddfNamespace() {
         val root = parse(write(decoDive))
@@ -27,7 +30,7 @@ class UddfSchemaOrderTest {
         assertEquals(UddfWriter.UDDF_NS, root.namespaceURI)
     }
 
-    private fun assertSchemaOrder(xml: String) {
+    private fun assertSchemaOrder(xml: String, last: String = "waypoint") {
         val root = parse(xml)
         val checked = mutableSetOf<String>()
         fun visit(element: Element) {
@@ -44,7 +47,7 @@ class UddfSchemaOrderTest {
             children.forEach(::visit)
         }
         visit(root)
-        assertTrue(checked.containsAll(listOf("uddf", "dive", "informationbeforedive", "waypoint")), "checked $checked")
+        assertTrue(checked.containsAll(listOf("uddf", "dive", "informationbeforedive", last)), "checked $checked")
     }
 
     private fun parse(xml: String): Element =

@@ -291,6 +291,7 @@ class GarminJsFitDecoder : FitDecoder {
             sportProfileName = sportProfileName?.let(::jsString)?.ifEmpty { null },
             intensity = intensity?.let(::jsString),
             lapTrigger = lapTrigger?.let(::jsString),
+            minTemperatureCelsius = number(minTemperature),
         )
 
     /** The session's exercise load, and Garmin's own sweat loss and stamina fields, which the SDK keeps under their numbers. */

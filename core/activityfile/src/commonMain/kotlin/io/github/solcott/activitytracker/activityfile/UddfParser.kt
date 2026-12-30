@@ -138,6 +138,7 @@ internal object UddfParser {
         var airTemperature: Double? = null
         var altitude: Double? = null
         var visibility: Double? = null
+        var lowestTemperature: Double? = null
         var noFlySeconds: Double? = null
         var desaturationSeconds: Double? = null
         var highestPo2: Double? = null
@@ -149,12 +150,14 @@ internal object UddfParser {
                 "datetime" -> if (parent == "informationbeforedive") dateTime = text
                 "divenumber" -> this.number = number?.toInt()
                 "passedtime" -> if (parent == "surfaceintervalbeforedive") surfaceIntervalSeconds = number
-                "greatestdepth" -> greatestDepth = number
+                // The schema requires it, so 0 is a dive whose depth nobody wrote down.
+                "greatestdepth" -> greatestDepth = number?.takeIf { it > 0 }
                 "averagedepth" -> averageDepth = number
                 "diveduration" -> duration = number
                 "airtemperature" -> airTemperature = number
                 "altitude" -> if (parent == "informationbeforedive") altitude = number
                 "visibility" -> visibility = number
+                "lowesttemperature" -> lowestTemperature = number
                 "noflighttime" -> noFlySeconds = number
                 "desaturationtime" -> desaturationSeconds = number
                 "highestpo2" -> highestPo2 = number
@@ -189,6 +192,7 @@ internal object UddfParser {
                     siteName = site?.name,
                     airTemperatureCelsius = airTemperature?.let(::celsius),
                     visibilityMeters = visibility,
+                    lowestTemperatureCelsius = lowestTemperature?.let(::celsius),
                     altitudeMeters = altitude,
                     noFlyTimeSeconds = noFlySeconds,
                     desaturationTimeSeconds = desaturationSeconds,

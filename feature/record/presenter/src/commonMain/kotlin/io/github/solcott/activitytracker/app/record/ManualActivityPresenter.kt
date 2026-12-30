@@ -74,7 +74,7 @@ fun ManualActivityPresenter(
     val description = form.description
     val entry = rememberEntryEditor(clock, TimeZones.device(), unitsRepository.units.value)
     // Read in composition, so typing any figure publishes a new state, for a native form and Save.
-    val figures = entry.fields(type.selected.sport)
+    val figures = entry.fields(type.selected)
     var error by remember { mutableStateOf<UiError?>(null) }
     val flights = rememberSingleFlight()
     val saving = flights.isRunning(ManualActivityEvent.Save)
@@ -130,7 +130,7 @@ fun ManualActivityPresenter(
 
             ManualActivityEvent.Save -> {
                 // Asked again now, since a start that was in the future as it was picked may have come, and the other way round.
-                if (!textsFit || !entry.fields(type.selected.sport).complete) return@ManualActivityState
+                if (!textsFit || !entry.fields(type.selected).complete) return@ManualActivityState
                 flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
                     val saved =
                         activities.publish(

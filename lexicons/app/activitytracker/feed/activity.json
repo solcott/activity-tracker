@@ -82,7 +82,7 @@
             "items": { "type": "ref", "ref": "#sensor" },
             "description": "Sensors paired with the recording device. Make and model only: never serial numbers or battery state."
           },
-          "dive": { "type": "ref", "ref": "#dive", "description": "The dive computer's summary, for a dive." },
+          "dive": { "type": "ref", "ref": "#dive", "description": "A dive's summary, from its dive computer or typed by its athlete." },
           "venue": { "type": "ref", "ref": "#venuePick", "description": "The athlete's venue pick, for an activity of a sport some venue facility admits (sites/venues): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
           "crag": { "type": "ref", "ref": "#cragPick", "description": "The athlete's crag pick, for a climbing activity (sites/crags): in the Map detail category, so here only when Map is at the activity's tier, else on the Map tier's feed.activityDetails." },
           "ticks": {
@@ -264,14 +264,14 @@
     },
     "dive": {
       "type": "object",
-      "description": "A dive's summary as the dive computer logged it. Every field is optional.",
+      "description": "A dive's summary, as its dive computer logged it or as its athlete typed it. Every field is optional.",
       "properties": {
         "maxDepth": { "type": "integer", "minimum": 0, "description": "Centimeters below the surface." },
         "avgDepth": { "type": "integer", "minimum": 0, "description": "Centimeters below the surface." },
         "minTemperature": { "type": "integer", "description": "The coldest water, in tenths of a degree Celsius. May be negative." },
         "bottomTime": { "type": "integer", "minimum": 0, "description": "Seconds from leaving the surface to the start of the final ascent." },
         "surfaceInterval": { "type": "integer", "minimum": 0, "description": "Seconds at the surface since the previous dive." },
-        "diveNumber": { "type": "integer", "minimum": 0, "description": "The dive computer's own count." },
+        "diveNumber": { "type": "integer", "minimum": 0, "description": "The dive's number in its dive computer's count or its athlete's logbook." },
         "closedCircuit": { "type": "boolean", "description": "Breathed from a closed-circuit rebreather for at least part of the dive." },
         "gases": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "#diveGas" }, "description": "Each gas breathed, in order of first use." },
         "gradientFactorLow": { "type": "integer", "minimum": 0, "description": "Percent." },
@@ -280,8 +280,8 @@
         "endCns": { "type": "integer", "minimum": 0, "description": "Central nervous system oxygen toxicity at the end, in percent of the limit." },
         "otu": { "type": "integer", "minimum": 0, "description": "Whole-body oxygen exposure, in oxygen toxicity units." },
         "sac": { "type": "integer", "minimum": 0, "description": "Air consumption by tank pressure, adjusted to the surface, in millibar per minute." },
-        "rmv": { "type": "integer", "minimum": 0, "description": "Air consumption by volume (respiratory minute volume), in milliliters per minute." },
-        "tanks": { "type": "array", "maxLength": 8, "items": { "type": "ref", "ref": "#diveTank" }, "description": "One per tank a pressure transmitter was on." },
+        "rmv": { "type": "integer", "minimum": 0, "description": "Air consumption by volume (respiratory minute volume), in milliliters per minute, from the dive computer or worked out from tanks its athlete typed." },
+        "tanks": { "type": "array", "maxLength": 8, "items": { "type": "ref", "ref": "#diveTank" }, "description": "The dive's tanks: one per pressure transmitter, or those its athlete typed." },
         "startN2": { "type": "integer", "minimum": 0, "description": "Nitrogen loading at the start, in percent of the limit." },
         "endN2": { "type": "integer", "minimum": 0, "description": "Nitrogen loading at the end, in percent of the limit." },
         "avgAscentRate": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },

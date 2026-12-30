@@ -15,11 +15,13 @@ import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.activity.NotSentYetException
 import io.github.solcott.activitytracker.data.outcomeFlow
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.uistate.circuit.produceRetainedContentState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
@@ -33,9 +35,15 @@ internal class Export(
     val shareFailed: () -> Unit,
 )
 
-/** What the owner's loaded [track] and streams allow, UDDF only on a dive ([isDive]), in [ExportFormat] order. */
-internal fun exportFormats(track: List<LocationSample>?, hasStreams: Boolean, isDive: Boolean): ImmutableList<ExportFormat> =
-    ActivityExporter.formats(track, hasStreams, isDive).sorted().toImmutableList()
+/**
+ * What the owner's loaded [track], streams and [record] allow, in [ExportFormat] order; none before there's a record. [hasStreams] is null
+ * until the streams have answered, and a dive's summary is offered alone only once they say there's no profile.
+ */
+internal fun exportFormats(track: List<LocationSample>?, hasStreams: Boolean?, record: ActivityRecord?): ImmutableList<ExportFormat> =
+    when {
+        record == null || (track.isNullOrEmpty() && hasStreams == null) -> persistentListOf()
+        else -> ActivityExporter.formats(track, hasStreams == true, record).sorted().toImmutableList()
+    }
 
 /**
  * Exporting the signed-in athlete's own [activity] (null for someone else's) as one of [formats], which come from what the screen loaded
@@ -82,6 +90,7 @@ internal fun rememberExport(
             hasLaps = hasLaps,
             hasTypedFigures = !activity.effectiveRecord().typedFigures.isNullOrEmpty(),
             original = original,
+            summaryOnly = ExportFormat.UDDF in formats && ExportFormat.TCX !in formats,
         ),
         export = { format -> run(UiError.Kind.ExportNotSent, UiError.Kind.ExportActivity) { exporter.export(activity, format) } },
         downloadOriginal = { run(UiError.Kind.OriginalNotSent, UiError.Kind.DownloadOriginal) { exporter.original(activity) } },

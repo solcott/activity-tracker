@@ -18,4 +18,27 @@ object DiveConversions {
             UnitSystem.Metric -> liters
             UnitSystem.Imperial -> liters * CUBIC_FEET_PER_LITER
         }
+
+    /** Bar, from bar, or psi for imperial: [toPressureUnit] turned round. */
+    fun fromPressureUnit(value: Double, units: UnitSystem): Double =
+        when (units) {
+            UnitSystem.Metric -> value
+            UnitSystem.Imperial -> value / PSI_PER_BAR
+        }
+
+    /** Liters, from liters, or cubic feet for imperial: [toGasVolumeUnit] turned round. */
+    fun fromGasVolumeUnit(value: Double, units: UnitSystem): Double =
+        when (units) {
+            UnitSystem.Metric -> value
+            UnitSystem.Imperial -> value / CUBIC_FEET_PER_LITER
+        }
+
+    /**
+     * The liters of water a tank holds that takes [cubicFeet] of gas at [ratedPsi], as US divers name one ("80 cubic feet at 3,000 psi"):
+     * the gas's volume at the surface, pressed down from the surface's own pressure to the rated one.
+     */
+    fun waterVolume(cubicFeet: Double, ratedPsi: Double): Double =
+        fromGasVolumeUnit(cubicFeet, UnitSystem.Imperial) * SURFACE_BAR / fromPressureUnit(ratedPsi, UnitSystem.Imperial)
+
+    private const val SURFACE_BAR = 1.013_25
 }

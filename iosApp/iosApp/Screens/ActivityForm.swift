@@ -19,7 +19,8 @@ extension ActivityFormSport where Picker == EmptyView {
 /// One activity form for every way an activity comes in (DESIGN.md "Activity form"; the shared `ActivityForm`), as sections of a grouped
 /// `Form`: Save after a recording, Manual activity, a single-file import and Edit. In order:
 /// 1. the activity's map over its figures (figures only when it has no route), the map edge to edge by its own zero row insets;
-/// 2. the sport with the strips it brings: a climb's crag and routes, an indoor session's venue, a dive's site and a workout's sets;
+/// 2. the sport with the strips it brings: a climb's crag and routes, an indoor session's venue, a dive's site and
+///    typed figures and a workout's sets;
 /// 3. Photos, with Add up to the activity's limit;
 /// 4. the title and description, the gear and who sees it.
 ///
@@ -42,6 +43,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     var ticks: TicksField?
     var venue: VenueField?
     var sets: SetsField?
+    var dive: DiveField?
     var gear: GearField?
     var visibility: VisibilityFields?
     var enabled = true
@@ -50,12 +52,12 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 
     @State private var open: Strip?
 
-    private enum Strip { case sport, crag, routes, venue, diveSite, sets, title, visibility }
+    private enum Strip { case sport, crag, routes, venue, diveSite, dive, sets, title, visibility }
 
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
         figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
-        gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        dive: DiveField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true,
         @ViewBuilder map: @escaping () -> Map, @ViewBuilder more: @escaping () -> More
     ) {
@@ -68,6 +70,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
         self.ticks = ticks
         self.venue = venue
         self.sets = sets
+        self.dive = dive
         self.gear = gear
         self.visibility = visibility
         self.enabled = enabled
@@ -94,6 +97,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
                 if let site = details?.diveSite {
                     ActivityFormDiveSiteStrip(site: site, isOpen: .strip(.diveSite, of: $open), enabled: enabled)
                 }
+                if let dive { ActivityFormDiveStrip(field: dive, isOpen: .strip(.dive, of: $open), enabled: enabled) }
                 if let sets { ActivityFormSetsStrip(field: sets, isOpen: .strip(.sets, of: $open), enabled: enabled) }
             }
             .stripMotion(open)
@@ -118,12 +122,12 @@ extension ActivityFormSections where Map == EmptyView, More == EmptyView {
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
         figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
-        gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        dive: DiveField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true
     ) {
         self.init(
             title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, crag: crag, ticks: ticks, venue: venue,
-            sets: sets, gear: gear, visibility: visibility,
+            sets: sets, dive: dive, gear: gear, visibility: visibility,
             enabled: enabled, map: { EmptyView() }, more: { EmptyView() })
     }
 }

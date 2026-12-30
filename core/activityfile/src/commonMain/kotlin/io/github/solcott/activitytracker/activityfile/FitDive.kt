@@ -116,7 +116,8 @@ object FitDives {
             gradientFactorHigh = messages.gradientFactorHigh?.takeIf { it > 0 },
             startCns = summary?.startCns,
             endCns = summary?.endCns,
-            gases = gases.mapNotNull { gas -> gas.oxygenPercent?.let { DiveGas(it, gas.heliumPercent ?: 0) } }.distinct(),
+            gases = gases.mixes(),
+            listedGases = usableGases(messages).mixes(),
             closedCircuit = closedCircuit(subSport, gases),
             avgDepthMeters = summary?.avgDepthMeters ?: messages.sessionAvgDepthMeters,
             bottomTimeSeconds = summary?.bottomTimeSeconds,
@@ -187,6 +188,8 @@ object FitDives {
         val switchedTo = messages.gasSwitches.mapNotNull { switch -> usable.firstOrNull { it.index == switch.gasIndex } }
         return (listOfNotNull(first) + switchedTo).distinctBy { it.index }
     }
+
+    private fun List<FitDiveGas>.mixes() = mapNotNull { gas -> gas.oxygenPercent?.let { DiveGas(it, gas.heliumPercent ?: 0) } }.distinct()
 
     private fun usableGases(messages: FitDiveMessages) =
         messages.gases.filter { (it.oxygenPercent ?: 0) > 0 && it.status?.fitKey() !in UNUSABLE }.sortedBy { it.index }

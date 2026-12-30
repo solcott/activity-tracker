@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.app.edit.ActivityDetailsFields
 import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.edit.DetailsEvent
 import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.DiveField
 import io.github.solcott.activitytracker.app.record.GearField
 import io.github.solcott.activitytracker.app.record.GearFieldTexts
 import io.github.solcott.activitytracker.app.record.GearSheet
@@ -86,8 +87,8 @@ class ActivityFormSport(
  * One activity form for the ways an activity comes in (DESIGN.md "Activity form"; ui/card-pages): the Save step after a recording, Manual
  * activity and a single-file import. Edit activity groups the same strips (its parts, `ActivityForm*Strip`) by what they change. In order:
  * 1. the activity's [map] over its [figures] (figures only when it has no route);
- * 2. the [sport] with the strips it brings: a climb's [crag] and [ticks], an indoor session's [venue], a dive's site (from [details]) and a
- *    workout's [sets];
+ * 2. the [sport] with the strips it brings: a climb's [crag] and [ticks], an indoor session's [venue], a dive's site (from [details]) and,
+ *    typed by hand, its figures ([dive]), and a workout's [sets];
  * 3. Photos, from [details], with Add up to the activity's limit;
  * 4. the [title] and description (blank saves as [titlePlaceholder]), the [gear] and who sees it ([visibility]).
  *
@@ -115,6 +116,7 @@ fun ActivityForm(
     ticks: TicksField? = null,
     venue: VenueField? = null,
     sets: SetsField? = null,
+    dive: DiveField? = null,
     enabled: Boolean = true,
     figureFields: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
@@ -128,7 +130,7 @@ fun ActivityForm(
         sport?.let {
             AppGroup(top = if (leads) PageRhythm.GroupGap else 0.dp, inset = 0.dp) {
                 ActivityFormSportStrip(it, open == ActivityFormTags.SPORT, onToggle = { toggle(ActivityFormTags.SPORT) })
-                SportStrips(crag, ticks, venue, details?.diveSite, sets, open, enabled, ::toggle)
+                SportStrips(crag, ticks, venue, details?.diveSite, dive, sets, open, enabled, ::toggle)
             }
         }
         details?.let { PhotosGroup(it, enabled) }
@@ -177,13 +179,15 @@ private fun TextGroup(
     }
 }
 
-/** What the sport brings, under it: where it was (sites/crags, sites/venues), what was climbed (climbing/route-ticks), the sets lifted. */
+/** What the sport brings, under it: where it was, what was climbed (climbing/route-ticks), a typed dive's figures, the sets lifted. */
 @Composable
+@Suppress("LongParameterList") // A field per strip.
 private fun SportStrips(
     crag: CragField?,
     ticks: TicksField?,
     venue: VenueField?,
     diveSite: TextFieldState?,
+    dive: DiveField?,
     sets: SetsField?,
     open: String?,
     enabled: Boolean,
@@ -204,6 +208,10 @@ private fun SportStrips(
     diveSite?.let {
         AppStripDivider()
         ActivityFormDiveSiteStrip(it, open == ActivityFormTags.DIVE_SITE, enabled, onToggle = { toggle(ActivityFormTags.DIVE_SITE) })
+    }
+    dive?.let {
+        AppStripDivider()
+        ActivityFormDiveStrip(it, open == ActivityFormDiveTags.STRIP, enabled, onToggle = { toggle(ActivityFormDiveTags.STRIP) })
     }
     sets?.let {
         AppStripDivider()

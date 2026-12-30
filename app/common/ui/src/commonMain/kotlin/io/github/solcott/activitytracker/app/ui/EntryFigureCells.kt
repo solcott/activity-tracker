@@ -73,7 +73,7 @@ internal fun durationCell(fields: EntryFields, enabled: Boolean): List<EntryCell
                             label,
                             label,
                             fields.durationProblem,
-                            DIGITS,
+                            ENTRY_DIGITS,
                             "0",
                             enabled,
                             field.testTag(tag),
@@ -112,10 +112,10 @@ private fun FigureField(figure: EntryFigure, fields: EntryFields, enabled: Boole
         EntryTexts.spokenLabel(figure, fields),
         field.problem,
         when (figure) {
-            EntryFigure.Distance -> DECIMAL
+            EntryFigure.Distance -> ENTRY_DECIMAL
             // Not Decimal: some numeric keyboards have no minus key.
-            EntryFigure.Temperature -> TEXT
-            else -> DIGITS
+            EntryFigure.Temperature -> ENTRY_TEXT
+            else -> ENTRY_DIGITS
         },
         EntryTexts.hint(figure, fields)?.string().orEmpty(),
         enabled,
@@ -125,7 +125,7 @@ private fun FigureField(figure: EntryFigure, fields: EntryFields, enabled: Boole
 
 /** One typed field: [label] over it, [spoken] to a screen reader, and [problem] under it and read out with it. */
 @Composable
-private fun EntryTextField(
+internal fun EntryTextField(
     state: TextFieldState,
     label: AppText,
     spoken: AppText,
@@ -165,6 +165,6 @@ private fun ProblemText(problem: AppText) {
     )
 }
 
-private val DIGITS = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
-private val DECIMAL = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
-private val TEXT = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next)
+internal val ENTRY_DIGITS = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next)
+internal val ENTRY_DECIMAL = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
+internal val ENTRY_TEXT = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next)

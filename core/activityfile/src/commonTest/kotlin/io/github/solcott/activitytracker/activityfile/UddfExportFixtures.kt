@@ -103,6 +103,37 @@ object UddfExportFixtures {
             device = "Shearwater Perdix 2",
         )
 
+    /** A dive typed by hand: what its athlete knew, and no profile. */
+    val typedDive =
+        ExportActivity(
+            name = "Blue Hole",
+            sport = Sport.DIVE,
+            tcxSport = TcxSport.Other,
+            startedAt = start,
+            elapsed = ELAPSED.seconds,
+            distanceMeters = null,
+            avgHeartRate = null,
+            maxHeartRate = null,
+            isDive = true,
+            points = emptyList(),
+            dive =
+                ActivityDive(
+                    maxDepth = 3020,
+                    avgDepth = 1830,
+                    minTemperature = 240,
+                    bottomTime = 2400,
+                    diveNumber = 212,
+                    gases = listOf(ActivityDiveGas(21, helium = 0), ActivityDiveGas(50, helium = 0)),
+                    tanks =
+                        listOf(
+                            ActivityDiveTank(200_000, endPressure = 60_000, volume = 11_100, gas = ActivityDiveGas(21, helium = 0)),
+                            ActivityDiveTank(200_000, endPressure = 150_000, volume = 5_700, gas = ActivityDiveGas(50, helium = 0)),
+                        ),
+                    site = "Blue Hole",
+                    visibility = 2500,
+                ),
+        )
+
     /** [decoDive] as imported before switches, deco state and tank series were kept: depth and temperature only, no track. */
     val olderDive =
         decoDive.copy(

@@ -384,6 +384,7 @@ object ManualActivitySamples {
                         type = ActivityTypeField(ActivityType(Sport.DIVE), typeField.quickTypes),
                         title = textFieldStateOf("Ballroom and back"),
                         details = manualDetails().copy(diveSite = textFieldStateOf("Ginnie Springs")),
+                        entry = EntrySamples.dive(),
                     ),
                 "longPlaces" to
                     climb.copy(

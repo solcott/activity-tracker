@@ -247,6 +247,8 @@ data class DecodedSummary(
     val sportProfileName: String? = null,
     /** A FIT session's exercise load, stamina and sweat loss ([SessionPhysiology.read]). */
     val physiology: SessionPhysiology? = null,
+    /** A FIT session's coldest temperature, which a dive with no samples has nowhere else. */
+    val minTemperatureCelsius: Double? = null,
 )
 
 /** One sample of the activity's record stream. */
@@ -390,6 +392,8 @@ data class DecodedDive(
     val waterDensityKgPerM3: Double? = null,
     val airTemperatureCelsius: Double? = null,
     val visibilityMeters: Double? = null,
+    /** The coldest water, as the logbook sums it up; samples say it better. */
+    val lowestTemperatureCelsius: Double? = null,
     /** The site's altitude above sea level. */
     val altitudeMeters: Double? = null,
     /** Time after the dive before flying. */
@@ -408,6 +412,8 @@ data class DecodedDive(
     val highSetpointBar: Double? = null,
     /** The safety stop the computer was set for; null when it was off. */
     val safetyStopSeconds: Int? = null,
+    /** Every gas the file lists as usable, breathed or not, which stands for [gases] in a file with no samples to tell them apart. */
+    val listedGases: List<DiveGas> = emptyList(),
 )
 
 /**

@@ -244,6 +244,22 @@
                 "corrected": samples.corrected, "gaps": samples.gaps, "correctedWrong": samples.correctedWrong,
             ]
         }
+        /// The activity forms' Dive strip and a tank's sheet (feed/dive-editor) in each state they show.
+        static var diveStrips: [String: DiveField] {
+            let samples = RecordPackage.DiveSamples.shared
+            return [
+                "none": samples.none, "twoTanks": samples.twoTanks, "more": samples.more, "imperial": samples.imperial,
+                "wrong": samples.allWrong, "freediving": samples.freediving, "sparseTanks": samples.sparseTanks,
+            ]
+        }
+        static var tankSheets: [String: TankSheet] {
+            let samples = RecordPackage.DiveSamples.shared
+            return [
+                "existing": samples.sheet, "new": samples.sheetNew, "storedSize": samples.sheetStoredSize,
+                "otherMix": samples.sheetOtherMix,
+                "imperial": samples.sheetImperial, "wrong": samples.sheetWrong,
+            ]
+        }
         static var setsStrips: [String: SetsField] {
             let samples = RecordPackage.SetsSamples.shared
             return [

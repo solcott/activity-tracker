@@ -83,7 +83,6 @@ import io.github.solcott.activitytracker.lexicon.app.EffortView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.MIN_MEMBERS
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
-import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
 import io.github.solcott.activitytracker.lexicon.app.of
@@ -196,9 +195,7 @@ fun ActivityDetailPresenter(
         )
     val ownCopy = rememberOwnCopy(activity?.takeIf { managesRecord }, manager, flights) { reload.retry() }
     val ownGroup = rememberOwnGroup(activity?.uri?.takeIf { managesRecord }, extrasKey, groups, flights)
-    val hasStreams = charts.charts != null
-    val isDive = shown?.record?.sport == Sport.DIVE
-    val formats = remember(ownRoute.track, hasStreams, isDive) { exportFormats(ownRoute.track, hasStreams, isDive) }
+    val formats = remember(ownRoute.track, charts.recorded, shown) { exportFormats(ownRoute.track, charts.recorded, shown?.record) }
     val export =
         rememberExport(shown?.takeIf { managesRecord }, extrasKey, formats, !charts.charts?.laps.isNullOrEmpty(), exporter, flights)
 
@@ -525,6 +522,10 @@ internal class Charts(
     /** Whether their load has ended, answered or failed, so the page knows whether charts may still come. */
     val settled: Boolean = false,
 ) {
+    /** Whether the activity has streams; null until they've answered. */
+    val recorded: Boolean?
+        get() = if (answered) charts != null else null
+
     /** The [own] activity has heart rate or power but no zones to split it into. */
     fun missingZones(own: Boolean): Boolean = own && charts?.missingZones() == true
 }

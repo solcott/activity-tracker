@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
+import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.FacetedText
 import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.SensorType
@@ -523,5 +524,19 @@ class ActivityDraftTest {
         assertEquals(List(60) { 130 }, record.heartRateProfile)
         assertNull(record.powerProfile)
         assertNull(record.lengthTimes)
+    }
+
+    /** A dive typed by hand (feed/dive-editor). */
+    private fun typed(dive: ActivityDive?) =
+        ActivityDraft(ActivityType(Sport.DIVE), title = null, description = null, startedAt = start, elapsed = 48.minutes, dive = dive)
+
+    @Test
+    fun aTypedDiveKeepsItsFiguresBesideItsSite() {
+        val figures = ActivityDive(maxDepth = 3020, visibility = 0, tanks = listOf(ActivityDiveTank(gas = ActivityDiveGas(32, helium = 0))))
+        val draft = typed(figures).withDetails(description = null, diveSite = " Blue Hole ", photos = emptyList())
+        assertEquals(figures.copy(site = "Blue Hole"), draft.toRecord(start).dive)
+        assertFalse(DetailCategory.DIVE in draft.heldCategories(), "a typed summary is as visible as the dive")
+        assertEquals(ActivityDive(site = "Blue Hole"), typed(null).withDetails(null, "Blue Hole", emptyList()).toRecord(start).dive)
+        assertNull(typed(null).withDetails(null, " ", emptyList()).toRecord(start).dive, "nothing typed stores nothing")
     }
 }

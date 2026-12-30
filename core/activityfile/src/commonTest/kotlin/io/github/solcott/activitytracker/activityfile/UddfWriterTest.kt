@@ -4,8 +4,10 @@ import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.decoDiv
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.olderDive
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.start
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.streams
+import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.typedDive
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.write
 import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.zone
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.DiveAlert
 import io.github.solcott.activitytracker.lexicon.app.DiveAlertKind
@@ -216,5 +218,34 @@ class UddfWriterTest {
         val read = readBack(activity)
         assertEquals("Dan's <Reef> & \"Wall\"", read.dive!!.header.siteName)
         assertEquals("A&B <DC>", read.device)
+    }
+
+    @Test
+    fun aTypedDiveHasNoSamplesAndComesBackTheSame() = runTest {
+        assertFalse("<samples" in write(typedDive) || "<waypoint" in write(typedDive), "no profile is made up")
+        val read = readBack(typedDive)
+        assertEquals(start, read.startedAt)
+        assertEquals(2880.seconds, read.elapsed)
+        assertNull(read.streams?.depth)
+        val dive = read.dive!!
+        assertEquals(emptyList(), dive.profile)
+        assertEquals(24.0, dive.minWaterTempCelsius!!, 1e-9)
+        assertEquals(30.2, dive.header.maxDepthMeters)
+        assertEquals(18.3, dive.header.avgDepthMeters)
+        assertEquals(25.0, dive.header.visibilityMeters)
+        assertEquals(212, dive.header.diveNumber)
+        assertEquals("Blue Hole", dive.header.siteName)
+        assertEquals(listOf(DiveGas(21, 0), DiveGas(50, 0)), dive.header.gases)
+        assertEquals(listOf(200.0 to 60.0, 200.0 to 150.0), dive.header.tanks.map { it.startPressureBar to it.endPressureBar })
+        assertEquals(listOf(11.1, 5.7), dive.header.tanks.map { kotlin.math.round(it.volumeLiters!! * 10) / 10 })
+        assertEquals(listOf(DiveGas(21, 0), DiveGas(50, 0)), dive.header.tanks.map { it.gas })
+    }
+
+    /** The schema requires a greatest depth, so the file says 0, which isn't a depth to import. */
+    @Test
+    fun aTypedDiveWithNoDepthComesBackWithNone() = runTest {
+        val read = readBack(typedDive.copy(dive = ActivityDive(visibility = 2500)))
+        assertNull(read.dive!!.header.maxDepthMeters)
+        assertEquals(25.0, read.dive.header.visibilityMeters)
     }
 }

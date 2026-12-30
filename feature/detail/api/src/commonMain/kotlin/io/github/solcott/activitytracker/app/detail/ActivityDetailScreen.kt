@@ -442,6 +442,8 @@ data class ActivityExportState(
     val hasTypedFigures: Boolean = false,
     /** The file the activity was imported from, stored or still queued; null for one recorded in the app or entered by hand. */
     val original: OriginalFile? = null,
+    /** A dive with a summary and no profile or track, so its files hold no more than the summary (feed/activity-export). */
+    val summaryOnly: Boolean = false,
 )
 
 /** An imported activity's original file: its [name] as picked and its [format] (a `feed.activitySource#format` token). */

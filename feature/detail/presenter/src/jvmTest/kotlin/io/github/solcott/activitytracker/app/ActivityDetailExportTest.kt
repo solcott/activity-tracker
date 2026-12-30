@@ -52,6 +52,31 @@ class ActivityDetailExportTest : ActivityDetailTestBase() {
     }
 
     @Test
+    fun aTypedDiveOffersUddfAndFitAlone() = runTest {
+        author = staleAlice
+        sport = "dive"
+        recordExtra = """"dive":{"maxDepth":3020,"tanks":[{"startPressure":200000,"endPressure":60000}],"site":"Blue Hole"},"""
+        detail(repos()) {
+            val export = awaitUntil { it.loaded()?.export != null }.loaded()!!.export!!
+            assertEquals(persistentListOf(ExportFormat.FIT, ExportFormat.UDDF), export.formats)
+            assertTrue(export.summaryOnly, "the note says there's no profile")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aTypedDiveWithOnlyItsSiteOffersNoExport() = runTest {
+        author = staleAlice
+        sport = "dive"
+        recordExtra = """"dive":{"site":"Blue Hole"},"""
+        detail(repos()) {
+            val loaded = awaitUntil { it.loaded()?.isOwn == true }.loaded()!!
+            assertNull(loaded.export)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun anOwnRunDoesntOfferUddf() = runTest {
         author = staleAlice
         track = route

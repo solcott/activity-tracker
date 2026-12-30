@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.activity.FigureEdit
 import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.figure
 import io.github.solcott.activitytracker.data.activity.recorded
+import io.github.solcott.activitytracker.data.activity.withDive
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
@@ -24,7 +25,9 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
+import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
@@ -74,6 +77,7 @@ internal constructor(
     stored: MutableState<ActivityRecord?>,
     correctable: MutableState<Set<EntryFigure>?>,
     restored: MutableState<Boolean>,
+    private val dive: DiveEditor,
 ) {
     /** The entry as saved, every detail on it; null for a new one. */
     private var stored by stored
@@ -90,6 +94,9 @@ internal constructor(
     private var moreOpen by more
     private var filled by filled
 
+    // Shown on a dive once either held something, so clearing its field doesn't take it away under the keyboard.
+    private val heldOnDive = mutableSetOf<EntryFigure>()
+
     /** Fills the form from [record], the athlete's own entry; again only when [refill], else what they typed before stays. */
     fun seed(record: ActivityRecord, refill: Boolean) = seed(record, null, refill)
 
@@ -103,7 +110,9 @@ internal constructor(
     private fun seed(record: ActivityRecord, offered: Set<EntryFigure>?, refill: Boolean) {
         stored = record
         correctable = offered
-        if (filled && !refill) return
+        val fill = !filled || refill
+        dive.seed(record, fill, units)
+        if (!fill) return
         filled = true
         restored = false
         picked = null
@@ -111,8 +120,21 @@ internal constructor(
         EntryFigure.entries.forEach { texts[it].setTextAndPlaceCursorAtEnd(storedText(it, units)) }
     }
 
-    /** The fields for an activity of [sport]. */
-    fun fields(sport: String): EntryFields {
+    /** Whether [type]'s temperature is its water's, in the Dive strip: a manual entry's that is a dive or holds dive figures. */
+    private fun isDive(type: ActivityType): Boolean = correctable == null && dive.offered(type)
+
+    /** The figures a manual entry's form has for [type]: a dive has no use for a distance or a climb unless it holds one. */
+    private fun offered(type: ActivityType): List<EntryFigure> {
+        if (!isDive(type)) {
+            heldOnDive.clear()
+            return EntryFigure.entries
+        }
+        LEFT_OFF_DIVES.filterTo(heldOnDive) { texts[it].typed.isNotEmpty() }
+        return EntryFigure.entries.filter { it != EntryFigure.Temperature && (it !in LEFT_OFF_DIVES || it in heldOnDive) }
+    }
+
+    /** The fields for an activity of [type]. */
+    fun fields(type: ActivityType): EntryFields {
         val now = clock.now()
         val duration = duration()
         val start = start(now, duration)
@@ -143,7 +165,7 @@ internal constructor(
             avgPower = figures.field(EntryFigure.AvgPower),
             calories = figures.field(EntryFigure.Calories),
             distanceMeters = distance.value,
-            rate = rate(sport, distance, duration),
+            rate = rate(type.sport, distance, duration),
             units = units,
             moreOpen = moreOpen,
             correction =
@@ -151,6 +173,8 @@ internal constructor(
                     val recorded = recordedDistance?.takeIf { EntryFigure.Distance in offered && it != distance.value }
                     EntryCorrection(EntryFigure.entries.filter { it in offered }.toImmutableList(), recorded)
                 },
+            offered = offered(type).toImmutableList(),
+            dive = if (isDive(type)) dive.field(type, duration, units) else null,
             eventSink = ::onEvent,
         )
     }
@@ -161,7 +185,17 @@ internal constructor(
 
     /** Whether any other figure of a saved entry was changed, to one that can be saved or not. */
     val figuresChanged: Boolean
-        get() = stored != null && (duration().changed || figures().values.any { it.changed })
+        get() = stored != null && (duration().changed || figures().any { (figure, typed) -> typed.changed && !isWaterTemp(figure) })
+
+    /** Whether the Dive strip of a saved entry was changed, to something that can be saved or not. */
+    val diveChanged: Boolean
+        get() = storedType?.let(::isDive) == true && dive.changed(duration(), units)
+
+    /** The saved entry's own sport: Edit never makes a dive of anything else, or anything else of a dive. */
+    private val storedType: ActivityType?
+        get() = stored?.activityType
+
+    private fun isWaterTemp(figure: EntryFigure) = figure == EntryFigure.Temperature && storedType?.let(::isDive) == true
 
     /** What a save changes of a saved entry: only the figures the athlete did; null when they changed none. */
     val change: FiguresChange?
@@ -170,7 +204,8 @@ internal constructor(
             val duration = duration()
             val start = start(clock.now(), duration)
             val figures = figures()
-            fun edit(figure: EntryFigure) = figures.getValue(figure).let { typed -> FigureEdit(typed.value).takeIf { typed.changed } }
+            fun edit(figure: EntryFigure) =
+                figures.getValue(figure).let { typed -> FigureEdit(typed.value).takeIf { typed.changed && !isWaterTemp(figure) } }
             return FiguresChange(
                     startedAt = start.at.takeIf { it != saved.startedAt },
                     elapsedTime = duration.value?.takeIf { duration.changed },
@@ -181,6 +216,7 @@ internal constructor(
                     maxHeartRate = edit(EntryFigure.MaxHeartRate),
                     avgPower = edit(EntryFigure.AvgPower),
                     calories = edit(EntryFigure.Calories),
+                    dive = if (isDive(saved.activityType)) dive.change(duration, units) else null,
                 )
                 .takeUnless { it.isEmpty }
         }
@@ -192,20 +228,24 @@ internal constructor(
         val figures = figures()
         fun value(figure: EntryFigure) = figures.getValue(figure).value
         val seconds = duration.value ?: 0
-        return draft.copy(
-            startedAt = start.at,
-            // The offset at the start, so the AppView dates it by the athlete's day rather than UTC's, as a recording is.
-            utcOffsetMinutes = start.zone.offsetMinutes(start.at),
-            elapsed = seconds.seconds,
-            movingSeconds = seconds,
-            distanceMeters = value(EntryFigure.Distance)?.toDouble(),
-            elevationGainMeters = value(EntryFigure.ElevationGain)?.toDouble(),
-            avgTemperatureCelsius = value(EntryFigure.Temperature)?.let { it / TENTHS },
-            avgHeartRate = value(EntryFigure.AvgHeartRate)?.toInt(),
-            maxHeartRate = value(EntryFigure.MaxHeartRate)?.toInt(),
-            avgPowerWatts = value(EntryFigure.AvgPower)?.toInt(),
-            calories = value(EntryFigure.Calories)?.toInt(),
-        )
+        val diving = isDive(draft.type)
+        val entered =
+            draft.copy(
+                startedAt = start.at,
+                // The offset at the start, so the AppView dates it by the athlete's day rather than UTC's, as a recording is.
+                utcOffsetMinutes = start.zone.offsetMinutes(start.at),
+                elapsed = seconds.seconds,
+                movingSeconds = seconds,
+                distanceMeters = value(EntryFigure.Distance)?.toDouble(),
+                elevationGainMeters = value(EntryFigure.ElevationGain)?.toDouble(),
+                // A dive's is its water's.
+                avgTemperatureCelsius = if (diving) null else value(EntryFigure.Temperature)?.let { it / TENTHS },
+                avgHeartRate = value(EntryFigure.AvgHeartRate)?.toInt(),
+                maxHeartRate = value(EntryFigure.MaxHeartRate)?.toInt(),
+                avgPowerWatts = value(EntryFigure.AvgPower)?.toInt(),
+                calories = value(EntryFigure.Calories)?.toInt(),
+            )
+        return if (diving) entered.withDive(dive.change(duration, units)) else entered
     }
 
     private fun onEvent(event: EntryEvent) {
@@ -238,6 +278,7 @@ internal constructor(
         EntryFigure.entries
             .filter { texts[it].typed == storedText(it, units) }
             .forEach { texts[it].setTextAndPlaceCursorAtEnd(storedText(it, next)) }
+        dive.showIn(units, next)
         if (putBack != null) texts[EntryFigure.Distance].setTextAndPlaceCursorAtEnd(shownText(EntryFigure.Distance, putBack, next))
         units = next
     }
@@ -314,7 +355,9 @@ internal constructor(
 
     /** The figure as stored. A device writes 0 for what it doesn't measure, so a recording's is none, but for a temperature. */
     private fun storedValue(figure: EntryFigure): Long? =
-        stored?.figure(figure.token)?.takeIf { it != 0L || correctable == null || figure == EntryFigure.Temperature }
+        // A dive's temperature is its water's, which shares this field (feed/dive-editor).
+        stored?.dive?.minTemperature?.takeIf { figure == EntryFigure.Temperature && correctable == null }
+            ?: stored?.figure(figure.token)?.takeIf { it != 0L || correctable == null || figure == EntryFigure.Temperature }
 
     /** The distance a recording's device measured, whatever it was corrected to; null for a manual entry. */
     private val recordedDistance: Long?
@@ -354,9 +397,6 @@ internal constructor(
     }
 }
 
-/** A field as read: its [value] in the record's unit (null for none), whether it was [changed], and why it can't be saved. */
-private data class Typed(val value: Long?, val changed: Boolean = false, val problem: AppText? = null)
-
 private class Start(val at: Instant, val zone: TimeZone, val changed: Boolean = false, val problem: AppText? = null)
 
 /** The record's name for it ([TypedFigure]). */
@@ -394,11 +434,6 @@ private fun parsed(figure: EntryFigure, text: String, units: UnitSystem): Long? 
         else -> wholeOrNull(text)
     }
 
-private fun wholeOrNull(text: String): Long? = text.takeIf { it.length <= MAX_DIGITS && it.all { c -> c in '0'..'9' } }?.toLongOrNull()
-
-private val TextFieldState.typed: String
-    get() = this.text.toString().trim()
-
 private fun durationTexts(total: Long): List<String> =
     listOf(total / SECONDS_PER_HOUR, total % SECONDS_PER_HOUR / SECONDS_PER_MINUTE, total % SECONDS_PER_MINUTE).map(Long::toString)
 
@@ -408,11 +443,10 @@ private fun TimeZone.offsetMinutes(at: Instant): Int = offsetAt(at).totalSeconds
 
 private val DURATION_UNITS = listOf(SECONDS_PER_HOUR, SECONDS_PER_MINUTE, 1)
 
+private val LEFT_OFF_DIVES = setOf(EntryFigure.Distance, EntryFigure.ElevationGain)
+
 private const val DISTANCE_DECIMALS = 2
 private const val TENTHS = 10.0
-
-/** Longer numbers than any figure takes, which could overflow. */
-private const val MAX_DIGITS = 9
 
 /** The fields of a manual entry, read and shown in [units] until the athlete switches; a saved one's once it's [EntryEditor.seed]ed. */
 @Composable
@@ -432,5 +466,21 @@ fun rememberEntryEditor(clock: Clock, zone: TimeZone, units: UnitSystem): EntryE
     val stored = rememberRetained { mutableStateOf<ActivityRecord?>(null) }
     val correctable = rememberRetained { mutableStateOf<Set<EntryFigure>?>(null) }
     val restored = rememberSaveable { mutableStateOf(false) }
-    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored) }
+    val dive = rememberDiveEditor(texts[EntryFigure.Temperature])
+    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored, dive) }
+}
+
+/** The Dive strip's part of the form, over [waterTemp], the entry's temperature field. */
+@Composable
+private fun rememberDiveEditor(waterTemp: TextFieldState): DiveEditor {
+    val texts = DiveFigure.entries.map { rememberTextFieldState() }
+    val choices =
+        DiveChoices(
+            water = rememberSaveable { mutableStateOf(null) },
+            tanks = rememberSaveable { mutableStateOf(null) },
+            more = rememberSaveable { mutableStateOf(false) },
+            // Kept while another page is on top, not past the process, as a set's sheet is.
+            draft = rememberRetained { mutableStateOf(null) },
+        )
+    return remember { DiveEditor(DiveFigure.entries.map { if (it == DiveFigure.WaterTemp) waterTemp else texts[it.ordinal] }, choices) }
 }

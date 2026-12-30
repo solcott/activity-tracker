@@ -86,7 +86,7 @@ data class ActivityDraft(
     /** The athlete's zones for this activity, kept with [streams]. */
     val heartRateZones: ZoneSnapshot? = null,
     val powerZones: ZoneSnapshot? = null,
-    /** The dive computer's summary, for a dive. */
+    /** A dive's summary, from its computer or typed by its athlete (feed/dive-editor). */
     val dive: ActivityDive? = null,
     /** Photos to upload with it, in order. */
     val photos: List<NewPhoto> = emptyList(),
@@ -155,10 +155,7 @@ data class ActivityDraft(
             description = description?.text,
             descriptionFacets = description?.facets,
             photos = photos,
-            dive =
-                diveSite?.let { site ->
-                    (dive ?: ActivityDive()).copy(site = site.trim().take(ActivityDive.MAX_SITE_LENGTH).ifEmpty { null })
-                } ?: dive,
+            dive = if (diveSite == null) dive else dive.withSite(diveSite),
         )
 
     /** This draft shown to [choice]'s viewers: the activity at its visibility, each category capped at it. */

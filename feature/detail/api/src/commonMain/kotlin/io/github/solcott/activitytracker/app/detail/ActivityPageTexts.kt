@@ -441,8 +441,9 @@ object ActivityPageTexts {
     val exportRebuilt: AppText = AppText.named("export_rebuilt")
     val exportPreparing: AppText = AppText.named("export_preparing")
 
-    /** What a rebuilt file lacks, and that it holds the full route. */
+    /** What a rebuilt file lacks, and that it holds the full route; or that a dive typed by hand has no profile to give. */
     fun exportNote(export: ActivityExportState): AppText {
+        if (export.summaryOnly) return AppText.named("export_note_dive_summary")
         val note = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
         return if (export.hasTypedFigures) AppText.sentences(listOf(note, AppText.named("export_note_typed"))) ?: note else note
     }

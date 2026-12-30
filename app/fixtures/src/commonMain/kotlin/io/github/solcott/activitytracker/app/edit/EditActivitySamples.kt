@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.record.AddRouteList
 import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.CragOption
 import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.record.DiveSamples
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.EntrySamples
 import io.github.solcott.activitytracker.app.record.FormSamples
@@ -341,6 +342,17 @@ object EditActivitySamples {
                 changes = EditChange.of(setOf(EditPart.When, EditPart.Figures)),
             )
 
+    /** A dive typed by hand whose figures changed (feed/dive-editor). */
+    private val typedDive: EditActivityState
+        get() =
+            noRecording.copy(
+                sport = sport(ActivityType(Sport.DIVE)),
+                title = textFieldStateOf("Ballroom and back"),
+                details = noRecording.details?.copy(diveSite = textFieldStateOf("Ginnie Springs")),
+                entry = EntrySamples.dive(),
+                changes = EditChange.of(setOf(EditPart.DiveSite, EditPart.Dive)),
+            )
+
     /** A treadmill run whose recorded distance is corrected and calories added (feed/figure-corrections). */
     private val corrected: EditActivityState
         get() =
@@ -374,6 +386,8 @@ object EditActivitySamples {
                 "figuresChanged" to figuresChanged,
                 "figuresWrong" to figuresChanged.copy(entry = EntrySamples.wrong),
                 "figuresUnreadable" to noRecording.copy(entry = EntrySamples.unreadable),
+                "typedDive" to typedDive,
+                "typedDiveTank" to typedDive.copy(entry = EntrySamples.dive(DiveSamples.twoTanks.copy(sheet = DiveSamples.sheet))),
                 "corrected" to corrected,
                 "correctedUnreadable" to full.copy(entry = EntrySamples.unreadableRecording),
                 "pastLimit" to pastLimit,

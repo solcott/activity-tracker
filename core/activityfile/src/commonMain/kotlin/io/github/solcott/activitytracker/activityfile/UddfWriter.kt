@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.activityfile
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
 import io.github.solcott.activitytracker.location.toXmlDecimal
 import kotlin.math.roundToLong
 import kotlin.time.Clock
@@ -54,29 +55,23 @@ object UddfWriter {
                     element("dive") {
                         attr("id", "dive")
                         before(activity, zone, site.present)
-                        line()
-                        element("samples") {
-                            waypoints.forEachIndexed { index, point ->
-                                waypoint(
-                                    activity,
-                                    point,
-                                    switches[index],
-                                    alarms[index].orEmpty(),
-                                    closedCircuit = index == 0 && dive?.closedCircuit == true,
-                                )
-                            }
-                            endLine()
-                        }
-                        tanks.forEachIndexed { index, tank ->
+                        // A dive typed by hand has no profile, and the file says so by having no samples.
+                        if (waypoints.isNotEmpty()) {
                             line()
-                            element("tankdata") {
-                                attr("id", tankId(index))
-                                tank.gas?.let { link(mixId(it.oxygen, it.helium)) }
-                                leaf("tankvolume", tank.volume?.let { (it / MILLILITERS_PER_CUBIC_METER).toXmlDecimal(VOLUME_DECIMALS) })
-                                leaf("tankpressurebegin", tank.startPressure?.let { it * PASCALS_PER_MILLIBAR })
-                                leaf("tankpressureend", tank.endPressure?.let { it * PASCALS_PER_MILLIBAR })
+                            element("samples") {
+                                waypoints.forEachIndexed { index, point ->
+                                    waypoint(
+                                        activity,
+                                        point,
+                                        switches[index],
+                                        alarms[index].orEmpty(),
+                                        closedCircuit = index == 0 && dive?.closedCircuit == true,
+                                    )
+                                }
+                                endLine()
                             }
                         }
+                        tanks.forEachIndexed { index, tank -> tank(index, tank) }
                         gasOnlyTanks(gases, tanks.size, tanks.mapNotNull { it.gas?.pair() }.toSet())
                         after(activity, waypoints)
                         endLine()
@@ -86,6 +81,17 @@ object UddfWriter {
                 endLine()
             }
         }
+
+    private fun XmlOutput.tank(index: Int, tank: ActivityDiveTank) {
+        line()
+        element("tankdata") {
+            attr("id", tankId(index))
+            tank.gas?.let { link(mixId(it.oxygen, it.helium)) }
+            leaf("tankvolume", tank.volume?.let { (it / MILLILITERS_PER_CUBIC_METER).toXmlDecimal(VOLUME_DECIMALS) })
+            leaf("tankpressurebegin", tank.startPressure?.let { it * PASCALS_PER_MILLIBAR })
+            leaf("tankpressureend", tank.endPressure?.let { it * PASCALS_PER_MILLIBAR })
+        }
+    }
 
     private fun XmlOutput.link(ref: String) = element("link") { attr("ref", ref) }
 
@@ -234,7 +240,7 @@ object UddfWriter {
 
     private fun XmlOutput.after(activity: ExportActivity, waypoints: List<ExportPoint>) {
         val dive = activity.dive
-        // Both required: the record's, else the profile's.
+        // Required: the record's, else the profile's, else 0, which the import reads as not known.
         val greatest = dive?.maxDepth?.let { it / CENTI } ?: waypoints.maxOfOrNull { it.depthMeters ?: 0.0 } ?: 0.0
         line()
         element("informationafterdive") {

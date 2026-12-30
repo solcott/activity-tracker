@@ -24,6 +24,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -98,25 +99,42 @@ class ActivityExporterTest {
         pds.streamsData[uri.rkey!!] = data
     }
 
+    private val run = view(AtUri("at://did:plc:alice/app.activitytracker.feed.activity/3lrun"), Sport.RUN).record
+    private val dive = run.copy(sport = Sport.DIVE)
+
     @Test
     fun formatsFollowTheDataStored() {
         val all = setOf(ExportFormat.GPX, ExportFormat.TCX, ExportFormat.FIT)
-        assertEquals(all, ActivityExporter.formats(route, hasStreams = true, isDive = false))
-        assertEquals(all, ActivityExporter.formats(route, hasStreams = false, isDive = false))
-        assertEquals(setOf(ExportFormat.TCX, ExportFormat.FIT), ActivityExporter.formats(null, hasStreams = true, isDive = false))
-        assertEquals(setOf(ExportFormat.TCX, ExportFormat.FIT), ActivityExporter.formats(route.take(1), hasStreams = false, isDive = false))
-        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, isDive = false))
+        assertEquals(all, ActivityExporter.formats(route, hasStreams = true, run))
+        assertEquals(all, ActivityExporter.formats(route, hasStreams = false, run))
+        assertEquals(setOf(ExportFormat.TCX, ExportFormat.FIT), ActivityExporter.formats(null, hasStreams = true, run))
+        assertEquals(setOf(ExportFormat.TCX, ExportFormat.FIT), ActivityExporter.formats(route.take(1), hasStreams = false, run))
+        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, run))
     }
 
     @Test
     fun aDiveAlsoOffersUddfWheneverItOffersTcx() {
-        assertEquals(ExportFormat.entries.toSet(), ActivityExporter.formats(route.take(2), hasStreams = true, isDive = true))
+        assertEquals(ExportFormat.entries.toSet(), ActivityExporter.formats(route.take(2), hasStreams = true, dive))
         assertEquals(
             setOf(ExportFormat.TCX, ExportFormat.FIT, ExportFormat.UDDF),
-            ActivityExporter.formats(null, hasStreams = true, isDive = true),
+            ActivityExporter.formats(null, hasStreams = true, dive),
         )
-        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, isDive = true))
-        assertFalse(ExportFormat.UDDF in ActivityExporter.formats(route, hasStreams = true, isDive = false), "a run never offers it")
+        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, dive))
+        assertFalse(ExportFormat.UDDF in ActivityExporter.formats(route, hasStreams = true, run), "a run never offers it")
+    }
+
+    @Test
+    fun aDiveWithOnlyASummaryOffersUddfAndFit() {
+        val summed =
+            listOf(ActivityDive(maxDepth = 3020), ActivityDive(tanks = listOf(ActivityDiveTank(volume = 11_100)), site = "Blue Hole"))
+        for (typed in summed) {
+            assertEquals(
+                setOf(ExportFormat.FIT, ExportFormat.UDDF),
+                ActivityExporter.formats(null, hasStreams = false, dive.copy(dive = typed)),
+            )
+        }
+        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, dive.copy(dive = ActivityDive(site = "Blue Hole"))))
+        assertEquals(emptySet(), ActivityExporter.formats(null, hasStreams = false, run.copy(dive = ActivityDive(maxDepth = 3020))))
     }
 
     @Test

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.edit
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
+import io.github.solcott.activitytracker.app.record.DiveTexts
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -66,6 +67,9 @@ enum class EditPart {
     Gear,
     DiveSite,
 
+    /** A typed dive's depths, water and tanks (feed/dive-editor). */
+    Dive,
+
     /** The activity's audience or any detail category's. */
     Visibility,
     Leaderboards,
@@ -89,6 +93,7 @@ data class EditChange(val part: EditPart) {
                 EditPart.Photos -> AppText.named("edit_change_photos")
                 EditPart.Gear -> AppText.named("edit_change_gear")
                 EditPart.DiveSite -> AppText.named("edit_change_dive_site")
+                EditPart.Dive -> DiveTexts.title
                 EditPart.Visibility -> AppText.named("edit_change_visibility")
                 EditPart.Leaderboards -> AppText.named("edit_change_leaderboards")
             }

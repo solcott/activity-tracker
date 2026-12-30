@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.asTimeZone
@@ -82,6 +83,10 @@ data class EntryFields(
     val unreadable: Boolean = false,
     /** Set for a recording, of which only some figures can change; null for a manual entry, all of which can. */
     val correction: EntryCorrection? = null,
+    /** What a manual entry's form offers of [EntryFigure], in order: for a dive, no temperature, and no distance or climb while empty. */
+    val offered: ImmutableList<EntryFigure> = EntryFigure.entries.toImmutableList(),
+    /** The Dive strip of a dive typed by hand (feed/dive-editor), whose water temperature is the [temperature]; null when not offered. */
+    val dive: DiveField? = null,
     val eventSink: (EntryEvent) -> Unit = {},
 ) {
     /** Whether the form offers the date, start and duration: a manual entry's, never a recording's. */
@@ -90,7 +95,7 @@ data class EntryFields(
 
     /** The figures the form offers, in order. */
     val figures: List<EntryFigure>
-        get() = correction?.figures ?: EntryFigure.entries
+        get() = correction?.figures ?: offered
 
     /** Whether [figure] is one of [figures]: a list of enums can't reach Swift. */
     fun offers(figure: EntryFigure): Boolean = figure in figures
@@ -313,10 +318,13 @@ object EntryTexts {
             listOfNotNull(
                 "entry_name_start".takeIf { fields.startProblem != null },
                 "entry_name_duration".takeIf { fields.durationProblem != null },
-            ) + EntryFigure.entries.filter { fields.field(it).problem != null }.map(::name)
+            ) + EntryFigure.entries.filter { fields.offers(it) && fields.field(it).problem != null }.map(::name) + diveNames(fields.dive)
         if (names.size > MAX_NAMED) return AppText.named("entry_check_many")
         return AppText.prose(names.map { AppText.named(it) })?.let { AppText.named("entry_check", it) }
     }
+
+    private fun diveNames(dive: DiveField?): List<String> =
+        if (dive == null) emptyList() else DiveFigure.entries.filter { dive.field(it).problem != null }.map(DiveTexts::name)
 
     /** Why each can't be saved as typed, with what it takes. */
     val startInFuture: AppText = AppText.named("entry_wrong_start")

@@ -19,7 +19,6 @@ import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.Tid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
-import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
@@ -128,10 +127,7 @@ class ActivityManager(
                 title = ActivityRecord.publishedTitle(edit.title),
                 description = description?.text,
                 descriptionFacets = description?.facets,
-                dive =
-                    edit.diveSite?.let { site ->
-                        (current.dive ?: ActivityDive()).copy(site = site.trim().take(ActivityDive.MAX_SITE_LENGTH).ifEmpty { null })
-                    } ?: current.dive,
+                dive = if (edit.diveSite == null) current.dive else current.dive.withSite(edit.diveSite),
                 media = (photos + unknown).take(ActivityRecord.MAX_MEDIA).ifEmpty { null },
                 cardPreview = edit.cardPreview,
                 sport = edit.type?.sport ?: current.sport,

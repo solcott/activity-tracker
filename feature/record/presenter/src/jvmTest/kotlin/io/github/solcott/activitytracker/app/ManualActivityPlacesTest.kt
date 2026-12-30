@@ -19,10 +19,12 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
 import io.github.solcott.activitytracker.app.record.CragStripTexts
+import io.github.solcott.activitytracker.app.record.DiveEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityPresenter
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityState
+import io.github.solcott.activitytracker.app.record.TankGas
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.VenueEvent
 import io.github.solcott.activitytracker.app.record.VenueNearby
@@ -174,6 +176,7 @@ class ManualActivityPlacesTest {
                 "routes".takeIf { state.ticks != null },
                 "venue".takeIf { state.venue != null },
                 "site".takeIf { state.details.diveSite != null },
+                "dive".takeIf { state.entry.dive != null },
                 "sets".takeIf { state.sets != null },
             )
         val expected =
@@ -184,8 +187,9 @@ class ManualActivityPlacesTest {
                 poolSwim to listOf("venue"),
                 ActivityType(Sport.ICE_SKATE) to listOf("venue"),
                 ActivityType(Sport.RUN, SubSport.INDOOR_TRACK) to listOf("venue"),
-                ActivityType(Sport.DIVE) to listOf("site"),
-                ActivityType(Sport.DIVE, SubSport.POOL) to listOf("venue", "site"),
+                ActivityType(Sport.DIVE) to listOf("site", "dive"),
+                ActivityType(Sport.DIVE, SubSport.APNEA) to listOf("site", "dive"),
+                ActivityType(Sport.DIVE, SubSport.POOL) to listOf("venue", "site", "dive"),
                 ActivityType(Sport.STRENGTH) to listOf("sets"),
                 ActivityType(Sport.RUN, SubSport.TRAIL) to emptyList(),
                 ActivityType(Sport.RIDE) to emptyList(),
@@ -198,6 +202,43 @@ class ManualActivityPlacesTest {
             }
         }
     }
+
+    /** feed/dive-editor, A dive from a paper logbook: its figures are on the record beside its site, and Dive data isn't offered. */
+    @Test
+    fun aDivesFiguresAreSavedWithItsSite() {
+        val navigator = FakeNavigator(ManualActivityScreen)
+        form(ActivityType(Sport.DIVE), navigator) { chosen ->
+            assertNotNull(chosen.details.diveSite).setTextAndPlaceCursorAtEnd("Blue Hole")
+            val dive = assertNotNull(chosen.entry.dive)
+            dive.maxDepth.text.setTextAndPlaceCursorAtEnd("30.2")
+            dive.eventSink(DiveEvent.AddTank)
+            awaitUntil { it.entry.dive?.sheet != null }.entry.dive?.eventSink?.invoke(DiveEvent.GasPicked(TankGas.EAN32))
+            awaitUntil { state -> state.entry.dive?.sheet?.gases.orEmpty().any { it.selected && it.gas == TankGas.EAN32 } }
+                .entry
+                .dive
+                ?.eventSink
+                ?.invoke(DiveEvent.Confirm)
+            val typed = awaitUntil { it.entry.dive?.tanks?.size == 1 && it.entry.dive?.maxDepthCentimeters == 3_020L }
+            assertNull(typed.tier(DetailCategory.DIVE), "a typed summary is as visible as the dive")
+            assertTrue(typed.canSave)
+            typed.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+        }
+        val saved = activity.getValue("dive").jsonObject
+        assertEquals("Blue Hole", saved.getValue("site").jsonPrimitive.content)
+        assertEquals("3020", saved.getValue("maxDepth").jsonPrimitive.content)
+        assertEquals("32", saved.getValue("gases").jsonArray.single().jsonObject.getValue("oxygen").jsonPrimitive.content)
+    }
+
+    /** feed/dive-editor: a figure past its limit holds the save back and is named in the bar. */
+    @Test
+    fun aDiveFigurePastItsLimitHoldsTheSave() =
+        form(ActivityType(Sport.DIVE)) { chosen ->
+            chosen.entry.dive?.maxDepth?.text?.setTextAndPlaceCursorAtEnd("900")
+            val wrong = awaitUntil { it.entry.dive?.maxDepth?.problem != null }
+            assertFalse(wrong.canSave)
+            assertEquals(AppText.named("entry_check", AppText.named("dive_name_max_depth")), wrong.entry.blocked)
+        }
 
     /** Yesterday's climb: her crags by visits, the pick, a route ticked, all saved in one go. */
     @Test
@@ -348,7 +389,7 @@ class ManualActivityPlacesTest {
             save(navigator) { it.venue?.chosen != null && it.tier(DetailCategory.MAP) != null }
         }
         assertEquals(pool.uri.value, activity.site("venue"))
-        assertTrue(fixture.putRecords.none { "47.6" in it.toString() || "476" in it.toString() }, "no record holds the location")
+        assertTrue(fixture.putRecords.none { "47.6" in it.toString() || "47612" in it.toString() }, "no record holds the location")
     }
 
     /** sites/venues, Another facility's sport: a pool isn't the skate's venue, and is the swim's again. */

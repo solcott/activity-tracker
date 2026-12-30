@@ -22,7 +22,8 @@ import kotlin.time.Instant
  * and lift splits take the place of its laps.
  */
 object DecodedActivityMapper {
-    fun map(fit: DecodedActivity): ImportedActivity {
+    fun map(file: DecodedActivity): ImportedActivity {
+        val fit = file.withListedGases()
         val type = fit.fileId?.type?.fitKey()
         if (type != null && type != "activity") throw NotAnActivityFileException(fit.fileId.type)
 
@@ -54,7 +55,7 @@ object DecodedActivityMapper {
             avgTemperatureCelsius = avgTemperature(sessions, records, isDive = fit.dive != null),
             device = fit.fileId?.let { DeviceNames.device(it.manufacturer, it.product) },
             samples = samples,
-            dive = fit.dive?.let { dive(it, records, startedAtMillis) },
+            dive = fit.dive?.let { dive(it, records, startedAtMillis, coldest = fit.coldest()) },
             localStart = fit.localStart,
             title = fit.title?.trim()?.ifEmpty { null },
             elevationLossMeters = RideMetrics.descentMeters(sessions, records),
@@ -108,8 +109,8 @@ object DecodedActivityMapper {
             legs = fit.sessions.takeIf { it.size > 1 }.orEmpty(),
         )
 
-    /** [records] are sorted and all have a timestamp. */
-    private fun dive(dive: DecodedDive, records: List<DecodedSample>, startedAtMillis: Long): ImportedDive {
+    /** [records] are sorted and all have a timestamp. With none, the coldest water is the summary's own or its session's ([coldest]). */
+    private fun dive(dive: DecodedDive, records: List<DecodedSample>, startedAtMillis: Long, coldest: Double?): ImportedDive {
         val profile = records.mapNotNull { r ->
             val millis = r.timestampMillis ?: return@mapNotNull null
             r.depthMeters?.let { DepthPoint((millis - startedAtMillis).milliseconds.inWholeSeconds, it) }
@@ -120,7 +121,7 @@ object DecodedActivityMapper {
                     maxDepthMeters = dive.maxDepthMeters ?: profile.maxOfOrNull { it.depthMeters },
                     avgDepthMeters = dive.avgDepthMeters ?: profile.averageDepth(),
                 ),
-            minWaterTempCelsius = records.mapNotNull { it.temperatureCelsius }.minOrNull(),
+            minWaterTempCelsius = records.mapNotNull { it.temperatureCelsius }.minOrNull() ?: dive.lowestTemperatureCelsius ?: coldest,
             profile = profile,
         )
     }
@@ -463,6 +464,15 @@ object DecodedActivityMapper {
         val millis = r.timestampMillis ?: return@mapNotNull null
         LocationSample(lat, lon, r.altitudeMeters, r.speedMps, accuracy = null, time = Instant.fromEpochMilliseconds(millis))
     }
+}
+
+/** The lowest temperature the sessions sum up. */
+private fun DecodedActivity.coldest(): Double? = sessions.mapNotNull { it.minTemperatureCelsius }.minOrNull()
+
+/** A typed dive's FIT has no records and no switches to say which gases were breathed, so all it lists count. */
+private fun DecodedActivity.withListedGases(): DecodedActivity {
+    val listed = dive?.listedGases.orEmpty()
+    return if (records.isEmpty() && gasSwitches.isEmpty() && listed.isNotEmpty()) copy(dive = dive?.copy(gases = listed)) else this
 }
 
 /**

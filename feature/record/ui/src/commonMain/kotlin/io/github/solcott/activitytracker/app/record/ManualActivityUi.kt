@@ -47,6 +47,7 @@ fun ManualActivityUi(state: ManualActivityState, modifier: Modifier = Modifier) 
             ticks = state.ticks,
             venue = state.venue,
             sets = state.sets,
+            dive = state.entry.dive,
             enabled = !state.saving,
             figureFields = { EntryFigures(state.entry, enabled = !state.saving) },
         )

@@ -88,6 +88,7 @@ private struct EditActivityForm: View {
     private static let titleStrip = "title"
     private static let photosStrip = "photos"
     private static let diveSiteStrip = "diveSite"
+    private static let diveStrip = "dive"
     private static let cragStrip = "crag"
     private static let venueStrip = "venue"
     private static let routesStrip = "routes"
@@ -141,6 +142,10 @@ private struct EditActivityForm: View {
                 }
                 if let site = details.diveSite {
                     ActivityFormDiveSiteStrip(site: site, isOpen: .strip(Self.diveSiteStrip, of: $open), enabled: enabled)
+                }
+                // A typed dive's figures and tanks (feed/dive-editor).
+                if let dive = state.entry?.dive {
+                    ActivityFormDiveStrip(field: dive, isOpen: .strip(Self.diveStrip, of: $open), enabled: enabled)
                 }
             } header: {
                 SectionHeader(Text(EditActivityTexts.shared.aboutTitle))

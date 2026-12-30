@@ -26,6 +26,8 @@ data class FiguresChange(
     val maxHeartRate: FigureEdit? = null,
     val avgPower: FigureEdit? = null,
     val calories: FigureEdit? = null,
+    /** What changed of a typed dive's own figures; null when nothing did. */
+    val dive: DiveChange? = null,
 ) {
     val isEmpty: Boolean
         get() = this == NONE
@@ -42,6 +44,7 @@ data class FiguresChange(
             maxHeartRate = later.maxHeartRate ?: maxHeartRate,
             avgPower = later.avgPower ?: avgPower,
             calories = later.calories ?: calories,
+            dive = later.dive?.let { dive?.then(it) ?: it } ?: dive,
         )
 
     private companion object {
@@ -69,11 +72,13 @@ fun ActivityRecord.withFigures(change: FiguresChange?): ActivityRecord {
             movingTime = change.elapsedTime ?: movingTime,
             distance = change.distance.over(distance),
             elevationGain = change.elevationGain.over(elevationGain),
-            avgTemperature = change.avgTemperature.over(avgTemperature),
+            // A dive's water temperature is the one temperature it has.
+            avgTemperature = if (change.dive?.minTemperature != null) null else change.avgTemperature.over(avgTemperature),
             avgHeartRate = change.avgHeartRate.over(avgHeartRate),
             maxHeartRate = change.maxHeartRate.over(maxHeartRate),
             avgPower = change.avgPower.over(avgPower),
             calories = change.calories.over(calories),
+            dive = dive.with(change.dive, change.elapsedTime ?: elapsedTime, timeChanged = change.elapsedTime != null),
         )
     return if (change.elapsedTime == null && change.distance == null) figures
     else

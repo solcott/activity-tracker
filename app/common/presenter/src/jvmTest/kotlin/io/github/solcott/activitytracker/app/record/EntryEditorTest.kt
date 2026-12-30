@@ -77,7 +77,7 @@ class EntryEditorTest {
                     else editor.seedRecording(record, correctable, refill = false)
                 }
             }
-            Form(editor.fields(sport), editor, editor.change)
+            Form(editor.fields(ActivityType(sport)), editor, editor.change)
         }) {
             block()
             cancelAndIgnoreRemainingEvents()

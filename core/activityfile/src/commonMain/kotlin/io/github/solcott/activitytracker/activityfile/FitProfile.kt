@@ -235,6 +235,8 @@ internal object FitProfile {
 
         override fun trailer(laps: Int) = listOf(FIRST_LAP_INDEX(0), NUM_LAPS(laps.toLong()), TRIGGER_ACTIVITY_END)
 
+        val MIN_TEMPERATURE = FitFieldDef(150, SINT8)
+
         /** Centimeters (meters × 100). */
         val POOL_LENGTH = FitFieldDef(44, UINT16)
         val POOL_LENGTH_UNIT = FitFieldDef(46, ENUM)

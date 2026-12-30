@@ -1305,6 +1305,16 @@ typealias SetSheet = RecordPackage.SetSheet
 typealias SetEntry = RecordPackage.SetEntry
 typealias SetsEvent = RecordPackage.SetsEvent
 typealias SetsTexts = RecordPackage.SetsTexts
+// The activity forms' Dive strip and a tank's sheet (feed/dive-editor).
+typealias DiveField = RecordPackage.DiveField
+typealias DiveFigure = RecordPackage.DiveFigure
+typealias WaterChoice = RecordPackage.WaterChoice
+typealias TankRow = RecordPackage.TankRow
+typealias TankSheet = RecordPackage.TankSheet
+typealias TankGasChoice = RecordPackage.TankGasChoice
+typealias TankSizeChoice = RecordPackage.TankSizeChoice
+typealias DiveEvent = RecordPackage.DiveEvent
+typealias DiveTexts = RecordPackage.DiveTexts
 typealias ClimbingPyramidScreen = ProfilePackage.ClimbingPyramidScreen
 typealias ClimbingPyramidState = ProfilePackage.ClimbingPyramidState
 typealias ClimbingPyramidEvent = ProfilePackage.ClimbingPyramidEvent

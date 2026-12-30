@@ -28,7 +28,10 @@ fun EntryFigures(fields: EntryFields, enabled: Boolean, modifier: Modifier = Mod
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ENTRY_GAP)) {
         UnitSystemPicker(fields.units, { send(EntryEvent.UnitsChanged(it)) }, Modifier.fillMaxWidth(), enabled)
         EntryGrid(
-            (whenCells(fields, enabled) + durationCell(fields, enabled) + MAIN.map { figureCell(it, fields, enabled) }).toImmutableList(),
+            (whenCells(fields, enabled) +
+                    durationCell(fields, enabled) +
+                    MAIN.filter(fields::offers).map { figureCell(it, fields, enabled) })
+                .toImmutableList(),
         )
         EndsLine(fields)
         AppTextButton(

@@ -27,6 +27,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityFormCragStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormDiveSiteStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormDiveStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormDiveTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormGearStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormPhotosStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormSetsStrip
@@ -166,21 +168,26 @@ private fun ColumnScope.Groups(state: EditActivityState) {
             AppStripDivider()
             ActivityFormGearStrip(it, enabled)
         }
-        details.diveSite?.let {
-            AppStripDivider()
-            ActivityFormDiveSiteStrip(
-                it,
-                open == ActivityFormTags.DIVE_SITE,
-                enabled,
-                onToggle = { toggle(ActivityFormTags.DIVE_SITE) },
-            )
-        }
+        DiveStrips(state, open, enabled, toggle)
     }
     state.visibility?.let { Audience(it, state.visibilityWaiting, enabled, open) { strip -> toggle(strip) } }
     state.recording?.let { Recording(it, state.leaderboardExclusion, enabled, state.eventSink) }
         ?: state.leaderboardExclusion?.let { Recording(null, it, enabled, state.eventSink) }
     // Any other failure says why under the groups; a refused permission is the notice above them.
     if (state.signInAgainNotice == null) state.error?.let { ErrorText(it) }
+}
+
+/** A dive's site, then a typed dive's figures and tanks (feed/dive-editor). */
+@Composable
+private fun DiveStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
+    state.details?.diveSite?.let {
+        AppStripDivider()
+        ActivityFormDiveSiteStrip(it, open == ActivityFormTags.DIVE_SITE, enabled, onToggle = { toggle(ActivityFormTags.DIVE_SITE) })
+    }
+    state.entry?.dive?.let {
+        AppStripDivider()
+        ActivityFormDiveStrip(it, open == ActivityFormDiveTags.STRIP, enabled, onToggle = { toggle(ActivityFormDiveTags.STRIP) })
+    }
 }
 
 /**

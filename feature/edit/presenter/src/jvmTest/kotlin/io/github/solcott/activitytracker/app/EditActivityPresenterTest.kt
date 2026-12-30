@@ -2363,6 +2363,62 @@ class EditActivityPresenterTest {
         assertEquals(3_000, saved.elapsedTime)
     }
 
+    /** A dive typed in by hand, 48 minutes to 30 m. */
+    private val typedDive =
+        """{"sport":"dive","startedAt":"2026-09-30T10:00:20Z","elapsedTime":2880,"dive":{"site":"Blue Hole","maxDepth":3000},""" +
+            """"createdAt":"2026-09-30T10:55:00Z","title":"Morning dive"}"""
+
+    /** feed/dive-editor, Site and depth: the save bar names Dive site and Dive, and the dive has both; putting one back takes it off. */
+    @Test
+    fun aTypedDivesSiteAndDepthAreSaved() = runTest {
+        record = typedDive
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.dive?.maxDepthCentimeters == 3_000L }
+            val dive = assertNotNull(loaded.entry?.dive)
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            assertFalse(EntryFigure.Temperature in assertNotNull(loaded.entry).figures)
+            dive.maxDepth.text.setTextAndPlaceCursorAtEnd("31")
+            assertEquals(listOf(EditPart.Dive), awaitUntil { it.changes.isNotEmpty() }.parts())
+            dive.maxDepth.text.setTextAndPlaceCursorAtEnd("30")
+            assertFalse(awaitUntil { it.changes.isEmpty() }.canSave)
+            dive.maxDepth.text.setTextAndPlaceCursorAtEnd("31")
+            assertNotNull(loaded.details?.diveSite).setTextAndPlaceCursorAtEnd("Ginnie Springs")
+            val edited = awaitUntil { it.changes.size == 2 }
+            assertEquals(listOf(EditPart.DiveSite, EditPart.Dive), edited.parts())
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        // This PDS always serves the record as it was; that both last over a real one is FigurePlacesTest's.
+        assertEquals("Ginnie Springs", putRecords.first().dive?.site)
+        assertEquals(3_100L, putRecords.last().dive?.maxDepth)
+    }
+
+    /** feed/dive-editor, Sport changed later: a swim that holds a depth keeps the strip, so it can be cleared. */
+    @Test
+    fun aSwimThatHoldsADepthOffersTheDiveStrip() = runTest {
+        record = typedDive.replace(""""sport":"dive"""", """"sport":"swim"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val dive = assertNotNull(awaitUntil { it.entry?.dive?.maxDepthCentimeters == 3_000L }.entry?.dive)
+            dive.maxDepth.text.clearText()
+            assertEquals(listOf(EditPart.Dive), awaitUntil { it.changes.isNotEmpty() }.parts())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/dive-editor, Recorded dive: no strip, and nothing of a dive whose charts can't be read either. */
+    @Test
+    fun aRecordedDiveHasNoDiveStrip() = runTest {
+        servedChannels = listOf("depth")
+        record = typedDive
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry?.dive)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     /** record/manual-entry, Change put back: the strips read as before and nothing is left to save. */
     @Test
     fun aFigurePutBackIsNoChange() = runTest {

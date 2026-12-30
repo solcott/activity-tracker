@@ -38,6 +38,29 @@ struct ActivityFormsTextTests {
         #expect(read(wrong.problem) == "Set 2: a weight goes up to 2,000 kg.")
     }
 
+    /// feed/dive-editor: a dive's figures are read with their units in full, and each tank and choice says what it is.
+    @Test func aDivesFiguresAndTanksSayWhatTheyHold() throws {
+        let texts = DiveTexts.shared
+        let field = try #require(Samples.diveStrips["more"])
+        #expect(read(texts.summary(field: field)) == "30.2 m · 26° · 2 tanks")
+        #expect(read(texts.spokenLabel(figure: .MaxDepth, units: .Imperial)) == "Max depth in feet")
+        #expect(field.offers(figure: .BottomTime) && field.waters.elements(as: WaterChoice.self).count == 3)
+        let tank = try #require(field.tanks.elements(as: TankRow.self).last)
+        #expect(read(tank.title) == "AL40 · EAN50")
+        #expect(read(tank.pressures(units: .Metric)) == "190 → 120 bar")
+        #expect(read(tank.removeLabel) == "Remove tank 2")
+        let freediving = try #require(Samples.diveStrips["freediving"])
+        #expect(!freediving.offersTanks && !freediving.offers(figure: .BottomTime))
+        #expect(freediving.tanks.elements(as: TankRow.self).isEmpty)
+        let sheet = try #require(Samples.tankSheets["storedSize"])
+        let sizes = sheet.sizes.elements(as: TankSizeChoice.self)
+        let size = try #require(sizes.first { $0.selected })
+        #expect(read(size.name) == "11.6 L")
+        #expect(!(try #require(Samples.tankSheets["wrong"])).canConfirm)
+        let card = try #require(try #require(Samples.manualActivityVariants["dive"]).entry)
+        #expect(!card.offers(figure: .Temperature) && !card.offers(figure: .Distance) && card.offers(figure: .Calories))
+    }
+
     @Test func manualEntryLabelsItsUnitsAndSavesOnceADurationIsEntered() throws {
         let texts = EntryTexts.shared
         #expect(read(texts.label(figure: .Distance, units: .Metric)) == "Distance (km)")

@@ -193,6 +193,7 @@ class GarminJavaFitDecoder : FitDecoder {
             sportProfileName = sportProfileName?.ifEmpty { null },
             // The SDK keeps fields its profile doesn't name in the message, so Garmin's own are read by number.
             physiology = SessionPhysiology.read(trainingLoadPeak?.toDouble(), ::getFieldLongValue),
+            minTemperatureCelsius = minTemperature?.toDouble(),
         )
 
     private fun LapMesg.toSummary() =

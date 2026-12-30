@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.activityfile
 
+import com.garmin.fit.MesgNum
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.alertingDive
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.benchWorkout
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.decoDive
@@ -12,6 +13,7 @@ import io.github.solcott.activitytracker.activityfile.FitExportFixtures.start
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.triathlon
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.typedWorkout
 import io.github.solcott.activitytracker.activityfile.FitExportFixtures.write
+import io.github.solcott.activitytracker.activityfile.UddfExportFixtures.typedDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.DecoModel
@@ -118,6 +120,26 @@ class FitRoundTripTest {
         assertEquals(10 to 58, back.header.startN2 to back.header.endN2)
         assertEquals(20.0, back.header.descentTimeSeconds)
         assertEquals(0.15, back.header.avgAscentRateMps!!, 1e-6)
+    }
+
+    /** FIT keeps whole degrees, and has no place for a tank's size and gas or the visibility. */
+    @Test
+    fun aTypedDiveHasNoRecordsAndItsSummaryComesBack() = runTest {
+        val bytes = write(typedDive)
+        assertEquals(emptyList(), FitExportFixtures.decode(bytes).filter { it.num == MesgNum.RECORD })
+        val read = reader.read(bytes).single()
+        assertEquals(Sport.DIVE, read.type.sport)
+        assertEquals(typedDive.startedAt, read.startedAt)
+        assertEquals(typedDive.elapsed, read.elapsed)
+        assertNull(read.streams?.depth)
+        val back = assertNotNull(read.dive)
+        assertEquals(30.2, back.header.maxDepthMeters!!, 1e-6)
+        assertEquals(18.3, back.header.avgDepthMeters!!, 1e-6)
+        assertEquals(24.0, back.minWaterTempCelsius)
+        assertEquals(2400.0, back.header.bottomTimeSeconds)
+        assertEquals(212, back.header.diveNumber)
+        assertEquals(listOf(DiveGas(21, 0), DiveGas(50, 0)), back.header.gases)
+        assertEquals(listOf(200.0 to 60.0, 200.0 to 150.0), back.header.tanks.map { it.startPressureBar to it.endPressureBar })
     }
 
     @Test

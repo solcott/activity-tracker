@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.sport.SportCategory
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -34,6 +35,7 @@ import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.JsonObject
 
 /** The activity still has writes in the outbox, so a file built now would miss what's queued. */
 class NotSentYetException : IllegalStateException("The activity can be exported once it's sent")
@@ -63,7 +65,7 @@ class ActivityExporter(
         requireSent(view)
         val track = readTrack(view)
         val streams = readStreams(view)
-        if (format !in formats(track, streams != null, view.record.sport == Sport.DIVE)) throw ExportUnreadableException()
+        if (format !in formats(track, streams != null, view.effectiveRecord())) throw ExportUnreadableException()
         // Every category, whatever its visibility: the owner's own view has every tier's details.
         return build(view.effectiveRecord(), zoneOf(view.record), format, track, streams?.data, streams?.trainingLoad)
     }
@@ -76,7 +78,7 @@ class ActivityExporter(
     suspend fun rebuiltFit(stored: StoredActivity, track: List<LocationSample>?): ExportedFile? {
         val record = stored.full ?: return null
         val data = stored.data
-        val fits = ExportFormat.FIT in formats(track, data != null, record.sport == Sport.DIVE)
+        val fits = ExportFormat.FIT in formats(track, data != null, record)
         return if (fits) build(record, zoneOf(record), ExportFormat.FIT, track, data, trainingLoad = null) else null
     }
 
@@ -186,17 +188,26 @@ class ActivityExporter(
         private const val GZIP_MAGIC_1 = 0x8b.toByte()
 
         /**
-         * What [track] and streams allow: GPX needs a track of two points or more, TCX and FIT a track or streams, and UDDF the same on a
-         * dive ([isDive]) only.
+         * What [track], streams and [record] allow: GPX needs a track of two points or more, TCX and FIT a track or streams, and UDDF the
+         * same on a dive only. A dive with neither that says more than its site ([hasSummary]) has UDDF and FIT, which can hold a dive's
+         * summary with no profile; TCX could say only how long it was.
          */
-        fun formats(track: List<LocationSample>?, hasStreams: Boolean, isDive: Boolean): Set<ExportFormat> = buildSet {
+        fun formats(track: List<LocationSample>?, hasStreams: Boolean, record: ActivityRecord): Set<ExportFormat> = buildSet {
+            val isDive = record.sport == Sport.DIVE
             if ((track?.size ?: 0) >= 2) add(ExportFormat.GPX)
             if (!track.isNullOrEmpty() || hasStreams) {
                 add(ExportFormat.TCX)
                 add(ExportFormat.FIT)
                 if (isDive) add(ExportFormat.UDDF)
+            } else if (isDive && record.dive.hasSummary()) {
+                add(ExportFormat.FIT)
+                add(ExportFormat.UDDF)
             }
         }
+
+        /** The dive holds a figure, a gas or a tank, not only its site. */
+        private fun ActivityDive?.hasSummary(): Boolean =
+            this != null && copy(site = null, unknownFields = JsonObject(emptyMap())) != ActivityDive()
 
         /**
          * A FIT, GPX, TCX or UDDF original has its export's type, the other XML logs `application/xml`, and one that came gzipped gzip's.

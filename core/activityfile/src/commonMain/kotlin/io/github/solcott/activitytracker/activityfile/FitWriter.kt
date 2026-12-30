@@ -477,6 +477,8 @@ object FitWriter {
         with(FitProfile.Session) {
             val load = activity.trainingLoad
             listOf(
+                // Tenths of a degree to whole ones, all FIT has.
+                MIN_TEMPERATURE(activity.dive?.minTemperature?.let { (it / DECI).roundToLong() }),
                 FRONT_GEAR_SHIFT_COUNT(activity.totals.frontShifts?.toLong()),
                 REAR_GEAR_SHIFT_COUNT(activity.totals.rearShifts?.toLong()),
                 JUMP_COUNT(activity.totals.jumps?.toLong()),

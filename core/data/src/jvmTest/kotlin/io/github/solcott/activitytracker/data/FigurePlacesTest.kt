@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityMoves
+import io.github.solcott.activitytracker.data.activity.DiveChange
 import io.github.solcott.activitytracker.data.activity.FigureEdit
 import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.SetsChange
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -221,6 +223,50 @@ class FigurePlacesTest {
         assertEquals(met.goalsMet, s.feed.state.rewrites.applyTo(met).goalsMet, "a title changes nothing a goal counts")
         s.manager.setVisibility(met, VisibilityChoice.PUBLIC, figures = FiguresChange(distance = FigureEdit(1020)))
         assertNull(s.feed.state.rewrites.applyTo(met).goalsMet)
+    }
+
+    // A typed dive's figures and its site, saved by two paths (feed/dive-editor)
+
+    private val dive = entry(meters = null).copy(type = ActivityType(Sport.DIVE), dive = ActivityDive(maxDepth = 1800, site = "Blue Hole"))
+
+    private fun site(name: String) = ActivityEdit("Dive", description = "", diveSite = name, media = emptyList())
+
+    private fun depths(max: Long? = null, avg: Long? = null) =
+        FiguresChange(dive = DiveChange(maxDepth = max?.let(::FigureEdit), avgDepth = avg?.let(::FigureEdit)))
+
+    @Test
+    fun aDivesSiteAndFiguresBothLastInEitherOrder() = runTest {
+        for (siteFirst in listOf(true, false)) {
+            for (cut in listOf(false, true)) {
+                val s = pds.session()
+                val uri = s.saved(dive)
+                val before = view(uri)
+                // Only the figures can be changed offline: a site's edit reads the record first.
+                suspend fun figures() {
+                    pds.offline = cut
+                    s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(max = 3020))
+                    pds.offline = false
+                }
+                if (!siteFirst) figures()
+                s.manager.edit(before, site("Dean's"))
+                if (siteFirst) figures()
+                s.outbox.drain()
+                assertEquals(ActivityDive(maxDepth = 3020, site = "Dean's"), record(uri)?.dive, "site first $siteFirst, cut $cut")
+            }
+        }
+    }
+
+    @Test
+    fun twoOfflineDiveEditsBothLast() = runTest {
+        val s = pds.session()
+        val uri = s.saved(dive)
+        val before = view(uri)
+        pds.offline = true
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(max = 3020))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(avg = 1450))
+        pds.offline = false
+        s.outbox.drain()
+        assertEquals(ActivityDive(maxDepth = 3020, avgDepth = 1450, site = "Blue Hole"), record(uri)?.dive)
     }
 
     @Test

@@ -78,6 +78,7 @@ internal external interface JsSummaryMesg : JsAny {
     val avgPower: JsAny?
     val avgCadence: JsAny?
     val avgTemperature: JsAny?
+    val minTemperature: JsAny?
     val maxPower: JsAny?
     val normalizedPower: JsAny?
     val maxCadence: JsAny?

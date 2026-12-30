@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 
 /** A manual entry's date and figures (record/manual-entry), as Add activity's card and Edit's two strips draw them. */
@@ -116,6 +117,22 @@ object EntrySamples {
     /** Offline, or a failed read: both strips say so and don't open. */
     val unreadable: EntryFields
         get() = EntryFields(unreadable = true)
+
+    /** Yesterday's dive with [dive] in its strip (feed/dive-editor): no temperature here, nor a distance or climb while they're empty. */
+    fun dive(dive: DiveField = DiveSamples.twoTanks): EntryFields =
+        run.copy(
+            minutes = textFieldStateOf("48"),
+            seconds = textFieldStateOf("0"),
+            durationSeconds = 2_880,
+            distance = figure(""),
+            elevationGain = figure(""),
+            temperature = dive.waterTemp,
+            distanceMeters = null,
+            rate = null,
+            offered =
+                (EntryFigure.entries - setOf(EntryFigure.Distance, EntryFigure.ElevationGain, EntryFigure.Temperature)).toImmutableList(),
+            dive = dive,
+        )
 
     /** A treadmill run corrected from 8.2 to 8.5 km, its calories added (feed/figure-corrections). */
     val corrected: EntryFields

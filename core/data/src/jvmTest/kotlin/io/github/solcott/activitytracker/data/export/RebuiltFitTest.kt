@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.data.activity.StoredActivity
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -77,6 +78,17 @@ class RebuiltFitTest {
         val s = pds.session()
         val stored = StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = record)))
         assertNull(s.exporter.rebuiltFit(stored, track = null))
+    }
+
+    @Test
+    fun aTypedDiveHasAFileOfItsSummary() = runTest {
+        val s = pds.session()
+        val typed = record.copy(sport = Sport.DIVE, distance = null, dive = ActivityDive(maxDepth = 3020, site = "Blue Hole"))
+        val fit =
+            assertNotNull(s.exporter.rebuiltFit(StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = typed))), null))
+        val read = ActivityFileReader(GarminJavaFitDecoder()).read(fit.bytes).single()
+        assertEquals(30.2, read.dive?.header?.maxDepthMeters!!, 1e-6)
+        assertNull(read.streams?.depth)
     }
 
     @Test

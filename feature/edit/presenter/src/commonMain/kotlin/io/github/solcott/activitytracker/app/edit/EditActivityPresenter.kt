@@ -293,6 +293,7 @@ fun EditActivityPresenter(
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
                     if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
+                    if (isManual && entry.diveChanged) add(EditPart.Dive)
                     if (visibility.changed != null || visibility.clubsHiddenChanged != null) add(EditPart.Visibility)
                     if (exclusion.changed) add(EditPart.Leaderboards)
                 }
@@ -384,7 +385,7 @@ fun EditActivityPresenter(
             shown?.let {
                 val correctable = load?.correctable
                 when {
-                    isManual || isCorrecting -> entry.fields(type.selected.sport)
+                    isManual || isCorrecting -> entry.fields(type.selected)
                     load?.isManual == null -> EntryFields(unreadable = true)
                     correctable == null -> EntryFields(unreadable = true, correction = EntryCorrection())
                     else -> null
@@ -418,7 +419,7 @@ fun EditActivityPresenter(
             // Narrowing a Public activity can't recall what's already been published: the athlete is asked first.
             // The start is checked again now: it can't be later than when it's saved.
             EditActivityEvent.Save -> {
-                val entryFits = !(isManual || isCorrecting) || entry.fields(type.selected.sport).complete
+                val entryFits = !(isManual || isCorrecting) || entry.fields(type.selected).complete
                 if (textsFit && entryFits && changes.isNotEmpty()) visibility.save(saveLoaded)
             }
 
@@ -612,7 +613,8 @@ private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclus
         gear.changedFrom(view.effectiveRecord().gear.orEmpty()) != null ||
         type.selected != view.record.activityType ||
         entry.whenChanged ||
-        entry.figuresChanged
+        entry.figuresChanged ||
+        entry.diveChanged
 
 /**
  * The activity being edited and, when they could be read ([streamsAnswered]), its streams: which detail categories it has data for. Its

@@ -231,9 +231,6 @@ internal class DraftSet(
         )
 }
 
-private val TextFieldState.typed: String
-    get() = text.toString().trim()
-
 /** Two decimals, so a 1.25 kg plate or a weight stored in the other unit reads as it is. */
 private fun weightText(grams: Int, units: UnitSystem): String =
     formatDecimal(WeightConversions.toWeightUnit(grams.toLong(), units), decimals = 2, trimZeros = true, grouping = null)

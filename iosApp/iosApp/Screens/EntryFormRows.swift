@@ -14,7 +14,7 @@ struct EntryFormSection: View {
             EntryUnitsRow(fields: fields)
             EntryWhenRows(fields: fields)
             EntryDurationRow(fields: fields)
-            EntryFigureRows(fields: fields, figures: EntryFigureRows.main)
+            EntryFigureRows(fields: fields, figures: EntryFigureRows.main.filter { fields.offers(figure: $0) })
             Button {
                 withAnimation { fields.eventSink(EntryEvent.MoreChanged(open: !fields.moreOpen)) }
             } label: {
@@ -295,23 +295,11 @@ private struct EntryFigureRow: View {
     let field: EntryFigureField
     let fields: EntryFields
 
-    @State private var model: TextFieldModel
-
-    init(figure: EntryFigure, field: EntryFigureField, fields: EntryFields) {
-        self.figure = figure
-        self.field = field
-        self.fields = fields
-        _model = State(initialValue: TextFieldModel(field.text))
-    }
-
     var body: some View {
-        AppTextField(
-            label: EntryTexts.shared.label(figure: figure, units: fields.units), model: model, state: field.text, layout: .row,
-            options: TextFieldOptions(
-                keyboard: keyboard, spokenLabel: Text(EntryTexts.shared.spokenLabel(figure: figure, fields: fields)), wrapsLabel: true),
-            hint: EntryTexts.shared.hint(figure: figure, fields: fields).map { Text($0) },
-            supportingText: field.problem.map { AppStrings.string($0) },
-            isError: field.problem != nil)
+        TypedFigureRow(
+            label: EntryTexts.shared.label(figure: figure, units: fields.units),
+            spoken: EntryTexts.shared.spokenLabel(figure: figure, fields: fields), field: field, keyboard: keyboard,
+            hint: EntryTexts.shared.hint(figure: figure, fields: fields))
     }
 
     private var keyboard: UIKeyboardType {
@@ -321,6 +309,35 @@ private struct EntryFigureRow: View {
         case .Temperature: .numbersAndPunctuation
         default: .numberPad
         }
+    }
+}
+
+/// A typed figure's row, its value trailing and what is wrong with it under them; a dive's figures and tanks use it too. `spoken` is what
+/// VoiceOver calls it, its unit in full.
+struct TypedFigureRow: View {
+    let label: any AppText
+    let spoken: any AppText
+    let field: EntryFigureField
+    let keyboard: UIKeyboardType
+    let hint: (any AppText)?
+
+    @State private var model: TextFieldModel
+
+    init(label: any AppText, spoken: any AppText, field: EntryFigureField, keyboard: UIKeyboardType, hint: (any AppText)? = nil) {
+        self.label = label
+        self.spoken = spoken
+        self.field = field
+        self.keyboard = keyboard
+        self.hint = hint
+        _model = State(initialValue: TextFieldModel(field.text))
+    }
+
+    var body: some View {
+        AppTextField(
+            label: label, model: model, state: field.text, layout: .row,
+            options: TextFieldOptions(keyboard: keyboard, spokenLabel: Text(spoken), wrapsLabel: true), hint: hint.map { Text($0) },
+            supportingText: field.problem.map { AppStrings.string($0) },
+            isError: field.problem != nil)
     }
 }
 
