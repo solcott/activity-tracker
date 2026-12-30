@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: The Pool strip
-Add activity on a Swim or Pool Swim, and Edit activity on a manual entry of either or one that holds a pool length or a number of lengths, SHALL offer a Pool strip after Venue: the pool (25 m, 50 m, 25 yd or another length in meters or yards) and the number of lengths. Both SHALL be optional. Closed, it SHALL read the lengths and pool it has, or "None".
+Add activity on a Swim or Pool Swim, and Edit activity on a manual entry of either or one that holds a pool length or a number of lengths, SHALL offer a Pool strip after Venue: the pool (25 m, 50 m, 25 yd or another length in meters or yards) and the number of lengths. Both SHALL be optional, and a pool picked with no lengths SHALL offer Clear pool. Closed, it SHALL read the lengths and pool it has, or "None".
 
 #### Scenario: A counted swim
 - **WHEN** alice adds a pool swim, picks 25 yd and enters 64 lengths
@@ -101,3 +101,28 @@ On iOS the pool SHALL be the system's inline picker and the lengths a row with i
 #### Scenario: Accessibility text size
 - **WHEN** alice opens the strip on iPhone at an accessibility text size
 - **THEN** every choice, label and value is readable in full, and nothing overlaps
+
+## MODIFIED Requirements
+
+### Requirement: Add activity offers what the sport brings
+Add activity SHALL offer, in one card with Sport and under the rules Edit activity follows: Crag for a climb, Routes for a climb that isn't indoors, Venue for a sport some venue facility admits, Pool for a Swim or Pool Swim, Dive site and Dive for a dive, and Sets for a workout. All SHALL be optional. A sport that brings none SHALL show Sport alone.
+
+#### Scenario: A climb
+- **WHEN** alice picks Climb in Add activity
+- **THEN** Crag, Routes and Venue appear under Sport, each reading "None"
+
+#### Scenario: An indoor climb
+- **WHEN** alice picks Indoor Climb
+- **THEN** the card offers Crag and Venue, and no Routes
+
+#### Scenario: A pool swim
+- **WHEN** alice picks a pool swim
+- **THEN** the card offers Venue, then Pool
+
+#### Scenario: A dive
+- **WHEN** alice picks a dive and enters "Ginnie Springs" as its site
+- **THEN** the saved dive's page names Ginnie Springs
+
+#### Scenario: A run
+- **WHEN** alice picks Trail Run
+- **THEN** the card holds Sport alone
