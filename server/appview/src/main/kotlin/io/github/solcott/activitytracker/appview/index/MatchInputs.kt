@@ -51,10 +51,18 @@ internal data class MatchInputs(
     val crag: CragPick? = null,
     /** The athlete's venue pick (sites/venues), from the record or the Map tier's details record. */
     val venue: VenuePick? = null,
+    /** What a dive's visit keeps of its conditions (sites/dive-sites): an athlete may type what the dive computer left out. */
+    val conditions: DiveConditions? = null,
 ) {
+    /** Whether [other] is of another sport or sub-sport. */
+    fun typedUnlike(other: MatchInputs): Boolean = sport != other.sport || subSport != other.subSport
+
     /** Whether [other] starts at another moment or on another clock, as anything stored of the activity's start would show. */
     fun startsUnlike(other: MatchInputs): Boolean = start != other.start || recordStart != other.recordStart || utcOffset != other.utcOffset
 }
+
+/** A dive's part of its site's conditions, as its visit copies them, in the record's units. */
+internal data class DiveConditions(val visibility: Long?, val minTemperature: Long?, val maxDepth: Long?)
 
 /** The activity the [collection] record at [uri] belongs to: it, or the activity sharing its rkey. */
 internal fun effortActivity(collection: String, uri: AtUri): String? =
@@ -76,15 +84,16 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
         exact.utcOffset,
         exact.crag,
         exact.venue,
+        exact.dive?.let { DiveConditions(it.visibility, it.minTemperature, it.maxDepth) },
     )
 }
 
 /**
  * After [activity] or one of its details or streams records changed, given its [before] inputs: a deleted activity loses its efforts, its
  * track's candidate riders and its pairs at once; one with efforts, pairs or a held segment track is queued to be matched again when its
- * sport, sub-sport, exact start, record's start or UTC offset changed or it's new, and else to have its efforts and pairs re-tiered. Its
- * invite pairs (feed/activity-invites) are re-tiered at once, or dropped with it. Members it gained or lost as a combined activity are
- * matched again, to drop or regain theirs.
+ * sport, sub-sport, exact start, record's start, UTC offset or a dive's conditions changed or it's new, and else to have its efforts and
+ * pairs re-tiered. Its invite pairs (feed/activity-invites) are re-tiered at once, or dropped with it. Members it gained or lost as a
+ * combined activity are matched again, to drop or regain theirs.
  */
 internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInputs?, jobs: SegmentJobs, now: Long) {
     val after = matchInputs(activity)
@@ -98,7 +107,7 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
     }
     Activities.selectAll().where { Activities.uri eq activity }.firstOrNull()?.let { retierInvitePairs(activityTiers(it)) }
     if (matchable(activity)) {
-        val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.startsUnlike(after)
+        val moved = before == null || before.typedUnlike(after) || before.startsUnlike(after) || before.conditions != after.conditions
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
     } else if (hasVisits(activity)) {
         // A visit from a pick alone (sites/crags, sites/venues) has no track to match again, and a tier change can leave the merged pick

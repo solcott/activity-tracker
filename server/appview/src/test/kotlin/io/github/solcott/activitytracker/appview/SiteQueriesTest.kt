@@ -212,6 +212,57 @@ class SiteQueriesTest : SiteTestBase() {
         assertEquals(listOf(2 to 180L, 8 to 260L), conditions.months.map { it.month to it.medianTemperature })
     }
 
+    /** What an athlete fills in counts as their computer's would, and only where the dive was matched by its own position. */
+    @Test
+    fun typedConditionsFollowTheDivesCorrections() = testApplication {
+        serve()
+        site("3ks")
+        suspend fun conditions(viewer: String? = null) =
+            client.xrpcOk(GetDiveSiteConditions.method, mapOf("site" to siteUri("3ks")), viewer).conditions
+        diveAt("3ka", dive = """"maxDepth":1800""")
+        match()
+        assertNull(conditions()?.medianVisibility)
+
+        val typed = """"typedFigures":["visibility","minTemperature"]"""
+        dive("3ka", dive = """"maxDepth":1800,"visibility":2500,"minTemperature":240,$typed""")
+        match()
+        assertEquals(2500L to 240L, conditions()?.run { medianVisibility to minTemperature }, "added")
+
+        dive("3ka", dive = """"maxDepth":1800,"visibility":900,"minTemperature":240,$typed""")
+        match()
+        assertEquals(900, conditions()?.medianVisibility, "corrected")
+
+        dive("3ka", dive = """"maxDepth":1800""")
+        match()
+        assertNull(conditions()?.medianVisibility, "cleared")
+
+        // A dive with no position is at no site, whatever it's titled.
+        dive("3kb", dive = """"maxDepth":1800,"visibility":100,"site":"Blue Hole","typedFigures":["visibility"]""")
+        match()
+        assertNull(conditions()?.medianVisibility)
+        assertEquals(listOf(activityUri("3ka")), visits().map { it.activity })
+    }
+
+    @Test
+    fun aTypedVisibilityBehindANarrowerDiveCategoryIsNoFollowersCondition() = testApplication {
+        serve()
+        site("3ks")
+        diveAt("3ka", dive = """"maxDepth":1800,"visibility":2500,"typedFigures":["visibility"]""")
+        put(
+            alice,
+            Nsid.FEED_ACTIVITY_STREAMS,
+            "3ka",
+            """{"activity":"${activityUri("3ka")}","channels":["depth"],"data":{"${'$'}type":"blob","ref":{"${'$'}link":"bafkdepth"},""" +
+                """"mimeType":"application/json","size":100},"createdAt":"2026-10-05T08:00:00Z"}""",
+            Visibility.SELF,
+        )
+        follow(bob, alice)
+        match()
+        val site = mapOf("site" to siteUri("3ks"))
+        assertNull(client.xrpcOk(GetDiveSiteConditions.method, site, bob).conditions)
+        assertEquals(2500, client.xrpcOk(GetDiveSiteConditions.method, site, alice).conditions?.medianVisibility)
+    }
+
     @Test
     fun aHiddenDiveCategoryGivesAFollowerNoConditions() = testApplication {
         serve()

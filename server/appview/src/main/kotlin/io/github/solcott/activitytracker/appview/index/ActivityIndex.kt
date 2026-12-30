@@ -23,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
 import io.github.solcott.activitytracker.lexicon.app.ActivityMedia
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
@@ -319,9 +320,19 @@ data class Placement(val origin: String, val visibility: String, val snapshot: B
 private fun boundedDive(dive: ActivityDive?): ActivityDive? =
     dive?.copy(
         gases = dive.gases?.take(ActivityDive.MAX_GASES)?.map(::boundedGas),
-        tanks = dive.tanks?.take(ActivityDive.MAX_TANKS)?.map { it.copy(gas = it.gas?.let(::boundedGas)) },
+        tanks = dive.tanks?.take(ActivityDive.MAX_TANKS)?.map(::boundedTank),
         site = dive.site?.take(ActivityDive.MAX_SITE_LENGTH),
         waterType = dive.waterType?.take(MAX_WATER_TYPE_LENGTH),
+        recorded = dive.recorded?.let { it.copy(gases = it.gases?.take(ActivityDive.MAX_GASES)?.map(::boundedGas)) },
+        // The marks go wherever the dive does, so none names a figure kept narrower.
+        typedFigures = boundedMarks(dive.typedFigures) { true },
+    )
+
+private fun boundedTank(tank: ActivityDiveTank) =
+    tank.copy(
+        gas = tank.gas?.let(::boundedGas),
+        recorded = tank.recorded?.let { it.copy(gas = it.gas?.let(::boundedGas)) },
+        typedFigures = boundedMarks(tank.typedFigures) { true },
     )
 
 private fun boundedGas(gas: ActivityDiveGas) =

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.XrpcQuery
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
@@ -453,5 +454,40 @@ class DetailVisibilityTest {
         val record = client.view(dave).effectiveRecord()
         assertNull(record.recordedPoolLength)
         assertNull(record.typedFigures, "it holds no lengths to have been corrected")
+    }
+
+    @Test
+    fun aCompletedDiveSaysWhatWasRecordedToWhoeverSeesIt() = testApplication {
+        start()
+        rideWith(
+            """"dive":{"maxDepth":3020,"diveNumber":212,"visibility":2500,"gases":[{"oxygen":32,"helium":0}],""" +
+                """"typedFigures":["diveNumber","visibility","gases"],"recorded":{"diveNumber":14,"gases":[{"oxygen":21,"helium":0}]},""" +
+                """"tanks":[{"volume":12000,"typedFigures":["volume"],"recorded":{"volume":11100}}]},""",
+        )
+        for (viewer in listOf(alice, carol, dave, null)) {
+            val dive = client.view(viewer).effectiveRecord().dive
+            assertEquals(listOf("diveNumber", "visibility", "gases"), dive?.typedFigures, viewer)
+            assertEquals(listOf<Any?>(14, 21), listOf(dive?.recorded?.diveNumber, dive?.recorded?.gases?.single()?.oxygen), viewer)
+            assertEquals(11_100, dive?.tanks?.single()?.recorded?.volume, viewer)
+        }
+    }
+
+    @Test
+    fun aHostileDivesMarksAreHeldToTheLexiconsLimits() = testApplication {
+        start()
+        val names = (0..40).joinToString(",") { "\"later$it\"" }
+        val gases = (0..40).joinToString(",") { """{"oxygen":900,"helium":-3}""" }
+        rideWith(
+            """"dive":{"typedFigures":["later1","${"x".repeat(200)}",$names],"recorded":{"gases":[$gases]},""" +
+                """"tanks":[{"typedFigures":["${"x".repeat(200)}",$names],"recorded":{"gas":{"oxygen":900,"helium":-3}}}]},""",
+        )
+        val dive = client.view(dave).effectiveRecord().dive
+        val tank = dive?.tanks?.single()
+        for (marks in listOf(dive?.typedFigures, tank?.typedFigures)) {
+            assertEquals(32, marks?.size)
+            assertEquals(true, marks?.all { it.length <= 64 })
+        }
+        assertEquals(ActivityDive.MAX_GASES, dive?.recorded?.gases?.size)
+        for (gas in listOf(dive?.recorded?.gases?.first(), tank?.recorded?.gas)) assertEquals(100 to 0, gas?.let { it.oxygen to it.helium })
     }
 }
