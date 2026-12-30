@@ -22,6 +22,7 @@ fun ActivityStreamData.forTier(categories: Set<String>, core: Boolean): Activity
             diveAlerts = diveAlerts.takeIf { keeps(StreamChannel.DIVE_ALERTS) },
             tankPressures = tankPressures.takeIf { keeps(StreamChannel.TANK_PRESSURES) },
             lengths = lengths.takeIf { keeps(StreamChannel.LENGTHS) },
+            recordedLengths = recordedLengths.takeIf { lengths != null && keeps(StreamChannel.LENGTHS) },
             sets = sets.takeIf { keeps(StreamChannel.SETS) },
             setsEdited = setsEdited.takeIf { sets != null && keeps(StreamChannel.SETS) },
             laps = laps,
@@ -45,6 +46,8 @@ fun ActivityStreamData.overlaid(narrower: ActivityStreamData): ActivityStreamDat
         diveAlerts = narrower.diveAlerts ?: diveAlerts,
         tankPressures = narrower.tankPressures?.map { TankPressure(align(it.pressure)) } ?: tankPressures,
         lengths = narrower.lengths ?: lengths,
+        // They belong to the lengths beside them, so a place with lengths of its own says whether those were corrected.
+        recordedLengths = if (narrower.lengths != null) narrower.recordedLengths else recordedLengths,
         sets = narrower.sets ?: sets,
         setsEdited = if (narrower.sets != null) narrower.setsEdited else setsEdited,
         laps = mergeByIndex(laps, narrower.laps) { a, b -> a.overlaid(b) },

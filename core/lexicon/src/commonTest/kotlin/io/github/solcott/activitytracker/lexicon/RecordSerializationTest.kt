@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
+import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.ChannelSource
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
@@ -19,6 +20,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetComments
 import io.github.solcott.activitytracker.lexicon.app.GetFollowRequests
 import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.HeartRateZoneModel
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Location
 import io.github.solcott.activitytracker.lexicon.app.NotifySpace
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
@@ -103,6 +105,20 @@ class RecordSerializationTest {
         assertTrue(""""subSport":"mountain"""" in json)
         assertEquals(mtb, AtJson.decodeFromString(ActivityRecord.serializer(), json))
         assertFalse("subSport" in AtJson.encodeToString(ActivityRecord.serializer(), record))
+    }
+
+    @Test
+    fun recordedLengthsRoundTripAndOlderRecordsLackThem() {
+        val swim = record.copy(sport = Sport.SWIM, poolLength = 2_286, recordedPoolLength = 2_500, typedFigures = listOf("lengths"))
+        val json = AtJson.encodeToString(ActivityRecord.serializer(), swim)
+        assertTrue(""""recordedPoolLength":2500""" in json, json)
+        assertEquals(swim, AtJson.decodeFromString(ActivityRecord.serializer(), json))
+        assertFalse("recordedPoolLength" in AtJson.encodeToString(ActivityRecord.serializer(), record))
+        val lengths = listOf(Length(start = 0, elapsed = 30))
+        val data = ActivityStreamData(time = listOf(0), lengths = lengths, recordedLengths = lengths)
+        val streams = AtJson.encodeToString(ActivityStreamData.serializer(), data)
+        assertEquals(data, AtJson.decodeFromString(ActivityStreamData.serializer(), streams))
+        assertFalse("recordedLengths" in AtJson.encodeToString(ActivityStreamData.serializer(), data.copy(recordedLengths = null)))
     }
 
     @Test

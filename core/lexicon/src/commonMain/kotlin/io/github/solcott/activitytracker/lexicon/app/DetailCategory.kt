@@ -359,6 +359,7 @@ object DetailCategory {
             "grit",
             "flow",
             "poolLength",
+            "recordedPoolLength",
             "cycles",
             "avgStrokeDistance",
             "utcOffset",

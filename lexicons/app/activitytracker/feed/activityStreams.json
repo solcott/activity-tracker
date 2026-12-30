@@ -78,7 +78,8 @@
         "diveAlerts": { "type": "array", "items": { "type": "ref", "ref": "#diveAlert" }, "description": "Each alert the dive computer raised, in time order." },
         "tankPressures": { "type": "array", "items": { "type": "ref", "ref": "#tankPressure" }, "description": "One pressure series per tank, in the order of the activity's dive.tanks." },
         "laps": { "type": "array", "items": { "type": "ref", "ref": "#lap" }, "description": "The recording's laps, in order. Absent when its only lap spans the activity. A ski or snowboard activity's laps are its runs and lift rides, a lift as a rest lap." },
-        "lengths": { "type": "array", "items": { "type": "ref", "ref": "#length" }, "description": "A pool swim's lengths, in order, rests included." },
+        "lengths": { "type": "array", "items": { "type": "ref", "ref": "#length" }, "description": "A pool swim's lengths, in order, rests included: as the athlete corrected them while recordedLengths is there." },
+        "recordedLengths": { "type": "array", "items": { "type": "ref", "ref": "#length" }, "description": "The lengths the device recorded, all of them in order, rests included: only while the athlete's own in lengths replace them (feed/length-editor). With lengths, at their tier. Never on a combined activity, whose members hold what was recorded." },
         "sets": { "type": "array", "items": { "type": "ref", "ref": "#set" }, "description": "A workout's sets, in order, rests included." },
         "setsEdited": { "type": "boolean", "description": "On a combined activity, true once the athlete edited its sets, so a rebuild keeps them (an empty list included) rather than take its members' again. With sets, at their tier." },
         "legs": { "type": "array", "items": { "type": "ref", "ref": "#leg" }, "description": "A multisport activity's legs, in order, transitions included. Absent when the recording has one sport." }

@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.LAP_CATEGORY_FIELDS
 import io.github.solcott.activitytracker.lexicon.app.Lap
 import io.github.solcott.activitytracker.lexicon.app.Leg
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -26,6 +27,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import io.github.solcott.activitytracker.lexicon.app.channels
 import io.github.solcott.activitytracker.lexicon.app.effectiveRecord
+import io.github.solcott.activitytracker.lexicon.app.forTier
 import io.github.solcott.activitytracker.lexicon.app.hasMapData
 import io.github.solcott.activitytracker.lexicon.app.mergeStreams
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -271,6 +273,23 @@ class DetailCategoryTest {
         val narrowed = DetailCategory.streamsFor(data, Visibility.PUBLIC, self)
         assertEquals(setOf(Visibility.SELF), narrowed.filterValues { it.sets != null || it.setsEdited != null }.keys)
         assertEquals(setOf(Visibility.SELF), DetailCategory.detailsFor(session, URI, Visibility.PUBLIC, self).keys)
+    }
+
+    @Test
+    fun recordedLengthsStayWithTheLengthsTheyReplace() {
+        val lengths = listOf(Length(start = 0, elapsed = 30), Length(start = 30, elapsed = 30))
+        val recorded = listOf(Length(start = 0, elapsed = 60))
+        val data = STREAMS.copy(lengths = lengths, recordedLengths = recorded)
+        val hidden = mapOf(DetailCategory.HEART_RATE to Visibility.SELF)
+        val parts = DetailCategory.streamsFor(data, Visibility.PUBLIC, hidden)
+        assertEquals(recorded, parts.getValue(Visibility.PUBLIC).recordedLengths)
+        assertNull(parts.getValue(Visibility.SELF).recordedLengths)
+        assertEquals(data, mergeStreams(Visibility.all.mapNotNull { parts[it] }))
+        // An older activity's lengths, narrower than its record, take what was recorded with them.
+        assertNull(data.forTier(DetailCategory.all.toSet(), core = false)?.recordedLengths)
+        // A narrower place's own lengths say whether they were corrected.
+        val restored = ActivityStreamData(time = emptyList(), lengths = recorded)
+        assertNull(mergeStreams(listOf(data, restored))?.recordedLengths)
     }
 
     @Test
