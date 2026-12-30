@@ -32,7 +32,7 @@ The header's mark SHALL open the feed. Each destination link SHALL open its tab 
 - **THEN** the feed shows at its root
 
 ### Requirement: A page's heading sits in the sky
-On the web, a page's top bar SHALL be drawn as its heading in the header's colour, under the header. The heading holds its title (a picker when it has a title menu) and subtitle, and its actions at the end. No page on the web SHALL draw a back button, in its heading, in a pane or over a full-screen form: Back is the browser's (`ui/web-history`). It sits over two layered mountain ranges whose peaks are rounded, ending on a strip of the page's background. The default ranges SHALL keep their slopes at any width, showing fewer peaks in a narrower window. Ranges drawn from the athlete's weeks follow "The feed's and own profile's ranges are the athlete's weeks" instead, and an activity's page has none (An activity's sky holds its header). A page that names itself (a segment, trail, site or climbing route by its sign; a club, club event or goal by its own header) SHALL keep only its actions there, in a strip with no ranges, so the page keeps the room.
+On the web, a page's top bar SHALL be drawn as its heading in the header's colour, under the header. The heading holds its title (a picker when it has a title menu) and subtitle, and its actions at the end. No page on the web SHALL draw a back button, in its heading, in a pane or over a full-screen form: Back is the browser's (`ui/web-history`). It sits over two layered mountain ranges whose peaks are rounded, ending on a strip of the page's background. The default ranges SHALL keep their slopes at any width, showing fewer peaks in a narrower window. Ranges drawn from the athlete's weeks follow "The feed's and own profile's ranges are the athlete's weeks" instead, and an activity's page has none (An activity's sky holds its header). A page that names itself (a segment, trail, site or climbing route by its sign; a club event or goal by its own header) SHALL keep only its actions there, in a strip with no ranges, so the page keeps the room. A club's page SHALL have neither heading nor strip (A club's header sits under the site's bar).
 
 #### Scenario: Feed heading
 - **WHEN** alice opens the feed on the web
@@ -48,7 +48,7 @@ On the web, a page's top bar SHALL be drawn as its heading in the header's colou
 
 #### Scenario: A club's page
 - **WHEN** alice opens a club on the web
-- **THEN** no empty heading sits over the club's photo and name, before or after they scroll away
+- **THEN** the club's header starts right under the site's bar, with no empty heading or strip over it, before or after it scrolls away
 
 #### Scenario: Narrow ranges
 - **WHEN** the window is 390dp wide on a page with the default ranges
@@ -330,3 +330,14 @@ On the web, when a full-screen flow opens over a page or closes onto one, the pa
 #### Scenario: Closing Edit
 - **WHEN** alice closes Edit
 - **THEN** the activity fades in already in its place under the header, with the margins and violet it had before
+
+### Requirement: A club's header sits under the site's bar
+On the web, a club's page SHALL draw its header (`clubs/club-page`) across the window directly under the site's bar, which SHALL stay violet. The club's name SHALL be the page's heading, on one line with the Member menu, and no violet heading SHALL sit between them. The words SHALL start and a cover photo SHALL end on the page's content width, while the club's colour and its ridge run to the window's edges.
+
+#### Scenario: Club without a photo
+- **WHEN** alice opens a club with no cover photo in a 1440dp-wide browser window
+- **THEN** the club's colour starts at the site's violet bar, its name and figures stand on the content width, and its ridge runs from edge to edge
+
+#### Scenario: Club with a photo on a narrow page
+- **WHEN** they open a club with a cover photo 390dp wide
+- **THEN** the photo runs edge to edge under the site's bar, with the name, the Member menu and the figures under it

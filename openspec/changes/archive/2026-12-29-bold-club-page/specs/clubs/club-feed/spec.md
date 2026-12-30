@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The club page's header on Feed
-Every viewer SHALL see the same full header on every tab (`clubs/club-page`), followed on every tab but About by a member's club week. The header and the week SHALL scroll away with the view, the tab control SHALL pin under the bar once it reaches it, and the bar SHALL take the club's name once the header has gone. In a wide window the header SHALL run across the page and scroll away with it, over two columns: the tab control and its view, and a trailing column holding the club's week or a visitor's goals. With nothing for the trailing column, the view SHALL take one readable column.
+Every viewer SHALL see the same full header on every tab (`clubs/club-page`), followed on every tab but About by a member's club week (in a wide window the week is in the trailing column on every tab). The header and the week SHALL scroll away with the view, the tab control SHALL pin under the bar once it reaches it, and the bar SHALL take the club's name once the header has gone. In a wide window the header SHALL run across the page and scroll away with it, over two columns: the tab control and its view, and a trailing column holding the club's week or a visitor's goals. With nothing for the trailing column, the view SHALL take one readable column.
 
 #### Scenario: Scrolling the feed
 - **WHEN** a member scrolls their club's feed

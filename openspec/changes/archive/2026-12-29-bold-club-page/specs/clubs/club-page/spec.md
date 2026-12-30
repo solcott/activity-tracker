@@ -29,7 +29,7 @@ About SHALL hold About, Rules, Home area and Members, each under its heading: Ab
 - **THEN** its map is under Home area on About, and no map is in the header
 
 ### Requirement: The club's week leads for members
-On every view but About, a member SHALL see the club's week between the header and the views, holding, each only when there is something to show:
+On every view but About, and on About too in a wide window, where the week has a trailing column of its own, a member SHALL see the club's week between the header and the views, holding, each only when there is something to show:
 - the club's next upcoming event that isn't cancelled, with its date, name, time, meeting place, Going count and the member's own answer, opening the event page
 - the week from Monday to Sunday, marking today and each day with one of the club's events, a marked day opening its event (or Events when it has several)
 - a row per club goal in progress, under a rule: its name, its total, how it stands against even pace and how many joined, a bar with an ink tick at even pace, and Join, or Joined once the member has; the row opens the club goal's page
@@ -142,3 +142,14 @@ A club with a cover photo SHALL show no ridge, sun or other artwork anywhere in 
 #### Scenario: Adding a cover
 - **WHEN** an admin adds a cover in Edit club to a club without one, and returns
 - **THEN** the photo has taken the ridge's place
+
+### Requirement: Every view starts the same distance under the tabs
+The first thing in each of the club page's views SHALL sit 16 under the tab line as it is seen, whether it is a heading, a button, a row of chips or a card. Space around a control that only makes it easier to press SHALL NOT add to that distance.
+
+#### Scenario: Going between views
+- **WHEN** a member goes from Feed to Events to Stats at the default text size
+- **THEN** the first card's avatar, New event and the row of chips each start 16 under the tab line
+
+#### Scenario: No button to lead
+- **WHEN** a viewer who can't add events opens Events
+- **THEN** the Upcoming heading starts where the button would
