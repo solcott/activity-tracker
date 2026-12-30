@@ -36,24 +36,26 @@ import kotlinx.collections.immutable.ImmutableList
  */
 @Composable
 fun BoxScope.AppMenu(expanded: Boolean, onDismiss: () -> Unit, items: ImmutableList<AppMenuItem>, modifier: Modifier = Modifier) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        shape = AppMenuShape,
-    ) {
-        items.forEach { item ->
-            AppMenuEntry(
-                item.label,
-                onClick = {
-                    item.onClick()
-                    onDismiss()
-                },
-                color = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                leadingIcon = item.icon?.let { { PlatformIcon(it, null) } },
-                enabled = item.enabled,
-                trailingIcon = if (item.checked) ({ PlatformIcon(AppIcon.Check, null) }) else null,
-            )
+    ColorsOverPage {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            modifier = modifier,
+            shape = AppMenuShape,
+        ) {
+            items.forEach { item ->
+                AppMenuEntry(
+                    item.label,
+                    onClick = {
+                        item.onClick()
+                        onDismiss()
+                    },
+                    color = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    leadingIcon = item.icon?.let { { PlatformIcon(it, null) } },
+                    enabled = item.enabled,
+                    trailingIcon = if (item.checked) ({ PlatformIcon(AppIcon.Check, null) }) else null,
+                )
+            }
         }
     }
 }

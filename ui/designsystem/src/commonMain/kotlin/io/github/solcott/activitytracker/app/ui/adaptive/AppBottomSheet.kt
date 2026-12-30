@@ -32,7 +32,9 @@ fun AppBottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState.material, modifier = modifier, content = content)
+    ColorsOverPage {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState.material, modifier = modifier, content = content)
+    }
 }
 
 /**

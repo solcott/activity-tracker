@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +64,7 @@ internal fun DesktopTopBar(
     modifier: Modifier = Modifier,
     titleShown: Boolean = true,
     header: PageHeader = PageHeader.None,
+    ground: Color? = null,
 ) {
     val page = remember(chrome) { ShellPage() }
     // A page whose own headline names it hides the title while the headline shows, then the toolbar shows it: the heading never does.
@@ -71,6 +74,7 @@ internal fun DesktopTopBar(
     page.titleMenu = titleMenu
     page.barState = scrollBehavior?.state
     page.header = header
+    page.ground = ground
     page.headlineGone = if (ownHeadline) titleShown else null
     page.back = back
     page.actions = actions
@@ -140,8 +144,21 @@ fun DesktopChromeTitle(chrome: DesktopChrome, modifier: Modifier = Modifier) {
     }
 }
 
-/** The shown page's actions in desktop's toolbar, after its title. */
+/**
+ * The shown page's actions in desktop's toolbar, after its title.
+ *
+ * They are run once more as soon as they are in the toolbar. The page is composed after the toolbar, so it can hand over changed actions in
+ * the very frame the toolbar first draws the old ones (a club that loads as its page opens), and Compose drops a change to content that has
+ * not been applied yet: the toolbar would keep what the page showed while it loaded. A new receiver runs them again in place.
+ */
 @Composable
 fun RowScope.DesktopChromeActions(chrome: DesktopChrome) {
-    chrome.page?.actions?.invoke(this)
+    val actions = chrome.page?.actions ?: return
+    var applied by remember(actions) { mutableStateOf(false) }
+    SideEffect { applied = true }
+    val row = remember(this, applied) { ActionsRow(this) }
+    row.actions()
 }
+
+/** The toolbar's row as [DesktopChromeActions]' content sees it: a new one is a changed receiver, so the content runs again. */
+private class ActionsRow(row: RowScope) : RowScope by row

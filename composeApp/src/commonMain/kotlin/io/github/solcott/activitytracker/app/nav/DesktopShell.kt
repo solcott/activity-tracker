@@ -298,9 +298,10 @@ internal fun DesktopToolbar(
     startInset: Dp,
     modifier: Modifier = Modifier,
 ) {
-    // Over a page's violet header the toolbar is drawn in it, and turns back to the page's once the header has gone.
+    // Over a page's violet header, or a club's in its own colour, the toolbar is drawn in it, and turns back to the page's once the header
+    // has gone.
     val onHeader = chrome.page?.header == PageHeader.UnderBar
-    HeaderColors(onHeader) {
+    HeaderColors(onHeader, chrome.page?.ground) {
         val ground = if (onHeader) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier
         ToolbarRow(chrome, window, commands, shellAdd, addLabel, addItems, onSearch, startInset, modifier.then(ground))
     }

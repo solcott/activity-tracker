@@ -74,7 +74,9 @@ Compose:
     # pages puts it round each one, so a page keeps it while a full-screen flow opens over it.
     # LocalWebFlowChrome is LocalWebChrome for a full-screen flow (a form, Record), whose bar stays its own: only its title, set by a bar
     # however deep in the page, names the browser tab.
-    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility,LocalFocusRingClip,LocalFootCover,LocalPageBleed,LocalPageFrame,LocalWebFlowChrome
+    # LocalColorsOver (private to HeaderColors) keeps the page's colours inside a header on a ground of its own, for the menus and
+    # sheets opened from it, however deep in the header they sit.
+    allowedCompositionLocals: LocalUnitSystem,LocalClock,LocalTimeZone,LocalHourClock,LocalUiPlatform,LocalIsNavRoot,LocalIsPaneRoot,LocalSettingsPane,LocalDarkTheme,LocalAutoFocus,LocalClubDiscoverFrame,LocalMapSheetLead,LocalExplanationGroup,LocalWebChrome,LocalShellAdd,LocalShellFabInset,LocalShowsFooter,LocalReducedMotion,LocalDesktopChrome,LocalDesktopWindow,LocalPaneHeader,LocalSplitHeading,LocalPaneEdge,LocalShowLargeTitle,LocalContentAlignment,LocalLoginShellActions,LocalFocusVisibility,LocalFocusRingClip,LocalFootCover,LocalPageBleed,LocalPageFrame,LocalWebFlowChrome,LocalColorsOver
   # Composable params take ImmutableList, not List; composeStabilityCheck catches the rest from the compiler reports.
   UnstableCollections:
     active: true

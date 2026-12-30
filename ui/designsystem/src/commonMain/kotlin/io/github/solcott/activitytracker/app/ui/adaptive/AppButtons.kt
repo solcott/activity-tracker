@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,13 +39,14 @@ fun AppButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boole
     Button(onClick, modifier.focusRing(source, ButtonDefaults.shape), enabled = enabled, interactionSource = source, content = content)
 }
 
-/** A secondary action beside or instead of an [AppButton]: Edit profile, Following, Pick a file. */
+/** A secondary action beside or instead of an [AppButton]: Edit profile, Following, Pick a file. [container] fills it over a photo. */
 @Composable
 @NonRestartableComposable
 fun AppSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    container: Color = Color.Unspecified,
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = rememberFocusRingSource()
@@ -53,6 +55,7 @@ fun AppSecondaryButton(
         modifier.focusRing(source, ButtonDefaults.outlinedShape),
         enabled = enabled,
         interactionSource = source,
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = container),
         content = content,
     )
 }
@@ -106,7 +109,7 @@ fun Modifier.flushStart(): Modifier = offset(x = -AppHighlight.Horizontal)
 /** A text button that ends a line of the page: its label, not its padding, ends where the page's text does. */
 fun Modifier.flushEnd(): Modifier = offset(x = AppHighlight.Horizontal)
 
-/** An icon-only action. */
+/** An icon-only action; [container] fills its circle over a photo. */
 @Composable
 fun AppIconButton(
     icon: AppIcon,
@@ -116,9 +119,11 @@ fun AppIconButton(
     enabled: Boolean = true,
     filled: Boolean = false,
     tint: Color = Color.Unspecified,
+    container: Color = Color.Unspecified,
 ) {
     val source = rememberFocusRingSource()
-    IconButton(onClick, modifier.focusRing(source, CircleShape), enabled = enabled, interactionSource = source) {
+    val colors = IconButtonDefaults.iconButtonColors(containerColor = container)
+    IconButton(onClick, modifier.focusRing(source, CircleShape), enabled = enabled, colors = colors, interactionSource = source) {
         PlatformIcon(icon, contentDescription, filled = filled, tint = if (tint.isSpecified) tint else LocalContentColor.current)
     }
 }

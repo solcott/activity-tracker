@@ -107,6 +107,7 @@ internal fun SkyTopBar(
     titleShown: Boolean = true,
     skyWeek: SkyWeek? = null,
     header: PageHeader = PageHeader.None,
+    ground: Color? = null,
 ) {
     val page = remember(chrome) { ShellPage() }
     // A page whose own headline names it (it hides its title until that has gone) never has its title in the heading, only in the shell's
@@ -122,6 +123,8 @@ internal fun SkyTopBar(
     // A header holding the title is taller than the heading, so the bar takes the title when the header's own has gone.
     page.headlineGone = if (header != PageHeader.None && ownHeadline) titleShown else null
     RegisterShellPage(chrome, page)
+    // A header on a colour of its own starts right under the shell's bar, with no violet between them (ui/web-shell).
+    if (ground != null) return
     val colors = webChromeColors()
     ScrollAwayHeading(barState, modifier) {
         // A page named by its own sign (a place page's, over its map) leaves the heading only its actions.

@@ -2,19 +2,15 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.items
@@ -26,8 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,11 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -59,36 +49,31 @@ import io.github.solcott.activitytracker.app.ui.CardActionRow
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.CountTap
 import io.github.solcott.activitytracker.app.ui.ErrorText
+import io.github.solcott.activitytracker.app.ui.HeaderOverColumns
 import io.github.solcott.activitytracker.app.ui.HiddenCard
 import io.github.solcott.activitytracker.app.ui.LikeAction
 import io.github.solcott.activitytracker.app.ui.LocalClock
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
 import io.github.solcott.activitytracker.app.ui.ModerationNotice
-import io.github.solcott.activitytracker.app.ui.PanesThenFooter
+import io.github.solcott.activitytracker.app.ui.PageHeadline
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.ShareLinkAction
+import io.github.solcott.activitytracker.app.ui.TitlePlace
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
-import io.github.solcott.activitytracker.app.ui.adaptive.CardsMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.FooterAtFoot
-import io.github.solcott.activitytracker.app.ui.adaptive.PageHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.TwoUpCardsMinWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.outdent
-import io.github.solcott.activitytracker.app.ui.adaptive.readableSpan
-import io.github.solcott.activitytracker.app.ui.adaptive.readableWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
@@ -104,7 +89,6 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.moderation.ModerationDecision
 import io.github.solcott.activitytracker.lexicon.app.activityType
 import io.github.solcott.uistate.ContentState
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -380,71 +364,51 @@ private fun PanedPage(
     // Show all starts there afresh.
     val dataState = key(state.allData) { rememberLazyListState() }
     val sideList = if (state.allData != null) dataState else sideState
-    val foot = PaddingValues(bottom = contentPadding.calculateBottomPadding())
-    val padding = foot + PaddingValues(start = CARD_PADDING, end = CARD_PADDING, bottom = CARD_PADDING)
-    PanesThenFooter(
-        persistentListOf(sideList, cardsState),
-        Modifier.padding(top = contentPadding.calculateTopPadding()),
+    HeaderOverColumns(
+        leadList = cardsState,
+        trailingList = sideList,
+        contentPadding,
         page,
-        head = {
-            BoxWithConstraints(title.item) {
-                // The words on the columns' own edges.
-                val span = readableSpan(maxWidth, contentAlignment(), SidePaneWidth + CardsMaxWidth, inset = CARD_PADDING)
-                val end = maxWidth - span.start - span.width + CARD_PADDING
-                val layout = HeaderLayout(beside = true, span.start + CARD_PADDING, end, titled = !headingHoldsTitle())
-                Column {
-                    ActivityHeader(state, logbook, layout, onJump, openPicture, title.header, onTitleLayout = title::placed)
-                    UnderHeader(state, content, Modifier.padding(start = layout.start, end = layout.end))
+        head = { start, end ->
+            Column(title.item) {
+                val layout = HeaderLayout(beside = true, start, end, titled = !headingHoldsTitle())
+                ActivityHeader(state, logbook, layout, onJump, openPicture, title.header, onTitleLayout = title::placed)
+                UnderHeader(state, content, Modifier.padding(start = start, end = end))
+            }
+        },
+        lead = { padding ->
+            val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
+            val rows = cardRows(state, columns)
+            LazyColumn(Modifier.fillMaxSize(), state = cardsState, contentPadding = padding) {
+                // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
+                // above it, so the segments would otherwise stay at the top and push the cards above the fold.
+                item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops, top = PANES_TOP) }
+                segments(state)
+                sitesReached(state)
+                lifts(state)
+                tracks(state)
+            }
+        },
+        trailing = { padding ->
+            val allData = state.allData
+            if (allData != null) {
+                key(allData) {
+                    ActivityDataList(
+                        state.data,
+                        dataState,
+                        padding + PaddingValues(top = PANES_TOP),
+                        onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) },
+                        before = { PaneDataHeader(state) },
+                    )
+                }
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), state = sideState, contentPadding = padding) {
+                    afterPanel(state, editMembers)
+                    if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
                 }
             }
         },
-    ) { panes ->
-        // Under the web shell's heading and inside its row (ui/web-shell); elsewhere centred.
-        Row(panes.readableWidth(SidePaneWidth + CardsMaxWidth, inset = CARD_PADDING)) {
-            BoxWithConstraints(Modifier.weight(1f, fill = false).widthIn(max = CardsMaxWidth).fillMaxHeight()) {
-                val columns = if (maxWidth >= TwoUpCardsMinWidth) 2 else 1
-                val rows = cardRows(state, columns)
-                LazyColumn(
-                    Modifier.fillMaxSize(),
-                    state = cardsState,
-                    contentPadding = padding,
-                ) {
-                    // Always the first item, empty until the charts load: a list keeps its first item where it is when items arrive
-                    // above it, so the segments would otherwise stay at the top and push the cards above the fold.
-                    item(key = CARDS_KEY) { CardGrid(state, rows, inPane = true, tops, top = PANES_TOP) }
-                    segments(state)
-                    sitesReached(state)
-                    lifts(state)
-                    tracks(state)
-                }
-                AppVerticalScrollbar(cardsState, Modifier.align(Alignment.CenterEnd).padding(foot).fillMaxHeight())
-            }
-            Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
-                val allData = state.allData
-                if (allData != null) {
-                    key(allData) {
-                        ActivityDataList(
-                            state.data,
-                            dataState,
-                            padding + PaddingValues(top = PANES_TOP),
-                            onOpenGear = { state.eventSink(ActivityDetailEvent.OpenGear(it)) },
-                            before = { PaneDataHeader(state) },
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        state = sideState,
-                        contentPadding = padding,
-                    ) {
-                        afterPanel(state, editMembers)
-                        if (offersData) item(key = PageJump.ALL_DATA) { AllDataRow(state, inPane = true) }
-                    }
-                }
-                AppVerticalScrollbar(sideList, Modifier.align(Alignment.CenterEnd).padding(foot).fillMaxHeight())
-            }
-        }
-    }
+    )
 }
 
 /** How far into a section's item a jump to it goes, in pixels: past most of the gap over its heading. */
@@ -547,47 +511,3 @@ private val SOCIAL_TOP = 8.dp
 
 /** The owner's lines about the recording, after the header. */
 internal const val MANAGE_KEY = "manage"
-
-/**
- * What the bar shows of the page: its title once the header's own has scrolled away, and the header's violet while the header is under it
- * (feed/activity-page-layout). The page in view says, by its scroll; before it has loaded the bar is the header's already.
- */
-@Stable
-internal class PageHeadline {
-    private var titleGone: State<Boolean>? by mutableStateOf(null)
-    private var headerGone: State<Boolean>? by mutableStateOf(null)
-
-    val gone: Boolean
-        get() = titleGone?.value ?: false
-
-    val header: PageHeader
-        get() = if (headerGone?.value == true) PageHeader.Gone else PageHeader.UnderBar
-
-    fun follow(title: State<Boolean>, header: State<Boolean>) {
-        titleGone = title
-        headerGone = header
-    }
-}
-
-/** Where the header's title ends in the page's first item, and the header itself: [item] marks the item's root, [header] the header. */
-@Stable
-internal class TitlePlace {
-    private var root: LayoutCoordinates? = null
-
-    /** Pixels from the item's top to the title's bottom; null until laid out. */
-    var bottom: Int? by mutableStateOf(null)
-        private set
-
-    /** Pixels from the item's top, which is the header's, to its foot. */
-    var foot: Int? by mutableStateOf(null)
-        private set
-
-    val item: Modifier = Modifier.onPlaced { root = it }
-
-    val header: Modifier = Modifier.onSizeChanged { foot = it.height }
-
-    fun placed(title: LayoutCoordinates) {
-        val item = root?.takeIf { it.isAttached } ?: return
-        bottom = (item.localPositionOf(title, Offset.Zero).y + title.size.height).roundToInt()
-    }
-}

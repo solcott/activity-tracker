@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,10 +21,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,12 +50,15 @@ import com.slack.circuit.foundation.NavigableCircuitContent
 import com.slack.circuit.foundation.rememberCircuitNavigator
 import com.slack.circuit.runtime.Navigator
 import com.slack.circuit.runtime.screen.Screen
+import io.github.solcott.activitytracker.app.club.ClubSamples
 import io.github.solcott.activitytracker.app.club.ClubScreen
+import io.github.solcott.activitytracker.app.club.ClubUi
 import io.github.solcott.activitytracker.app.club.ClubsHomeScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
 import io.github.solcott.activitytracker.app.detail.ActivityDetailUi
 import io.github.solcott.activitytracker.app.feed.FeedScreen
+import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
@@ -247,6 +256,72 @@ class DesktopShellTest {
             onNodeWithText("Edit").assertExists()
         }
 
+    /** The toolbar takes the club's own colour over its header, with the Member menu in it (clubs/club-page). */
+    @Test
+    fun theToolbarOverAClubTakesItsColour() =
+        shell(1280.dp, DesktopWindow(), page = framed { modifier -> ClubUi(ClubSamples.header.getValue("busy"), modifier) }) {
+            val header = onNodeWithTag("clubHeader").getUnclippedBoundsInRoot()
+            val menu = onNodeWithText("Member").getUnclippedBoundsInRoot()
+            assertTrue(menu.bottom <= header.top, "the menu is in the toolbar: $menu over $header")
+            val pixels = onRoot().captureToImage().toPixelMap()
+            val x = with(density) { (header.left + 4.dp).roundToPx() }
+            val inHeader = pixels[x, with(density) { (header.top + 4.dp).roundToPx() }]
+            val inToolbar = pixels[x, with(density) { (header.top - 4.dp).roundToPx() }]
+            assertEquals(inHeader, inToolbar, "one ground from the toolbar into the header")
+        }
+
+    /**
+     * A club opened from the sidebar over another tab's page puts its Member menu in the toolbar whenever it loads (clubs/club-page), the
+     * frame the toolbar first draws its page in included.
+     */
+    @Test
+    fun aClubLoadingAsItOpensPutsItsMenuInTheToolbar() {
+        val missing = (0..LOAD_FRAMES).filterNot(::menuShownWhenLoadedAt)
+        assertEquals(emptyList(), missing, "frames after the click at which a load loses the menu")
+    }
+
+    /** Whether the Member menu shows in the end when the club loads [frame] frames after its row in the panel is clicked. */
+    private fun menuShownWhenLoadedAt(frame: Int): Boolean {
+        val backStack = SaveableBackStack(FeedScreen)
+        var club by mutableStateOf(ClubSamples.all.getValue(SampleKind.LOADING))
+        var shown = false
+        val circuit =
+            Circuit.Builder()
+                .setOnUnavailableContent { screen, modifier ->
+                    if (screen is ClubScreen) ClubUi(club, modifier)
+                    else AppScaffold(topBar = { AppTopBar("Page") }, modifier = modifier) {}
+                }
+                .build()
+        runComposeUiTest {
+            setContent {
+                AppPreview(platform = UiPlatform.Desktop, width = null) {
+                    CircuitCompositionLocals(circuit) {
+                        Box(Modifier.requiredSize(1280.dp, 800.dp)) {
+                            val navigator = rememberCircuitNavigator(backStack) {}
+                            AppShell(
+                                backStack,
+                                navigator,
+                                viewerDid = "did:plc:alice",
+                                clubs = persistentListOf(SidebarClub("did:plc:lonepeak", "Lone Peak", null, unread = 0)),
+                            ) { modifier ->
+                                NavigableCircuitContent(navigator, backStack, modifier, decoration = remember { appNavDecoration(circuit) })
+                            }
+                        }
+                    }
+                }
+            }
+            mainClock.autoAdvance = false
+            onNodeWithContentDescription("Lone Peak").performClick()
+            repeat(frame) { mainClock.advanceTimeByFrame() }
+            club = ClubSamples.header.getValue("busy")
+            repeat(FEW_FRAMES) { mainClock.advanceTimeByFrame() }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            shown = onAllNodesWithText("Member").fetchSemanticsNodes().isNotEmpty()
+        }
+        return shown
+    }
+
     /** [page] in the shell's frame, as the app's navigation puts every page. */
     private fun framed(page: @Composable (Modifier) -> Unit): @Composable (Modifier) -> Unit = { modifier ->
         FramedPage(FeedScreen) { page(modifier) }
@@ -392,5 +467,8 @@ class DesktopShellTest {
     private companion object {
         /** Into the page change, before either page has gone. */
         const val FEW_FRAMES = 3
+
+        /** Past the frames in which the toolbar takes up a new page. */
+        const val LOAD_FRAMES = 6
     }
 }

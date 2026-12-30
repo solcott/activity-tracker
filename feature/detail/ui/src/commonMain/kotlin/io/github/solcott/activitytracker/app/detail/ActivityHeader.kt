@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -33,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.layout.LayoutSizes
@@ -41,6 +39,8 @@ import io.github.solcott.activitytracker.app.mentions.LinkedText
 import io.github.solcott.activitytracker.app.mentions.MentionText
 import io.github.solcott.activitytracker.app.ui.ActivityTypeIcon
 import io.github.solcott.activitytracker.app.ui.Avatar
+import io.github.solcott.activitytracker.app.ui.BesidePicture
+import io.github.solcott.activitytracker.app.ui.BesidePictureGap
 import io.github.solcott.activitytracker.app.ui.CategoryLock
 import io.github.solcott.activitytracker.app.ui.MOSAIC_HEIGHT
 import io.github.solcott.activitytracker.app.ui.SummitIcon
@@ -51,7 +51,6 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HeaderColors
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
-import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.pageColors
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
 import io.github.solcott.activitytracker.app.ui.string
@@ -91,7 +90,9 @@ internal fun ActivityHeader(
         val band = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).testTag(HeaderTags.HEADER)
         if (layout.beside && picture != null) {
             BesidePicture(
-                layout,
+                layout.start,
+                layout.end,
+                top = if (layout.titled) BesidePictureGap else HEADING_GAP,
                 modifier = band,
                 words = { HeaderWords(state, logbook, onJump, onTitleLayout, layout.titled, PaddingValues()) },
                 picture = { height ->
@@ -114,37 +115,6 @@ internal fun ActivityHeader(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * [words] on the leading side and [picture] over the page's trailing column ([SidePaneWidth], or less in a narrower window), its foot
- * [WIDE_GAP] clear of the header's. The picture is asked to be as tall as the words, within [FRAME_HEIGHTS], so a long description doesn't
- * stretch it.
- */
-@Composable
-private fun BesidePicture(
-    layout: HeaderLayout,
-    words: @Composable () -> Unit,
-    picture: @Composable (height: Dp) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SubcomposeLayout(modifier) { constraints ->
-        val width = constraints.maxWidth
-        val start = layout.start.roundToPx()
-        val end = layout.end.roundToPx()
-        val gap = COLUMN_GAP.roundToPx()
-        val top = (if (layout.titled) WIDE_GAP else HEADING_GAP).roundToPx()
-        val room = (width - start - end).coerceAtLeast(0)
-        val beside = minOf(TRAILING_WIDTH.roundToPx(), (room - gap).coerceAtLeast(0) / 2)
-        val text = subcompose(0, words).map { it.measure(Constraints.fixedWidth((room - gap - beside).coerceAtLeast(0))) }
-        val said = text.maxOfOrNull { it.height } ?: 0
-        val drawn = subcompose(1) { picture(said.toDp().coerceIn(FRAME_HEIGHTS)) }.map { it.measure(Constraints.fixedWidth(beside)) }
-        val height = top + maxOf(said, drawn.maxOfOrNull { it.height } ?: 0) + WIDE_GAP.roundToPx()
-        layout(width, height) {
-            text.forEach { it.placeRelative(start, top) }
-            drawn.forEach { it.placeRelative(width - end - beside, top) }
         }
     }
 }
@@ -334,21 +304,11 @@ private val FIGURE_GAP = 16.dp
 private const val FOUR = 4
 private val FOUR_ACROSS = 480.dp
 
-/** The header's top and foot with its picture beside its words. */
-private val WIDE_GAP = 24.dp
-
 /** The words' top and foot on a phone. */
 private val WORDS_GAP = 16.dp
 
 /** Under a heading that holds the title (the web's), which has a gap of its own. */
 private val HEADING_GAP = 8.dp
-
-/** The picture beside the words is over the trailing column's own content, and as far from the words as the columns are apart. */
-private val TRAILING_WIDTH = SidePaneWidth - CARD_PADDING * 2
-private val COLUMN_GAP = CARD_PADDING * 2
-
-/** How tall a framed picture may be: never a sliver, nor stretched by a long description. */
-private val FRAME_HEIGHTS = 270.dp..360.dp
 
 /** From this width the words take more room and a larger title; wider than [WORDS_MAX] they would be too long to read. */
 private val ROOMY = 440.dp

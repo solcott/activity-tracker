@@ -26,7 +26,7 @@ internal fun figureText(value: FigureValue): String =
  * [value] with its numbers in the value's own style and everything else (units, separators) at [unit]: "7.83" larger than "mi", split by
  * [FigureParts.of] as the native figure is. A value without a number, like a device's name, reads in the value's style throughout.
  */
-internal fun withSmallUnits(value: String, unit: SpanStyle): AnnotatedString {
+fun withSmallUnits(value: String, unit: SpanStyle): AnnotatedString {
     val parts = FigureParts.of(value)
     if (parts.none { it.isNumber }) return AnnotatedString(parts.joinToString("") { it.text })
     return buildAnnotatedString { parts.forEach { if (it.isNumber) append(it.text) else withStyle(unit) { append(it.text) } } }
