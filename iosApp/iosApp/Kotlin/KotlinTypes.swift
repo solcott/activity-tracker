@@ -1325,6 +1325,15 @@ typealias PoolField = RecordPackage.PoolField
 typealias PoolChoice = RecordPackage.PoolChoice
 typealias PoolEvent = RecordPackage.PoolEvent
 typealias PoolTexts = RecordPackage.PoolTexts
+// The activity forms' Lengths strip and its sheet (feed/length-editor).
+typealias LengthsField = RecordPackage.LengthsField
+typealias LengthCheck = RecordPackage.LengthCheck
+typealias LengthsSheet = RecordPackage.LengthsSheet
+typealias LengthLine = RecordPackage.LengthLine
+typealias LengthAction = RecordPackage.LengthAction
+typealias StrokeChoice = RecordPackage.StrokeChoice
+typealias LengthsEvent = RecordPackage.LengthsEvent
+typealias LengthsTexts = RecordPackage.LengthsTexts
 typealias ClimbingPyramidScreen = ProfilePackage.ClimbingPyramidScreen
 typealias ClimbingPyramidState = ProfilePackage.ClimbingPyramidState
 typealias ClimbingPyramidEvent = ProfilePackage.ClimbingPyramidEvent

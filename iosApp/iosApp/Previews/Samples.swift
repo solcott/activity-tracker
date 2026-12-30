@@ -265,6 +265,21 @@
                 "suggested": samples.suggested, "noPool": samples.noPool, "imperial": samples.imperial, "wrong": samples.wrong,
             ]
         }
+        /// The activity forms' Lengths strip and its sheet (feed/length-editor) in each state they show.
+        static var lengthsStrips: [String: LengthsField] {
+            let samples = RecordPackage.LengthsSamples.shared
+            return [
+                "toCheck": samples.toCheck, "good": samples.good, "many": samples.many, "corrected": samples.corrected,
+                "wrongPool": samples.wrongPool, "unreadable": samples.unreadable,
+            ]
+        }
+        static var lengthsSheets: [String: LengthsSheet] {
+            let samples = RecordPackage.LengthsSamples.shared
+            return [
+                "list": samples.sheet, "opened": samples.sheetOpened, "removed": samples.sheetRemoved, "selecting": samples.sheetSelecting,
+                "selectingNone": samples.sheetSelectingNone,
+            ]
+        }
         static var tankSheets: [String: TankSheet] {
             let samples = RecordPackage.DiveSamples.shared
             return [

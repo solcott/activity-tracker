@@ -12,14 +12,7 @@ struct ActivityFormPoolStrip: View {
         let texts = PoolTexts.shared
         DisclosureGroup(isExpanded: $isOpen) {
             Group {
-                pools
-                if field.needsPool {
-                    Text(texts.choosePool).font(.caption).foregroundStyle(.error)
-                }
-                if let source = texts.source(field: field) {
-                    Text(source).font(.footnote).foregroundStyle(.secondary)
-                }
-                if field.typesOther { other }
+                PoolChoiceRows(field: field)
                 TypedFigureRow(
                     label: texts.lengths, spoken: texts.lengths, field: field.lengths, keyboard: .numberPad,
                     hint: EntryTexts.shared.optional)
@@ -40,6 +33,30 @@ struct ActivityFormPoolStrip: View {
         }
     }
 
+    private func send(_ event: any PoolEvent) {
+        field.eventSink(event)
+    }
+}
+
+/// The pools as the system's inline choices, with where a suggested one is from, and another pool's length: the Pool strip's, and the
+/// Lengths strip's for a recorded swim.
+struct PoolChoiceRows: View {
+    let field: PoolField
+    /// Say "Pool" over the choices, in a strip whose own line doesn't.
+    var named = false
+
+    var body: some View {
+        let texts = PoolTexts.shared
+        pools
+        if field.needsPool {
+            Text(texts.choosePool).font(.caption).foregroundStyle(.error)
+        }
+        if let source = texts.source(field: field) {
+            Text(source).font(.footnote).foregroundStyle(.secondary)
+        }
+        if field.typesOther { other }
+    }
+
     private var pools: some View {
         let choices = field.pools.elements(as: PoolChoice.self)
         let chosen = choices.firstIndex(where: \.selected)
@@ -51,8 +68,7 @@ struct ActivityFormPoolStrip: View {
             Text(PoolTexts.shared.title)
         }
         .pickerStyle(.inline)
-        // The strip's line names it.
-        .labelsHidden()
+        .labelsVisibility(named ? .visible : .hidden)
     }
 
     @ViewBuilder private var other: some View {

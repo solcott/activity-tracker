@@ -45,7 +45,7 @@ Alternatives: every length in the form (60 to 100 rows), and a page with the pic
 
 ### 2. What counts as a likely mistake
 
-A pure rule in `core/model`. A length is compared with the median time of up to three swum lengths of its stroke on each side, itself left out. It needs at least three to compare with, and a rest ends the search on that side only when enough have been found.
+A pure rule in `core/model`. A length is compared with the median time of up to three swum lengths of its stroke on each side, itself left out. It needs at least three to compare with, and a rest ends the search on that side only when enough have been found. When its own set has fewer than three, those there are must agree with the wider comparison too, or the end of a fast set beside a slow one looks like an extra turn. The two halves of an extra turn are left out of every other comparison, since they say nothing of how long a length takes.
 
 - **Missed turn:** 1.7 to 2.4 times the median offers Split in 2; 2.6 to 3.4 times offers Split in 3. When both have stroke counts, the length's must also be at least 1.5 times theirs, so a slow length isn't taken for two.
 - **Extra turn:** two lengths side by side with no rest between, each under 0.7 of the median and together 0.8 to 1.25 of it, offer Join.
@@ -92,7 +92,7 @@ Changing only a stroke leaves the distance alone. Some watches add drill distanc
 
 A whole list, not a list of edits: it is a few kilobytes, restoring is a copy, and a reader needs no replay. The recorded distance chart isn't kept. After a correction or a restore the chart is worked out from the lengths, which is all a pool swim measures.
 
-`recordedLengths` is core, like `lengths`. On an older activity whose lengths are stored narrower than its record, `typedFigures` drops `lengths` and `recordedPoolLength` leaves the record, as `CardPreviewData.withoutCore` does for the summaries.
+`recordedLengths` is core, like `lengths`. On an older activity whose lengths are stored narrower than its record, `typedFigures` drops `lengths`, as `CardPreviewData.withoutCore` drops the summaries. `recordedPoolLength` and `recordedDistance` stay beside the pool and distance they are of, which are on that record too. A recorded value of 0 says the device recorded none.
 
 ### 6. The page says so
 

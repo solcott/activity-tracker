@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Edit activity groups what it changes in three cards
-Edit activity SHALL show three headed cards on every platform, each row folded with its value on one line: About it (Sport, Title and description, Photos, Gear, a dive's Dive site, a manual entry's When, Figures, Dive and Pool, and a recording's Figures and Lengths), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
+Edit activity SHALL show three headed cards on every platform, each row folded until opened, with its value on one line: About it (Sport, Title and description, Photos, Gear, a dive's Dive site, When, Figures, a manual entry's Dive and Pool, and a recording's Lengths), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
 
 #### Scenario: A ride with heart rate and power
 - **WHEN** alice opens Edit on her Followers ride with a route, heart rate and power, three photos and a bike
@@ -23,7 +23,7 @@ Edit activity SHALL show three headed cards on every platform, each row folded w
 
 #### Scenario: A recording
 - **WHEN** alice opens Edit on a run her watch recorded
-- **THEN** About it shows no When, and Figures only when some can be filled in or corrected (`feed/figure-corrections`)
+- **THEN** About it shows When, reading its day and its start and end times (`feed/time-correction`), and Figures only when some can be filled in or corrected (`feed/figure-corrections`)
 
 #### Scenario: A treadmill run
 - **WHEN** alice opens Edit on a treadmill run her watch recorded without calories

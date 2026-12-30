@@ -231,7 +231,7 @@ private struct EntryKeptLines: View {
 }
 
 /// What the device recorded and the button that puts it back, which VoiceOver calls `spoken`.
-private struct RecordedRow: View {
+struct RecordedRow: View {
     let recorded: Text
     let spoken: any AppText
     let onRestore: () -> Void

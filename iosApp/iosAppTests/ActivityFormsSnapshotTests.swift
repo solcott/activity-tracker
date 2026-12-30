@@ -17,7 +17,7 @@ struct ActivityFormsSnapshotTests {
         "confirmNarrowing",
         "confirmCoreCharts", "visibilityWaiting", "keptPublic", "cragPicker", "ticked",
         "venuePicker", "venuePickerNearby", "venuePickerDenied", "mentionList", "mentionUnseen",
-        "strength", "strengthSheet", "strengthUnreadable",
+        "strength", "strengthSheet", "strengthUnreadable", "swim", "swimCorrected", "swimUnreadable",
         "figuresChanged", "figuresWrong", "figuresUnreadable", "corrected", "correctedUnreadable", "typedDive", "typedDiveTank",
     ]
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
@@ -214,7 +214,8 @@ struct ActivityFormsSnapshotTests {
 
     @Test func everySampleHasASnapshot() {
         #expect(Set(Samples.editActivity.keys) == Set(Self.editSamples))
-        #expect(Set(Samples.editActivityVariants.keys) == Set(Self.editVariants))
+        // A sheet isn't drawn over its page here: `ActivityFormLengthsSnapshotTests` has the lengths'.
+        #expect(Set(Samples.editActivityVariants.keys).subtracting(["swimSheet"]) == Set(Self.editVariants))
         #expect(Set(Samples.manualActivity.keys) == Set(Self.manualSamples))
         #expect(Set(Samples.manualActivityVariants.keys) == Set(Self.manualVariants))
         #expect(Set(Samples.createDiveSite.keys) == Set(Self.siteSamples))
