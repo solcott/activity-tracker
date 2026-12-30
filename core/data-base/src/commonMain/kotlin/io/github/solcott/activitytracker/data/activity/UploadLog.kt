@@ -86,6 +86,31 @@ object UploadLog {
     }
 
     /**
+     * Part of the edit of [record] at [rkey] wasn't saved ([note], [UploadItemEntity.note]), since the activity changed elsewhere before it
+     * was sent: its item says so, a finished one when the edit logged none.
+     */
+    @Suppress("LongParameterList") // The item's fields.
+    suspend fun noted(db: AppDatabase, did: String, rkey: String, record: ActivityRecord, note: String, now: Instant) {
+        val at = now.toEpochMilliseconds()
+        db.uploads()
+            .noted(
+                UploadItemEntity(
+                    did = did,
+                    rkey = rkey,
+                    batchId = null,
+                    kind = UploadItemEntity.KIND_EDIT,
+                    title = record.title,
+                    sport = record.sport,
+                    subSport = record.subSport,
+                    startedAt = record.startedAt.toEpochMilliseconds(),
+                    queuedAt = at,
+                    finishedAt = at,
+                    note = note,
+                ),
+            )
+    }
+
+    /**
      * The activity at [rkey] was deleted: its live item goes, and its delete counts with other changes. A finished item stays listed but
      * forgets its record, so the duplicate check (feed/import-duplicates) no longer finds the deleted activity.
      */

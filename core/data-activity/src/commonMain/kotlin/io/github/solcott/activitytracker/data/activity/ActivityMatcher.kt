@@ -145,11 +145,11 @@ object ActivityMatcher {
     private fun MatchSpan.key() = Key(Span(startedAt, elapsed), sport, distanceMeters, device)
 
     /**
-     * Compared by what its device recorded: a distance typed since doesn't hide a copy of the file (feed/figure-corrections). A combined
-     * activity's members hold what was recorded, so its own total is what there is.
+     * Compared by what its device recorded: a distance typed or lengths corrected since don't hide a copy of the file
+     * (feed/figure-corrections). A combined activity's members hold what was recorded, so its own total is what there is.
      */
     private fun ActivityRecord.key(): Key {
-        val meters = if (isTyped(TypedFigure.DISTANCE) && combined == null) recordedDistance else distance
+        val meters = if (combined == null) recorded(TypedFigure.DISTANCE) else distance
         return Key(span(), sport, meters?.toDouble(), device)
     }
 

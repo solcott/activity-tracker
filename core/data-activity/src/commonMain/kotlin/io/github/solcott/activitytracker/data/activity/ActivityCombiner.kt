@@ -198,6 +198,8 @@ object ActivityCombiner {
                 diveAlerts = data.diveAlerts?.mapNotNull { alert -> alert.copy(time = alert.time + offsetSeconds).takeIf { it.time >= 0 } },
                 laps = data.laps?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
                 lengths = data.lengths?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
+                // A member's own; a combined activity holds none (feed/length-editor).
+                recordedLengths = null,
                 sets = data.sets?.let { shiftedSets(it, offsetSeconds) },
                 legs = data.legs?.mapNotNull { shift(it.start, it.elapsed, offsetSeconds)?.let { start -> it.copy(start = start) } },
                 tankPressures = data.tankPressures?.map { it.copy(pressure = it.pressure.kept()) },

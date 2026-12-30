@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data.activity.trim
 
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.BestEfforts
+import io.github.solcott.activitytracker.data.activity.LengthEdits
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DEVICE_DISTANCE
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DEVICE_MOVING
 import io.github.solcott.activitytracker.data.activity.trim.TrimFixtures.DRIVE_START
@@ -259,5 +260,87 @@ class ActivityTrimmerTest {
         assertEquals(60, cut.recordedStart?.utcOffset)
         assertEquals(moved.recordedStart, ActivityTrimmer.record(moved, input, KeptSpan(0, RIDE_END)).recordedStart, "only its end was cut")
         assertNull(ActivityTrimmer.record(record, input, KeptSpan(STANDING_START, RIDE_END)).recordedStart)
+    }
+
+    /** 40 lengths of 25 m, 30 s each, with the one [at] split in two. */
+    private fun splitSwim(at: Int): Pair<ActivityRecord, ActivityStreamData> {
+        val recorded = List(40) { Length(start = it * 30, elapsed = 30, strokes = 18) }
+        val lengths = LengthEdits.split(recorded, at, 2)
+        val time = (0..1200 step 10).toList()
+        val swim =
+            ActivityRecord(
+                sport = Sport.SWIM,
+                startedAt = TrimFixtures.start,
+                elapsedTime = 1200,
+                createdAt = TrimFixtures.start,
+                distance = 1025,
+                recordedDistance = 1000,
+                poolLength = 2500,
+                lengthCount = 41,
+                typedFigures = listOf(TypedFigure.LENGTHS),
+            )
+        val streams =
+            ActivityStreamData(time = time, distance = time.map { it * 102_500 / 1200 }, lengths = lengths, recordedLengths = recorded)
+        return swim to streams
+    }
+
+    /** feed/activity-trim, Correction kept: length 14 split, then the last 4 of 40 trimmed off. */
+    @Test
+    fun aTrimCutsTheCorrectedAndTheRecordedLengths() {
+        val (swim, data) = splitSwim(at = 13)
+        val span = KeptSpan(0, 1080)
+        val left = assertNotNull(ActivityTrimmer.streams(data, span))
+        assertEquals(37 to 36, left.lengths?.size to left.recordedLengths?.size)
+        val trimmed = ActivityTrimmer.record(swim, TrimInput(TrimFixtures.start, 1200, data, emptyList()), span)
+        assertEquals(listOf<Any?>(37, 900L, listOf("lengths")), trimmed.run { listOf(lengthCount, recordedDistance, typedFigures) })
+    }
+
+    /** Correction trimmed away: the last length split, and both halves off. */
+    @Test
+    fun aTrimOfAllThatWasCorrectedMarksNothing() {
+        val (swim, data) = splitSwim(at = 39)
+        val span = KeptSpan(0, 1170)
+        assertNull(ActivityTrimmer.streams(data, span).recordedLengths)
+        val trimmed = ActivityTrimmer.record(swim, TrimInput(TrimFixtures.start, 1200, data, emptyList()), span)
+        assertEquals(listOf<Any?>(39, null, null), trimmed.run { listOf(lengthCount, recordedDistance, typedFigures) })
+    }
+
+    /** The first half is left as a length, the length it was recorded as is not. */
+    @Test
+    fun aTrimBetweenTwoHalvesKeepsTheFirst() {
+        val (swim, data) = splitSwim(at = 39)
+        val span = KeptSpan(0, 1185)
+        val left = assertNotNull(ActivityTrimmer.streams(data, span))
+        assertEquals(40 to 39, left.lengths?.size to left.recordedLengths?.size)
+        assertEquals(975L, ActivityTrimmer.record(swim, TrimInput(TrimFixtures.start, 1200, data, emptyList()), span).recordedDistance)
+    }
+
+    @Test
+    fun aTrimOfAnUncorrectedSwimMarksNothing() {
+        val (swim, data) = splitSwim(at = 3)
+        val plain = swim.copy(distance = 1000, recordedDistance = null, lengthCount = 40, typedFigures = null)
+        val streams = data.copy(lengths = data.recordedLengths, recordedLengths = null)
+        val trimmed = ActivityTrimmer.record(plain, TrimInput(TrimFixtures.start, 1200, streams, emptyList()), KeptSpan(0, 1080))
+        assertEquals(listOf<Any?>(36, null, null), trimmed.run { listOf(lengthCount, recordedDistance, typedFigures) })
+        assertNull(ActivityTrimmer.streams(streams, KeptSpan(0, 1080)).recordedLengths)
+    }
+
+    /** Lengths stored narrower than the record, which then has no mark: a trim of all that was corrected leaves nothing recorded there. */
+    @Test
+    fun aTrimOfAnUnmarkedCorrectionLeavesNoRecordedDistance() {
+        val (swim, data) = splitSwim(at = 39)
+        val unmarked = swim.copy(typedFigures = null)
+        val trimmed = ActivityTrimmer.record(unmarked, TrimInput(TrimFixtures.start, 1200, data, emptyList()), KeptSpan(0, 1170))
+        assertNull(trimmed.recordedDistance)
+        assertNull(trimmed.typedFigures)
+    }
+
+    /** With no pool recorded, the lengths can't say how far was recorded: the device's own distance stays, cut by its share. */
+    @Test
+    fun aTrimKeepsTheDistanceRecordedWithoutAPool() {
+        val (swim, data) = splitSwim(at = 13)
+        val noPool = swim.copy(recordedPoolLength = 0, recordedDistance = 990)
+        val trimmed = ActivityTrimmer.record(noPool, TrimInput(TrimFixtures.start, 1200, data, emptyList()), KeptSpan(0, 1080))
+        assertTrue(assertNotNull(trimmed.recordedDistance) in 870L..910L)
     }
 }

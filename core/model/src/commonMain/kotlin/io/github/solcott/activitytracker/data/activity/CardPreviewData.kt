@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 import io.github.solcott.activitytracker.lexicon.app.SegmentSport
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
+import io.github.solcott.activitytracker.lexicon.app.TypedFigureMarks
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.math.roundToInt
 
@@ -49,23 +51,32 @@ object CardPreviewData {
 
     /**
      * [record] without its lengths' summaries: they are core, at the activity's own tier, so an activity whose lengths are stored narrower
-     * than it gives none (feed/effort-pictures). A number typed for a manual swim is at the activity's own tier, so it stays.
+     * than it gives none (feed/effort-pictures), nor says they were corrected (feed/length-editor). A number typed for a manual swim is at
+     * the activity's own tier, so it stays, as a corrected pool's recorded length does beside the pool's.
      */
     fun withoutCore(record: ActivityRecord): ActivityRecord =
-        record.copy(lengthTimes = null, lengthRests = null, lengthCount = typedCount(record))
+        record.copy(
+            lengthTimes = null,
+            lengthRests = null,
+            lengthCount = typedCount(record),
+            typedFigures = record.typedFigures?.minus(TypedFigure.LENGTHS)?.ifEmpty { null },
+        )
 
     /**
      * [record] with its lengths' summaries from [streams] where it holds none ([withoutCore] took them): for one whose lengths are stored
-     * at its own tier.
+     * at its own tier. With them comes the mark of corrected ones.
      */
-    fun withCore(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord =
-        if (record.lengthTimes != null) record
-        else
-            record.copy(
-                lengthTimes = lengthTimes(streams),
-                lengthRests = lengthRests(streams),
-                lengthCount = lengthCount(streams) ?: typedCount(record),
-            )
+    fun withCore(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord {
+        if (record.lengthTimes != null) return record
+        val corrected = streams?.lengths != null && (streams.recordedLengths != null || record.recordedPoolLength != null)
+        val marks = if (corrected) record.typedFigures.orEmpty() + TypedFigure.LENGTHS else record.typedFigures
+        return record.copy(
+            lengthTimes = lengthTimes(streams),
+            lengthRests = lengthRests(streams),
+            lengthCount = lengthCount(streams) ?: typedCount(record),
+            typedFigures = marks?.let(TypedFigureMarks::ordered),
+        )
+    }
 
     /** The number of lengths typed for [record]: a count with no lengths behind it; null for a recorded swim's. */
     private fun typedCount(record: ActivityRecord): Int? = record.lengthCount.takeIf { record.lengthTimes == null }

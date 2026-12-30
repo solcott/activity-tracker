@@ -57,10 +57,15 @@ data class UploadItemEntity(
      * the queue's observed queries. Cleared when the activity is deleted ([UploadDao.removed]).
      */
     val recordJson: String? = null,
+    /** What of the edit wasn't saved ([NOTE_LENGTHS_KEPT]); null when all of it was. */
+    val note: String? = null,
 ) {
     companion object {
         const val KIND_NEW = "new"
         const val KIND_EDIT = "edit"
+
+        /** The swim's recorded lengths changed before a correction of them was sent, which was left out (feed/length-editor). */
+        const val NOTE_LENGTHS_KEPT = "lengthsKept"
     }
 }
 
@@ -84,6 +89,7 @@ data class UploadItemRow(
     val remaining: Int,
     val rejected: Int,
     val firstWrite: Long?,
+    val note: String? = null,
 )
 
 /** [UploadDao.loggedRecords]: an activity's [rkey] and its record as queued. */
@@ -138,6 +144,16 @@ interface UploadDao {
             rkey?.let { live(item.did, it) }
                 ?: rkey?.let { key -> item.batchId?.let { ofBatch(item.did, it, key) } }?.also { reopen(it.id) }
         if (live == null) insert(item) else retitle(live.id, item.title, item.sport, item.subSport, item.recordJson ?: live.recordJson)
+    }
+
+    @Query("UPDATE upload_item SET note = :note WHERE id = :id") suspend fun setNote(id: Long, note: String)
+
+    /** Says [item]'s note on the live item of its rkey, or logs [item], already finished, when none is. */
+    @Transaction
+    suspend fun noted(item: UploadItemEntity) {
+        val live = item.rkey?.let { live(item.did, it) }
+        val note = item.note
+        if (live == null || note == null) insert(item) else setNote(live.id, note)
     }
 
     @Query("UPDATE upload_item SET sentWrites = sentWrites + 1 WHERE did = :did AND rkey = :rkey AND finishedAt IS NULL")
@@ -216,7 +232,7 @@ interface UploadDao {
     /** Every item with what the outbox still holds for it, in the order logged. */
     @Query(
         "SELECT i.id, i.rkey, i.batchId, i.kind, i.title, i.sport, i.subSport, i.startedAt, i.queuedAt, i.sentWrites, i.finishedAt, " +
-            "i.skipped, " +
+            "i.skipped, i.note, " +
             "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.holdKey = i.rkey) AS remaining, " +
             "(SELECT COUNT(*) FROM outbox o WHERE o.did = i.did AND o.rejectedAt IS NOT NULL AND o.holdKey = i.rkey) AS rejected, " +
             "(SELECT MIN(o.id) FROM outbox o WHERE o.did = i.did AND o.holdKey = i.rkey) AS firstWrite " +

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.activityfile.ActivityFileReader
 import io.github.solcott.activitytracker.activityfile.GarminJavaFitDecoder
 import io.github.solcott.activitytracker.data.FakeAthletePds
 import io.github.solcott.activitytracker.data.activity.ExportFormat
+import io.github.solcott.activitytracker.data.activity.LengthEdits
 import io.github.solcott.activitytracker.data.activity.PlaceRecords
 import io.github.solcott.activitytracker.data.activity.RecordedTrack
 import io.github.solcott.activitytracker.data.activity.StoredActivity
@@ -13,7 +14,12 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
+import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.SubSport
+import io.github.solcott.activitytracker.lexicon.app.SwimStroke
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.LocationSample
 import kotlin.test.Test
@@ -96,5 +102,45 @@ class RebuiltFitTest {
     fun noRecordAnywhereHasNoFile() = runTest {
         val s = pds.session()
         assertNull(s.exporter.rebuiltFit(StoredActivity(uri, emptyMap()), RecordedTrack(track)))
+    }
+
+    /** feed/activity-export, Corrected swim as FIT: 60 lengths of 25 m, two split, read back as an ordinary swim of 62. */
+    @Test
+    fun aCorrectedSwimsFileHoldsTheCorrectedLengths() = runTest {
+        val s = pds.session()
+        val recorded = List(60) { Length(start = it * 30, elapsed = 30, stroke = SwimStroke.FREESTYLE, strokes = 18) }
+        val lengths = LengthEdits.split(LengthEdits.split(recorded, 13, 2), 40, 2)
+        val time = (0..1800 step 10).toList()
+        val charts =
+            ActivityStreamData(
+                time = time,
+                distance = time.map { it * 155_000 / 1800 },
+                laps =
+                    listOf(
+                        Lap(start = 0, elapsed = 900, moving = 900, distance = 775),
+                        Lap(start = 900, elapsed = 900, moving = 900, distance = 775),
+                    ),
+                lengths = lengths,
+                recordedLengths = recorded,
+            )
+        val swim =
+            record.copy(
+                sport = Sport.SWIM,
+                subSport = SubSport.POOL,
+                distance = 1550,
+                recordedDistance = 1500,
+                poolLength = 2500,
+                lengthCount = 62,
+                typedFigures = listOf(TypedFigure.LENGTHS),
+            )
+        val stored = StoredActivity(uri, mapOf(Visibility.PUBLIC to PlaceRecords(activity = swim, streams = charts)))
+        val fit = assertNotNull(s.exporter.rebuiltFit(stored, recorded = null))
+        val read = ActivityFileReader(GarminJavaFitDecoder()).read(fit.bytes).single()
+        assertEquals(lengths.map { it.elapsed }, read.streams?.lengths?.map { it.elapsed })
+        assertEquals(lengths.map { it.strokes }, read.streams?.lengths?.map { it.strokes })
+        assertNull(read.streams?.recordedLengths)
+        assertEquals(2500, read.poolLengthCentimeters)
+        assertEquals(1550.0, read.distanceMeters)
+        assertEquals(listOf<Int?>(775, 775), read.streams?.laps?.map { it.distance })
     }
 }

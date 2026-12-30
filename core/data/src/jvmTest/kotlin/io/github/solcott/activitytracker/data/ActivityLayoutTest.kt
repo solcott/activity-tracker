@@ -204,4 +204,25 @@ class ActivityLayoutTest {
         assertEquals(sets, layout.streams.getValue(Visibility.FOLLOWERS).sets)
         assertEquals(true, layout.streams.getValue(Visibility.FOLLOWERS).setsEdited)
     }
+
+    /** feed/activity-visibility: what was recorded goes with the lengths, and they with the activity. */
+    @Test
+    fun correctedLengthsAndWhatWasRecordedStayTogether() {
+        val recorded = listOf(Length(0, elapsed = 60))
+        val lengths = listOf(Length(0, elapsed = 30), Length(30, elapsed = 30))
+        val data = ActivityStreamData(time = listOf(0, 60), lengths = lengths, recordedLengths = recorded)
+        val swim =
+            draft(Visibility.PUBLIC, emptyMap())
+                .toRecord(createdAt)
+                .copy(poolLength = 2_500, recordedPoolLength = 2_286, lengthCount = 2, typedFigures = listOf("lengths"))
+        for (tier in listOf(Visibility.PUBLIC, Visibility.FOLLOWERS, Visibility.SELF)) {
+            // Every category narrower: lengths are core, so nothing of them leaves the activity's tier.
+            val layout = ActivityLayout.split(swim, data, uri, tier, DetailCategory.all.associateWith { Visibility.SELF })
+            assertEquals(listOf("lengths"), layout.record.typedFigures, tier)
+            assertEquals(2_286, layout.record.recordedPoolLength, tier)
+            assertEquals(lengths to recorded, layout.streams.getValue(tier).run { this.lengths to recordedLengths }, tier)
+            for ((other, part) in layout.streams - tier) assertNull(part.recordedLengths, other)
+            for ((other, details) in layout.details) assertNull(details.typedFigures, other)
+        }
+    }
 }

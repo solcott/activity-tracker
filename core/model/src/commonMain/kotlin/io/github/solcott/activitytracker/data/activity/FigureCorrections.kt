@@ -74,6 +74,7 @@ fun ActivityRecord.figure(figure: String): Long? =
         TypedFigure.MAX_HEART_RATE -> maxHeartRate?.toLong()
         TypedFigure.AVG_POWER -> avgPower?.toLong()
         TypedFigure.CALORIES -> calories?.toLong()
+        TypedFigure.LENGTHS -> lengthCount?.toLong()
         else -> null
     }
 
@@ -82,6 +83,8 @@ fun ActivityRecord.figure(figure: String): Long? =
  * trainers write one for what they don't measure, except for a temperature.
  */
 fun ActivityRecord.recorded(figure: String): Long? {
-    val value = if (!isTyped(figure)) figure(figure) else recordedDistance.takeIf { figure == TypedFigure.DISTANCE }
+    // Corrected lengths keep the recorded distance too, with no mark of its own (feed/length-editor).
+    val kept = recordedDistance.takeIf { figure == TypedFigure.DISTANCE }
+    val value = if (isTyped(figure)) kept else kept ?: figure(figure)
     return value?.takeIf { it != 0L || figure == TypedFigure.AVG_TEMPERATURE }
 }

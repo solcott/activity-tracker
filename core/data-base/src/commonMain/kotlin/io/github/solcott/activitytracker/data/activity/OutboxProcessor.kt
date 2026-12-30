@@ -178,7 +178,8 @@ class OutboxProcessor(
         val failure =
             try {
                 runSuspendCatching {
-                    apply(item)
+                    // As it is now: an operation this run sent before it may have changed its record (ActivityMoves).
+                    apply(db.outbox().write(item.id) ?: item)
                     db.uploads().sent(item.id, did, item.holdKey, clock.now().toEpochMilliseconds())
                 }
                     .exceptionOrNull()

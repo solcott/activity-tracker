@@ -9,9 +9,11 @@ import io.github.solcott.activitytracker.data.activity.CardPreviewData.withSets
 import io.github.solcott.activitytracker.data.db.AppDatabase
 import io.github.solcott.activitytracker.data.db.OutboxEntity
 import io.github.solcott.activitytracker.data.db.OutboxHold
+import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.di.SessionClients
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feedstate.FeedState
+import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -68,6 +70,8 @@ internal data class MovePayload(
     val corrects: Boolean = false,
     /** Set by the first attempt at sending a corrected distance, for one after it was cut short. */
     val rescale: RescalePlan? = null,
+    /** Set by the first attempt at sending corrected lengths, for the same reason. */
+    val swim: SwimPlan? = null,
     /**
      * With [figures], the entry as the edit leaves it, for the athlete's own week until it's sent ([AthleteWeek]); never written itself,
      * though a rewrite of the record queued behind a correction takes the corrected figures from it.
@@ -141,7 +145,7 @@ class ActivityMoves(
     private val sources: ActivitySourceStore,
     private val tracks: ActivityTrackStore,
     private val feed: FeedState,
-    clock: Clock,
+    private val clock: Clock,
     private val formy: FormyMirror,
 ) : OutboxOperation {
     override val kind = KIND
@@ -233,7 +237,7 @@ class ActivityMoves(
         }
         for (uri in followers) feed.updateCached(uri) { it.copy(visibility = to) }
         val read = recording?.streams
-        val charts = corrected?.takeIf { it.rescaled != null }?.data?.let { read?.copy(data = it) }
+        val charts = corrected?.takeIf { it.changesCharts }?.data?.let { read?.copy(data = it) }
         if (sets != null) showSets(activity, if (charts == null) sets else sets.copy(shown = charts), to, capped.tiers)
         else if (charts != null) showStreams(activity.uri, charts, charts.data, to, capped.tiers)
     }
@@ -338,13 +342,43 @@ class ActivityMoves(
         val figures = payload.figures?.takeIf { !payload.corrects && isManual(uri, stored) }
         val record = corrected?.record ?: stored.full?.withFigures(figures)
         val full = record?.let { withSetSummaries(moved(it, payload), data, desired, payload) }
-        places.save(
-            stored,
-            desired,
-            full?.let { if (keepsCoreNarrower) CardPreviewData.withoutCore(it) else CardPreviewData.withCore(it, data) },
-            data,
-        )
+        val placed = full?.placed(keepsCoreNarrower, data)
+        // Before the save, so an attempt cut short says it once more rather than never.
+        // The record as it's placed: a rewrite queued behind it is at the activity's tier, where nothing kept narrower may go.
+        if (corrected?.lengthsKept == true) keptLengths(uri, placed?.let { desired[to].records(it, null, uri).activity })
+        places.save(stored, desired, placed, data)
     }
+
+    /**
+     * [uri]'s lengths changed before a correction of them was sent, so they stay as [stored], its record, has them (feed/length-editor). A
+     * rewrite queued behind the correction took its lengths, and gives them back; the athlete's views drop them, and the upload queue says
+     * so.
+     */
+    private suspend fun keptLengths(uri: AtUri, stored: ActivityRecord?) {
+        if (stored == null) return
+        val did = clients.did.value
+        val rkey = requireNotNull(uri.rkey)
+        val rewrites =
+            db.outbox().pendingHeld(did, OutboxHold.of(Nsid.FEED_ACTIVITY, rkey)).filter {
+                it.operation == OutboxProcessor.OP_PUT && it.collection == Nsid.FEED_ACTIVITY && it.recordJson != null
+            }
+        val fixed = rewrites.map { row ->
+            val queued = AtJson.decodeFromString(ActivityRecord.serializer(), requireNotNull(row.recordJson))
+            LengthCorrections.withLengthsOf(queued, stored).also {
+                db.outbox().setRecord(row.id, AtJson.encodeToString(ActivityRecord.serializer(), it))
+            }
+        }
+        val shown = fixed.lastOrNull() ?: stored
+        feed.rewrites.forget(uri)
+        feed.localStreams.forget(uri)
+        if (fixed.isNotEmpty()) feed.rewrites.set(uri, shown)
+        feed.updateCached(uri) { it.copy(record = LengthCorrections.withLengthsOf(it.record, stored)) }
+        UploadLog.noted(db, did, rkey, shown, UploadItemEntity.NOTE_LENGTHS_KEPT, clock.now())
+    }
+
+    /** This record as it's stored: without the summaries of core charts kept narrower than it ([coreNarrower]), else with [data]'s. */
+    private fun ActivityRecord.placed(coreNarrower: Boolean, data: ActivityStreamData?): ActivityRecord =
+        if (coreNarrower) CardPreviewData.withoutCore(this) else CardPreviewData.withCore(this, data)
 
     /** The charts [payload] leaves [stored]: rescaled when it [corrected] the distance, with the sets it changed. */
     private fun chartsAfter(payload: MovePayload, stored: StoredActivity, corrected: CorrectedActivity?): ActivityStreamData? {
@@ -379,14 +413,14 @@ class ActivityMoves(
                 return CorrectedActivity(it, data, rescale)
             }
         }
-        val corrected = full.corrected(change, hasTrack, stored.data)
-        corrected.rescaled?.let { rescale ->
-            val blobs = stored.places.values.mapNotNullTo(mutableSetOf()) { it.streamsBlob }
-            payloads.update(
-                row,
-                payload.copy(rescale = RescalePlan(rescale.from, rescale.to, rescale.recorded, blobs, corrected.record.maxSpeed)),
-            )
-        }
+        val corrected = full.corrected(change, hasTrack, stored.data, payload.swim)
+        val rescale =
+            corrected.rescaled?.let { rescale ->
+                val blobs = stored.places.values.mapNotNullTo(mutableSetOf()) { it.streamsBlob }
+                RescalePlan(rescale.from, rescale.to, rescale.recorded, blobs, corrected.record.maxSpeed)
+            }
+        val planned = payload.copy(rescale = rescale ?: payload.rescale, swim = corrected.swim ?: payload.swim)
+        if (planned != payload) payloads.update(row, planned)
         return corrected
     }
 

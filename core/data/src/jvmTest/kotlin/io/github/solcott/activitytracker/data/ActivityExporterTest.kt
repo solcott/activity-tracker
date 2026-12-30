@@ -13,7 +13,10 @@ import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportUnreadableException
 import io.github.solcott.activitytracker.data.activity.FigureEdit
 import io.github.solcott.activitytracker.data.activity.FiguresChange
+import io.github.solcott.activitytracker.data.activity.LengthCorrections
+import io.github.solcott.activitytracker.data.activity.LengthEdits
 import io.github.solcott.activitytracker.data.activity.NotSentYetException
+import io.github.solcott.activitytracker.data.activity.SwimLengths
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.activity.corrected
 import io.github.solcott.activitytracker.lexicon.AtJson
@@ -34,6 +37,7 @@ import io.github.solcott.activitytracker.lexicon.app.DetailsView
 import io.github.solcott.activitytracker.lexicon.app.GasSwitch
 import io.github.solcott.activitytracker.lexicon.app.GearChange
 import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
@@ -492,5 +496,32 @@ class ActivityExporterTest {
             // TCX keeps calories by lap, so only FIT has the total.
             if (format == ExportFormat.FIT) assertEquals(480, read.calories)
         }
+    }
+
+    /** feed/activity-export: the file built holds the corrected lengths' laps, and the imported one is as it came. */
+    @Test
+    fun aCorrectedSwimExportsAsCorrectedAndItsOriginalAsItCame() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(imported(fit, "Swim.fit"))
+        val lengths = List(20) { Length(it * 90, elapsed = 90, stroke = "freestyle", strokes = 18) }
+        val time = (0..1800 step 10).toList()
+        val data =
+            ActivityStreamData(
+                time = time,
+                distance = time.map { it * 50_000 / 1800 },
+                laps = List(2) { Lap(it * 900, elapsed = 900, moving = 900, distance = 250) },
+                lengths = lengths,
+            )
+        val swim = view(uri, Sport.SWIM).let { it.copy(record = it.record.copy(distance = 500, poolLength = 2_500, lengthCount = 20)) }
+        val corrected = LengthCorrections.apply(swim.record, data, SwimLengths(LengthEdits.split(lengths, 0, 2), 2_500))
+        serveStreams(uri, corrected.data)
+
+        for (format in listOf(ExportFormat.FIT, ExportFormat.TCX)) {
+            val file = s.exporter.export(swim.copy(record = corrected.record), format)
+            val read = ActivityFileReader(GarminJavaFitDecoder()).read(file.bytes).single()
+            assertEquals(listOf(275, 250), read.streams?.laps?.map { it.distance }, "$format")
+            assertEquals(525.0, read.distanceMeters!!, 0.5, "$format")
+        }
+        assertContentEquals(fit, s.exporter.original(swim.copy(record = corrected.record)).bytes)
     }
 }

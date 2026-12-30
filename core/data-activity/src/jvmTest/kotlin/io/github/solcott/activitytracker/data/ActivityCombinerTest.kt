@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data
 import io.github.solcott.activitytracker.data.activity.ActivityCombiner
 import io.github.solcott.activitytracker.data.activity.CombineMember
 import io.github.solcott.activitytracker.data.activity.CombinedRoute
+import io.github.solcott.activitytracker.data.activity.LengthEdits
 import io.github.solcott.activitytracker.data.activity.PrivacySettings
 import io.github.solcott.activitytracker.data.activity.RouteTrim
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
@@ -642,5 +643,60 @@ class ActivityCombinerTest {
         val record = ActivityCombiner.combine(uri("edge"), listOf(edge, member("watch", "09:00", "10:00")), now).record
         assertEquals(600, record.calories)
         assertEquals(listOf(TypedFigure.CALORIES), record.typedFigures)
+    }
+
+    /** A swim of 20 lengths of 25 m, 30 s each, its fourth split in two when [corrected]. */
+    private fun swim(rkey: String, from: String, to: String, corrected: Boolean): CombineMember {
+        val recorded = List(20) { Length(start = it * 30, elapsed = 30, strokes = 18) }
+        val lengths = if (corrected) LengthEdits.split(recorded, 3, 2) else recorded
+        val meters = lengths.size * 25
+        return member(
+            rkey,
+            from,
+            to,
+            sport = Sport.SWIM,
+            record = {
+                it.copy(
+                    distance = meters.toLong(),
+                    poolLength = 2_500,
+                    recordedDistance = 500L.takeIf { corrected },
+                    typedFigures = listOf(TypedFigure.LENGTHS).takeIf { corrected },
+                )
+            },
+            streams = { d ->
+                d.copy(
+                    distance = d.time.map { (it * 100L * meters / d.time.last()).toInt() },
+                    lengths = lengths,
+                    recordedLengths = recorded.takeIf { corrected },
+                )
+            },
+        )
+    }
+
+    /** feed/combined-activities, Swim and heart rate strap, and Rebuilt later. */
+    @Test
+    fun aCorrectedSwimsLengthsStayThroughARebuild() {
+        val watch = swim("watch", "09:00", "09:10", corrected = true)
+        val strap = member("strap", "09:00", "09:10", sport = Sport.SWIM, streams = { d -> d.copy(heartRate = d.time.map { 130 }) })
+        val third = member("third", "09:01", "09:10", sport = Sport.SWIM, streams = { d -> d.copy(altitude = d.time.map { 10 }) })
+        for (members in listOf(listOf(watch, strap), listOf(watch, strap, third))) {
+            val built = ActivityCombiner.combine(uri("watch"), members, now)
+            assertEquals(21, built.streams?.lengths?.size)
+            assertNull(built.streams?.recordedLengths, "its member holds them")
+            assertEquals(listOf<Any?>(525L, 21, null), built.record.run { listOf(distance, lengthCount, recordedDistance) })
+            assertTrue(TypedFigure.LENGTHS in built.record.typedFigures.orEmpty())
+        }
+        val plain = ActivityCombiner.combine(uri("watch"), listOf(swim("watch", "09:00", "09:10", corrected = false), strap), now)
+        assertNull(plain.record.typedFigures)
+    }
+
+    @Test
+    fun aCorrectedSwimBackToBackWithAnotherCountsWhole() {
+        val second = swim("second", "09:20", "09:30", corrected = false)
+        val built = ActivityCombiner.combine(uri("first"), listOf(swim("first", "09:00", "09:10", corrected = true), second), now)
+        assertEquals(listOf<Any?>(1_025L, 41), built.record.run { listOf(distance, lengthCount) })
+        assertTrue(TypedFigure.LENGTHS in built.record.typedFigures.orEmpty())
+        // The second swim's start after the 20 minutes between them, untouched by the first one's split.
+        assertEquals(1200, built.streams?.lengths?.get(21)?.start)
     }
 }

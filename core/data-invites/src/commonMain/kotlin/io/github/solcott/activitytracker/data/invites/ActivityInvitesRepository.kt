@@ -299,7 +299,10 @@ fun copyOf(invite: GetActivityInvite.Output, title: String?): ActivityDraft {
         maxSpeedMps = record.maxSpeed?.let { it.toDouble() / MM_PER_M },
         utcOffsetMinutes = record.utcOffset,
         route = route,
-        streams = invite.data?.copy(laps = null, legs = null, lengths = null, sets = null)?.takeIf { it.channels.isNotEmpty() },
+        streams =
+            invite.data?.copy(laps = null, legs = null, lengths = null, recordedLengths = null, sets = null)?.takeIf {
+                it.channels.isNotEmpty()
+            },
         copyOf = invite.invite.activity,
     )
 }

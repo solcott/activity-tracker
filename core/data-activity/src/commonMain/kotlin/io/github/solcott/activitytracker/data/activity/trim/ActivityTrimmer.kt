@@ -3,12 +3,14 @@ package io.github.solcott.activitytracker.data.activity.trim
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.BestEfforts
 import io.github.solcott.activitytracker.data.activity.CardPreviewData
+import io.github.solcott.activitytracker.data.activity.LengthCorrections
 import io.github.solcott.activitytracker.data.activity.isTyped
 import io.github.solcott.activitytracker.data.units.UnitFactors.MM_PER_M
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
 import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
@@ -34,6 +36,7 @@ object ActivityTrimmer {
         fun <T> List<T?>.kept(): List<T?> = keep.map { getOrNull(it) }
         fun moved(t: Int) = t - span.from
         fun within(start: Int, elapsed: Int) = start >= span.from && start + elapsed <= span.to
+        fun lengths(lengths: List<Length>) = lengths.filter { within(it.start, it.elapsed) }.map { it.copy(start = moved(it.start)) }
         // A set with no start was typed by hand: nothing says which part of the activity it was in, so it stays.
         fun sets(sets: List<WorkoutSet>) = sets.mapNotNull { set ->
             val start = set.start ?: return@mapNotNull set
@@ -52,7 +55,9 @@ object ActivityTrimmer {
                     },
                 diveAlerts = data.diveAlerts?.filter { it.time in span.from..span.to }?.map { it.copy(time = moved(it.time)) },
                 tankPressures = data.tankPressures?.map { it.copy(pressure = it.pressure.kept()) },
-                lengths = data.lengths?.filter { within(it.start, it.elapsed) }?.map { it.copy(start = moved(it.start)) },
+                lengths = data.lengths?.let(::lengths),
+                // Once what's left was never corrected, there is nothing else recorded to keep.
+                recordedLengths = data.recordedLengths?.let(::lengths)?.takeIf { it != data.lengths?.let(::lengths) },
                 sets = data.sets?.let(::sets),
                 legs = data.legs?.filter { within(it.start, it.elapsed) }?.map { it.copy(start = moved(it.start)) },
                 laps = null,
@@ -83,7 +88,7 @@ object ActivityTrimmer {
         val distance = record.distance?.let { d -> cut.distance?.let { (d - it).roundToLong().coerceAtLeast(0) } ?: d }
         val share = cut.share(record.movingTime?.toDouble())
         fun Int.scaled() = (this * share).roundToInt()
-        return CardPreviewData.summarized(
+        val summary =
             record.copy(
                 startedAt = record.startedAt + span.from.seconds,
                 recordedStart = record.recordedStart?.let { start -> start.copy(at = start.at?.plus(span.from.seconds)) },
@@ -115,9 +120,9 @@ object ActivityTrimmer {
                 cycles = record.cycles?.scaled(),
                 // Like the picture's summaries, of what's kept; none without streams to build them from.
                 bestEfforts = BestEfforts.of(trimmed),
-            ),
-            trimmed,
-        )
+            )
+        val wasCorrected = input.streams?.let { LengthCorrections.corrected(record, it) } == true
+        return CardPreviewData.summarized(trimmed?.let { LengthCorrections.trimmed(summary, it, wasCorrected) } ?: summary, trimmed)
     }
 
     /** [recorded], shrunk by the share a trim left of a distance: [to] of [from]. */

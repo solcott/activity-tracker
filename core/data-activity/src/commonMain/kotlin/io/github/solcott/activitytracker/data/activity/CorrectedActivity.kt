@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // One per kind of figure a correction lays on a recording.
+
 package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.data.units.UnitConversions
@@ -14,8 +16,28 @@ import kotlinx.serialization.Serializable
  */
 class RecordingCharts(val streams: GetActivityStreams.Output?)
 
-/** A recording with an edit's figures typed into it: its [record], its [data], and how its distance was [rescaled], if it was. */
-class CorrectedActivity(val record: ActivityRecord, val data: ActivityStreamData?, val rescaled: DistanceRescale?)
+/**
+ * A recording with an edit's figures typed into it: its [record], its [data], and how its distance was [rescaled], if it was, or its
+ * lengths were corrected ([swim]).
+ */
+class CorrectedActivity
+internal constructor(
+    val record: ActivityRecord,
+    val data: ActivityStreamData?,
+    val rescaled: DistanceRescale?,
+    internal val swim: SwimPlan? = null,
+    /** The change held lengths made from others than those recorded now, so they were left out. */
+    val lengthsKept: Boolean = false,
+) {
+    val changesCharts: Boolean
+        get() = rescaled != null || swim != null
+}
+
+/**
+ * What the first attempt at sending corrected lengths found, kept with the queued move before anything is written: what was [recorded] and
+ * whether the charts [moved], which a record or charts written since would no longer tell.
+ */
+@Serializable internal data class SwimPlan(val recorded: RecordedSwim, val moved: Boolean)
 
 /**
  * What the first attempt at sending a corrected distance found and worked out, kept with the queued move before anything is written: a
@@ -37,9 +59,34 @@ internal data class RescalePlan(
  * This recording, whole and exact, and its [data] with [change]'s figures typed into it: only those [FigureCorrections] offers, so what a
  * device recorded stays, and never its duration. Its start moves as [change] says (feed/time-correction), a dive's too. A distance typed
  * over a recorded one keeps that in `recordedDistance` and rescales what comes from distance ([DistanceRescale]); typing the recorded one
- * again, or clearing the typed one, restores it.
+ * again, or clearing the typed one, restores it. Corrected lengths are laid over the ones recorded, and what follows from them is worked
+ * out again ([LengthCorrections]).
  */
-fun ActivityRecord.corrected(change: FiguresChange, hasTrack: Boolean, data: ActivityStreamData?): CorrectedActivity {
+fun ActivityRecord.corrected(change: FiguresChange, hasTrack: Boolean, data: ActivityStreamData?): CorrectedActivity =
+    corrected(change, hasTrack, data, swim = null)
+
+/** [corrected], finishing what an earlier attempt planned for its lengths ([swim]). */
+internal fun ActivityRecord.corrected(
+    change: FiguresChange,
+    hasTrack: Boolean,
+    data: ActivityStreamData?,
+    swim: SwimPlan?,
+): CorrectedActivity {
+    val typed = withTyped(change, hasTrack, data)
+    val lengths = change.lengths ?: return typed
+    return typed.withLengths(lengths, swim)
+}
+
+private fun CorrectedActivity.withLengths(change: LengthsChange, planned: SwimPlan?): CorrectedActivity {
+    val matches = data != null && LengthCorrections.offered(record, data) && LengthCorrections.recordedLengths(data) == change.recorded
+    if (data == null || !matches) return CorrectedActivity(record, data, rescaled, lengthsKept = true)
+    val corrected = SwimLengths(change.lengths, change.pool)
+    val plan = planned ?: SwimPlan(LengthCorrections.recordedSwim(record, data), moved = LengthCorrections.moves(record, data, corrected))
+    val swum = LengthCorrections.apply(record, data, corrected, plan.recorded, plan.moved)
+    return CorrectedActivity(swum.record, swum.data, rescaled, plan)
+}
+
+private fun ActivityRecord.withTyped(change: FiguresChange, hasTrack: Boolean, data: ActivityStreamData?): CorrectedActivity {
     val offered = FigureCorrections.offered(this, hasTrack, data)
     fun edit(figure: String, edit: FigureEdit?) = edit.takeIf { figure in offered }
     val filled =
@@ -135,10 +182,11 @@ internal fun ActivityRecord.finishing(
  */
 internal fun ActivityRecord.withCorrectionsOf(edited: ActivityRecord, change: FiguresChange): ActivityRecord {
     val offered = FigureCorrections.offered(this, hasTrack = false, streams = null)
-    val typed = corrected(change.copy(distance = null, start = null), hasTrack = false, data = null).record
+    val typed = corrected(change.copy(distance = null, start = null, lengths = null), hasTrack = false, data = null).record
+    val swum = if (change.lengths == null) typed else LengthCorrections.withLengthsOf(typed, edited)
     val filled =
-        if (change.start == null) typed
-        else typed.copy(startedAt = edited.startedAt, utcOffset = edited.utcOffset, recordedStart = edited.recordedStart)
+        if (change.start == null) swum
+        else swum.copy(startedAt = edited.startedAt, utcOffset = edited.utcOffset, recordedStart = edited.recordedStart)
     if (change.distance == null || TypedFigure.DISTANCE !in offered) return filled
     return filled
         .copy(

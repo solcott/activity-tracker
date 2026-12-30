@@ -78,6 +78,14 @@ internal object CombinedStreams {
         }
     }
 
+    /** Whether any of the combined lengths are a member's whose athlete corrected them (feed/length-editor). */
+    fun takesCorrectedLengths(groups: List<Group>, rankings: Map<String, List<AtUri>>): Boolean = groups.any { group ->
+        rankings[CombinedChannel.LENGTHS]
+            .orEmpty()
+            .firstNotNullOfOrNull { uri -> group.members.firstOrNull { it.uri == uri && !it.streams?.lengths.isNullOrEmpty() } }
+            ?.let { LengthCorrections.corrected(it.record, it.streams) } == true
+    }
+
     private fun placed(members: List<CombineMember>, groups: List<Group>, start: Instant): Map<AtUri, Placed> {
         val pieces = groups.flatMap { it.pieces }.groupBy { it.member.uri }
         return members

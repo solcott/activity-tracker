@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.db.UploadItemEntity
 import io.github.solcott.activitytracker.data.invites.ActivityInvitesRepository
 import io.github.solcott.activitytracker.data.invites.Incoming
+import io.github.solcott.activitytracker.data.invites.copyOf
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
@@ -22,6 +23,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GetActivityInvite
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.Lap
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordedStart
@@ -220,6 +222,24 @@ class ActivityInvitesTest {
         assertEquals(3336L, record.distance)
         assertNull(record.recordedDistance)
         assertNull(record.typedFigures)
+    }
+
+    /** feed/length-editor: nor does the copy hold the lengths, or what the watch recorded. */
+    @Test
+    fun theCopyOfACorrectedSwimSaysNothingOfItsLengths() = runTest {
+        val s = pds.session()
+        val view = inviteView()
+        val swum = view.record.copy(recordedDistance = 3000, recordedPoolLength = 2_286, typedFigures = listOf(TypedFigure.LENGTHS))
+        val lengths = listOf(Length(start = 0, elapsed = 30))
+        val data = ActivityStreamData(time = listOf(0, 30), distance = listOf(0, 2_500), lengths = lengths, recordedLengths = lengths)
+        val copy = copyOf(GetActivityInvite.Output(view.copy(record = swum), data = data), null)
+        assertNull(copy.streams?.lengths)
+        assertNull(copy.streams?.recordedLengths)
+        val uri = repository(s).accept(GetActivityInvite.Output(view.copy(record = swum)), VisibilityChoice(Visibility.PUBLIC), null)
+        s.drain()
+        val stored = pds.stored.getValue(pds.repo).getValue("${Nsid.FEED_ACTIVITY}/${uri.rkey}")
+        val record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), stored)
+        assertEquals(listOf<Any?>(null, null, null), record.run { listOf(recordedDistance, recordedPoolLength, typedFigures) })
     }
 
     @Test

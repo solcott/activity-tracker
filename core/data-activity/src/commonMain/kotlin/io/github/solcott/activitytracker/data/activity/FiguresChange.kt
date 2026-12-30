@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.data.activity
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
+import io.github.solcott.activitytracker.lexicon.app.Length
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
@@ -34,6 +35,8 @@ data class FiguresChange(
     val lengthCount: FigureEdit? = null,
     /** A recording's corrected start or time zone; null when neither changed. */
     val start: StartCorrection? = null,
+    /** A recorded swim's corrected lengths and pool (feed/length-editor); null when neither changed. */
+    val lengths: LengthsChange? = null,
 ) {
     val isEmpty: Boolean
         get() = this == NONE
@@ -55,12 +58,20 @@ data class FiguresChange(
             poolLength = later.poolLength ?: poolLength,
             lengthCount = later.lengthCount ?: lengthCount,
             start = later.start ?: start,
+            lengths = later.lengths ?: lengths,
         )
 
     private companion object {
         val NONE = FiguresChange()
     }
 }
+
+/**
+ * A recorded swim's [lengths] and its [pool] in centimeters as an edit leaves them (feed/length-editor), and the [recorded] lengths it was
+ * made from: when those are no longer what was recorded as the change is sent, a trim or another device's change came first, and the
+ * lengths stay as they are.
+ */
+@Serializable data class LengthsChange(val lengths: List<Length>, val pool: Int?, val recorded: List<Length>)
 
 /**
  * An entry as an edit of its figures leaves it, every detail laid over, for the athlete's own week until the change is sent. It stays in

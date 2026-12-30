@@ -78,6 +78,7 @@ internal object CombinedSummary {
                 ?: elapsed.takeIf { excluded(rankings, StreamChannel.DISTANCE) }
         val measured = streams?.distance?.lastOrNull { it != null }?.let { it / CM_PER_M.toLong() }
         if (measured != null && CombinedStreams.takesTypedDistance(members, groups, rankings, start)) typed += TypedFigure.DISTANCE
+        if (CombinedStreams.takesCorrectedLengths(groups, rankings)) typed += TypedFigure.LENGTHS
         val distance = measured ?: total(StreamChannel.DISTANCE, TypedFigure.DISTANCE) { it.distance }
         val power = streams?.power?.let { StreamAnalytics.perSecond(streams.time, it) }
         val record = base.record

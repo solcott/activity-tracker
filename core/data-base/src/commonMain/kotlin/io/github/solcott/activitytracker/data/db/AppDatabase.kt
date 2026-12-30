@@ -50,6 +50,7 @@ fun <T : RoomDatabase> RoomDatabase.Builder<T>.addAppMigrations(): RoomDatabase.
         MIGRATION_20_21,
         MIGRATION_21_22,
         MIGRATION_22_23,
+        MIGRATION_23_24,
     )
 
 /** Runs one statement: `execSQL` blocks on most platforms and suspends on the web, so it has no common form. */
@@ -347,6 +348,9 @@ private val MIGRATION_22_23 =
         }
     }
 
+/** 23 → 24 (data/upload-queue): what of an edit wasn't saved, because the activity changed elsewhere before it was sent. */
+private val MIGRATION_23_24 = Migration(23, 24) { it.runSql("ALTER TABLE upload_item ADD COLUMN note TEXT") }
+
 @Database(
     entities =
         [
@@ -377,7 +381,7 @@ private val MIGRATION_22_23 =
             KnownAccountEntity::class,
             InboxSeenEntity::class,
         ],
-    version = 23,
+    version = 24,
 )
 // One accessor per DAO, which Room needs on the database class.
 @Suppress("TooManyFunctions")
@@ -671,6 +675,12 @@ interface OutboxDao {
 
     /** Replaces an operation's payload, with what an attempt worked out for the ones after it. */
     @Query("UPDATE outbox SET payload = :payload WHERE id = :id") suspend fun setPayload(id: Long, payload: String)
+
+    /** Write [id] as it is now: an operation sent before it may have changed its record since a run listed it. */
+    @Query("SELECT * FROM outbox WHERE id = :id") suspend fun write(id: Long): OutboxEntity?
+
+    /** Replaces a queued record, for one made on a change that couldn't be saved. */
+    @Query("UPDATE outbox SET recordJson = :recordJson WHERE id = :id") suspend fun setRecord(id: Long, recordJson: String)
 
     @Query("UPDATE outbox SET attempts = attempts + 1, lastError = :error WHERE id = :id") suspend fun markFailed(id: Long, error: String)
 
