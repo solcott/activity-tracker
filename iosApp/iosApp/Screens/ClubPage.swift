@@ -1,28 +1,38 @@
 import SwiftUI
 import UIKit
 
-/// A club's page (clubs/club-page, clubs/club-feed), drawn from the states `ClubPresenter` publishes, as the shared page lays it out
-/// (redesign-club-page D1 to D9). Non-members, and anyone on About, get the full header: the cover and home-area mosaic with the club's
-/// avatar overlapping it, the name, its sports, place and members on one muted line, the visibility badge, and the main action. A member
-/// on any other view gets the header folded into one identity row with the Member menu, then This week at the club (the next ride, the
-/// week's strip with its event days ringed, the week's totals), then the view row, which pins under the bar once scrolled away. About,
-/// Rules and Members are groups. Every view is one list on the open page (`openPage`). Discussions lists the members' threads (`ClubDiscussions.swift`), and Our trails a steward's trails
-/// (`ClubTrails.swift`). On a wide window the header, the main action and This week stay in a 400-point pane beside the view. What it says is Kotlin's (`ClubTexts`, `ClubPageTexts`,
-/// `ClubDiscussionTexts`, `ClubState.accessNote`).
+/// A club's page (clubs/club-page, clubs/club-feed), drawn from the states `ClubPresenter` publishes. One header leads every view for every
+/// viewer (`ClubHeaderView`): the club's own colour, its avatar and name, a member's figures for the week or anyone else's main action, and
+/// its ridge or cover photo. A member's menu is in the bar. Under the header a member gets the club's week (the next ride, the week's strip
+/// with its event days ringed, the goals), then everyone the view row, which pins under the bar once scrolled away. About, Rules, Home area
+/// and Members are groups. Every view is one list on the open page (`openPage`). Discussions lists the members' threads
+/// (`ClubDiscussions.swift`), and Our trails a steward's trails (`ClubTrails.swift`). Once a side pane fits (`SidePane`) the header runs
+/// across the page over two columns: the view row and its view, and the week or a visitor's goals at the trailing side. What it says is Kotlin's (`ClubTexts`,
+/// `ClubPageTexts`, `ClubDiscussionTexts`, `ClubState.accessNote`).
 struct ClubPage: View {
     let state: ClubState
     @Environment(\.stats) private var shownStats
     @Environment(\.clock) private var clock
     @State private var confirmingLeave = false
-    /// Whether the header or identity row has scrolled out of view, when the bar takes the club's name.
+    /// The club's name has scrolled under the bar, which then names the page.
+    @State private var titleGone = false
+    /// The whole header has, so the bar is the system's again. Until then, and before the club has loaded, it is the club's colour.
     @State private var headerGone = false
+    /// A phone's cover photo has scrolled under the bar, which then takes the club's colour.
+    @State private var coverGone = false
+    @State private var headline = ListHeadline()
+    @State private var header = ListHeadline()
+    /// Whether the sun has risen this visit.
+    @State private var sunRisen = false
     /// Whether the list's own view row has scrolled away, when a copy pins under the bar.
     @State private var pickerGone = false
-    /// The page's size, for whether a side pane fits.
+    /// Where the view row starts, so it is known gone however fast it was flung away.
+    @State private var pickerTop = ListHeadline()
     @State private var size: CGSize = .zero
-
-    /// Whether the identity shows in a pane beside the page (`SidePane.fits`), as the shared page's Expanded.
-    private var wide: Bool { SidePane.fits(size) }
+    /// How far under the screen's top the page starts, below its bar.
+    @State private var topInset: CGFloat = 0
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ContentStateView(state.content, errorKind: .LoadClub, retry: { send(ClubEvent.Retry.shared) }) {
@@ -33,6 +43,11 @@ struct ClubPage: View {
         } action: {
             size = $0
         }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top
+        } action: {
+            topInset = $0
+        }
         // An approval, a new role or a member joining happens elsewhere; pulling reloads the club and the viewer's standing.
         .pullToRefresh(refreshing: refreshing(state.content, .LoadClub)) { send(ClubEvent.Retry.shared) }
         .clubThreadSheet(state.compose)
@@ -40,8 +55,14 @@ struct ClubPage: View {
         .trailStatusSheet(state.statusSheet)
         // The club's rules to agree to before joining (clubs/club-moderation).
         .sheet(isPresented: .shown(state.rulesOpen) { send(ClubEvent.CloseRules.shared) }) { ClubRulesSheet(state: state) }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .headerBar(shows: !headerGone, ground: colors.ground, clear: coverUnderBar)
+        .pageTitle(
+            Text(verbatim: state.view?.basic.displayName ?? String(localized: .clubTitle)), titleShown: state.view == nil || titleGone,
+            // Never the glass, which turns light over a bright photo under the menu's white label: over a photo it has its own backing.
+            onSky: !headerGone
+        ) {
+            if state.view != nil && state.action == .Member { memberMenu }
+        }
         .alert(Text(.clubLeaveTitle(state.view?.basic.displayName ?? "")), isPresented: $confirmingLeave) {
             Button(role: .destructive) {
                 send(ClubEvent.Leave.shared)
@@ -75,87 +96,121 @@ struct ClubPage: View {
         }
     }
 
-    /// The bar's title: empty while the header card shows the name, the name once it has scrolled away, and Club before it loads.
-    private var title: String {
-        guard let name = state.view?.basic.displayName else { return String(localized: .clubTitle) }
-        return headerGone ? name : ""
+    private var colors: ClubColors { ClubColors(did: state.club, dark: scheme == .dark) }
+
+    /// From 600 points a cover stands beside the header's words.
+    private var beside: Bool { size.width >= OpenEdges.wide }
+
+    /// Whether the week or a visitor's goals stand in a column of their own beside the views.
+    private var paned: Bool { state.hasTrailingColumn && SidePane.fits(size) }
+
+    /// The views' widest text, as every open page's.
+    private static let readable: CGFloat = 720
+
+    /// Where the views' text starts and ends beside the column; nil without one, when each list centres its own.
+    private var viewEdges: OpenEdges? {
+        paned ? .of(width: size.width, readable: Self.readable, column: SidePane.width) : nil
     }
 
-    /// The shown view's list under the header or a member's folded one, the picker pinned under the bar once its row has scrolled away; on a
-    /// wide window the full identity stays in a 400-point pane beside it.
-    @ViewBuilder
+    /// Where the header's words start and its cover ends: across the page, the column too.
+    private var headerEdges: OpenEdges {
+        paned ? .of(width: size.width, readable: Self.readable + SidePane.width) : .of(width: size.width)
+    }
+
+    /// A phone's cover, which runs from the screen's top under the bar.
+    private var topCover: String? { beside ? nil : state.cover }
+
+    private var coverUnderBar: Bool { topCover != nil && !coverGone && !headerGone }
+
+    /// The ridge's height: less in a wide window, and least where the words need the room.
+    private var ridgeHeight: CGFloat {
+        if typeSize.isAccessibilitySize || (size.height > 0 && size.height < 500) { return 64 }
+        return beside ? 120 : 156
+    }
+
+    /// The shown view's list under the header, with a copy of the view row under the bar once its own has scrolled away, over the list so
+    /// nothing moves.
     private var page: some View {
-        if wide {
-            SidePaneStack(divided: false) {
-                List {
-                    identity
-                    if state.showsWeek(wide: true) { weekGroup(top: PageRhythm.sectionGap) }
-                }
-                .openPage(edges: OpenEdges())
-            } main: {
-                tabList(compact: false)
-            }
-        } else {
-            tabList(compact: true)
-        }
-    }
-
-    /// The shown view's list, with the picker pinned under the bar beside the identity pane, or once its own row has scrolled away.
-    @ViewBuilder
-    private func tabList(compact: Bool) -> some View {
         Group {
             switch state.tab {
-            case .About: aboutList(compact: compact)
-            case .Stats: statsList(compact: compact)
-            case .Discussions: discussionsList(compact: compact)
-            case .Events: eventsList(compact: compact)
-            case .Trails: trailsList(compact: compact)
+            case .About: aboutList()
+            case .Stats: statsList()
+            case .Discussions: discussionsList()
+            case .Events: eventsList()
+            case .Trails: trailsList()
             case .Members:
                 List {
-                    topRows(compact: compact)
+                    topRows
                     VouchedOrganizationRows(
                         members: state.organizations, retry: { send(ClubEvent.RetryOrganizations.shared) },
                         loadMore: { send(ClubEvent.LoadMoreOrganizations.shared) },
                         open: { send(ClubEvent.OpenOrganization(did: $0, isClub: $1)) })
                 }
                 .openPage()
-            default: feedList(compact: compact)
+            default: feedList()
             }
         }
-        // Beside the identity pane the picker heads the list; folded, it follows the identity row and a copy pins under the bar once it
-        // scrolls away, over the list so nothing moves.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if !compact {
-                pinnedPicker(top: Self.headerTop).background(Color(.systemBackground))
-            }
+        .environment(\.pageEdges, viewEdges)
+        .listHeadlineTitle($titleGone, headline)
+        .listHeadlineTitle($headerGone, header)
+        .listHeadlineTitle($pickerGone, pickerTop)
+        .onScrollGeometryChange(for: Bool.self) { scroll in
+            scroll.contentOffset.y > ClubCoverBehind.height - 2 * scroll.contentInsets.top
+        } action: { _, gone in
+            coverGone = gone
+        }
+        .headerBehind(header, shows: !headerGone, ground: colors.ground) {
+            if let topCover { ClubCoverBehind(url: topCover, colors: colors, header: header) }
         }
         .overlay(alignment: .top) {
-            if compact && pickerGone {
-                pinnedPicker(top: 8).background(.bar)
+            if pickerGone { pinnedPicker }
+        }
+        .overlay(alignment: .topTrailing) {
+            if paned {
+                List {
+                    visitorGoals
+                    if state.showsWeekRows(wide: true) { weekGroup }
+                }
+                .openPage(edges: OpenEdges())
+                .contentMargins(.bottom, 24, for: .scrollContent)
+                .frame(width: SidePane.width)
+                .modifier(UnderHeader(header: header))
+                .padding(.trailing, max(0, headerEdges.trailing - PageRhythm.gutter))
             }
         }
     }
 
-    /// The rows over every view: a member's identity row or everyone else's full header with the main action, what failed and the access
-    /// note, This week at the club, then the view row.
-    @ViewBuilder
-    func topRows(compact: Bool) -> some View {
-        if compact {
-            let week = state.showsWeek(wide: false)
-            if state.foldsHeader {
-                identityRow.openRow(top: Self.headerTop)
-                notes
-            } else {
-                identity
+    /// The rows over every view: the header, what failed and the access note, a visitor's goals or a member's week, then the view row.
+    @ViewBuilder var topRows: some View {
+        if let club = state.view?.basic {
+            Section {
+                ClubHeaderView(
+                    state: state, club: club, colors: colors, edges: headerEdges, beside: beside, paned: paned,
+                    coverRoom: max(0, ClubCoverBehind.height - topInset), ridgeHeight: ridgeHeight, sunRisen: $sunRisen,
+                    titlePlaced: headline.placed(maxY:), placed: header.placed(maxY:)
+                ) {
+                    mainAction
+                }
+                .listRowInsets(EdgeInsets())
+                // Clear, so the page's own ground or photo behind it shows through where the row draws none.
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
-            if week { weekGroup(top: PageRhythm.groupGap) }
-            tabPicker
-                .onScrollVisibilityChange(threshold: 0.99) { visible in pickerGone = !visible }
-                .openRow(top: week ? PageRhythm.groupGap : PageRhythm.gutter, bottom: Self.pickerFoot(state.tab))
-        } else if state.tab == .Feed || state.tab == .Stats {
-            // The bar the picker is in brings the rest of the space.
-            Color.clear.frame(height: 8).openRow().accessibilityHidden(true)
+            .listSectionSeparator(.hidden)
         }
+        RefreshStatusView(state: state.content, errorKind: .LoadClub) { send(ClubEvent.Retry.shared) }.listStatusRow()
+        notes
+        if !paned {
+            visitorGoals
+            if state.showsWeekRows(wide: false) { weekGroup }
+        }
+        tabPicker
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .global).minY
+            } action: {
+                pickerTop.placed(maxY: $0)
+            }
+            .openRow(top: PageRhythm.groupGap, bottom: Self.pickerFoot(state.tab))
     }
 
     /// What failed, and what the club shows a viewer who isn't in it.
@@ -176,17 +231,14 @@ struct ClubPage: View {
         }
     }
 
-    /// Over the header, and beside it over the view row.
-    private static let headerTop: CGFloat = 12
-
-    private func feedList(compact: Bool) -> some View {
+    private func feedList() -> some View {
         PagedList(
-            // The identity row and the picker stay over a first load or failure, so About is always one tap away.
+            // The header and the picker stay over a first load or failure, so About is always one tap away.
             state.feed, of: ActivityView.self, errorKind: .LoadClubFeed, id: { $0.uri.value }, keepsTop: true,
             sections: { PagedSection.each($0) { $0.uri.value } }, open: true,
             retry: { send(ClubEvent.RetryFeed.shared) }, loadMore: { send(ClubEvent.LoadMoreFeed.shared) }
         ) {
-            topRows(compact: compact)
+            topRows
         } row: { activity in
             ActivityCardView(activity: activity, viewerDid: state.viewerDid, revealed: state.revealed) {
                 send(ClubEvent.Activity(event: $0))
@@ -199,53 +251,47 @@ struct ClubPage: View {
     }
 
     /// The view row over the list, on the edges of its text.
-    private func pinnedPicker(top: CGFloat) -> some View {
-        tabPicker
-            .openBarEdges()
-            .padding(.top, top)
-            .padding(.bottom, 8)
-    }
-
-    /// A member's header folded into one row: the club's avatar, name and place with its members, the Member menu at its end.
     @ViewBuilder
-    private var identityRow: some View {
-        if let basic = state.view?.basic {
-            ClubIdentityRow(
-                club: basic, line: ClubPageTexts.shared.compactLine(state: state),
-                spoken: ClubPageTexts.shared.identitySpoken(state: state),
-                domain: state.compactDomain, steward: state.stewardBadge
-            ) {
-                mainAction.controlSize(.small)
-            }
-            // The bar takes the name once this row has scrolled out of view.
-            .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
+    private var pinnedPicker: some View {
+        if let edges = viewEdges {
+            // Only over the views, since the column beside them scrolls on its own; under the bar it runs across the page, so no end shows.
+            tabPicker
+                .padding(.leading, edges.leading)
+                .padding(.trailing, PageRhythm.gutter)
+                .padding(.vertical, 8)
+                .background(.bar, ignoresSafeAreaEdges: [])
+                .padding(.trailing, edges.trailing - PageRhythm.gutter)
+                .background(alignment: .top) { Color.clear.frame(maxWidth: .infinity).frame(height: 0).background(.bar) }
+        } else {
+            tabPicker
+                .openBarEdges()
+                .padding(.vertical, 8)
+                .background(.bar)
         }
     }
 
-    /// This week at the club (design D3): under its heading, the next ride as the Events view's row, then the week's strip with its ringed
-    /// event days and the week line, then the club's goals, each only when it has something to show.
+    /// The club's week: the next ride as the Events view's row, the week's strip with its ringed event days, then the club's goals, each
+    /// only when it has something to show. Its heading is only read out: the header's figures already say "This week".
     @ViewBuilder
-    private func weekGroup(top: CGFloat) -> some View {
+    private var weekGroup: some View {
         if let week = state.week {
-            let line = ClubPageTexts.shared.weekLine(total: week.total, sport: week.sport, units: shownStats.units)
-            OpenGroup(top: top) {
+            Color.clear.frame(height: PageRhythm.groupGap)
+                .accessibilityElement()
+                .accessibilityLabel(Text(ClubPageTexts.shared.weekHeading))
+                .accessibilityAddTraits(.isHeader)
+                .openRow()
+            OpenGroup(top: 0) {
                 if let next = week.next {
                     ClubEventCardView(event: next) { send(ClubEvent.OpenEvent(uri: next.uri.value)) }
+                        .openInsets(top: 0, bottom: 11)
                         .openQuiet()
                 }
-                if week.showsStrip || line != nil {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if week.showsStrip {
-                            WeekStrip(
-                                days: state.weekDays.elements(as: WeekDay.self),
-                                spoken: AppStrings.string(ClubPageTexts.shared.weekSpoken(week: week))
-                            ) { day in
-                                if let event = state.weekDayEvent(day: day.date) { send(event) }
-                            }
-                        }
-                        if let line {
-                            Text(line).font(.subheadline).foregroundStyle(.secondary)
-                        }
+                if week.showsStrip {
+                    WeekStrip(
+                        days: state.weekDays.elements(as: WeekDay.self),
+                        spoken: AppStrings.string(ClubPageTexts.shared.weekSpoken(week: week))
+                    ) { day in
+                        if let event = state.weekDayEvent(day: day.date) { send(event) }
                     }
                     .openQuiet()
                 }
@@ -258,8 +304,6 @@ struct ClubPage: View {
                     // The list of goals ends with its add row (DESIGN.md "Create actions"), as the shared page's does.
                     AddRow(ClubPageTexts.shared.setGoal) { send(ClubEvent.NewGoal.shared) }
                 }
-            } heading: {
-                SectionHeader(ClubPageTexts.shared.weekHeading)
             }
         }
     }
@@ -333,25 +377,14 @@ struct ClubPage: View {
         }
     }
 
-    /// The full header with the main action, then a visitor's goals: over About and an outsider's views, and a wide window's side pane.
-    @ViewBuilder private var identity: some View {
-        RefreshStatusView(state: state.content, errorKind: .LoadClub) { send(ClubEvent.Retry.shared) }.listStatusRow()
-        if let club = state.view {
-            header(club.basic).openRow(top: Self.headerTop)
-            mainAction.openRow(top: 12)
-        }
-        notes
-        visitorGoals
-    }
-
-    /// About, Rules and Members (design D5): the club's words, its numbered rules, and "Members (37)" over the first eight, then All 37
+    /// About, Rules, Home area and Members: the club's words, its numbered rules, the map of where it meets, and "Members (37)" over the first eight, then All 37
     /// opening the rest in place.
-    private func aboutList(compact: Bool) -> some View {
+    private func aboutList() -> some View {
         let rules = state.rules.elements(as: ClubRuleView.self)
         let members = state.members.elements(as: ClubMemberView.self)
         let first = PageRhythm.top(first: true, titled: true)
         return List {
-            topRows(compact: compact)
+            topRows
             if let about = state.about {
                 OpenGroup(top: first) {
                     MentionedText(text: about, selectable: true) { send(ClubEvent.OpenMention(target: $0)) }.openInsets(vertical: 0)
@@ -366,8 +399,23 @@ struct ClubPage: View {
                     SectionHeader(.clubRules)
                 }
             }
-            if !members.isEmpty {
+            if let area = state.homeArea {
                 OpenGroup(top: state.about == nil && rules.isEmpty ? first : PageRhythm.sectionGap) {
+                    RouteMapView(map: area, height: 200, area: true)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(
+                            state.view?.basic.homeLocation.map { Text(verbatim: $0.name) } ?? Text(ClubPageTexts.shared.homeAreaHeading)
+                        )
+                        .accessibilityAddTraits(.isImage)
+                        .openInsets(vertical: 0)
+                        .openQuiet()
+                } heading: {
+                    SectionHeader(ClubPageTexts.shared.homeAreaHeading)
+                }
+            }
+            if !members.isEmpty {
+                OpenGroup(top: state.about == nil && rules.isEmpty && state.homeArea == nil ? first : PageRhythm.sectionGap) {
                     ForEach(members, id: \.actor.did.value) { memberRow($0) }
                     if state.offersAllMembers {
                         AppTextButton(ClubPageTexts.shared.allMembers(count: state.memberCount)) {
@@ -390,9 +438,8 @@ struct ClubPage: View {
             opens: { send(ClubEvent.OpenMember(did: member.actor.did.value)) })
     }
 
-    /// The one way in or out, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a muted note
-    /// for an invite-only club; Accept invite and Decline; or a member's quiet Member menu holding Leave, after Invite people and
-    /// Manage club for owners, admins and moderators.
+    /// Someone else's way in, in the header, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a
+    /// muted note for an invite-only club; or Accept invite and Decline. A member has the bar's menu instead (`memberMenu`).
     @ViewBuilder
     private var mainAction: some View {
         let busy = state.acting
@@ -408,13 +455,13 @@ struct ClubPage: View {
                     Spacer()
                     AppSecondaryButton(.clubCancelRequest) { send(ClubEvent.CancelRequest.shared) }.disabled(busy)
                 }
-                Text(.clubRequestedNote).font(.footnote).foregroundStyle(.secondary)
+                Text(.clubRequestedNote).font(.footnote).foregroundStyle(.muted)
             }
         case .InviteOnly:
-            Text(.clubInviteOnlyNote).foregroundStyle(.secondary)
+            Text(.clubInviteOnlyNote).foregroundStyle(.muted)
         case .Banned:
             // Banned by the club (clubs/club-moderation): a muted note, and neither Join nor Leave.
-            Text(ClubModerationTexts.shared.banned).foregroundStyle(.secondary)
+            Text(ClubModerationTexts.shared.banned).foregroundStyle(.muted)
         case .Invited:
             HStack(spacing: 8) {
                 AppButton(.clubAcceptInvite, wide: true) { send(ClubEvent.AcceptInvite.shared) }
@@ -426,122 +473,73 @@ struct ClubPage: View {
             if let notice = state.signInNotice {
                 SignInAgainNoticeRow(notice: notice, alignment: .leading) { send(ClubEvent.SignInAgain.shared) }.disabled(busy)
             }
-        case .Member:
-            Menu {
-                if state.canInvite {
-                    Button {
-                        send(ClubEvent.InvitePeople.shared)
-                    } label: {
-                        Text(.clubInvitePeople)
-                    }
-                }
-                if state.canManage {
-                    Button {
-                        send(ClubEvent.Manage.shared)
-                    } label: {
-                        Text(.clubManage)
-                    }
-                }
-                if state.offersNewGoal {
-                    Button {
-                        send(ClubEvent.NewGoal.shared)
-                    } label: {
-                        Text(ClubPageTexts.shared.newGoal)
-                    }
-                }
-                // Whether this club's feed shows the member's activities, saved at once (clubs/club-feed).
-                if let shown = state.shownHere {
-                    Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownHere(show: $0)) })) {
-                        Text(ClubPageTexts.shared.showMineHere)
-                    }
-                }
-                // Whether this club's stats list the member, saved at once (clubs/club-stats).
-                if let listed = state.listedHere {
-                    Toggle(isOn: Binding(get: { listed }, set: { send(ClubEvent.SetListedHere(listed: $0)) })) {
-                        Text(ClubStatsTexts.shared.listMeHere)
-                    }
-                }
-                // Whether non-members see the member in the list of a club that shows its members (clubs/club-membership).
-                if let shown = state.shownToNonMembers {
-                    Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownToNonMembers(shown: $0)) })) {
-                        Text(ClubPageTexts.shared.showMeToNonMembers)
-                    }
-                }
-                Button(role: .destructive) {
-                    confirmingLeave = true
-                } label: {
-                    Text(.clubLeave)
-                }
-            } label: {
-                // The title then a small chevron, as the shared menu button reads, so the folded identity row keeps its room.
-                HStack(spacing: 4) {
-                    Text(.clubMember)
-                    Image(.chevronDown).imageScale(.small).accessibilityHidden(true)
-                }
-            }
-            .buttonStyle(.bordered)
-            .disabled(busy)
         default:
             EmptyView()
         }
     }
 
-    /// The full header (design D2): the cover and home-area mosaic with the club's avatar overlapping its bottom edge, ringed in the
-    /// page's colour; the name; its sports, place and members on one muted line; and the visibility badge. Without a mosaic, the avatar
-    /// alone heads it.
-    private func header(_ club: ClubViewBasic) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let mosaic = state.mosaic {
-                ZStack(alignment: .bottomLeading) {
-                    ClubHeaderMosaic(mosaic: mosaic).padding(.bottom, Self.avatarSize / 2)
-                    ClubAvatar(club: club, size: Self.avatarSize)
-                        .overlay {
-                            ClubAvatar.shape(Self.avatarSize).strokeBorder(Color(.systemBackground), lineWidth: Self.avatarRing)
-                        }
-                        .padding(.leading, 16)
-                }
-            } else {
-                ClubAvatar(club: club, size: Self.avatarSize)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: club.displayName).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader).selectable()
-                if let line = ClubPageTexts.shared.headerLine(state: state) {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
-                }
-                // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain (clubs/trail-stewards).
-                ClubBadges(
-                    visibility: ClubTexts.shared.visibility(club: club),
-                    steward: state.stewardBadge,
-                    domain: state.domain,
-                    organizationClass: state.organizationClass,
-                    marks: state.identityMarks,
-                    name: club.displayName,
-                    onOpen: { did, isClub in state.eventSink(ClubEvent.OpenOrganization(did: did, isClub: isClub)) }
-                )
-                // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account (clubs/organization-accounts).
-                if let staff = state.staffOf {
-                    Button {
-                        if let open = state.openStaffOf { send(open) }
-                    } label: {
-                        FlowRow(spacing: 6, lineSpacing: 4) {
-                            Text(staff).font(.subheadline).foregroundStyle(.tint)
-                            if let domain = state.staffOfDomain {
-                                DomainBadge(domain: domain, organizationClass: state.staffOfClass)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(state.openStaffOf == nil)
+    /// The Member menu in the page's bar, on every view and however far it is scrolled: Invite people and Manage club for owners, admins and
+    /// moderators, New club goal, what the club shows of the member, and Leave.
+    private var memberMenu: some View {
+        Menu {
+            if state.canInvite {
+                Button {
+                    send(ClubEvent.InvitePeople.shared)
+                } label: {
+                    Text(.clubInvitePeople)
                 }
             }
+            if state.canManage {
+                Button {
+                    send(ClubEvent.Manage.shared)
+                } label: {
+                    Text(.clubManage)
+                }
+            }
+            if state.offersNewGoal {
+                Button {
+                    send(ClubEvent.NewGoal.shared)
+                } label: {
+                    Text(ClubPageTexts.shared.newGoal)
+                }
+            }
+            // Whether this club's feed shows the member's activities, saved at once (clubs/club-feed).
+            if let shown = state.shownHere {
+                Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownHere(show: $0)) })) {
+                    Text(ClubPageTexts.shared.showMineHere)
+                }
+            }
+            // Whether this club's stats list the member, saved at once (clubs/club-stats).
+            if let listed = state.listedHere {
+                Toggle(isOn: Binding(get: { listed }, set: { send(ClubEvent.SetListedHere(listed: $0)) })) {
+                    Text(ClubStatsTexts.shared.listMeHere)
+                }
+            }
+            // Whether non-members see the member in the list of a club that shows its members (clubs/club-membership).
+            if let shown = state.shownToNonMembers {
+                Toggle(isOn: Binding(get: { shown }, set: { send(ClubEvent.SetShownToNonMembers(shown: $0)) })) {
+                    Text(ClubPageTexts.shared.showMeToNonMembers)
+                }
+            }
+            Button(role: .destructive) {
+                confirmingLeave = true
+            } label: {
+                Text(.clubLeave)
+            }
+        } label: {
+            // The title then a small chevron, as the shared menu button reads.
+            HStack(spacing: 4) {
+                Text(.clubMember)
+                Image(.chevronDown).imageScale(.small).accessibilityHidden(true)
+            }
+            .padding(.horizontal, coverUnderBar ? 14 : 0)
+            .frame(minHeight: coverUnderBar ? 40 : nil)
+            .background(coverUnderBar ? ClubColors.overPhoto : .clear, in: Capsule())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // The bar takes the name once the header has scrolled out of view.
-        .onScrollVisibilityChange(threshold: 0.01) { visible in headerGone = !visible }
+        .disabled(state.acting)
+        // White on the club's colour and its photo, never the app's violet; the system bar's own after.
+        .tint(headerGone ? nil : HeaderColors.ink)
     }
-
-    private static let avatarSize: CGFloat = 64
-    private static let avatarRing: CGFloat = 3
 
     func send(_ event: any ClubEvent) {
         state.eventSink(event)
@@ -553,7 +551,7 @@ struct ClubPage: View {
 extension ClubPage {
     /// The board under the stats once the club has counted an activity; before that, the stats' first load or why the view is empty.
     @ViewBuilder
-    fileprivate func statsList(compact: Bool) -> some View {
+    fileprivate func statsList() -> some View {
         if let content = state.statsContent, content.everCounted {
             PagedList(
                 state.board, of: ClubLeaderEntry.self, errorKind: .LoadClubLeaderboard, id: { $0.actor.did.value }, keepsTop: true,
@@ -565,7 +563,7 @@ extension ClubPage {
                 }, open: true,
                 retry: { send(ClubEvent.RetryBoard.shared) }, loadMore: { send(ClubEvent.LoadMoreBoard.shared) }
             ) {
-                topRows(compact: compact)
+                topRows
                 statsHead(content)
             } row: { entry in
                 boardRow(entry, sport: content.sport)
@@ -576,7 +574,7 @@ extension ClubPage {
             }
         } else {
             List {
-                topRows(compact: compact)
+                topRows
                 statsStatus
             }
             .openPage()
@@ -657,6 +655,11 @@ extension ClubPage {
 #if DEBUG
     #Preview("Club") {
         SamplePages(Samples.club) { state in NavigationStack { ClubPage(state: state) } }
+    }
+
+    #Preview("Header") {
+        SamplePages(Samples.clubHeader) { state in NavigationStack { ClubPage(state: state) } }
+            .environment(\.clock, Samples.clock)
     }
 
     #Preview("Feed") {

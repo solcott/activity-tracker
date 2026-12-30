@@ -206,8 +206,6 @@ struct DesignSnapshotTests {
 
     @Test func clubRows() { assertAppSnapshot(of: DesignGallery.clubRows, size: panel, named: "clubRows") }
 
-    @Test func clubMosaics() { assertAppSnapshot(of: DesignGallery.clubMosaics, size: panel, named: "clubMosaics") }
-
     @Test func photos() { assertAppSnapshot(of: DesignGallery.photos, size: panel, named: "photos") }
 
     @Test func likes() { assertAppSnapshot(of: DesignGallery.likes, size: CGSize(width: 393, height: 120), named: "likes") }

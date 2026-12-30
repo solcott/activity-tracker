@@ -43,6 +43,7 @@ private struct IdentityChip<SheetBody: View>: View {
     @ViewBuilder let sheet: () -> SheetBody
 
     @State private var open = false
+    @Environment(\.schemeUnderHeader) private var pageScheme
 
     var body: some View {
         Button {
@@ -53,10 +54,15 @@ private struct IdentityChip<SheetBody: View>: View {
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $open) {
-            sheet()
+            page
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    /// The sheet over the page, in the page's own colours though its chip is on a header.
+    @ViewBuilder private var page: some View {
+        if let pageScheme { sheet().offHeader(pageScheme).tint(Color(.accent)) } else { sheet() }
     }
 }
 

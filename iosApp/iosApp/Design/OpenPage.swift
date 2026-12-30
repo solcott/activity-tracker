@@ -82,13 +82,14 @@ private struct OpenPage: ViewModifier {
     let given: OpenEdges?
     @State private var measured = OpenEdges()
     @Environment(\.columnEdges) private var column
+    @Environment(\.pageEdges) private var page
 
     func body(content: Content) -> some View {
         content
             .listStyle(.plain)
             .listSectionSpacing(0)
             .environment(\.defaultMinListRowHeight, 0)
-            .environment(\.openEdges, given ?? column ?? measured)
+            .environment(\.openEdges, given ?? column ?? page ?? measured)
             .onGeometryChange(for: OpenEdges.self) {
                 .of(width: $0.size.width)
             } action: {
@@ -366,6 +367,10 @@ extension EnvironmentValues {
     /// Where the text of an open page starts and ends in a column that says so (a map's sheet or panel, whose list keeps to the gutter its
     /// sign or heading is on, however wide); nil where the page measures its own width.
     @Entry var columnEdges: OpenEdges?
+
+    /// Where the text of a page's lists starts and ends when it leaves room for a trailing column laid over them, for lists that don't take
+    /// their edges as `openPage(edges:)` does; nil where the page measures its own width.
+    @Entry var pageEdges: OpenEdges?
 
     /// Whether a `SectionHeader` heads an open page's group, so it is set at the section size rather than as a grouped list's header.
     @Entry var onOpenPage = false

@@ -13,40 +13,61 @@ nonisolated enum HeaderColors {
 }
 
 extension View {
-    /// Draws this view on the violet header: `.primary` white, `.secondary` muted white and the system's colours their dark ones. The caller
-    /// paints the dusk outside it.
-    func onHeader() -> some View {
-        foregroundStyle(HeaderColors.ink, HeaderColors.muted)
-            .tint(Color(.accent))
-            .environment(\.colorScheme, .dark)
-            .environment(\.onHeader, true)
+    /// Draws this view on a header: `.primary` white, `.secondary` muted white and the system's colours their dark ones. The caller paints
+    /// the ground outside it. Its marks and buttons are the app's light violet on the activity's dusk, and white, a filled button's label in
+    /// the ground's own colour, on any other `ground` (a club's), where violet reads as neither the app nor the club.
+    func onHeader(ground: Color? = nil) -> some View {
+        modifier(OnHeader(ground: ground))
     }
 
     /// Puts what belongs to the page, such as a map on its basemap, back in the page's own `scheme` inside the header.
     func offHeader(_ scheme: ColorScheme) -> some View {
         foregroundStyle(Color(.label), Color(.secondaryLabel))
             .environment(\.onHeader, false)
+            .environment(\.headerGround, nil)
             .environment(\.colorScheme, scheme)
     }
 
-    /// The page's own ground with the header's violet behind the bar and behind a pull while `header` is under the bar (`shows`).
-    func headerBehind(_ header: ListHeadline, shows: Bool) -> some View {
+    /// The page's own ground with the header's `color` behind the bar and behind a pull while `header` is under the bar (`shows`), and
+    /// `picture` over that from the screen's top (a club's cover).
+    func headerBehind(
+        _ header: ListHeadline, shows: Bool, ground color: Color = HeaderColors.ground,
+        @ViewBuilder picture: () -> some View = { EmptyView() }
+    ) -> some View {
         scrollContentBackground(.hidden)
             .background {
-                ZStack {
+                ZStack(alignment: .top) {
                     Color(.systemBackground)
-                    if shows { HeaderBehind(header: header) }
+                    if shows {
+                        HeaderBehind(header: header, ground: color)
+                        picture()
+                    }
                 }
                 .ignoresSafeArea()
             }
     }
 
-    /// The page's bar as the header's while the header is under it (`shows`): dusk, with everything on it and the status bar white; the
-    /// system's own after.
-    func headerBar(shows: Bool) -> some View {
-        toolbarBackground(shows ? AnyShapeStyle(HeaderColors.ground) : AnyShapeStyle(.bar), for: .navigationBar)
-            .toolbarBackgroundVisibility(shows ? .visible : .automatic, for: .navigationBar)
+    /// The page's bar as the header's while the header is under it (`shows`): its `ground`, dusk unless given, with everything on it and the
+    /// status bar white; the system's own after. `clear` leaves the ground out while a picture is under the bar.
+    func headerBar(shows: Bool, ground: Color = HeaderColors.ground, clear: Bool = false) -> some View {
+        toolbarBackground(shows ? AnyShapeStyle(ground) : AnyShapeStyle(.bar), for: .navigationBar)
+            .toolbarBackgroundVisibility(shows ? (clear ? .hidden : .visible) : .automatic, for: .navigationBar)
             .toolbarColorScheme(shows ? .dark : nil, for: .navigationBar)
+    }
+}
+
+private struct OnHeader: ViewModifier {
+    let ground: Color?
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(HeaderColors.ink, HeaderColors.muted)
+            .tint(ground == nil ? Color(.accent) : HeaderColors.ink)
+            .environment(\.colorScheme, .dark)
+            .environment(\.onHeader, true)
+            .environment(\.headerGround, ground)
+            .environment(\.schemeUnderHeader, scheme)
     }
 }
 
@@ -64,16 +85,23 @@ nonisolated extension ShapeStyle where Self == MutedStyle {
 nonisolated extension EnvironmentValues {
     /// Whether a view is drawn on the violet header.
     @Entry var onHeader = false
+
+    /// The ground of a header whose marks are white (a club's), which a filled button's label takes; nil on the violet one and off a header.
+    @Entry var headerGround: Color?
+
+    /// The page's own appearance, for what a header opens over it (a chip's sheet).
+    @Entry var schemeUnderHeader: ColorScheme?
 }
 
 /// The violet from the screen's top to a little above the header's foot, both measured on screen. Its own view, so a scroll redraws this
 /// alone.
 private struct HeaderBehind: View {
     let header: ListHeadline
+    let ground: Color
     @State private var top: CGFloat = 0
 
     var body: some View {
-        HeaderColors.ground
+        ground
             .frame(height: max(0, (header.maxY ?? 0) - top - 1))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .onGeometryChange(for: CGFloat.self) {

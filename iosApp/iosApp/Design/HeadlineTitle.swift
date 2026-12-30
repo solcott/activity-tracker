@@ -28,7 +28,8 @@ extension View {
     /// from where [headline] says it ends in the content.
     func listHeadlineTitle(_ gone: Binding<Bool>, _ headline: ListHeadline) -> some View {
         onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.frame(in: .global).minY + proxy.safeAreaInsets.top
+            // A list starts under its bar, with the bar's height still in its insets; one that ignores the safe area starts at the top.
+            max(proxy.frame(in: .global).minY, proxy.safeAreaInsets.top)
         } action: { now in
             headline.barBottom = now
         }

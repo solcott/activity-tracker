@@ -84,6 +84,8 @@
         static var clubsDiscover: ClubDiscoverState { ClubPackage.ClubDiscoverSamples.shared.nearMe }
         static var club: [String: ClubState] { ClubPackage.ClubSamples.shared.all }
         static var clubVariants: [String: ClubState] { ClubPackage.ClubSamples.shared.variants }
+        /// The header in each of its looks (clubs/club-page): ridge, sun, cover, every colour, badges and a long name.
+        static var clubHeader: [String: ClubState] { ClubPackage.ClubSamples.shared.header }
         static var clubFeed: [String: ClubState] { ClubPackage.ClubSamples.shared.feed }
         static var clubWeek: [String: ClubState] { ClubPackage.ClubSamples.shared.week }
         static var clubStats: [String: ClubState] { ClubPackage.ClubSamples.shared.stats }

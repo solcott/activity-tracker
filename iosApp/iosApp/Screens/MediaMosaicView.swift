@@ -116,7 +116,7 @@ enum MediaMosaicLayout {
     static let cardCorner: CGFloat = 12
     static let gap: CGFloat = 8
     static let corner: CGFloat = 16
-    /// A mosaic tile's shape: rounded on a page (a club's header mosaic as well), square where the mosaic runs to an edge.
+    /// A mosaic tile's shape: rounded on a page, square where the mosaic runs to an edge.
     static func tile(corner: CGFloat = MediaMosaicLayout.corner) -> RoundedRectangle {
         RoundedRectangle(cornerRadius: corner, style: .continuous)
     }

@@ -8,16 +8,16 @@ import SwiftUI
 // (`ClubDiscussionTexts`, `ClubState.discussionsNote`).
 extension ClubPage {
     @ViewBuilder
-    func discussionsList(compact: Bool) -> some View {
+    func discussionsList() -> some View {
         if let note = state.discussionsNote {
             List {
-                topRows(compact: compact)
+                topRows
                 discussionsOff(note)
             }
             .openPage()
         } else {
             PagedList(
-                // The identity row and the picker stay over a first load or failure, so the other views are always one tap away.
+                // The header and the picker stay over a first load or failure, so the other views are always one tap away.
                 state.threads, of: ClubThreadView.self, errorKind: .LoadClubThreads, id: { $0.uri.value }, keepsTop: true,
                 sections: { threads in
                     [
@@ -27,7 +27,7 @@ extension ClubPage {
                 }, open: true,
                 retry: { send(ClubEvent.RetryThreads.shared) }, loadMore: { send(ClubEvent.LoadMoreThreads.shared) }
             ) {
-                topRows(compact: compact)
+                topRows
                 if state.canPost {
                     AppButton(ClubDiscussionTexts.shared.newThread) { send(ClubEvent.NewThread.shared) }.listStatusRow()
                 }

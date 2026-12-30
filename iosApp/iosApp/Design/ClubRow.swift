@@ -165,44 +165,6 @@ struct OrganizationRow: View {
     }
 }
 
-/// A member's club folded into one row at the top of its page (clubs/club-page, design D2), as the shared `ClubIdentityRow`: the 40-point
-/// club avatar, the name in semibold over one muted line (Kotlin's `ClubPageTexts.compactLine`), and `trailing` (the Member menu) at the
-/// end, kept on one line, or under them at accessibility text sizes. The avatar, name and line read as one element, `spoken`; the trailing control stays reachable on its own.
-struct ClubIdentityRow<Trailing: View>: View {
-    let club: ClubViewBasic
-    let line: (any AppText)?
-    let spoken: (any AppText)?
-    /// An approved steward's verified domain and "Steward of 14 trails" (clubs/trail-stewards), as badges under the line.
-    var domain: String?
-    var steward: (any AppText)?
-    @ViewBuilder let trailing: () -> Trailing
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // Under the club at accessibility sizes, as a club row's badge is.
-        let large = typeSize.isAccessibilitySize
-        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
-        layout {
-            HStack(spacing: 12) {
-                ClubAvatar(club: club)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: club.displayName).font(.body.weight(.semibold)).lineLimit(large ? nil : 2)
-                    if let line {
-                        Text(line).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    ClubBadges(visibility: nil, steward: steward, domain: domain).padding(.top, 2)
-                }
-            }
-            // The name and its line take the room first; the control stays one line at the trailing edge.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(1)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken.map { Text($0) } ?? Text(verbatim: club.displayName))
-            trailing().fixedSize()
-        }
-    }
-}
-
 /// A club's badges, in the one order every club header shows them: its `visibility`, an approved steward's "Steward of 14 trails", its
 /// verified `domain` and the identity `marks`. Wrapping, so a badge moves under the others rather than being squeezed beside them; nothing when there are none.
 struct ClubBadges: View {
