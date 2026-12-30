@@ -156,7 +156,7 @@ struct ActivityExportSheet: View {
                         } else {
                             Text(texts.formatName(export: export, index: 0)).font(.headline)
                         }
-                        Text(texts.exportNote(export: export)).font(.footnote).foregroundStyle(.secondary)
+                        Text(texts.exportNote(export: export, index: Int32(selected))).font(.footnote).foregroundStyle(.secondary)
                     } header: {
                         if export.original != nil { SectionHeader(Text(texts.exportRebuilt)) }
                     }

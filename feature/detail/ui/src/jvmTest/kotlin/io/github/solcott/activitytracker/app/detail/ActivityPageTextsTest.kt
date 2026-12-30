@@ -17,6 +17,7 @@ import kotlinx.datetime.TimeZone
 /** The activity page's words and the owner's menu, which both UIs ask (dev/shared-display-text). */
 class ActivityPageTextsTest {
     private val manage = ActivityManage(otherRecordings = 0, canUngroup = true, members = 1, canCombine = true, busy = false, error = null)
+    private val typedDive = ActivityExportState(persistentListOf(ExportFormat.FIT, ExportFormat.UDDF), summaryOnly = true)
 
     @Test
     fun aVisibilityChangeWaitingToUploadIsTheFirstNotice() {
@@ -182,10 +183,11 @@ class ActivityPageTextsTest {
                 ActivityPageTexts.exportDownload,
                 ActivityPageTexts.exportRebuilt,
                 ActivityPageTexts.exportPreparing,
-                ActivityPageTexts.exportNote(export),
-                ActivityPageTexts.exportNote(export.copy(hasLaps = true)),
-                ActivityPageTexts.exportNote(export.copy(hasTypedFigures = true)),
-                ActivityPageTexts.exportNote(export.copy(summaryOnly = true)),
+                ActivityPageTexts.exportNote(export, 0),
+                ActivityPageTexts.exportNote(export.copy(hasLaps = true), 0),
+                ActivityPageTexts.exportNote(export.copy(hasTypedFigures = true), 0),
+                ActivityPageTexts.exportNote(typedDive, 0),
+                ActivityPageTexts.exportNote(typedDive, 1),
             ) +
                 ActivityPageTexts.notices(
                     page.copy(visibilityWaiting = true, zoneAdded = true, segmentCreated = true, diveSiteCreated = true),
@@ -219,6 +221,13 @@ class ActivityPageTextsTest {
                 RecordingTexts.members,
             ) + CombineCue.entries.map(ActivityPageTexts::combineCue)
         assertAllExist(texts)
+    }
+
+    /** feed/activity-export: each format's note says what that format has no place for. */
+    @Test
+    fun aTypedDivesNoteIsAboutTheFormatPicked() {
+        assertEquals(AppText.named("export_note_dive_fit"), ActivityPageTexts.exportNote(typedDive, 0))
+        assertEquals(AppText.named("export_note_dive_uddf"), ActivityPageTexts.exportNote(typedDive, 1))
     }
 
     private fun assertAllExist(texts: List<AppText>) {

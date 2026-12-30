@@ -441,9 +441,15 @@ object ActivityPageTexts {
     val exportRebuilt: AppText = AppText.named("export_rebuilt")
     val exportPreparing: AppText = AppText.named("export_preparing")
 
-    /** What a rebuilt file lacks, and that it holds the full route; or that a dive typed by hand has no profile to give. */
-    fun exportNote(export: ActivityExportState): AppText {
-        if (export.summaryOnly) return AppText.named("export_note_dive_summary")
+    /**
+     * What a rebuilt file lacks, and that it holds the full route; or, for a dive typed by hand, that it has no profile to give and what
+     * the format picked, the one at [index], has no place for.
+     */
+    fun exportNote(export: ActivityExportState, index: Int): AppText {
+        if (export.summaryOnly) {
+            val uddf = export.formats.getOrNull(index) == ExportFormat.UDDF
+            return AppText.named(if (uddf) "export_note_dive_uddf" else "export_note_dive_fit")
+        }
         val note = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
         return if (export.hasTypedFigures) AppText.sentences(listOf(note, AppText.named("export_note_typed"))) ?: note else note
     }

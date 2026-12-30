@@ -21847,13 +21847,24 @@
         }
       }
     },
-    "export_note_dive_summary" : {
+    "export_note_dive_fit" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. A FIT file also leaves out tank sizes and visibility, which it has no place for."
+            "value" : "The file holds the dive's summary, gases and tank pressures. It has no depth profile, because this dive has none. FIT also has no place for the dive site, visibility, air use, or each tank's size and gas."
+          }
+        }
+      }
+    },
+    "export_note_dive_uddf" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. It also leaves out bottom time, water type and air use."
           }
         }
       }

@@ -56,7 +56,7 @@ internal fun ExportSheet(export: ActivityExportState, eventSink: (ActivityDetail
                     Text(ActivityPageTexts.formatName(export.formats.single()).string(), style = MaterialTheme.typography.titleMedium)
                 }
                 Text(
-                    ActivityPageTexts.exportNote(export).string(),
+                    ActivityPageTexts.exportNote(export, selected).string(),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

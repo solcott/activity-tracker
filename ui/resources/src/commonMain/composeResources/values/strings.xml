@@ -2651,7 +2651,8 @@
     <string name="export_format_uddf">UDDF</string>
     <string name="export_note">The file is rebuilt from what the app keeps, so it has no laps, sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others.</string>
     <string name="export_note_with_laps">The file is rebuilt from what the app keeps, so it has no sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others.</string>
-    <string name="export_note_dive_summary">The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. A FIT file also leaves out tank sizes and visibility, which it has no place for.</string>
+    <string name="export_note_dive_fit">The file holds the dive's summary, gases and tank pressures. It has no depth profile, because this dive has none. FIT also has no place for the dive site, visibility, air use, or each tank's size and gas.</string>
+    <string name="export_note_dive_uddf">The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. It also leaves out bottom time, water type and air use.</string>
     <string name="export_note_typed">It also holds the figures you edited or added by hand.</string>
     <string name="export_preparing">Preparing the file…</string>
     <string name="export_original">Original file</string>
