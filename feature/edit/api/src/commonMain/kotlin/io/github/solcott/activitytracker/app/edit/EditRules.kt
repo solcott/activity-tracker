@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.activitylist.ActivityCardContent
 import io.github.solcott.activitytracker.app.record.DiveTexts
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.EntryTexts
+import io.github.solcott.activitytracker.app.record.LengthsTexts
 import io.github.solcott.activitytracker.app.record.PoolTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -60,6 +61,9 @@ enum class EditPart {
     /** A typed swim's pool and lengths, with the distance they give (record/manual-entry). */
     Pool,
 
+    /** A recorded swim's lengths and pool (feed/length-editor). */
+    Lengths,
+
     /** A climb's ticks (climbing/route-ticks). */
     Routes,
 
@@ -93,6 +97,7 @@ data class EditChange(val part: EditPart) {
                 EditPart.Crag -> AppText.named("edit_change_crag")
                 EditPart.Venue -> AppText.named("edit_change_venue")
                 EditPart.Pool -> PoolTexts.title
+                EditPart.Lengths -> LengthsTexts.title
                 EditPart.Routes -> AppText.named("edit_change_routes")
                 EditPart.Sets -> AppText.named("edit_change_sets")
                 EditPart.Photos -> AppText.named("edit_change_photos")

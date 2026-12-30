@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +39,7 @@ fun AppBottomSheet(
 /**
  * A sheet's title row with Cancel and a confirming action: the title first, then a text Cancel and a filled [confirmLabel] button, or, when
  * [destructive], the outlined pill in the error colour ([AppDestructiveButton]; DESIGN.md "Destructive"). [confirmEnabled] false shows the
- * confirming action as unavailable.
+ * confirming action as unavailable. At large text the title has a line of its own, so it never breaks inside a word beside the buttons.
  */
 @Composable
 fun AppSheetHeader(
@@ -51,17 +52,27 @@ fun AppSheetHeader(
     confirmEnabled: Boolean = true,
     destructive: Boolean = false,
 ) {
-    Row(
-        modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+    val space = modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, bottom = 8.dp)
+    val buttons: @Composable () -> Unit = {
         AppTextButton(onClick = onCancel) { Text(cancelLabel) }
         if (destructive) {
             AppDestructiveButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
         } else {
             AppButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+        }
+    }
+    val between = Arrangement.spacedBy(8.dp)
+    if (isLargeText()) {
+        Column(space, verticalArrangement = between) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.align(Alignment.End), horizontalArrangement = between, verticalAlignment = Alignment.CenterVertically) {
+                buttons()
+            }
+        }
+    } else {
+        Row(space, horizontalArrangement = between, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            buttons()
         }
     }
 }

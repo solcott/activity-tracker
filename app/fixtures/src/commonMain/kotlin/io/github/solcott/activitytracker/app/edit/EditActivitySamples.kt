@@ -20,6 +20,7 @@ import io.github.solcott.activitytracker.app.record.DiveSamples
 import io.github.solcott.activitytracker.app.record.DiveTypes
 import io.github.solcott.activitytracker.app.record.EntrySamples
 import io.github.solcott.activitytracker.app.record.FormSamples
+import io.github.solcott.activitytracker.app.record.LengthsSamples
 import io.github.solcott.activitytracker.app.record.SetsSamples
 import io.github.solcott.activitytracker.app.record.TickRow
 import io.github.solcott.activitytracker.app.record.TickSheet
@@ -276,6 +277,17 @@ object EditActivitySamples {
                 preview = null,
             )
 
+    /** A recorded pool swim with two likely miscounts (feed/length-editor). */
+    private val swim: EditActivityState
+        get() =
+            full.copy(
+                sport = sport(ActivityType(Sport.SWIM, SubSport.POOL)),
+                title = textFieldStateOf("Morning laps"),
+                venue = venueField,
+                lengths = LengthsSamples.toCheck,
+                preview = null,
+            )
+
     /** Alice's three ticks at Left Flank, in the order climbed. */
     val ticksField: TicksField
         get() = TicksField(fakeAliceTicks().map { TickRow(it.tick, it.route) }.toImmutableList())
@@ -399,6 +411,15 @@ object EditActivitySamples {
                 "strength" to strength,
                 "strengthSheet" to strength.copy(sets = SetsSamples.three.copy(sheet = SetsSamples.sheet)),
                 "strengthUnreadable" to strength.copy(sets = SetsSamples.unreadable, changes = EditChange.of(emptySet())),
+                "swim" to swim,
+                "swimCorrected" to
+                    swim.copy(
+                        lengths = LengthsSamples.corrected,
+                        changes = EditChange.of(setOf(EditPart.Lengths)),
+                        recording = recording(locked = true),
+                    ),
+                "swimSheet" to swim.copy(lengths = LengthsSamples.toCheck.copy(sheet = LengthsSamples.sheetOpened)),
+                "swimUnreadable" to swim.copy(lengths = LengthsSamples.unreadable),
                 "saving" to twoChanges.copy(saving = true),
                 "saveFailed" to twoChanges.copy(error = UiError(UiError.Kind.SaveActivity)),
                 // A save the PDS refused for a permission the session lacks: the notice with Sign in again.

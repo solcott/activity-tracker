@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryFields
@@ -40,11 +41,11 @@ private fun RecordedDistance(fields: EntryFields, enabled: Boolean) {
 
 /** What the device [recorded], and the button that puts it back, [spoken] to a screen reader. */
 @Composable
-internal fun RecordedLine(recorded: AppText, spoken: AppText, tag: String, enabled: Boolean, onRestore: () -> Unit) {
+internal fun RecordedLine(recorded: AppText, spoken: AppText, tag: String, enabled: Boolean, inset: Dp = 16.dp, onRestore: () -> Unit) {
     val description = spoken.string()
     FlowRow(
-        // Inset as a field's own supporting text is.
-        Modifier.fillMaxWidth().padding(start = 16.dp),
+        // Under a field, inset as its own supporting text is.
+        Modifier.fillMaxWidth().padding(start = inset),
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {

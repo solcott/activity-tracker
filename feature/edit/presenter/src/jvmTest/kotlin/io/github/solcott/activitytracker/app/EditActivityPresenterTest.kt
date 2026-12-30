@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
+import io.github.solcott.activitytracker.app.record.LengthsEvent
 import io.github.solcott.activitytracker.app.record.PoolEvent
 import io.github.solcott.activitytracker.app.record.PoolKind
 import io.github.solcott.activitytracker.app.record.SetsEvent
@@ -133,6 +134,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.io.IOException
 import kotlinx.io.bytestring.ByteString
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -184,6 +186,9 @@ class EditActivityPresenterTest {
     /** The sets of the streams the AppView serves, as a JSON array, when set; the streams can't be loaded while [failStreams]. */
     private var servedSets: String? = null
     private var failStreams = false
+
+    /** A pool swim's lengths in the streams the AppView serves, as a JSON array, when set. */
+    private var servedLengths: String? = null
 
     /** The athlete's Sets default, when set (feed/activity-visibility). */
     private var setsDefault: String? = null
@@ -432,6 +437,11 @@ class EditActivityPresenterTest {
                         } else if (servedSets != null) {
                             respond(
                                 """{"uri":"$uri","visibility":"public","channels":["sets"],"data":{"time":[],"sets":$servedSets}}""",
+                                headers = json,
+                            )
+                        } else if (servedLengths != null) {
+                            respond(
+                                """{"uri":"$uri","visibility":"public","channels":[],"data":{"time":[],"lengths":$servedLengths}}""",
                                 headers = json,
                             )
                         } else if (servedChannels != null) {
@@ -2712,6 +2722,122 @@ class EditActivityPresenterTest {
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
             val entry = assertNotNull(awaitUntil { it.entry?.move != null }.entry)
             assertTrue(entry.unreadable && entry.offersWhen && !entry.whenUnreadable)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A recorded swim of 10 lengths of 25 m, the 5th with a missed turn. */
+    private val recordedSwim =
+        """{"sport":"swim","subSport":"pool","startedAt":"2026-09-30T10:00:20Z","elapsedTime":330,"movingTime":330,"distance":250,""" +
+            """"poolLength":2500,"lengthCount":10,"lengthTimes":[30,30,30,30,60,30,30,30,30,30],"createdAt":"2026-09-30T10:55:00Z"}"""
+    private val swumLengths =
+        List(10) { i ->
+                val start = i * 30 + if (i > 4) 30 else 0
+                """{"start":$start,"elapsed":${if (i == 4) 60 else 30},"stroke":"freestyle","strokes":${if (i == 4) 36 else 18}}"""
+            }
+            .joinToString(",", "[", "]")
+
+    /** feed/length-editor: the save bar names Lengths alone, the preview follows, and what was recorded is kept beside it. */
+    @Test
+    fun aMissedTurnIsSplitAndSaved() = runTest {
+        servedLengths = swumLengths
+        record = recordedSwim
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.lengths != null }
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            assertNull(loaded.entry?.pool, "a typed swim's strip")
+            val lengths = assertNotNull(loaded.lengths)
+            lengths.eventSink(lengths.toCheck.single().event)
+            val edited = awaitUntil { it.changes.isNotEmpty() && it.preview?.activity?.record?.distance == 275L }
+            assertEquals(listOf(EditPart.Lengths), edited.parts())
+            assertTrue(edited.canSave)
+
+            // Put back, it isn't a change.
+            lengths.eventSink(LengthsEvent.Restore)
+            assertNull(awaitUntil { it.changes.isEmpty() }.lengths?.recorded)
+            lengths.eventSink(lengths.toCheck.single().event)
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        // LengthCorrectionPlacesTest has what sending it writes.
+        val queued = db.outbox().pending(alice.value).single()
+        val change = assertNotNull(AtJson.parseToJsonElement(assertNotNull(queued.payload)).jsonObject["figures"]).jsonObject
+        val lengths = assertNotNull(change["lengths"]).jsonObject
+        assertEquals(listOf("lengths"), change.keys.toList())
+        assertEquals(listOf(11, 10), listOf("lengths", "recorded").map { lengths.getValue(it).jsonArray.size })
+    }
+
+    /** A pool length that can't be saved holds Save back and is named; another sport takes the strip away, and its change with it. */
+    @Test
+    fun aWrongPoolHoldsARecordedSwimBack() = runTest {
+        servedLengths = swumLengths
+        record = recordedSwim
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val lengths = assertNotNull(awaitUntil { it.lengths != null }.lengths)
+            lengths.pool.eventSink(PoolEvent.PoolPicked(PoolKind.Other))
+            lengths.pool.other.text.setTextAndPlaceCursorAtEnd("3")
+            val held = awaitUntil { it.lengths?.blocked != null }
+            assertFalse(held.canSave)
+            assertEquals(listOf(EditPart.Lengths), held.parts())
+            lengths.pool.other.text.setTextAndPlaceCursorAtEnd("33.33")
+            assertTrue(awaitUntil { it.lengths?.blocked == null && it.lengths?.pool?.pool != null }.canSave)
+            assertNotNull(held.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
+            assertEquals(listOf(EditPart.Sport), awaitUntil { it.lengths == null }.parts())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/length-editor, Swim without lengths, and one whose lengths aren't on the device: the title can still be saved. */
+    @Test
+    fun lengthsThatCantBeReadAreLeftAsTheyAre() = runTest {
+        record = recordedSwim
+        failStreams = true
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.lengths != null }
+            assertTrue(assertNotNull(loaded.lengths).unreadable)
+            loaded.title.setTextAndPlaceCursorAtEnd("Laps")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        assertEquals(listOf(250L, 10L), putRecords.last().let { listOf(it.distance, it.lengthCount?.toLong()) })
+
+        // Served in part, they'd be saved in part.
+        failStreams = false
+        servedLengths = """[{"start":0,"elapsed":30},{"start":30,"elapsed":30}]"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertTrue(assertNotNull(awaitUntil { it.lengths != null }.lengths).unreadable)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        servedLengths = null
+        servedChannels = listOf("heartRate")
+        record =
+            """{"sport":"swim","startedAt":"2026-09-30T10:00:20Z","elapsedTime":330,"distance":250,"createdAt":"2026-09-30T10:55:00Z"}"""
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitUntil { it.entry?.distanceMeters == 250L }.lengths)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** feed/length-editor: a combined swim's lengths are its recordings', each corrected on its own. */
+    @Test
+    fun aCombinedSwimHasNoLengthsStrip() = runTest {
+        servedLengths = swumLengths
+        val members = listOf("3kone", "3ktwo").joinToString(",") { """"at://${alice.value}/${Nsid.FEED_ACTIVITY}/$it"""" }
+        record = recordedSwim.replace("""{"sport"""", """{"combined":{"members":[$members],"sources":[]},"sport"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().lengths)
+            cancelAndIgnoreRemainingEvents()
+        }
+        record = recordedSwim
+        combinedInto = "at://${alice.value}/${Nsid.FEED_ACTIVITY}/3kboth"
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertEquals(1, awaitUntil { it.lengths != null }.lengths?.toCheck?.size)
             cancelAndIgnoreRemainingEvents()
         }
     }

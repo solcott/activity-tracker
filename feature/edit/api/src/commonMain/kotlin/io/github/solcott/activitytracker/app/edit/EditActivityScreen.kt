@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.app.record.CragField
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearField
+import io.github.solcott.activitytracker.app.record.LengthsField
 import io.github.solcott.activitytracker.app.record.SetsField
 import io.github.solcott.activitytracker.app.record.TicksField
 import io.github.solcott.activitytracker.app.record.VenueField
@@ -85,6 +86,11 @@ data class EditActivityState(
     /** A workout's sets, as edited (feed/set-editor); null while it loads and for a sport without sets that has none. */
     val sets: SetsField? = null,
     /**
+     * A recorded swim's lengths and pool, as edited (feed/length-editor); null while it loads, for one recorded without lengths, and for a
+     * combined activity, whose recordings' are corrected.
+     */
+    val lengths: LengthsField? = null,
+    /**
      * When a manual entry happened and its figures, as edited, which the When and Figures strips show (record/manual-entry); null while it
      * loads. For a recording it holds what its device left out or may have got wrong (feed/figure-corrections), which the Figures strip
      * alone shows; null when nothing of it can change.
@@ -129,7 +135,7 @@ data class EditActivityState(
             ChangeTexts.canSave(
                 loaded = details != null,
                 changed = changes.isNotEmpty(),
-                valid = textsFit && entry?.complete != false,
+                valid = textsFit && blocked == null,
                 saving = saving,
             )
 
@@ -148,13 +154,17 @@ data class EditActivityState(
     val showsRecording: Boolean
         get() = recording != null || leaderboardExclusion != null
 
+    /** Why Save waits for a figure or the pool; null when it doesn't. */
+    private val blocked: AppText?
+        get() = entry?.blocked ?: lengths?.blocked
+
     /** The save bar's first line: how many changes there are, or "Can't save yet" while a figure holds Save back. */
     override val changesTitle: AppText
-        get() = if (entry?.blocked != null) EntryTexts.cantSave else EditActivityTexts.changesTitle(changes)
+        get() = if (blocked != null) EntryTexts.cantSave else EditActivityTexts.changesTitle(changes)
 
     /** The save bar's second line: what changed, or which figures to check. */
     override val changesLine: AppText
-        get() = ChangeTexts.line(changes.map { it.name }, problem = entry?.blocked)
+        get() = ChangeTexts.line(changes.map { it.name }, problem = blocked)
 }
 
 sealed interface EditActivityEvent {

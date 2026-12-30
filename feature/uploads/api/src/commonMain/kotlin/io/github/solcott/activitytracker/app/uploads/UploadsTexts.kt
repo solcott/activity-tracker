@@ -27,14 +27,14 @@ import kotlinx.datetime.toLocalDateTime
 @Suppress("TooManyFunctions") // One per thing the queue says, so both UIs ask the same.
 object UploadsTexts {
     /**
-     * "Waiting", "Uploading, 2 of 5", "Uploaded", "Refused by the server", "Waiting for you to sign in again" (refused for a permission the
-     * session lacks, auth/permission-sets) or why it was skipped.
+     * "Waiting", "Uploading, 2 of 5", "Uploaded" (with what of it was left out), "Refused by the server", "Waiting for you to sign in
+     * again" (refused for a permission the session lacks, auth/permission-sets) or why it was skipped.
      */
     fun state(item: UploadItem): AppText =
         when (item.state) {
             UploadState.Waiting -> AppText.named("uploads_state_waiting")
             UploadState.Uploading -> AppText.named("uploads_state_uploading", AppText.whole(item.sent), AppText.whole(item.total))
-            UploadState.Uploaded -> AppText.named("uploads_state_uploaded")
+            UploadState.Uploaded -> AppText.named(if (item.lengthsKept) "uploads_state_lengths_kept" else "uploads_state_uploaded")
             UploadState.Refused -> refusedState(item.needsSignIn, item.invalidRecord)
             UploadState.Skipped -> AppText.named("uploads_state_skipped")
         }

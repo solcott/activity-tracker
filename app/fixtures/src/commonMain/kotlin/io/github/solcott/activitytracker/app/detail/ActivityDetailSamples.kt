@@ -776,6 +776,30 @@ object ActivityDetailSamples {
                             partners = persistentListOf(),
                         ),
                     ),
+                // A pool swim with a length split and its pool corrected, which the header says under its figures (feed/length-editor).
+                "typedLengths" to
+                    state(
+                        page.copy(
+                            activity =
+                                fakeActivity(
+                                    "3kswim",
+                                    record =
+                                        fakeActivityRecord(sport = Sport.SWIM, title = "Morning swim")
+                                            .copy(
+                                                distance = 1_550,
+                                                recordedDistance = 1_372,
+                                                poolLength = 2_500,
+                                                recordedPoolLength = 2_286,
+                                                lengthCount = 62,
+                                                typedFigures = listOf(TypedFigure.LENGTHS),
+                                                polyline = null,
+                                            ),
+                                ),
+                            route = null,
+                            segments = persistentListOf(),
+                            partners = persistentListOf(),
+                        ),
+                    ),
                 // A treadmill run whose time and distance were corrected and calories added (feed/time-correction,
                 // feed/figure-corrections).
                 "typedFigures" to

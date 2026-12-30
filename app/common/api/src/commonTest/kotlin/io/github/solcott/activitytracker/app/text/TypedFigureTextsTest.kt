@@ -68,6 +68,23 @@ class TypedFigureTextsTest {
         assertNull(line(run.copy(calories = null, typedFigures = listOf(TypedFigure.CALORIES, "app.other#cadence"))))
     }
 
+    /** feed/length-editor: the recorded distance when that is another one, and none for strokes alone or a combined swim. */
+    @Test
+    fun editedLengthsNameTheRecordedDistance() {
+        val swim = run.copy(sport = Sport.SWIM, distance = 1_550, typedFigures = listOf(TypedFigure.LENGTHS))
+        val corrected = swim.copy(recordedDistance = 1_500)
+        assertEquals(AppText.named("typed_lengths_recorded", AppText.named("unit_pool_m", AppText.whole(1_500))), line(corrected))
+        val yards = TypedFigureTexts.line(corrected.copy(recordedDistance = 1_372), UnitSystem.Imperial, TimeZone.UTC)
+        assertEquals(AppText.named("typed_lengths_recorded", AppText.named("unit_pool_yd", AppText.whole(1_500))), yards)
+        assertEquals(AppText.named("typed_lengths_edited"), line(swim))
+        assertEquals(AppText.named("typed_lengths_edited"), line(swim.copy(recordedDistance = 0)), "none was recorded")
+        assertEquals(AppText.named("typed_lengths_edited"), line(corrected.copy(combined = CombinedActivity(members = emptyList()))))
+        assertNull(line(corrected.copy(typedFigures = null)), "a viewer not served the lengths is told nothing")
+        // Lengths stored narrower than the record: only the streams say so, to whoever is served them.
+        val told = TypedFigureTexts.line(corrected.copy(typedFigures = null), UnitSystem.Metric, TimeZone.UTC, lengthsEdited = true)
+        assertEquals(line(corrected), told)
+    }
+
     private fun moved(recorded: String?) = run.copy(recordedStart = RecordedStart(at = recorded?.let(Instant::parse)))
 
     /** feed/time-correction: the recorded time, with its day when that was another one, before any figure. */

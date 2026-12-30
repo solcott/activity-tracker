@@ -52,17 +52,7 @@ fun ActivityFormPoolStrip(
         modifier = modifier,
         rowModifier = Modifier.testTag(ActivityFormPoolTags.STRIP),
     ) {
-        val pools = field.pools
-        AppChoiceRow(
-            pools.map { it.name.string() }.toImmutableList(),
-            selected = pools.indexOfFirst { it.selected },
-            onSelect = { send(pools[it].pick) },
-            Modifier.fillMaxWidth().testTag(ActivityFormPoolTags.POOLS),
-            enabled = enabled,
-            pairs = true,
-            spoken = pools.map { it.spokenName.string() }.toImmutableList(),
-        )
-        PoolTexts.source(field)?.let { QuietLine(it) }
+        PoolChoices(field, enabled)
         if (field.needsPool) ProblemText(PoolTexts.choosePool, Modifier)
         if (field.typesOther) OtherPool(field, enabled)
         EntryTextField(
@@ -88,9 +78,27 @@ fun ActivityFormPoolStrip(
     }
 }
 
+/** The named pools and Other, for a typed swim's Pool strip and a recorded one's Lengths, with where a suggested one is from. */
+@Composable
+internal fun PoolChoices(field: PoolField, enabled: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(ENTRY_GAP)) {
+        val pools = field.pools
+        AppChoiceRow(
+            pools.map { it.name.string() }.toImmutableList(),
+            selected = pools.indexOfFirst { it.selected },
+            onSelect = { field.eventSink(pools[it].pick) },
+            Modifier.fillMaxWidth().testTag(ActivityFormPoolTags.POOLS),
+            enabled = enabled,
+            pairs = true,
+            spoken = pools.map { it.spokenName.string() }.toImmutableList(),
+        )
+        PoolTexts.source(field)?.let { QuietLine(it) }
+    }
+}
+
 /** Another pool's length, in meters or yards. */
 @Composable
-private fun OtherPool(field: PoolField, enabled: Boolean) {
+internal fun OtherPool(field: PoolField, enabled: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(ENTRY_GAP)) {
         val unit = PoolTexts.unit.string()
         AppChoiceRow(

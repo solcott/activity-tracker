@@ -5835,6 +5835,7 @@
     <string name="uploads_state_waiting">Waiting</string>
     <string name="uploads_state_uploading">Uploading, %1$s of %2$s</string>
     <string name="uploads_state_uploaded">Uploaded</string>
+    <string name="uploads_state_lengths_kept">Uploaded without your length changes. The swim’s lengths changed on another device first.</string>
     <string name="uploads_state_refused">Refused by the server</string>
     <string name="uploads_state_needs_sign_in">Waiting for you to sign in again</string>
     <string name="uploads_state_invalid_record">Couldn't publish this change</string>
@@ -6285,4 +6286,47 @@
     <string name="pool_gives_distance_after">%1$s. Distance is from your lengths.</string>
     <!-- What a screen reader calls the distance then: "Distance in kilometers, from your lengths". -->
     <string name="pool_spoken_distance">%1$s, from your lengths</string>
+    <!-- A recorded swim's lengths, corrected on Edit (feed/length-editor). The closed strip: "62 × 25 m · 2 to check". -->
+    <string name="lengths_to_check">%1$s to check</string>
+    <string name="lengths_unreadable">Couldn’t load the lengths, so they can’t be edited now. Saving keeps them.</string>
+    <string name="lengths_check_these">Check these</string>
+    <plurals name="lengths_all">
+        <item quantity="one">%1$s length</item>
+        <item quantity="other">All %1$s lengths</item>
+    </plurals>
+    <string name="lengths_all_summary">Split, join, remove or change a stroke</string>
+    <string name="lengths_restore_spoken">Restore the recorded lengths and pool</string>
+    <string name="lengths_pair">Lengths %1$s and %2$s</string>
+    <string name="lengths_missed_turn">Twice its neighbors: a missed turn?</string>
+    <string name="lengths_missed_turns">Three times its neighbors: two missed turns?</string>
+    <string name="lengths_extra_turn">Half their neighbors: one length?</string>
+    <string name="lengths_twice">Twice its neighbors</string>
+    <string name="lengths_three_times">Three times its neighbors</string>
+    <string name="lengths_half">Half its neighbors</string>
+    <string name="lengths_split">Split in %1$s</string>
+    <!-- What a screen reader calls it: "Split length 14 in 2". -->
+    <string name="lengths_split_spoken">Split length %1$s in %2$s</string>
+    <string name="lengths_split_note">A split shares the length’s time and strokes evenly.</string>
+    <string name="lengths_join">Join</string>
+    <string name="lengths_join_with">Join with %1$s</string>
+    <string name="lengths_join_spoken">Join lengths %1$s and %2$s</string>
+    <string name="lengths_remove">Remove</string>
+    <!-- Under a rest that was a length until it was removed. -->
+    <string name="lengths_removed">Removed</string>
+    <string name="lengths_put_back">Put back</string>
+    <string name="lengths_no_stroke">No stroke</string>
+    <string name="lengths_change_stroke">Change stroke</string>
+    <string name="lengths_select_several">Select several</string>
+    <string name="lengths_stop_selecting">Stop selecting</string>
+    <plurals name="lengths_selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+    <plurals name="lengths_spoken_strokes">
+        <item quantity="one">%1$s stroke</item>
+        <item quantity="other">%1$s strokes</item>
+    </plurals>
+    <!-- On the activity's page. -->
+    <string name="typed_lengths_recorded">Lengths edited, recorded as %1$s.</string>
+    <string name="typed_lengths_edited">Lengths edited.</string>
 </resources>

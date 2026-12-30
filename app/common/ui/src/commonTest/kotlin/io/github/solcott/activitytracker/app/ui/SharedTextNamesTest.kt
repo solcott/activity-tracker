@@ -593,6 +593,7 @@ class SharedTextNamesTest {
             TypedFigure.all.map { run.copy(typedFigures = listOf(it)) } +
                 run.copy(typedFigures = TypedFigure.all) +
                 edited.copy(recordedDistance = 90) +
+                run.copy(typedFigures = listOf(TypedFigure.LENGTHS), recordedDistance = 90) +
                 edited.copy(combined = CombinedActivity(members = emptyList())) +
                 listOf(null, run.startedAt, run.startedAt - 1.minutes, run.startedAt - 48.hours).map {
                     run.copy(recordedStart = RecordedStart(at = it))

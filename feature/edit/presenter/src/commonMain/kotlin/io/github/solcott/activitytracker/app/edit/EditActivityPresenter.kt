@@ -36,6 +36,7 @@ import io.github.solcott.activitytracker.app.record.SuggestPool
 import io.github.solcott.activitytracker.app.record.recentExercises
 import io.github.solcott.activitytracker.app.record.rememberCragEditor
 import io.github.solcott.activitytracker.app.record.rememberEntryEditor
+import io.github.solcott.activitytracker.app.record.rememberLengthsEditor
 import io.github.solcott.activitytracker.app.record.rememberSetsEditor
 import io.github.solcott.activitytracker.app.record.rememberTicksEditor
 import io.github.solcott.activitytracker.app.record.rememberVenueEditor
@@ -62,7 +63,6 @@ import io.github.solcott.activitytracker.data.activity.RecordingCharts
 import io.github.solcott.activitytracker.data.activity.SetsChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
 import io.github.solcott.activitytracker.data.activity.VenueChange
-import io.github.solcott.activitytracker.data.activity.corrected
 import io.github.solcott.activitytracker.data.activity.withFigures
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -256,6 +256,17 @@ fun EditActivityPresenter(
     SuggestPool(entry, type.selected, venue.field?.chosen, feed)
     // Before what it changes is asked for: the sport as edited decides whether a pool counts.
     val entryFields = entry.fields(type.selected)
+    // As the page shows it now, so what a trim or an earlier correction left is what's corrected.
+    val saved = remember(seed) { seed?.let { SavedRecording.of(it.load, it.view, feed.localStreams.applyTo(uri, it.load.streams)?.data) } }
+    // A recorded swim's lengths and pool (feed/length-editor), saved with the visibility move like the figures.
+    val lengths =
+        rememberLengthsEditor(
+                uri,
+                stored = saved?.let { seed?.load?.lengths(it) },
+                unreadable = saved != null && seed?.load?.lengthsUnreadable(saved) == true,
+                units,
+            )
+            .takeIf { type.selected.sport == Sport.SWIM }
     // A workout's sets (feed/set-editor): a Sets category field, saved with the visibility move like the ticks.
     val storedSets = seed?.load?.sets
     val sets =
@@ -272,13 +283,13 @@ fun EditActivityPresenter(
     val isCorrecting = shown != null && !seed.load.correctable.isNullOrEmpty()
     // A recording's start can be corrected even when its figures can't (feed/time-correction).
     val isMovable = shown != null && seed.load.canMove
-    val figures = entry.change.takeIf { isManual || isCorrecting || isMovable }
+    val figures = entry.change.takeIf { isManual || isCorrecting || isMovable }.with(lengths?.change)
     SideEffect {
         entryHolds.value = shown?.let { view ->
             val load = seed.load
             when {
                 isManual -> DetailCategory.heldBy(view.effectiveRecord().withFigures(load.queuedFigures).withFigures(entry.change), null)
-                isCorrecting -> DetailCategory.heldBy(load.corrected(load.asCorrected(view), entry.change), load.streams?.data)
+                isCorrecting -> saved?.let { DetailCategory.heldBy(it.corrected(entry.change), it.data) }
                 else -> null
             }
         }
@@ -296,6 +307,7 @@ fun EditActivityPresenter(
                     if (crag.change != null) add(EditPart.Crag)
                     if (venue.change != null) add(EditPart.Venue)
                     if (isManual && entry.poolChanged) add(EditPart.Pool)
+                    if (lengths?.changed == true) add(EditPart.Lengths)
                     if (ticks.change != null) add(EditPart.Routes)
                     if (sets.change != null) add(EditPart.Sets)
                     if (form.photosChanged) add(EditPart.Photos)
@@ -348,9 +360,12 @@ fun EditActivityPresenter(
                     sets.change?.let { SetsChange(it, shown = seed?.load?.streams, streamsRead = seed?.load?.streamsAnswered == true) },
                     figures,
                     rebuild,
-                    // As the page shows them now, so what a trim or an earlier correction left is what's rescaled.
+                    // As the page shows them now too.
                     recording =
-                        seed?.load?.takeIf { isCorrecting }?.let { RecordingCharts(feed.localStreams.applyTo(current.uri, it.streams)) },
+                        seed
+                            ?.load
+                            ?.takeIf { isCorrecting || lengths?.change != null }
+                            ?.let { RecordingCharts(feed.localStreams.applyTo(current.uri, it.streams)) },
                 ),
             )
             // The athlete chose to take the Bluesky post down with the narrowing (feed/bluesky-cross-post); queued after the move.
@@ -389,6 +404,7 @@ fun EditActivityPresenter(
         crag = crag.field,
         ticks = ticks.field,
         sets = sets.field.takeIf { shown != null },
+        lengths = lengths?.field?.takeIf { shown != null },
         entry =
             shown?.let {
                 val correctable = load?.correctable
@@ -420,7 +436,7 @@ fun EditActivityPresenter(
             shown?.let { view ->
                 visibility.fields?.let { fields ->
                     EditPreview.of(
-                        view.withEntry(figures, load?.takeIf { isCorrecting || isMovable }),
+                        view.withEntry(figures, saved?.takeIf { !isManual }),
                         title.text.toString(),
                         type.selected,
                         fields,
@@ -435,7 +451,8 @@ fun EditActivityPresenter(
             // The start is checked again now: it can't be later than when it's saved.
             EditActivityEvent.Save -> {
                 val entryFits = !(isManual || isCorrecting || isMovable) || entry.fields(type.selected).complete
-                if (textsFit && entryFits && changes.isNotEmpty()) visibility.save(saveLoaded)
+                val formFits = textsFit && entryFits && lengths?.field?.blocked == null
+                if (formFits && changes.isNotEmpty()) visibility.save(saveLoaded)
             }
 
             EditActivityEvent.ConfirmNarrowing -> {
@@ -479,11 +496,11 @@ fun EditActivityPresenter(
     }
 }
 
-/** This activity with its figures as edited, for the preview: a manual entry's, or a recording's when [correcting] is its load. */
-private fun ActivityView.withEntry(figures: FiguresChange?, correcting: EditActivityLoad?): ActivityView =
+/** This activity with its figures as edited, for the preview: a manual entry's, or [recording]'s, when it is one. */
+private fun ActivityView.withEntry(figures: FiguresChange?, recording: SavedRecording?): ActivityView =
     when {
         figures == null -> this
-        correcting != null -> copy(record = correcting.corrected(correcting.asCorrected(this), figures), details = null)
+        recording != null -> copy(record = recording.corrected(figures), details = null)
         else -> copy(record = effectiveRecord().withFigures(figures), details = null)
     }
 
@@ -597,7 +614,8 @@ private fun rememberEditSeed(
 /** Fills these fields from [view] as last saved, a change still waiting to upload included, with those of [load] the athlete may type. */
 private fun EntryEditor.seed(load: EditActivityLoad, view: ActivityView, refill: Boolean) {
     if (load.isManual == true) seed(view.effectiveRecord().withFigures(load.queuedFigures), refill)
-    else if (load.canMove || !load.correctable.isNullOrEmpty()) seedRecording(load.asCorrected(view), load.correctable.orEmpty(), refill)
+    else if (load.canMove || !load.correctable.isNullOrEmpty())
+        seedRecording(SavedRecording.of(load, view, load.streams?.data).record, load.correctable.orEmpty(), refill)
 }
 
 /** The description as its author wrote it, with every mention in it, whether or not each counts just now (feed/mentions). */
@@ -657,14 +675,6 @@ internal class EditActivityLoad(
      */
     val canMove: Boolean
         get() = isManual == false && figuresRead && view.effectiveRecord().combined == null
-
-    /** [view], a recording, as last saved, a correction still waiting to upload included. */
-    fun asCorrected(view: ActivityView): ActivityRecord = corrected(view.effectiveRecord(), queuedFigures)
-
-    /** [record], a recording, with [change] typed into it. */
-    fun corrected(record: ActivityRecord, change: FiguresChange?): ActivityRecord =
-        // A track found when it loaded has left distance out of the form, so of any change too.
-        if (change == null) record else record.corrected(change, hasTrack = false, streams?.data).record
 
     /**
      * Its sets as last saved, rests included; null when they can't be read. A save replaces the whole list, so an answer with fewer or more

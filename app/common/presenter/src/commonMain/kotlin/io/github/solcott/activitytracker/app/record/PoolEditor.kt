@@ -25,7 +25,12 @@ internal class PoolChoices(
     val inYards: MutableState<Boolean>,
     /** The suggestion lengths were entered on, which another venue no longer changes. */
     val held: MutableState<PoolSuggestion?>,
-)
+) {
+    companion object {
+        /** Choices kept no longer than what holds them. */
+        fun unsaved() = PoolChoices(mutableStateOf(null), mutableStateOf(false), mutableStateOf(null))
+    }
+}
 
 /**
  * A typed swim's pool and lengths as a form edits them (record/manual-entry), beside the rest of its entry in [EntryEditor], which seeds it
@@ -41,6 +46,9 @@ internal class PoolEditor(private val lengths: TextFieldState, private val other
     private var held by choices.held
     private var suggested by mutableStateOf<PoolSuggestion?>(null)
 
+    // The pool last put in the fields, which is that one, to the centimeter and whatever its limits, until it's typed over.
+    private var shown by mutableStateOf<Int?>(null)
+
     /** Whether the strip shows for an entry of [type]: a pool swim, or one whose record holds a pool or lengths. */
     fun offered(type: ActivityType): Boolean = PoolField.isPoolSwim(type) || stored?.poolLength != null || (stored?.lengthCount ?: 0) > 0
 
@@ -48,12 +56,17 @@ internal class PoolEditor(private val lengths: TextFieldState, private val other
     fun seed(record: ActivityRecord, fill: Boolean) {
         stored = record
         if (!fill) return
-        val pool = record.poolLength
-        val kind = pool?.let(PoolKind::of)
+        show(record.poolLength)
+        lengths.setTextAndPlaceCursorAtEnd(storedLengths)
+    }
+
+    /** Picks a pool of [centimeters], or none. */
+    fun show(centimeters: Int?) {
+        val kind = centimeters?.let(PoolKind::of)
+        shown = centimeters
         picked = kind?.name
         held = null
-        showOther(pool.takeIf { kind == PoolKind.Other })
-        lengths.setTextAndPlaceCursorAtEnd(storedLengths)
+        showOther(centimeters.takeIf { kind == PoolKind.Other })
     }
 
     /** What [suggest] follows: whether there are lengths, and whether the pool was chosen by typing over a suggested one. */
@@ -104,10 +117,10 @@ internal class PoolEditor(private val lengths: TextFieldState, private val other
             }
             listed != null -> listed.toLong().let { Typed(it, changed = it != saved) }
             else -> {
-                val savedHere = stored?.poolLength?.takeIf { PoolSize.of(it).inYards == inYards }
-                val savedText = savedHere?.let { text(it, inYards) }
+                val here = shown?.takeIf { PoolSize.of(it).inYards == inYards }
+                val hereText = here?.let { text(it, inYards) }
                 // Nothing typed yet, or one stored in the other unit, is no text to compare with.
-                if (savedText != null && other.typed == savedText) Typed(saved)
+                if (hereText != null && other.typed == hereText) here.toLong().let { Typed(it, changed = it != saved) }
                 else
                     other
                         .read(null, "", PoolField.MIN_POOL..PoolField.MAX_POOL, PoolTexts.wrongOther(inYards)) { parsed(it, inYards) }

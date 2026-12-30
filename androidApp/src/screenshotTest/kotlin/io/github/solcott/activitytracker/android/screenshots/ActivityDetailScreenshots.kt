@@ -109,6 +109,14 @@ private fun ActivityDetailTypedFigures() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("typedFigures")) }
 }
 
+/** A pool swim with a corrected length and pool, which the header says under its figures (feed/length-editor). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailTypedLengths() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("typedLengths")) }
+}
+
 /** A run whose story starts with its PRs over distances (feed/activity-highlights). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

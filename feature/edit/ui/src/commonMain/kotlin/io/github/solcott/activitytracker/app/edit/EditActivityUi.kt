@@ -30,6 +30,8 @@ import io.github.solcott.activitytracker.app.ui.ActivityFormDiveSiteStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormDiveStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormDiveTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormGearStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormLengthsStrip
+import io.github.solcott.activitytracker.app.ui.ActivityFormLengthsTags
 import io.github.solcott.activitytracker.app.ui.ActivityFormPhotosStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormPoolStrip
 import io.github.solcott.activitytracker.app.ui.ActivityFormPoolTags
@@ -194,7 +196,7 @@ private fun DiveStrips(state: EditActivityState, open: String?, enabled: Boolean
 
 /**
  * What the sport adds after Title: a climb's crag and ticks (sites/crags, climbing/route-ticks), an indoor session's venue (sites/venues)
- * and a typed swim's pool (record/manual-entry), a workout's sets (feed/set-editor).
+ * and a typed swim's pool (record/manual-entry) or a recorded one's lengths (feed/length-editor), a workout's sets (feed/set-editor).
  */
 @Composable
 private fun SportStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
@@ -222,6 +224,11 @@ private fun SportStrips(state: EditActivityState, open: String?, enabled: Boolea
     state.entry?.pool?.let {
         AppStripDivider()
         ActivityFormPoolStrip(it, open == ActivityFormPoolTags.STRIP, enabled, onToggle = { toggle(ActivityFormPoolTags.STRIP) })
+    }
+    // A recorded swim's lengths, in the same place (feed/length-editor).
+    state.lengths?.let {
+        AppStripDivider()
+        ActivityFormLengthsStrip(it, open == ActivityFormLengthsTags.STRIP, enabled, onToggle = { toggle(ActivityFormLengthsTags.STRIP) })
     }
     // A workout's sets (feed/set-editor).
     state.sets?.let {

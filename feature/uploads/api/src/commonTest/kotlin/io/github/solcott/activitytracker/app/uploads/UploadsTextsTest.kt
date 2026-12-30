@@ -148,6 +148,13 @@ class UploadsTextsTest {
             UploadsTexts.state(item(1, UploadState.Uploading, sent = 2)),
         )
 
+    /** feed/length-editor: a swim trimmed elsewhere first kept its lengths, and the item says so. */
+    @Test
+    fun lengthsLeftOutOfAnEditAreSaid() {
+        val item = item(1, UploadState.Uploaded).copy(lengthsKept = true)
+        assertEquals(AppText.named("uploads_state_lengths_kept"), UploadsTexts.state(item))
+    }
+
     @Test
     fun anImportsLines() {
         val group = group(refused = 1, skipped = 3)

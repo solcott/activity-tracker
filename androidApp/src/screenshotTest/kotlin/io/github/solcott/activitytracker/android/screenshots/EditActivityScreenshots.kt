@@ -32,6 +32,7 @@ class EditActivityStates :
                 "full" -
                 "keptPublic" -
                 "strengthSheet" -
+                "swimSheet" -
                 "venuePickerNearby" -
                 "venuePickerDenied"),
     )

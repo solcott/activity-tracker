@@ -37,6 +37,8 @@ data class ActivityCharts(
     val laps: ImmutableList<LapRow> = persistentListOf(),
     /** A pool swim's lengths, rests included; empty when it stored none. */
     val lengths: ImmutableList<LengthRow> = persistentListOf(),
+    /** Its athlete corrected the lengths (feed/length-editor), which a record wider than they are can't say. */
+    val lengthsEdited: Boolean = false,
     /** A workout's sets, rests included; empty when it stored none. */
     val sets: ImmutableList<SetRow> = persistentListOf(),
     /** A multisport activity's legs, transitions included; empty when it stored none. */

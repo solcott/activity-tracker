@@ -90,6 +90,11 @@ object StatText {
     /** Minutes per 100 meters, or per 100 yards. */
     fun swimPace(meters: Double?, seconds: Long?, units: UnitSystem): AppText = PaceUnit.swim(units).averageText(meters, seconds)
 
+    /** What a pool swim's lengths come to, to the meter or yard, so one length more or less shows: "1,550 m", "1,700 yd". */
+    fun swum(meters: Long, units: UnitSystem): AppText =
+        if (units == UnitSystem.Metric) AppText.named("unit_pool_m", AppText.whole(meters))
+        else AppText.named("unit_pool_yd", AppText.whole((meters / UnitConversions.METERS_PER_YARD).roundToLong()))
+
     /** The sport's average rate (speed, pace or swim pace), or null for sports where distance means little, like yoga or tennis. */
     fun rate(sport: String, meters: Double?, seconds: Long?, units: UnitSystem): LabeledText? =
         when (SportCatalog.rate(sport)) {

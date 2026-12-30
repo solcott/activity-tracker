@@ -74,6 +74,7 @@ object ChartsBuilder {
             laps = data.laps.orEmpty().mapIndexed { i, lap -> lapRow(i + 1, lap, units) }.toImmutableList(),
             trainingLoad = streams.trainingLoad?.let(::trainingLoad),
             lengths = StructureRows.lengths(data.lengths.orEmpty()),
+            lengthsEdited = data.recordedLengths != null,
             sets = StructureRows.sets(data.sets.orEmpty()),
             legs = StructureRows.legs(data.legs.orEmpty()),
         )

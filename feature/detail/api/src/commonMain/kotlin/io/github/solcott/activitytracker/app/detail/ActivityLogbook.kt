@@ -75,12 +75,13 @@ class ActivityLogbook(
     val story: ImmutableList<LogbookStory>,
     private val record: ActivityRecord,
     private val zone: TimeZone,
+    private val lengthsEdited: Boolean = false,
 ) {
     /**
      * Under the figures, that the athlete edited the time (feed/time-correction) and which figures they edited or added by hand, in [units]
      * (feed/figure-corrections); null for none.
      */
-    fun typedFigures(units: UnitSystem): AppText? = TypedFigureTexts.line(record, units, zone)
+    fun typedFigures(units: UnitSystem): AppText? = TypedFigureTexts.line(record, units, zone, lengthsEdited)
 
     /** Whether the header has a story line. */
     val hasStory: Boolean
@@ -108,6 +109,7 @@ object LogbookTexts {
             story = story(page),
             record = activity.effectiveRecord(),
             zone = zone,
+            lengthsEdited = page.charts?.let { it.lengthsEdited || (it.lengths.isNotEmpty() && record.recordedPoolLength != null) } == true,
         )
     }
 

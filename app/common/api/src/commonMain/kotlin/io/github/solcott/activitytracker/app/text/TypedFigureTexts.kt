@@ -16,7 +16,8 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * What an activity's page says its athlete edited of a recording: its time (feed/time-correction) and figures (feed/figure-corrections).
+ * What an activity's page says its athlete edited of a recording: its time (feed/time-correction), its lengths (feed/length-editor) and
+ * figures (feed/figure-corrections).
  */
 object TypedFigureTexts {
     /** Each figure's name, first in the list and further on, in the order the forms show them. */
@@ -34,12 +35,15 @@ object TypedFigureTexts {
     /**
      * "Time edited, recorded at 12:10 AM. Distance edited, recorded as 8.2 km. Calories added by hand.", of what [record], as served to the
      * viewer, holds; null when nothing was. On a combined activity each is just "edited": its members hold what was recorded. A start
-     * recorded without an offset is read in the viewer's [zone], as the page's own is.
+     * recorded without an offset is read in the viewer's [zone], as the page's own is. [lengthsEdited] is the streams' word on a swim's
+     * lengths, which a record that more people see leaves out.
      */
-    fun line(record: ActivityRecord, units: UnitSystem, zone: TimeZone): AppText? {
+    fun line(record: ActivityRecord, units: UnitSystem, zone: TimeZone, lengthsEdited: Boolean = false): AppText? {
         val recorded = record.recordedDistance
         val edited =
             when {
+                // Corrected lengths give the distance, and say what it was.
+                lengthsEdited || record.isTyped(TypedFigure.LENGTHS) -> lengths(record, units)
                 !record.isTyped(TypedFigure.DISTANCE) || record.distance == null -> null
                 record.combined != null -> AppText.named("typed_distance_edited")
                 recorded != null -> AppText.named("typed_distance_recorded", StatText.distance(recorded.toDouble(), units))
@@ -50,6 +54,13 @@ object TypedFigureTexts {
         }
         val names = added.mapIndexed { index, (_, first, next) -> AppText.named(if (index == 0) first else next) }
         return AppText.sentences(listOfNotNull(time(record, zone), edited, AppText.prose(names)?.let { AppText.named("typed_added", it) }))
+    }
+
+    /** That a swim's lengths or pool were edited, with the distance recorded when that is another one (feed/length-editor). */
+    private fun lengths(record: ActivityRecord, units: UnitSystem): AppText {
+        val recorded = record.recordedDistance?.takeIf { it > 0 && record.combined == null }
+        return if (recorded == null) AppText.named("typed_lengths_edited")
+        else AppText.named("typed_lengths_recorded", StatText.swum(recorded, units))
     }
 
     /** When it was recorded, with its day when that is another one, or that only its time zone was edited; null while it's as recorded. */
