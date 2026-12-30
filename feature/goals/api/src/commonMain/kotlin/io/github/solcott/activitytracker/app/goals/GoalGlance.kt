@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.screen.Screen
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
+import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalState
@@ -12,9 +13,12 @@ import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
 import io.github.solcott.activitytracker.lexicon.app.known
+import io.github.solcott.activitytracker.lexicon.app.metPeriod
 import io.github.solcott.activitytracker.lexicon.app.repeats
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalDate
 
@@ -26,19 +30,25 @@ private val NO_DAY = LocalDate.fromEpochDays(0)
  * [isOwn] when they are the viewer's own, which adds this week's sentence and who may see each.
  */
 @Immutable
+@Suppress("TooManyFunctions") // One per part of a tile or row, which both UIs ask by name.
 data class GoalGlance(
     val goals: ImmutableList<GoalView> = persistentListOf(),
     val isOwn: Boolean = false,
     val today: LocalDate = NO_DAY,
     val units: UnitSystem = UnitSystem.Metric,
+    /** The URIs of the goals whose met moment hasn't played yet for their period (goals/goals-page); the feed's tiles alone play it. */
+    val celebrating: ImmutableSet<String> = persistentSetOf(),
 ) {
-    /** The goals in progress, this week's first; events and paused goals left out, and club goals in while theirs is in progress. */
+    /**
+     * The goals in progress, this week's first; events and paused goals left out. A met goal stays until its period ends, and a club goal
+     * while theirs is in progress or met with days left.
+     */
     val shown: ImmutableList<GoalView>
         get() =
             goals
                 .filter {
                     (it.record.known && it.state == GoalState.ACTIVE && it.current != null && it.counts) ||
-                        (it.state == GoalState.ACTIVE && it.clubGoal?.status == ClubGoalStatus.IN_PROGRESS)
+                        (it.state == GoalState.ACTIVE && it.clubGoal?.let(::isRunning) == true)
                 }
                 .sortedBy { if (it.isWeekly) 0 else 1 }
                 .toImmutableList()
@@ -70,12 +80,27 @@ data class GoalGlance(
     fun kicker(goal: GoalView): AppText = goal.clubGoal?.let { AppText.written(it.club.displayName) } ?: GoalTexts.name(goal.record, units)
 
     /**
-     * A tile's figure: "18 of 40 km", or a mark's "4:05 for 4:00" and "248 of 260 W" (goals/goal-marks), or a club goal's club total
-     * against its target, "3,920 of 10,000 km".
+     * A tile's figure: "18 of 40 km", or a mark's best without its target, which its name says, "Best 4:05" and "Now 248 W"
+     * (goals/goal-marks), or a club goal's club total against its target, "3,920 of 10,000 km".
      */
     fun progress(goal: GoalView): AppText? =
         goal.clubGoal?.let { ClubGoalTexts.progress(it, units) }
-            ?: if (goal.isMark) MarkTexts.tile(goal) else goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+            ?: if (goal.isMark) MarkTexts.best(goal.record, goal.current)
+            else goal.current?.let { GoalTexts.progress(goal.record, it, units) }
+
+    /** A mark's line on its tile, where another goal has its bar: "12 W to go", "Met", or null before its first attempt. */
+    fun line(goal: GoalView): AppText? =
+        when {
+            !goal.isMark -> null
+            isMet(goal) -> MarkTexts.met
+            else -> MarkTexts.toGo(goal.record, goal.current)
+        }
+
+    /** Whether the goal's current period is met, which its tile checks. */
+    fun isMet(goal: GoalView): Boolean = goal.metPeriod != null
+
+    /** Whether [goal]'s tile should play its met moment: the first time the athlete sees it met in its period. */
+    fun celebrates(goal: GoalView): Boolean = goal.uri.value in celebrating && isMet(goal)
 
     /** What a tile or row opens: a joined club goal's club goal page, or the goal's own. */
     fun screenFor(uri: String): Screen =
@@ -94,10 +119,18 @@ data class GoalGlance(
 
     fun marksDone(goal: GoalView): Int = goal.current?.value ?: 0
 
-    /** A tile or row as its goal, value and target. */
-    fun spoken(goal: GoalView): AppText =
-        goal.clubGoal?.let { AppText.dotted(kicker(goal), AppText.written(it.record.name), ClubGoalTexts.progress(it, units)) }
-            ?: if (goal.isMark) AppText.dotted(name(goal), MarkTexts.tile(goal)) else GoalTexts.barDescription(goal, units)
+    /** A tile or row as its goal, value and target, and that it is met. */
+    fun spoken(goal: GoalView): AppText {
+        val line =
+            goal.clubGoal?.let { AppText.dotted(kicker(goal), AppText.written(it.record.name), ClubGoalTexts.progress(it, units)) }
+                ?: if (goal.isMark) AppText.dotted(name(goal), MarkTexts.progress(goal.record, goal.current))
+                else GoalTexts.barDescription(goal, units)
+        return if (isMet(goal)) AppText.dotted(line, MarkTexts.met) else line
+    }
+
+    /** Whether a club goal is still on: in progress, or met before its last day is over. */
+    private fun isRunning(goal: ClubGoalView): Boolean =
+        goal.status == ClubGoalStatus.IN_PROGRESS || (goal.status == ClubGoalStatus.MET && today.toString() <= goal.period.end)
 
     private val GoalView.isMark: Boolean
         get() = record.kind == GoalKind.MARK

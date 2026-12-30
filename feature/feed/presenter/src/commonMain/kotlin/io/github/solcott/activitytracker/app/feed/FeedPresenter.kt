@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.data.clubs.ClubRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.QuotePosts
+import io.github.solcott.activitytracker.data.goals.GoalCelebrations
 import io.github.solcott.activitytracker.data.goals.GoalRepository
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
 import io.github.solcott.activitytracker.data.profile.BlockRepository
@@ -66,8 +67,10 @@ import io.github.solcott.activitytracker.data.segments.GroupPrefsRepository
 import io.github.solcott.activitytracker.data.segments.SegmentNames
 import io.github.solcott.activitytracker.data.segments.SegmentPrefsRepository
 import io.github.solcott.activitytracker.data.units.UnitsRepository
+import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.TimelineItem
+import io.github.solcott.activitytracker.lexicon.app.metPeriod
 import io.github.solcott.activitytracker.location.LocationTracker
 import io.github.solcott.activitytracker.textfield.clearText
 import io.github.solcott.dataresult.Origin
@@ -79,6 +82,7 @@ import kotlin.time.Clock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -102,6 +106,7 @@ fun FeedPresenter(
     blocks: BlockRepository,
     quotes: QuotePosts,
     goals: GoalRepository,
+    celebrations: GoalCelebrations,
     unitsRepository: UnitsRepository,
     athleteWeek: AthleteWeek,
     clubs: ClubRepository,
@@ -187,10 +192,21 @@ fun FeedPresenter(
     val goalChanges by goals.changes.collectAsState()
     val units by unitsRepository.units.collectAsState()
     val ownGoals by
-        produceState(emptyList<GoalView>(), scope, refresh.key, goalChanges) {
-            value = if (scope != FeedScope.Following) emptyList() else runSuspendCatching { goals.goals(viewerDid) }.getOrDefault(value)
+        produceState(OwnGoals(), scope, refresh.key, goalChanges) {
+            value =
+                if (scope != FeedScope.Following) OwnGoals() else runSuspendCatching { loadGoals(goals, celebrations) }.getOrDefault(value)
         }
-    val glance = GoalGlance(ownGoals.toImmutableList(), isOwn = true, today = goals.today(), units = units)
+    // Marked here as well as on the device, so a load already under way can't bring a moment back.
+    var metPlayed by remember { mutableStateOf(emptySet<Pair<String, String?>>()) }
+    val glance =
+        GoalGlance(
+            ownGoals.goals,
+            isOwn = true,
+            today = goals.today(),
+            units = units,
+            celebrating =
+                ownGoals.goals.filter { it.uri in ownGoals.due && it.metMoment !in metPlayed }.map { it.uri.value }.toImmutableSet(),
+        )
 
     // The feed is only ever the athlete's own (both scopes), so it always carries their week (ui/app-shell).
     val week by athleteWeek.week.collectAsState()
@@ -230,6 +246,15 @@ fun FeedPresenter(
             FeedEvent.OpenGoals -> navigator.goTo(GoalsScreen(viewerDid))
 
             is FeedEvent.OpenGoal -> navigator.goTo(glance.screenFor(event.uri))
+
+            is FeedEvent.GoalMetPlayed -> {
+                val goal = ownGoals.goals.firstOrNull { it.uri.value == event.uri }
+                if (goal != null && goal.metMoment !in metPlayed) {
+                    metPlayed = metPlayed + goal.metMoment
+                    // Best effort: unsaved, it plays once more on the next visit.
+                    flights.launch("goalMetPlayed ${event.uri}") { runSuspendCatching { celebrations.played(goal) } }
+                }
+            }
 
             FeedEvent.Refresh -> {
                 refresh.retry()
@@ -334,3 +359,16 @@ fun FeedPresenter(
 
 /** Every scope, until clubs make the list the viewer's. */
 private val Scopes = FeedScope.entries.toImmutableList()
+
+/** The athlete's own goals as last loaded, and those whose met moment is still to play ([GoalCelebrations.due]). */
+private class OwnGoals(val goals: ImmutableList<GoalView> = persistentListOf(), val due: Set<AtUri> = emptySet())
+
+/** Reads the athlete's goals, then which to celebrate; with that unreadable, met goals just show as met. */
+private suspend fun loadGoals(goals: GoalRepository, celebrations: GoalCelebrations): OwnGoals {
+    val loaded = goals.goals(goals.did.value)
+    return OwnGoals(loaded.toImmutableList(), runSuspendCatching { celebrations.due(loaded) }.getOrDefault(emptySet()))
+}
+
+/** This goal in the period it is met in: what a met moment plays once for. */
+private val GoalView.metMoment: Pair<String, String?>
+    get() = uri.value to metPeriod

@@ -49,7 +49,9 @@ import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -400,6 +402,25 @@ object ClubGoalFixtures {
 
     /** The club deleted the goal. */
     val removed: GoalView = joined.copy(clubGoal = null, clubGoalState = JoinedClubGoalState.REMOVED)
+}
+
+/**
+ * The feed's goal tiles once met (goals/goals-page): a weekly distance, a weekly count of sessions, and a segment time, with an FTP still
+ * to go beside them. Their moments have played, or are to play when [celebrating].
+ */
+fun goalGlanceMet(celebrating: Boolean = false): GoalGlance {
+    val sessions =
+        GoalFixtures.runSessions.let { goal ->
+            goal.copy(current = goal.current?.let { it.copy(value = it.target, outcome = GoalOutcome.MET) })
+        }
+    val met = listOf(GoalFixtures.runDistanceMet, sessions, GoalFixtures.ridgeMarkMet)
+    return GoalGlance(
+        (met + GoalFixtures.ftpMark).toImmutableList(),
+        isOwn = true,
+        today = GoalFixtures.today,
+        units = UnitSystem.Metric,
+        celebrating = if (celebrating) met.map { it.uri.value }.toImmutableSet() else persistentSetOf(),
+    )
 }
 
 /**

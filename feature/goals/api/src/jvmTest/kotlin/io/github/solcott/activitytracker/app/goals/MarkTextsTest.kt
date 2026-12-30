@@ -72,7 +72,8 @@ class MarkTextsTest {
         assertEquals("Best 4:05 · 5 s to go · by Jan 31, 2027", MarkTexts.line(ridge).read())
         assertEquals("Segment time under 4:00", GoalTexts.name(ridge.record, UnitSystem.Metric).read())
         assertEquals("Segment time", GoalTexts.kicker(ridge.record).read())
-        assertEquals("4:05 for 4:00", MarkTexts.tile(ridge).read())
+        assertEquals("Best 4:05", MarkTexts.best(ridge.record, ridge.current).read())
+        assertEquals("5 s to go", MarkTexts.toGo(ridge.record, ridge.current)?.read())
     }
 
     @Test
@@ -80,7 +81,8 @@ class MarkTextsTest {
         val ftp = goal(record(MarkSubject.FTP, 260, end = null), best = 248)
         assertEquals("Now 248 W · 12 W to go", MarkTexts.line(ftp).read())
         assertEquals("FTP 260 W", GoalTexts.name(ftp.record, UnitSystem.Metric).read())
-        assertEquals("248 of 260 W", MarkTexts.tile(ftp).read())
+        assertEquals("Now 248 W", MarkTexts.best(ftp.record, ftp.current).read())
+        assertEquals("12 W to go", MarkTexts.toGo(ftp.record, ftp.current)?.read())
         assertFalse(MarkTexts.canSayWhenMet(MarkSubject.FTP))
     }
 
@@ -88,6 +90,7 @@ class MarkTextsTest {
     fun aMetMarkReadsItsBestAlone() {
         val fiveK = goal(record(MarkSubject.DISTANCE_TIME, 1_300, distance = 5_000), best = 1_290, outcome = GoalOutcome.MET)
         assertEquals("Best 21:30", MarkTexts.progress(fiveK.record, fiveK.current).read())
+        assertNull(MarkTexts.toGo(fiveK.record, fiveK.current))
         assertEquals("5 km under 21:40", GoalTexts.name(fiveK.record, UnitSystem.Metric).read())
         assertTrue(MarkTexts.canSayWhenMet(MarkSubject.DISTANCE_TIME))
     }

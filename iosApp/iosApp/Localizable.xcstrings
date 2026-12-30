@@ -26533,17 +26533,6 @@
         }
       }
     },
-    "goal_mark_tile_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ for %2$@"
-          }
-        }
-      }
-    },
     "goal_mark_untitled" : {
       "extractionState" : "manual",
       "localizations" : {

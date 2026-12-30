@@ -42,6 +42,14 @@ private fun FeedGoalMarks() {
     ScreenPreview(isNavRoot = true) { FeedUi(FeedSamples.variants.getValue("goalMarks")) }
 }
 
+/** Met goals' tiles, each with its check, as high as one still to go, over the band (goals/goals-page). */
+@PreviewTest
+@Preview(name = "tall", widthDp = 400, heightDp = 760, device = SCREENSHOT_DEVICE)
+@Composable
+private fun FeedGoalTilesMet() {
+    ScreenPreview(isNavRoot = true) { FeedUi(FeedSamples.variants.getValue("goalTilesMet")) }
+}
+
 /** Cards that met goals: one names it, two are counted (goals/goal-met-marks). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_100, device = SCREENSHOT_DEVICE)

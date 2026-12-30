@@ -74,7 +74,7 @@ With no goals, the Goals page SHALL show "Set your first goal" with a line that 
 - **THEN** From your clubs lists it with "Wasatch Riders · 39% there" and Join, and tapping Join puts it in the Club card
 
 ### Requirement: Goal tiles at the head of the feed
-The athlete's own feed SHALL open with a Your goals heading and a row of goal tiles that scrolls sideways, while they have a goal in progress: one tile per goal in progress, this week's first, each with its kind and period (a mark's subject, a club goal's club), its value against the target and its bar or session marks (a mark has neither). A club goal's tile SHALL show the club's total against the club goal's target. All SHALL open the Goals page and each tile its goal. No other feed SHALL show them.
+The athlete's own feed SHALL open with a Your goals heading and a row of goal tiles that scrolls sideways, while they have a goal in progress: one tile per goal in progress, this week's first, each with its name (a club goal's club), its value against the target and its bar or session marks. A mark SHALL have neither, since its best is not a share of its target: its tile SHALL show its best alone ("Now 248 W", "Best 4:05") over what is left ("12 W to go"), "Met" once reached, or "No attempt yet". A club goal's tile SHALL show the club's total against the club goal's target. Every tile SHALL be the same height. A goal met SHALL keep its tile until its period ends, a club goal until its last day. The feed's grey band SHALL split the tiles from what follows them. All SHALL open the Goals page and each tile its goal. No other feed SHALL show them.
 
 #### Scenario: Feed with goals
 - **WHEN** the athlete with three goals in progress opens their feed
@@ -82,11 +82,36 @@ The athlete's own feed SHALL open with a Your goals heading and a row of goal ti
 
 #### Scenario: A mark's tile
 - **WHEN** the athlete has "FTP 260 W" in progress at 248 W
-- **THEN** its tile reads FTP and "248 of 260 W", with no bar
+- **THEN** its tile reads "FTP 260 W", "Now 248 W" and "12 W to go", with no bar, as high as the tiles beside it
 
 #### Scenario: A club goal's tile
 - **WHEN** the athlete joined "10,000 km in December", at 3,920 km
 - **THEN** its tile reads Wasatch Riders and "3,920 of 10,000 km" over its bar
+
+### Requirement: A met goal's moment plays once a period
+A met goal's tile SHALL show a full bar or every session mark, and a check, and SHALL be read as met. The first time the athlete sees a goal met in its period, its tile SHALL play a short moment while on screen: the bar fills to its end, or the last session's mark fills, then the check (a mark's with its "Met") lands, with one light haptic on a phone. After that the tile SHALL go straight to its met state for the rest of that period. With reduced motion it SHALL show the met state at once. Goals already met when a device first loads the athlete's goals SHALL NOT play it.
+
+The device SHALL remember only which goals have played, with the start of the period each last played for, one entry per goal, and SHALL never send it anywhere. An entry SHALL be dropped once a successful load no longer serves its goal, never after a failed load, and all of them when the athlete signs out or leaves.
+
+#### Scenario: Meeting the week's goal
+- **WHEN** the athlete's run takes "Run 40 km a week" to 41 km and they open their feed twice
+- **THEN** the first time its bar fills and a check lands, and the second time the tile is still, with a full bar and a check
+
+#### Scenario: The next week
+- **WHEN** the athlete meets the same goal the week after
+- **THEN** its tile plays its moment once more
+
+#### Scenario: Met again in the same week
+- **WHEN** the athlete deletes the run that met the goal, then records another that meets it that week
+- **THEN** the tile shows its bar short of the end between them, and the moment does not play again
+
+#### Scenario: A tile out of view
+- **WHEN** a goal was met but its tile is scrolled out of view
+- **THEN** its moment waits until the tile is on screen
+
+#### Scenario: Offline
+- **WHEN** the athlete's goals fail to load
+- **THEN** what has played is kept, and no moment plays again for it
 
 ### Requirement: Goals are native on every platform
 The goal screens SHALL be drawn with the shared Compose UI on Android, desktop and web and natively in SwiftUI on iOS, with the same order, words and taps. Wide windows SHALL keep the Goals page one readable column. Every chart SHALL be read by assistive technology as one sentence ("Last 8 weeks: 40 km met 6 times"), and every bar and tile as its goal, value and target.
