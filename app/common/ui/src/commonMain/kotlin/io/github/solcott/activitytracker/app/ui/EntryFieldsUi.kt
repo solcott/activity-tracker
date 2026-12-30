@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,35 +49,50 @@ fun EntryFigures(fields: EntryFields, enabled: Boolean, modifier: Modifier = Mod
 }
 
 /**
- * Edit activity's strips of a manual entry, or a recording's Figures alone (feed/figure-corrections), each under a divider, the one [open]
- * names lying open; nothing when [fields] is null.
+ * Edit activity's strips of a manual entry, or of a recording, what of each can be corrected (feed/figure-corrections,
+ * feed/time-correction), each under a divider, the one [open] names lying open; nothing when [fields] is null.
  */
 @Composable
 fun EntryStrips(fields: EntryFields?, open: String?, enabled: Boolean, toggle: (String) -> Unit, modifier: Modifier = Modifier) {
     if (fields == null) return
     Column(modifier) {
-        if (fields.offersTimes) {
+        if (fields.offersWhen) {
             AppStripDivider()
             EntryWhenStrip(fields, open == EntryTags.WHEN, enabled, onToggle = { toggle(EntryTags.WHEN) })
         }
-        AppStripDivider()
-        EntryFiguresStrip(fields, open == EntryTags.FIGURES, enabled, onToggle = { toggle(EntryTags.FIGURES) })
+        if (fields.offersFigures) {
+            AppStripDivider()
+            EntryFiguresStrip(fields, open == EntryTags.FIGURES, enabled, onToggle = { toggle(EntryTags.FIGURES) })
+        }
     }
 }
 
-/** Edit activity's When strip: a manual entry's date and start. */
+/** Edit activity's When strip: a manual entry's date and start, or how a recording's are corrected. */
 @Composable
 fun EntryWhenStrip(fields: EntryFields, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    EntryStrip(EntryTexts.whenTitle, EntryTexts.whenSummary(fields), fields, isOpen, onToggle, EntryTags.WHEN, modifier) {
-        EntryGrid(whenCells(fields, enabled).toImmutableList())
-        EndsLine(fields)
+    EntryStrip(EntryTexts.whenTitle, EntryTexts.whenSummary(fields), fields.whenUnreadable, isOpen, onToggle, EntryTags.WHEN, modifier) {
+        val move = fields.move
+        if (move != null) {
+            MoveFields(fields, move, enabled)
+        } else {
+            EntryGrid(whenCells(fields, enabled).toImmutableList())
+            EndsLine(fields)
+        }
     }
 }
 
 /** Edit activity's Figures strip: every figure of a manual entry, or those a recording's athlete may type and why not the rest. */
 @Composable
 fun EntryFiguresStrip(fields: EntryFields, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    EntryStrip(EntryTexts.figuresTitle, EntryTexts.figuresSummary(fields), fields, isOpen, onToggle, EntryTags.FIGURES, modifier) {
+    EntryStrip(
+        EntryTexts.figuresTitle,
+        EntryTexts.figuresSummary(fields),
+        fields.unreadable,
+        isOpen,
+        onToggle,
+        EntryTags.FIGURES,
+        modifier,
+    ) {
         UnitSystemPicker(fields.units, { fields.eventSink(EntryEvent.UnitsChanged(it)) }, Modifier.fillMaxWidth(), enabled)
         val duration = if (fields.offersTimes) durationCell(fields, enabled) else emptyList()
         EntryGrid((duration + fields.figures.map { figureCell(it, fields, enabled) }).toImmutableList())
@@ -89,12 +105,12 @@ fun EntryFiguresStrip(fields: EntryFields, isOpen: Boolean, enabled: Boolean, on
 private fun EntryStrip(
     title: AppText,
     summary: AppText,
-    fields: EntryFields,
+    unreadable: Boolean,
     isOpen: Boolean,
     onToggle: () -> Unit,
     tag: String,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     AppSummaryStrip(
         title.string(),
@@ -103,8 +119,8 @@ private fun EntryStrip(
         onToggle = onToggle,
         modifier = modifier,
         rowModifier = Modifier.testTag(tag),
-        opens = !fields.unreadable,
-        summaryMaxLines = if (fields.unreadable) Int.MAX_VALUE else 2,
+        opens = !unreadable,
+        summaryMaxLines = if (unreadable) Int.MAX_VALUE else 2,
     ) {
         content()
     }

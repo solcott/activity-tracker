@@ -203,4 +203,103 @@ object EntrySamples {
 
     /** 32:30. */
     private const val SWIM_SECONDS = 1_950L
+
+    /** A morning ride as it was recorded, every figure from its device: only its start can be corrected (feed/time-correction). */
+    val recording: EntryFields
+        get() =
+            empty.copy(
+                date = LocalDate(2026, 5, 31),
+                hour = 0,
+                minute = 10,
+                startSeconds = RECORDED,
+                utcOffsetMinutes = DENVER,
+                endsNow = false,
+                durationSeconds = 5_890,
+                needsDuration = false,
+                correction = EntryCorrection(),
+                move = StartMove(sport = Sport.RIDE, elapsedSeconds = 6_126, utcOffsetMinutes = DENVER, zones = zones),
+            )
+
+    /** [recording] moved 7 hours later, to 7:10 AM. */
+    val moved: EntryFields
+        get() =
+            recording.copy(
+                hour = 7,
+                startSeconds = RECORDED + SEVEN_HOURS,
+                move = recording.move?.copy(recorded = ShownStart(RECORDED, DENVER), shiftSeconds = SEVEN_HOURS),
+            )
+
+    /** [moved] by an amount instead of a time. */
+    val movedByAmount: EntryFields
+        get() = moved.copy(move = moved.move?.copy(byAmount = true, hours = textFieldStateOf("7"), minutes = textFieldStateOf("0")))
+
+    /** An amount no clock is off by. */
+    val wrongAmount: EntryFields
+        get() =
+            movedByAmount.copy(startProblem = StartMoveTexts.wrongAmount, move = movedByAmount.move?.copy(hours = textFieldStateOf("120")))
+
+    /** [recording] on a clock that reset to 2000, moved to where it belongs: thousands of days. */
+    val movedFromReset: EntryFields
+        get() {
+            val reset = Instant.parse("2000-01-01T07:10:37Z").epochSeconds
+            return moved.copy(
+                move = moved.move?.copy(recorded = ShownStart(reset, -420), shiftSeconds = RECORDED + SEVEN_HOURS - reset),
+            )
+        }
+
+    /** A run recorded at 9:00 AM in Denver that was in Tokyo: the zone is picked, and which was right is asked. */
+    val zoneQuestion: EntryFields
+        get() {
+            val at = Instant.parse("2026-05-31T15:00:00Z").epochSeconds
+            val moment = ShownStart(at, TOKYO)
+            return recording.copy(
+                date = LocalDate(2026, 6, 1),
+                hour = 0,
+                minute = 0,
+                startSeconds = at,
+                utcOffsetMinutes = TOKYO,
+                move =
+                    StartMove(
+                        sport = Sport.RUN,
+                        elapsedSeconds = 3_000,
+                        recorded = ShownStart(at, DENVER),
+                        zone = zones.last(),
+                        utcOffsetMinutes = TOKYO,
+                        zones = zones,
+                        question = ZoneQuestion(moment, ShownStart(at - FIFTEEN_HOURS, TOKYO), keepsClock = false),
+                    ),
+            )
+        }
+
+    /** [moved] to later today, so it would end after now. */
+    val movedTooLate: EntryFields
+        get() =
+            moved.copy(
+                date = today,
+                hour = 11,
+                startSeconds = Instant.parse("2026-06-01T17:10:37Z").epochSeconds,
+                startProblem = StartMoveTexts.endsLaterThanNow,
+            )
+
+    /** [corrected] with its start to correct too: both strips. */
+    val movedAndCorrected: EntryFields
+        get() = moved.copy(correction = corrected.correction, distance = figure("8.5"), distanceMeters = 8_500, rate = corrected.rate)
+
+    /** A recording whose charts couldn't be read, but whose start still can be corrected. */
+    val movableUnreadable: EntryFields
+        get() = moved.copy(unreadable = true)
+
+    private val zones =
+        persistentListOf(
+            TimeZoneOption("America/Cancun", "UTC-05:00"),
+            TimeZoneOption("America/Denver", "UTC-06:00"),
+            TimeZoneOption("Asia/Tokyo", "UTC+09:00"),
+        )
+
+    /** 12:10:37 AM in Denver on May 31. */
+    private val RECORDED = Instant.parse("2026-05-31T06:10:37Z").epochSeconds
+    private const val SEVEN_HOURS = 25_200L
+    private const val FIFTEEN_HOURS = 54_000L
+    private const val DENVER = -360
+    private const val TOKYO = 540
 }

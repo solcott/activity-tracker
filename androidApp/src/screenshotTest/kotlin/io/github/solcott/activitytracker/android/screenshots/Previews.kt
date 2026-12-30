@@ -121,3 +121,13 @@ open class OtherSamples<T>(all: Map<String, T>) : PreviewParameterProvider<T> {
 
     override fun getDisplayName(index: Int): String = samples[index].first
 }
+
+/**
+ * An entry form's card or strip (`EntryFieldsScreenshots`, `RecordingWhenScreenshots`): light, dark, the largest text, and four fields
+ * across in a wide window.
+ */
+@Preview(name = "light", widthDp = 400, heightDp = 860, device = SCREENSHOT_DEVICE)
+@Preview(name = "dark", widthDp = 400, heightDp = 860, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Preview(name = "large-text", widthDp = 400, heightDp = 2_050, fontScale = 2f, device = SCREENSHOT_DEVICE)
+@Preview(name = "wide", widthDp = 720, heightDp = 600, device = SCREENSHOT_DEVICE)
+internal annotation class PreviewEntry

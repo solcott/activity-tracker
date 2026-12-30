@@ -3,12 +3,15 @@ package io.github.solcott.activitytracker.app.text
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** What an activity's page says of typed figures (feed/figure-corrections). */
 class TypedFigureTextsTest {
@@ -17,7 +20,7 @@ class TypedFigureTextsTest {
         ActivityRecord(sport = Sport.RUN, startedAt = at, elapsedTime = 2_712, createdAt = at, distance = 8_500, calories = 540)
     private val edited = AppText.named("typed_distance_recorded", StatText.distance(8_200.0, UnitSystem.Metric))
 
-    private fun line(record: ActivityRecord, units: UnitSystem = UnitSystem.Metric) = TypedFigureTexts.line(record, units)
+    private fun line(record: ActivityRecord, units: UnitSystem = UnitSystem.Metric) = TypedFigureTexts.line(record, units, TimeZone.UTC)
 
     @Test fun nothingTypedSaysNothing() = assertNull(line(run))
 
@@ -64,4 +67,24 @@ class TypedFigureTextsTest {
     fun aFigureNotServedIsNotNamed() {
         assertNull(line(run.copy(calories = null, typedFigures = listOf(TypedFigure.CALORIES, "app.other#cadence"))))
     }
+
+    private fun moved(recorded: String?) = run.copy(recordedStart = RecordedStart(at = recorded?.let(Instant::parse)))
+
+    /** feed/time-correction: the recorded time, with its day when that was another one, before any figure. */
+    @Test
+    fun aCorrectedStartNamesTheRecordedOne() {
+        val sameDay = Instant.parse("2026-12-26T07:10:00Z")
+        assertEquals(
+            AppText.named("typed_time_recorded_at", AppText.Time(sameDay.epochSeconds, null)),
+            line(moved("2026-12-26T07:10:00Z")),
+        )
+        val before = Instant.parse("2026-12-25T23:50:00Z")
+        val day = AppText.named("page_start_value", DateText.of(LocalDate(2026, 12, 25)), AppText.Time(before.epochSeconds, null))
+        assertEquals(AppText.named("typed_time_recorded_on", day), line(moved("2026-12-25T23:50:00Z")))
+        val both = moved(null).copy(recordedDistance = 8_200, typedFigures = listOf(TypedFigure.DISTANCE))
+        assertEquals(AppText.sentences(listOf(AppText.named("typed_time_edited"), edited)), line(both))
+    }
+
+    @Test
+    fun onlyTheZoneIsSaidSo() = assertEquals(AppText.named("typed_zone_edited"), line(run.copy(recordedStart = RecordedStart(at = at))))
 }

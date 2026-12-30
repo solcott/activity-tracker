@@ -232,6 +232,11 @@ object RaceSamples {
             val meta = RaceBoardMeta(notShown, SegmentSportGroup.RIDE, persistentListOf(SegmentSportGroup.RIDE))
             return mapOf(
                 "notShown" to boardState(PagedStates.end(entries, meta), shown = false),
+                "moved" to
+                    boardState(
+                        PagedStates.end(entries, meta.copy(viewer = RaceViewerState(shownOnResults = true, movedFinish = true))),
+                        shown = true,
+                    ),
                 "filtered" to
                     boardState(
                         PagedStates.end(

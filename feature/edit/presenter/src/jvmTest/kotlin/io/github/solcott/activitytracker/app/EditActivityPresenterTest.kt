@@ -2677,4 +2677,42 @@ class EditActivityPresenterTest {
         assertTrue(db.outbox().pending(alice.value).isEmpty(), "nothing queued")
         assertTrue(writes.isEmpty(), "$writes")
     }
+
+    /** feed/time-correction: the save bar names When, and the record keeps the recorded start beside the corrected one. */
+    @Test
+    fun aRecordingsStartIsCorrected() = runTest {
+        servedChannels = listOf("heartRate")
+        record = run
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.move != null }
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            loaded.entry!!.eventSink(EntryEvent.ByAmountChanged(true))
+            awaitUntil { it.entry?.move?.byAmount == true }.entry!!.eventSink(EntryEvent.LaterChanged(false))
+            loaded.entry!!.move!!.hours.setTextAndPlaceCursorAtEnd("7")
+            val edited = awaitUntil { it.changes.isNotEmpty() && it.canSave }
+            assertEquals(listOf(EditPart.When), edited.parts())
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = putRecords.last()
+        assertEquals(Instant.parse("2026-09-30T03:00:20Z"), saved.startedAt)
+        assertEquals(Instant.parse("2026-09-30T10:00:20Z"), saved.recordedStart?.at)
+        assertEquals(10_000L, saved.distance)
+        assertEquals(3_000, saved.elapsedTime)
+    }
+
+    /** Its charts couldn't be read, so its figures stay, but its start can still be corrected. */
+    @Test
+    fun aRecordingWhoseChartsCantBeReadCanStillBeMoved() = runTest {
+        failStreams = true
+        record = run.replace("""{"sport"""", """{"polyline":"_p~iF~ps|U_ulLnnqC","sport"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val entry = assertNotNull(awaitUntil { it.entry?.move != null }.entry)
+            assertTrue(entry.unreadable && entry.offersWhen && !entry.whenUnreadable)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

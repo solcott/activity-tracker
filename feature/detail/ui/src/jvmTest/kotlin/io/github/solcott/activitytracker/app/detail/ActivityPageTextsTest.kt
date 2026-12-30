@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.CombineCue
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -186,6 +187,7 @@ class ActivityPageTextsTest {
                 ActivityPageTexts.exportNote(export, 0),
                 ActivityPageTexts.exportNote(export.copy(hasLaps = true), 0),
                 ActivityPageTexts.exportNote(export.copy(hasTypedFigures = true), 0),
+                ActivityPageTexts.exportNote(export.copy(isMoved = true), 0),
                 ActivityPageTexts.exportNote(typedDive, 0),
                 ActivityPageTexts.exportNote(typedDive, 1),
             ) +
@@ -229,6 +231,20 @@ class ActivityPageTextsTest {
         assertEquals(AppText.named("export_note_dive_fit"), ActivityPageTexts.exportNote(typedDive, 0))
         assertEquals(AppText.named("export_note_dive_uddf"), ActivityPageTexts.exportNote(typedDive, 1))
     }
+
+    /** feed/activity-export: a moved recording's note says its times are the corrected ones, whatever else it says. */
+    @Test
+    fun aMovedRecordingsNoteSaysSo() {
+        val export = ActivityExportState(persistentListOf(ExportFormat.GPX))
+        val moved = AppText.named("export_note_moved")
+        for (state in listOf(export, export.copy(hasTypedFigures = true), typedDive)) {
+            assertFalse(moved in parts(ActivityPageTexts.exportNote(state, 0)))
+            assertTrue(moved in parts(ActivityPageTexts.exportNote(state.copy(isMoved = true), 0)))
+        }
+    }
+
+    private fun parts(text: AppText): List<AppText> =
+        listOf(text) + ((text as? AppText.Named)?.args.orEmpty().filterIsInstance<AppText>().flatMap(::parts))
 
     private fun assertAllExist(texts: List<AppText>) {
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }

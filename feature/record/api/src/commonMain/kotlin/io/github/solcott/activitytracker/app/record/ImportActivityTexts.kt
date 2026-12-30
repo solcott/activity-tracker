@@ -113,7 +113,7 @@ object ImportActivityTexts {
     val suggestionsExplained: AppText = AppText.named("import_saved_suggestions_explained")
     val suggestionCombine: AppText = AppText.named("combine_suggestion_combine")
     val savedDone: AppText = AppText.named("action_done")
-    val timeZone: AppText = AppText.named("import_time_zone")
+    val timeZone: AppText = TimeZoneTexts.label
 
     /** Import activity, or Add a recording when it adds one to an activity. */
     fun title(addsRecording: Boolean): AppText = AppText.named(if (addsRecording) "import_add_recording_title" else "import_title")
@@ -479,20 +479,10 @@ object ImportActivityTexts {
         else AppText.named("import_time_zone_notice_file", AppText.written(fileName), DateText.of(clock.localStart))
 
     /** "America/New York (UTC-04:00)". */
-    fun zone(zone: TimeZoneOption): AppText =
-        AppText.named("import_time_zone_option", AppText.written(cityName(zone)), AppText.written(zone.offset))
+    fun zone(zone: TimeZoneOption): AppText = TimeZoneTexts.option(zone)
 
-    /** The zones [query] finds by part of their city ("cancun", "new york") or offset ("utc+8"); every zone for a blank query. */
-    fun zones(clock: ImportClock, query: String): List<TimeZoneOption> {
-        val key = searchKey(query.trim())
-        return if (key.isEmpty()) clock.zones.toList() else clock.zones.filter { key in searchKey("${cityName(it)} ${it.offset}") }
-    }
-
-    /** Zone ids spell spaces as underscores. */
-    private fun cityName(zone: TimeZoneOption) = zone.id.replace('_', ' ')
-
-    /** Folds case, and lets "utc+8" find "UTC+08:00". */
-    private fun searchKey(text: String): String = text.lowercase().replace("+0", "+").replace("-0", "-")
+    /** The zones [query] finds ([TimeZoneTexts.find]). */
+    fun zones(clock: ImportClock, query: String): List<TimeZoneOption> = TimeZoneTexts.find(clock.zones, query)
 
     val newDevicesTitle: AppText = AppText.named("new_devices_title")
     val newDevicesHelp: AppText = AppText.named("new_devices_help")

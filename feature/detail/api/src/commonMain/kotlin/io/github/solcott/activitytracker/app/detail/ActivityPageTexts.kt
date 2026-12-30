@@ -441,17 +441,21 @@ object ActivityPageTexts {
     val exportRebuilt: AppText = AppText.named("export_rebuilt")
     val exportPreparing: AppText = AppText.named("export_preparing")
 
+    private fun noted(note: AppText, vararg more: AppText?): AppText =
+        more.filterNotNull().fold(note) { said, next -> AppText.named("text_sentence_pair", said, next) }
+
     /**
-     * What a rebuilt file lacks, and that it holds the full route; or, for a dive typed by hand, that it has no profile to give and what
-     * the format picked, the one at [index], has no place for.
+     * What a rebuilt file lacks, that it holds the full route, and what of it the athlete corrected; or, for a dive typed by hand, that it
+     * has no profile to give and what the format picked, the one at [index], has no place for.
      */
     fun exportNote(export: ActivityExportState, index: Int): AppText {
+        val moved = AppText.named("export_note_moved").takeIf { export.isMoved }
         if (export.summaryOnly) {
             val uddf = export.formats.getOrNull(index) == ExportFormat.UDDF
-            return AppText.named(if (uddf) "export_note_dive_uddf" else "export_note_dive_fit")
+            return noted(AppText.named(if (uddf) "export_note_dive_uddf" else "export_note_dive_fit"), moved)
         }
         val note = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
-        return if (export.hasTypedFigures) AppText.sentences(listOf(note, AppText.named("export_note_typed"))) ?: note else note
+        return noted(note, moved, AppText.named("export_note_typed").takeIf { export.hasTypedFigures })
     }
 
     // The combine suggestion.

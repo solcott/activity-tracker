@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -213,11 +214,11 @@ class EntryFieldsUiTest {
         }
     }
 
-    private fun ComposeUiTest.openStrip(fields: EntryFields, fontScale: Float = 1f) = setContent {
+    private fun ComposeUiTest.openStrip(fields: EntryFields, fontScale: Float = 1f, open: String = EntryTags.FIGURES) = setContent {
         AppPreview(platform = UiPlatform.Desktop, use24Hour = false) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    EntryStrips(fields.copy(eventSink = { events += it }), EntryTags.FIGURES, enabled = true, toggle = {})
+                    EntryStrips(fields.copy(eventSink = { events += it }), open, enabled = true, toggle = {})
                 }
             }
         }
@@ -241,7 +242,7 @@ class EntryFieldsUiTest {
         openStrip(EntrySamples.corrected)
         val distance = EntryTags.figure(EntryFigure.Distance)
         assertEquals("Distance in kilometers, recorded as 8.20 km", nameOf(distance))
-        onNodeWithText("Your device recorded the time and heart rate, so those stay as they are.").assertExists()
+        onNodeWithText("Your device recorded the duration and heart rate, so those stay as they are.").assertExists()
         onNodeWithTag(distance).requestFocus()
         onNodeWithTag(distance).performKeyInput { pressKey(Key.Tab) }
         waitForIdle()
@@ -265,5 +266,73 @@ class EntryFieldsUiTest {
         openStrip(EntrySamples.unreadableRecording)
         onNodeWithText("Couldn’t load this, so it can’t be edited now. Saving keeps it.").assertExists()
         onNodeWithTag(EntryTags.WHEN).assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.openWhen(fields: EntryFields, fontScale: Float = 1f) = openStrip(fields, fontScale, EntryTags.WHEN)
+
+    /** feed/time-correction: with every figure from the device there is only When, and nothing to restore yet. */
+    @Test
+    fun aRecordingsWhenStripOffersItsStartAndZone() = runComposeUiTest {
+        openWhen(EntrySamples.recording)
+        for (tag in listOf(EntryTags.DATE, EntryTags.START, EntryTags.ZONE, EntryTags.BY_AMOUNT)) onNodeWithTag(tag).assertExists()
+        for (tag in listOf(EntryTags.FIGURES, EntryTags.RESTORE_START, EntryTags.ZONE_QUESTION)) onNodeWithTag(tag).assertDoesNotExist()
+    }
+
+    /** The start is read with the recorded one, and Restore is pressed by keyboard. */
+    @Test
+    fun aMovedStartIsRestoredByKeyboard() = runComposeUiTest {
+        openWhen(EntrySamples.moved)
+        assertEquals("Started, recorded as Sun, May 31 · 12:10 AM", nameOf(EntryTags.START))
+        onNodeWithTag(EntryTags.START).assertTextContains("7:10", substring = true)
+        onNodeWithTag(EntryTags.RESTORE_START).requestFocus()
+        onNodeWithTag(EntryTags.RESTORE_START).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<EntryEvent>(EntryEvent.RestoreStart), events)
+    }
+
+    @Test
+    fun anAmountIsADirectionHoursAndMinutes() = runComposeUiTest {
+        openWhen(EntrySamples.movedByAmount)
+        onNodeWithTag(EntryTags.DATE).assertDoesNotExist()
+        onNodeWithTag(EntryTags.MOVE_HOURS).assertExists()
+        onNodeWithTag(EntryTags.MOVE_MINUTES).assertExists()
+        onNodeWithText("Earlier").performClick()
+        onNodeWithTag(EntryTags.BY_AMOUNT).performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.LaterChanged(false), EntryEvent.ByAmountChanged(false)), events)
+    }
+
+    @Test
+    fun aZoneThatChangesTheClockAsksWhichWasRight() = runComposeUiTest {
+        openWhen(EntrySamples.zoneQuestion)
+        onNodeWithText("Which was right?").assertExists()
+        onNodeWithText("Same clock time", substring = true).performScrollTo().performClick()
+        assertEquals(listOf<EntryEvent>(EntryEvent.KeepsClockChanged(true)), events)
+    }
+
+    /** At twice the size, what was recorded and Restore are both whole, neither over the other. */
+    @Test
+    fun largeTextKeepsRestoreClearOfTheRecordedStart() = runComposeUiTest {
+        openWhen(EntrySamples.moved, fontScale = 2f)
+        val recorded = onNodeWithText("Recorded Sun", substring = true).fetchSemanticsNode().boundsInRoot
+        val restore = onNodeWithTag(EntryTags.RESTORE_START).fetchSemanticsNode().boundsInRoot
+        assertFalse(recorded.overlaps(restore), "$recorded $restore")
+    }
+
+    /** The swap and the zone's answers work from the keyboard. */
+    @Test
+    fun theSwapAndTheQuestionArePressedByKeyboard() = runComposeUiTest {
+        openWhen(EntrySamples.zoneQuestion)
+        onNodeWithTag(EntryTags.BY_AMOUNT).requestFocus()
+        onNodeWithTag(EntryTags.BY_AMOUNT).performKeyInput { pressKey(Key.Enter) }
+        val answer = onNodeWithText("Same clock time", substring = true)
+        answer.requestFocus()
+        answer.performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<EntryEvent>(EntryEvent.ByAmountChanged(true), EntryEvent.KeepsClockChanged(true)), events)
+    }
+
+    /** Its figures couldn't be read, but its start still opens. */
+    @Test
+    fun whenOpensThoughTheFiguresCouldNotBeRead() = runComposeUiTest {
+        openWhen(EntrySamples.movableUnreadable)
+        onNodeWithTag(EntryTags.RESTORE_START).assertExists()
     }
 }

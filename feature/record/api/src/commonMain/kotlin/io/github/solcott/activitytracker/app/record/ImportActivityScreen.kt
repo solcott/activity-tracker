@@ -548,9 +548,6 @@ data class ImportClock(
     val zones: ImmutableList<TimeZoneOption>,
 )
 
-/** A region zone ("America/Cancun") and its offset from UTC ("UTC-05:00") when the activity started. */
-@Immutable data class TimeZoneOption(val id: String, val offset: String)
-
 sealed interface ImportActivityEvent {
     /** Sign in again, from the notice a refused save shows. */
     data object SignInAgain : ImportActivityEvent

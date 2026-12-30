@@ -144,6 +144,15 @@ class RaceUiTest {
         assertTrue(RaceBoardEvent.ShowMe in sent)
     }
 
+    /** segments/race-boards: a racer whose start was changed is told why, with nothing to press. */
+    @Test
+    fun aRacerWhoMovedTheirRideIsToldItDoesNotCount() {
+        show({ RaceBoardUi(RaceSamples.boardVariants.getValue("moved")) }) {
+            onNodeWithText("Your finish isn't on the results").assertExists()
+            onNodeWithText("Show me").assertDoesNotExist()
+        }
+    }
+
     @Test
     fun theBoardsChipsNameTheirChoices() {
         show({ RaceBoardUi(RaceSamples.boardVariants.getValue("filtered")) }) {

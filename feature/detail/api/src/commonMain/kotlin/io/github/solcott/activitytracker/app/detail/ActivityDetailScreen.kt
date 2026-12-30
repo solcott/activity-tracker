@@ -440,6 +440,8 @@ data class ActivityExportState(
     val hasLaps: Boolean = false,
     /** The athlete edited or added some of its figures by hand, which a rebuilt file holds (feed/figure-corrections). */
     val hasTypedFigures: Boolean = false,
+    /** The athlete corrected its start, so the times in a rebuilt file aren't the recorded ones (feed/time-correction). */
+    val isMoved: Boolean = false,
     /** The file the activity was imported from, stored or still queued; null for one recorded in the app or entered by hand. */
     val original: OriginalFile? = null,
     /** A dive with a summary and no profile or track, so its files hold no more than the summary (feed/activity-export). */

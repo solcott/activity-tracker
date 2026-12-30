@@ -3,12 +3,21 @@ package io.github.solcott.activitytracker.app.text
 import io.github.solcott.activitytracker.data.activity.figure
 import io.github.solcott.activitytracker.data.activity.isAdded
 import io.github.solcott.activitytracker.data.activity.isTyped
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.asTimeZone
+import kotlinx.datetime.toLocalDateTime
 
-/** What an activity's page says of the figures its athlete typed into a recording (feed/figure-corrections). */
+/**
+ * What an activity's page says its athlete edited of a recording: its time (feed/time-correction) and figures (feed/figure-corrections).
+ */
 object TypedFigureTexts {
     /** Each figure's name, first in the list and further on, in the order the forms show them. */
     private val NAMES =
@@ -23,10 +32,11 @@ object TypedFigureTexts {
         )
 
     /**
-     * "Distance edited, recorded as 8.2 km. Calories added by hand.", of the figures [record], as served to the viewer, holds; null when
-     * none was typed. On a combined activity a typed distance is just "edited": its members hold what was recorded.
+     * "Time edited, recorded at 12:10 AM. Distance edited, recorded as 8.2 km. Calories added by hand.", of what [record], as served to the
+     * viewer, holds; null when nothing was. On a combined activity each is just "edited": its members hold what was recorded. A start
+     * recorded without an offset is read in the viewer's [zone], as the page's own is.
      */
-    fun line(record: ActivityRecord, units: UnitSystem): AppText? {
+    fun line(record: ActivityRecord, units: UnitSystem, zone: TimeZone): AppText? {
         val recorded = record.recordedDistance
         val edited =
             when {
@@ -39,6 +49,26 @@ object TypedFigureTexts {
             record.isAdded(figure) && record.figure(figure) != null && !(figure == TypedFigure.DISTANCE && edited != null)
         }
         val names = added.mapIndexed { index, (_, first, next) -> AppText.named(if (index == 0) first else next) }
-        return AppText.sentences(listOfNotNull(edited, AppText.prose(names)?.let { AppText.named("typed_added", it) }))
+        return AppText.sentences(listOfNotNull(time(record, zone), edited, AppText.prose(names)?.let { AppText.named("typed_added", it) }))
     }
+
+    /** When it was recorded, with its day when that is another one, or that only its time zone was edited; null while it's as recorded. */
+    private fun time(record: ActivityRecord, zone: TimeZone): AppText? {
+        val recorded = record.recordedStart ?: return null
+        return when (val at = recorded.at) {
+            null -> AppText.named("typed_time_edited")
+            record.startedAt -> AppText.named("typed_zone_edited")
+            else -> recordedAt(at, recorded.utcOffset, record, zone)
+        }
+    }
+
+    private fun recordedAt(at: Instant, offset: Int?, record: ActivityRecord, zone: TimeZone): AppText {
+        val day = at.dayAt(offset, zone)
+        val time = AppText.Time(at.epochSeconds, offset)
+        return if (day == record.startedAt.dayAt(record.utcOffset, zone)) AppText.named("typed_time_recorded_at", time)
+        else AppText.named("typed_time_recorded_on", AppText.named("page_start_value", DateText.of(day), time))
+    }
+
+    private fun Instant.dayAt(offset: Int?, zone: TimeZone): LocalDate =
+        toLocalDateTime(offset?.let { UtcOffset(seconds = it * SECONDS_PER_MINUTE).asTimeZone() } ?: zone).date
 }

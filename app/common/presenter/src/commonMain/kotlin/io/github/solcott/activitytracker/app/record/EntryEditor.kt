@@ -80,6 +80,7 @@ internal constructor(
     restored: MutableState<Boolean>,
     private val dive: DiveEditor,
     private val pool: PoolEditor,
+    private val move: MoveEditor,
 ) {
     /** The entry as saved, every detail on it; null for a new one. */
     private var stored by stored
@@ -91,7 +92,7 @@ internal constructor(
     /** The recorded distance was put back, where it reads the same as the corrected one in these units. */
     private var restored by restored
 
-    /** The date and start as the athlete picked them, on the entry's clock; null while they haven't. Text, so it can be saved. */
+    /** A manual entry's date and start as the athlete picked them, on its clock; null while they haven't. Text, so it can be saved. */
     private var picked by picked
     private var moreOpen by more
     private var filled by filled
@@ -107,7 +108,7 @@ internal constructor(
 
     /**
      * Fills the form from [record], a recording of the athlete's whose [correctable] figures ([TypedFigure] tokens,
-     * feed/figure-corrections) they may type.
+     * feed/figure-corrections) they may type, and whose start they may correct unless it's a combined activity (feed/time-correction).
      */
     fun seedRecording(record: ActivityRecord, correctable: Set<String>, refill: Boolean) =
         seed(record, EntryFigure.entries.filterTo(mutableSetOf()) { it.token in correctable }, refill)
@@ -122,9 +123,14 @@ internal constructor(
         filled = true
         restored = false
         picked = null
+        move.reset()
         showDuration(record.elapsedTime)
         EntryFigure.entries.forEach { texts[it].setTextAndPlaceCursorAtEnd(storedText(it, units)) }
     }
+
+    /** The recording whose start can be corrected; null for a manual entry and for a combined activity, whose recordings are moved. */
+    private val movable: ActivityRecord?
+        get() = stored?.takeIf { correctable != null && it.combined == null }
 
     /** Whether [type]'s temperature is its water's, in the Dive strip: a manual entry's that is a dive or holds dive figures. */
     private fun isDive(type: ActivityType): Boolean = correctable == null && dive.offered(type)
@@ -193,6 +199,7 @@ internal constructor(
             offered = offered(type).toImmutableList(),
             dive = if (isDive(type)) dive.field(type, duration, units) else null,
             pool = if (offersPool(type)) pool.field(units) else null,
+            move = movable?.let { move.field(it, move.start(it)) },
             eventSink = ::onEvent,
         )
     }
@@ -241,7 +248,8 @@ internal constructor(
             fun edit(figure: EntryFigure) =
                 figures.getValue(figure).let { typed -> FigureEdit(typed.value).takeIf { typed.changed && !isWaterTemp(figure) } }
             return FiguresChange(
-                    startedAt = start.at.takeIf { it != saved.startedAt },
+                    startedAt = start.at.takeIf { it != saved.startedAt && correctable == null },
+                    start = movable?.let { move.correction(it, move.start(it)) },
                     elapsedTime = duration.value?.takeIf { duration.changed },
                     distance = edit(EntryFigure.Distance),
                     elevationGain = edit(EntryFigure.ElevationGain),
@@ -294,6 +302,11 @@ internal constructor(
             is EntryEvent.DurationPicked -> showDuration(event.seconds.coerceIn(0, EntryFields.MAX_SECONDS))
             is EntryEvent.UnitsChanged -> showIn(event.value)
             is EntryEvent.MoreChanged -> moreOpen = event.open
+            is EntryEvent.RestoreStart -> movable?.let(move::restore)
+            is EntryEvent.ByAmountChanged -> movable?.let { move.byAmount(it, event.value) }
+            is EntryEvent.LaterChanged -> move.later(event.value)
+            is EntryEvent.ZonePicked -> movable?.let { move.zone(it, event.id) }
+            is EntryEvent.KeepsClockChanged -> movable?.let { move.keepsClock(it, event.value) }
             is EntryEvent.RestoreDistance ->
                 recordedDistance?.let {
                     texts[EntryFigure.Distance].setTextAndPlaceCursorAtEnd(shownText(EntryFigure.Distance, it, units))
@@ -305,6 +318,10 @@ internal constructor(
     /** Fixes the start at [date] and [time], each as shown now when it isn't the one picked. */
     private fun pick(date: LocalDate? = null, time: LocalTime? = null) {
         val now = clock.now()
+        movable?.let {
+            move.pick(it, date, time, now)
+            return
+        }
         val start = start(now, duration())
         val shown = start.at.toLocalDateTime(start.zone).toMinute()
         val day = (date ?: shown.date).coerceIn(EntryFields.EPOCH, now.toLocalDateTime(start.zone).date)
@@ -331,6 +348,11 @@ internal constructor(
 
     private fun start(now: Instant, duration: Typed): Start {
         val saved = stored
+        movable?.let {
+            val moved = move.start(it)
+            val changed = moved.wrongAmount || move.correction(it, moved) != null
+            return Start(moved.start.at, moved.start.zone, changed, move.problem(it, moved, now))
+        }
         val zone = saved?.utcOffset?.let { UtcOffset(seconds = it * SECONDS_PER_MINUTE).asTimeZone() } ?: deviceZone
         val chosen = picked?.let(LocalDateTime::parse)
         return when {
@@ -518,7 +540,8 @@ fun rememberEntryEditor(clock: Clock, zone: TimeZone, units: UnitSystem): EntryE
     val restored = rememberSaveable { mutableStateOf(false) }
     val dive = rememberDiveEditor(texts[EntryFigure.Temperature])
     val pool = rememberPoolEditor()
-    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored, dive, pool) }
+    val move = rememberMoveEditor(zone)
+    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored, dive, pool, move) }
 }
 
 /** The Dive strip's part of the form, over [waterTemp], the entry's temperature field. */
@@ -548,6 +571,22 @@ private fun rememberPoolEditor(): PoolEditor {
             held = rememberSaveable(stateSaver = SUGGESTION_SAVER) { mutableStateOf(null) },
         )
     return remember { PoolEditor(lengths, other, choices) }
+}
+
+/** The When strip's part of a recording's form, on a device in [zone]. */
+@Composable
+private fun rememberMoveEditor(zone: TimeZone): MoveEditor {
+    val hours = rememberTextFieldState()
+    val minutes = rememberTextFieldState()
+    val choices =
+        MoveChoices(
+            chosen = rememberSaveable { mutableStateOf(null) },
+            beforeZone = rememberSaveable { mutableStateOf(null) },
+            keepsClock = rememberSaveable { mutableStateOf(false) },
+            byAmount = rememberSaveable { mutableStateOf(false) },
+            later = rememberSaveable { mutableStateOf(true) },
+        )
+    return remember { MoveEditor(zone, hours, minutes, choices) }
 }
 
 /** A suggestion as the three values it holds. */

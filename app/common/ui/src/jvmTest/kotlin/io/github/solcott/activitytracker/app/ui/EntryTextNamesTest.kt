@@ -5,11 +5,14 @@ import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntrySamples
 import io.github.solcott.activitytracker.app.record.EntryTexts
+import io.github.solcott.activitytracker.app.record.StartMoveTexts
+import io.github.solcott.activitytracker.app.record.TimeZoneTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
@@ -24,7 +27,16 @@ class EntryTextNamesTest {
                 val overnight = run.copy(durationSeconds = 100_000)
                 val treadmillOnly = corrected.copy(correction = EntryCorrection(persistentListOf(EntryFigure.Distance)))
                 val everyGap = corrected.copy(correction = EntryCorrection(EntryFigure.entries.toImmutableList()))
+                val moves =
+                    listOf(recording, moved, movedByAmount, wrongAmount, movedFromReset, zoneQuestion, movedTooLate, movedAndCorrected) +
+                        listOfNotNull(moved.move, zoneQuestion.move?.copy(zone = null, utcOffsetMinutes = null)).flatMap { move ->
+                            listOf(Sport.RIDE, Sport.RUN, Sport.WALK, Sport.HIKE, Sport.SWIM, Sport.DIVE, Sport.ROW).map {
+                                moved.copy(move = move.copy(sport = it, shiftSeconds = -move.shiftSeconds))
+                            }
+                        } +
+                        moved.copy(move = moved.move?.copy(shiftSeconds = 30))
                 listOf(empty, run, more, imperial, wrong, allWrong, unreadable, overnight, corrected, gaps, treadmillOnly, everyGap) +
+                    moves +
                     EntryFigure.entries.map(::onlyWrong)
             }
         val texts =
@@ -49,7 +61,13 @@ class EntryTextNamesTest {
                             maxBelowAverage,
                         )
                 }
-        val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
+        val moveTexts =
+            with(StartMoveTexts) {
+                listOf(byAmount, byTime, earlier, later, question, restoreSpoken, endsLaterThanNow, tooEarly, wrongAmount) +
+                    TimeZoneTexts.label
+            }
+        val missing =
+            (texts + moveTexts).flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
 
@@ -83,6 +101,13 @@ class EntryTextNamesTest {
                 recordedDistance(fields),
                 spokenLabel(EntryFigure.Distance, fields),
                 hint(EntryFigure.Calories, fields),
+                StartMoveTexts.recorded(fields),
+                StartMoveTexts.spoken(started, fields),
+                StartMoveTexts.line(fields),
+                StartMoveTexts.result(fields),
+                fields.move?.let(StartMoveTexts::zone),
+                fields.move?.question?.let(StartMoveTexts::moment),
+                fields.move?.question?.let(StartMoveTexts::clock),
             ) + listOfNotNull(fields.blocked, fields.rate)
         }
 

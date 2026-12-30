@@ -11,11 +11,13 @@ import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
+import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -24,7 +26,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
@@ -453,4 +457,73 @@ class EntryEditorTest {
             assertNull(cleared.fields.distance.problem)
             assertEquals(FigureEdit(null), cleared.change?.distance)
         }
+
+    /** Recorded at [saved]'s start with 37 seconds on it, so a pick can be seen to keep them. */
+    private val clocked = treadmill.copy(startedAt = saved.startedAt + 37.seconds, utcOffset = -360)
+
+    private fun assertMoved(by: Duration, form: Form) = assertEquals(by.inWholeMilliseconds, form.change?.start?.shiftMillis)
+
+    /** feed/time-correction: a picked time keeps the recorded seconds, and Restore leaves no change. */
+    @Test
+    fun aPickedStartIsAShiftFromTheRecordedOne() =
+        recording(clocked) {
+            val fields = settled().fields
+            assertNull(fields.move?.recorded)
+            val moved = after(EntryEvent.TimePicked((fields.hour + 23) % 24, fields.minute))
+            assertEquals(3600L, abs(moved.fields.startSeconds - fields.startSeconds) % 82_800)
+            assertEquals(fields.startSeconds, moved.fields.move?.recorded?.epochSeconds)
+            assertNull(moved.change?.startedAt, "a recording's start goes as a shift")
+            assertNull(after(EntryEvent.RestoreStart).change)
+        }
+
+    @Test
+    fun anAmountMovesItEarlierOrLater() =
+        recording(clocked) {
+            settled()
+            after(EntryEvent.ByAmountChanged(true))
+            after(EntryEvent.LaterChanged(false))
+            assertMoved(-(7.hours + 30.minutes), type({ move!!.hours }, "7").let { type({ move!!.minutes }, "30") })
+            val picking = after(EntryEvent.ByAmountChanged(false))
+            assertMoved(-(7.hours + 30.minutes), picking)
+            val again = after(EntryEvent.ByAmountChanged(true)).fields.move!!
+            assertEquals(listOf("7", "30", "false"), listOf(again.hours.text, again.minutes.text, again.later).map { it.toString() })
+        }
+
+    @Test
+    fun anAmountPastItsLimitsHoldsSaveBack() =
+        recording(clocked) {
+            settled()
+            after(EntryEvent.ByAmountChanged(true))
+            for (hours in listOf("100", "x")) {
+                val wrong = type({ move!!.hours }, hours)
+                assertEquals(StartMoveTexts.wrongAmount, wrong.fields.startProblem, hours)
+                assertFalse(wrong.fields.complete)
+            }
+            assertNull(after(EntryEvent.RestoreStart).fields.startProblem)
+        }
+
+    /** Another zone keeps the moment until the athlete says the clock was right; the question goes once the start is picked. */
+    @Test
+    fun aZoneAsksWhichWasRight() =
+        recording(clocked) {
+            val recorded = settled().fields
+            val zoned = after(EntryEvent.ZonePicked("Asia/Tokyo"))
+            assertEquals(recorded.startSeconds, zoned.fields.startSeconds)
+            assertEquals(540, zoned.change?.start?.utcOffset)
+            assertEquals(0L, zoned.change?.start?.shiftMillis)
+            assertEquals(false, zoned.fields.move?.question?.keepsClock)
+            val kept = after(EntryEvent.KeepsClockChanged(true))
+            assertMoved(-15.hours, kept)
+            assertEquals(recorded.hour to recorded.minute, kept.fields.hour to kept.fields.minute)
+            val another = after(EntryEvent.ZonePicked("America/Cancun"))
+            assertMoved(-1.hours, another)
+            assertNull(after(EntryEvent.TimePicked(5, 0)).fields.move?.question)
+        }
+
+    /** A combined activity's start is its recordings', and a manual entry's is just its own. */
+    @Test
+    fun onlyARecordingHasAMove() {
+        recording(clocked.copy(combined = CombinedActivity(members = emptyList()))) { assertNull(settled().fields.move) }
+        form(saved) { assertNull(settled().fields.move) }
+    }
 }

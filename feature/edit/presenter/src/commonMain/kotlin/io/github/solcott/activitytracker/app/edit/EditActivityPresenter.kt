@@ -161,6 +161,7 @@ fun EditActivityPresenter(
                     queuedSets,
                     isManual = if (manual == true && figures.isFailure) null else manual,
                     queuedFigures = figures.getOrNull(),
+                    figuresRead = figures.isSuccess,
                     correctable = correctable,
                 )
             }
@@ -269,7 +270,9 @@ fun EditActivityPresenter(
     SideEffect { listsSets.value = sets.listsSets.takeIf { storedSets != null } }
     val isManual = shown != null && seed.load.isManual == true
     val isCorrecting = shown != null && !seed.load.correctable.isNullOrEmpty()
-    val figures = entry.change.takeIf { isManual || isCorrecting }
+    // A recording's start can be corrected even when its figures can't (feed/time-correction).
+    val isMovable = shown != null && seed.load.canMove
+    val figures = entry.change.takeIf { isManual || isCorrecting || isMovable }
     SideEffect {
         entryHolds.value = shown?.let { view ->
             val load = seed.load
@@ -287,7 +290,7 @@ fun EditActivityPresenter(
             } else {
                 buildSet {
                     if (type.selected != shown.record.activityType) add(EditPart.Sport)
-                    if (isManual && entry.whenChanged) add(EditPart.When)
+                    if ((isManual || isMovable) && entry.whenChanged) add(EditPart.When)
                     if ((isManual || isCorrecting) && entry.figuresChanged) add(EditPart.Figures)
                     if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
                     if (crag.change != null) add(EditPart.Crag)
@@ -391,6 +394,8 @@ fun EditActivityPresenter(
                 val correctable = load?.correctable
                 when {
                     isManual || isCorrecting -> entryFields
+                    // Its charts couldn't be read, so only its start can be corrected.
+                    isMovable -> entryFields.copy(unreadable = correctable == null)
                     load?.isManual == null -> EntryFields(unreadable = true)
                     correctable == null -> EntryFields(unreadable = true, correction = EntryCorrection())
                     else -> null
@@ -414,7 +419,12 @@ fun EditActivityPresenter(
         preview =
             shown?.let { view ->
                 visibility.fields?.let { fields ->
-                    EditPreview.of(view.withEntry(figures, load?.takeIf { isCorrecting }), title.text.toString(), type.selected, fields)
+                    EditPreview.of(
+                        view.withEntry(figures, load?.takeIf { isCorrecting || isMovable }),
+                        title.text.toString(),
+                        type.selected,
+                        fields,
+                    )
                 }
             },
         visibilityWaiting = visibilityWaiting,
@@ -424,7 +434,7 @@ fun EditActivityPresenter(
             // Narrowing a Public activity can't recall what's already been published: the athlete is asked first.
             // The start is checked again now: it can't be later than when it's saved.
             EditActivityEvent.Save -> {
-                val entryFits = !(isManual || isCorrecting) || entry.fields(type.selected).complete
+                val entryFits = !(isManual || isCorrecting || isMovable) || entry.fields(type.selected).complete
                 if (textsFit && entryFits && changes.isNotEmpty()) visibility.save(saveLoaded)
             }
 
@@ -587,7 +597,7 @@ private fun rememberEditSeed(
 /** Fills these fields from [view] as last saved, a change still waiting to upload included, with those of [load] the athlete may type. */
 private fun EntryEditor.seed(load: EditActivityLoad, view: ActivityView, refill: Boolean) {
     if (load.isManual == true) seed(view.effectiveRecord().withFigures(load.queuedFigures), refill)
-    load.correctable?.takeIf { it.isNotEmpty() }?.let { seedRecording(load.asCorrected(view), it, refill) }
+    else if (load.canMove || !load.correctable.isNullOrEmpty()) seedRecording(load.asCorrected(view), load.correctable.orEmpty(), refill)
 }
 
 /** The description as its author wrote it, with every mention in it, whether or not each counts just now (feed/mentions). */
@@ -635,11 +645,19 @@ internal class EditActivityLoad(
     queuedSets: List<WorkoutSet>?,
     /** Whether it's a manual entry; null when that, or its figures, can't be read. */
     val isManual: Boolean?,
-    /** The figures changed earlier and still waiting to upload. */
+    /** The figures and start changed earlier and still waiting to upload; [figuresRead] says whether that could be read. */
     val queuedFigures: FiguresChange?,
+    val figuresRead: Boolean,
     /** A recording's figures the athlete may type (feed/figure-corrections); null for a manual entry, or when that can't be read. */
     val correctable: Set<String>?,
 ) {
+    /**
+     * Whether it's a recording whose start can be corrected (feed/time-correction): not a combined activity, whose recordings are, and
+     * known with what is still waiting to upload.
+     */
+    val canMove: Boolean
+        get() = isManual == false && figuresRead && view.effectiveRecord().combined == null
+
     /** [view], a recording, as last saved, a correction still waiting to upload included. */
     fun asCorrected(view: ActivityView): ActivityRecord = corrected(view.effectiveRecord(), queuedFigures)
 

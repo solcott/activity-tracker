@@ -213,6 +213,9 @@ object RaceTexts {
     val showMe: AppText = RaceChoiceTexts.showMe
     val showMeAction: AppText = AppText.named("race_show_me_action")
     val notShown: AppText = AppText.named("race_not_shown")
+    /** To a racer whose own finish is left out because they changed its start (feed/time-correction). */
+    val moved: AppText = AppText.named("race_moved")
+    val movedLine: AppText = AppText.named("race_moved_line")
     val footnote: AppText = AppText.named("race_footnote")
     val thisIsARace: AppText = AppText.named("race_this_is")
     val thisIsARaceLine: AppText = AppText.named("race_this_is_line")

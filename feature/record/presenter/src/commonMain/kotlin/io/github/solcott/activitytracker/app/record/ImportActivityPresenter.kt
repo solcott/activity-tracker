@@ -90,10 +90,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
-import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 @CircuitInject(ImportActivityScreen::class, SessionScope::class)
@@ -920,19 +917,6 @@ internal fun ImportedActivity.toPreview(fileName: String, zone: TimeZone, zones:
         clock = localStart?.let { importClock(it, zone, zones) },
         device = device,
     )
-}
-
-/** Every zone, with the offset in force when the activity started: a zone with daylight saving shows the one that applied. */
-internal fun zoneOptions(localStart: LocalDateTime): ImmutableList<TimeZoneOption> {
-    val device = TimeZones.device().id
-    // The device's zone can be one the list leaves out, like "GMT".
-    val ids = if (device in TimeZones.ids) TimeZones.ids else (TimeZones.ids + device).sorted()
-    return ids.map { zoneOption(TimeZone.of(it), localStart) }.toImmutableList()
-}
-
-internal fun zoneOption(zone: TimeZone, localStart: LocalDateTime): TimeZoneOption {
-    val offset = zone.offsetAt(localStart.toInstant(zone))
-    return TimeZoneOption(zone.id, if (offset.totalSeconds == 0) "UTC" else "UTC$offset")
 }
 
 /** The id a single file's activity is offered for trimming under (`TrimDrafts`). */

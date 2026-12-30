@@ -8,11 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryTexts
+import io.github.solcott.activitytracker.app.record.StartMoveTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDatePickerDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -34,6 +36,7 @@ internal fun DateField(fields: EntryFields, enabled: Boolean, modifier: Modifier
         enabled,
         onOpen = { picking = true },
         modifier.testTag(EntryTags.DATE),
+        spoken = StartMoveTexts.spoken(EntryTexts.date, fields).takeIf { fields.move != null },
     )
     if (picking) {
         val days =
@@ -65,6 +68,7 @@ internal fun StartField(fields: EntryFields, enabled: Boolean, modifier: Modifie
         enabled,
         onOpen = { picking = true },
         modifier.testTag(EntryTags.START),
+        spoken = StartMoveTexts.spoken(EntryTexts.started, fields).takeIf { fields.move != null },
     )
     if (picking) {
         AppTimePickerDialog(
@@ -80,7 +84,7 @@ internal fun StartField(fields: EntryFields, enabled: Boolean, modifier: Modifie
     }
 }
 
-/** A field showing [value], changed with the picker its [choose] button opens. */
+/** A field showing [value], changed with the picker its [choose] button opens; [spoken] is what a screen reader calls it, else [label]. */
 @Composable
 private fun PickedField(
     value: AppText,
@@ -91,11 +95,17 @@ private fun PickedField(
     enabled: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    spoken: AppText? = null,
 ) {
     val wrong = problem?.string()
+    val description = spoken?.string()
     AppTextField(
         rememberReadOnlyTextFieldState(value.string()),
-        modifier = if (wrong == null) modifier else modifier.semantics { error(wrong) },
+        modifier =
+            modifier.semantics {
+                if (description != null) contentDescription = description
+                if (wrong != null) error(wrong)
+            },
         label = label.string(),
         enabled = enabled,
         readOnly = true,

@@ -2653,6 +2653,7 @@
     <string name="export_note_with_laps">The file is rebuilt from what the app keeps, so it has no sub-second timing or other fields the app doesn't store. It holds your full route, including any parts your privacy zones hide from others.</string>
     <string name="export_note_dive_fit">The file holds the dive's summary, gases and tank pressures. It has no depth profile, because this dive has none. FIT also has no place for the dive site, visibility, air use, or each tank's size and gas.</string>
     <string name="export_note_dive_uddf">The file holds the dive's summary, gases and tanks. It has no depth profile, because this dive has none. It also leaves out bottom time, water type and air use.</string>
+    <string name="export_note_moved">Its times are the corrected ones.</string>
     <string name="export_note_typed">It also holds the figures you edited or added by hand.</string>
     <string name="export_preparing">Preparing the file…</string>
     <string name="export_original">Original file</string>
@@ -2999,11 +3000,50 @@
     <string name="entry_spoken_recorded">%1$s, recorded as %2$s</string>
     <string name="entry_restore">Restore</string>
     <string name="entry_restore_spoken">Restore the recorded distance</string>
-    <!-- %1$s lists figures: "time and heart rate". -->
+    <!-- %1$s lists figures: "duration and heart rate". -->
     <string name="entry_kept">Your device recorded the %1$s, so those stay as they are.</string>
-    <string name="entry_kept_time">Your device recorded the time, so it stays as it is.</string>
+    <string name="entry_kept_duration">Your device recorded the duration, so it stays as it is.</string>
     <string name="entry_kept_rest">Your device recorded the rest, so it stays as it is.</string>
     <string name="entry_marked">Anyone who sees a figure you type also sees that you typed it.</string>
+    <!-- The When strip of a recording in Edit activity (feed/time-correction). -->
+    <string name="move_recorded">Recorded %1$s</string>
+    <string name="move_restore_spoken">Restore the recorded time</string>
+    <string name="move_by_amount">Move by hours instead</string>
+    <string name="move_by_time">Pick the time instead</string>
+    <!-- "Starts Fri, Dec 26 · 7:10 AM", what an amount typed gives. -->
+    <string name="move_result">Starts %1$s</string>
+    <string name="move_direction_earlier">Earlier</string>
+    <string name="move_direction_later">Later</string>
+    <!-- The time zone field of an activity stored without one. -->
+    <string name="move_zone_none">Not recorded</string>
+    <string name="move_zone_question">Which was right?</string>
+    <!-- %1$s is a time: "Same moment, 1:00 AM". -->
+    <string name="move_zone_moment">Same moment, %1$s</string>
+    <string name="move_zone_clock">Same clock time, %1$s</string>
+    <!-- "Moves the whole ride 7 hours later." %1$s is a move_noun string, %2$s a move_amount one. -->
+    <string name="move_line">Moves the whole %1$s %2$s. Its length, laps and charts stay the same.</string>
+    <string name="move_line_dive">Moves the whole %1$s %2$s. Its length and charts stay the same.</string>
+    <string name="move_amount_later">%1$s later</string>
+    <string name="move_amount_earlier">%1$s earlier</string>
+    <string name="move_under_a_minute">less than a minute</string>
+    <string name="move_zone_only">Only the time zone changes.</string>
+    <string name="move_races">Race results leave it out.</string>
+    <string name="move_seen">Anyone who sees its start time also sees that you edited it.</string>
+    <string name="move_wrong_end">It would end later than now</string>
+    <string name="move_wrong_early">Choose a date from 1970 on</string>
+    <string name="move_wrong_amount">Enter up to %1$s hours and %2$s minutes</string>
+    <string name="move_noun_ride">ride</string>
+    <string name="move_noun_run">run</string>
+    <string name="move_noun_walk">walk</string>
+    <string name="move_noun_hike">hike</string>
+    <string name="move_noun_swim">swim</string>
+    <string name="move_noun_dive">dive</string>
+    <string name="move_noun_other">activity</string>
+    <!-- Under an activity's stats, before its edited figures: "Time edited, recorded at 12:10 AM.", or "… recorded on Jan 1, 2000 at 12:10 AM." -->
+    <string name="typed_time_recorded_at">Time edited, recorded at %1$s.</string>
+    <string name="typed_time_recorded_on">Time edited, recorded on %1$s.</string>
+    <string name="typed_time_edited">Time edited.</string>
+    <string name="typed_zone_edited">Time zone edited.</string>
     <!-- Under an activity's stats: "Distance edited, recorded as 8.2 km. Calories and power added by hand." -->
     <string name="typed_distance_recorded">Distance edited, recorded as %1$s.</string>
     <string name="typed_distance_edited">Distance edited.</string>
@@ -3047,7 +3087,6 @@
     <string name="entry_check_many">Check the figures marked above</string>
     <string name="entry_name_start">start time</string>
     <string name="entry_name_duration">duration</string>
-    <string name="entry_name_time">time</string>
     <string name="entry_name_heart_rate">heart rate</string>
     <string name="entry_name_distance">distance</string>
     <string name="entry_name_elevation">elevation gain</string>
@@ -5226,6 +5265,9 @@
     <string name="race_finished_in">Finished in %1$s</string>
     <string name="race_not_shown">You're not on the results</string>
     <string name="race_not_shown_line">You finished in %1$s. Only racers who choose to be shown are listed.</string>
+    <!-- To a racer whose own ride over the course had its start time changed (feed/time-correction). -->
+    <string name="race_moved">Your finish isn't on the results</string>
+    <string name="race_moved_line">You changed the activity's start time, and results only take recorded times. Restore it in Edit activity to be counted.</string>
     <string name="race_footnote">Only racers who chose to be shown are listed, and only rides you may see.</string>
     <string name="race_this_is">This is a race</string>
     <string name="race_this_is_line">A course of segments in order and a window. Racers choose whether they're shown on its results.</string>

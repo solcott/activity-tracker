@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LabelView
 import io.github.solcott.activitytracker.lexicon.app.MemberView
 import io.github.solcott.activitytracker.lexicon.app.PersonalMark
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.SegmentKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
@@ -50,6 +51,7 @@ import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.ImmutableList
@@ -774,7 +776,8 @@ object ActivityDetailSamples {
                             partners = persistentListOf(),
                         ),
                     ),
-                // A treadmill run whose distance was corrected and calories added (feed/figure-corrections).
+                // A treadmill run whose time and distance were corrected and calories added (feed/time-correction,
+                // feed/figure-corrections).
                 "typedFigures" to
                     state(
                         page.copy(
@@ -785,6 +788,7 @@ object ActivityDetailSamples {
                                         fakeActivityRecord(sport = Sport.RUN, title = "Treadmill")
                                             .copy(
                                                 distance = 10_200,
+                                                recordedStart = RecordedStart(at = Fixed.NOW - 30.hours),
                                                 recordedDistance = 9_800,
                                                 calories = 540,
                                                 typedFigures = listOf(TypedFigure.DISTANCE, TypedFigure.CALORIES),

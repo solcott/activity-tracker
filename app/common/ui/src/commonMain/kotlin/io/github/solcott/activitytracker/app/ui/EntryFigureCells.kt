@@ -30,11 +30,18 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.textfield.TextFieldState
 
-/** Under a corrected distance, what the device recorded and the button that puts it back; nothing while it's as recorded. */
+/** Under a corrected distance, what the device recorded; nothing while it's as recorded. */
 @Composable
 private fun RecordedDistance(fields: EntryFields, enabled: Boolean) {
-    val recorded = EntryTexts.recordedDistance(fields) ?: return
-    val spoken = EntryTexts.restoreSpoken.string()
+    EntryTexts.recordedDistance(fields)?.let {
+        RecordedLine(it, EntryTexts.restoreSpoken, EntryTags.RESTORE, enabled) { fields.eventSink(EntryEvent.RestoreDistance) }
+    }
+}
+
+/** What the device [recorded], and the button that puts it back, [spoken] to a screen reader. */
+@Composable
+internal fun RecordedLine(recorded: AppText, spoken: AppText, tag: String, enabled: Boolean, onRestore: () -> Unit) {
+    val description = spoken.string()
     FlowRow(
         // Inset as a field's own supporting text is.
         Modifier.fillMaxWidth().padding(start = 16.dp),
@@ -43,8 +50,8 @@ private fun RecordedDistance(fields: EntryFields, enabled: Boolean) {
     ) {
         QuietLine(recorded)
         AppTextButton(
-            onClick = { fields.eventSink(EntryEvent.RestoreDistance) },
-            Modifier.testTag(EntryTags.RESTORE).semantics { contentDescription = spoken },
+            onClick = onRestore,
+            Modifier.testTag(tag).semantics { contentDescription = description },
             enabled = enabled,
         ) {
             Text(EntryTexts.restore.string())

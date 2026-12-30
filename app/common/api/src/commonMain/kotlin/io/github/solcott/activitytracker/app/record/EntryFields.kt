@@ -31,7 +31,7 @@ enum class EntryFigure {
 }
 
 /**
- * What of a recording its athlete may type (feed/figure-corrections): only [figures], in order, with no date, start or duration. While its
+ * What of a recording's figures its athlete may type (feed/figure-corrections): only [figures], in order, never its duration. While its
  * distance as typed isn't the one the device recorded, [recordedDistance] is that one, in meters, to restore.
  */
 @Immutable data class EntryCorrection(val figures: ImmutableList<EntryFigure> = persistentListOf(), val recordedDistance: Long? = null)
@@ -80,7 +80,10 @@ data class EntryFields(
     val units: UnitSystem = UnitSystem.Metric,
     /** More figures is open. */
     val moreOpen: Boolean = false,
-    /** The figures couldn't be read, or whether it's a manual entry couldn't: both strips say so and can't open. */
+    /**
+     * The figures couldn't be read, or whether it's a manual entry couldn't: the strips say so and can't open, but for the When strip of a
+     * recording that still can be moved ([move]).
+     */
     val unreadable: Boolean = false,
     /** Set for a recording, of which only some figures can change; null for a manual entry, all of which can. */
     val correction: EntryCorrection? = null,
@@ -90,11 +93,25 @@ data class EntryFields(
     val dive: DiveField? = null,
     /** The Pool strip of a pool swim typed by hand, whose lengths may give the distance ([locksDistance]); null when not offered. */
     val pool: PoolField? = null,
+    /** How a recording's start is corrected (feed/time-correction); null for a manual entry and for a combined activity. */
+    val move: StartMove? = null,
     val eventSink: (EntryEvent) -> Unit = {},
 ) {
-    /** Whether the form offers the date, start and duration: a manual entry's, never a recording's. */
+    /** Whether the form takes a duration, and with it a start: a manual entry's, never a recording's. */
     val offersTimes: Boolean
         get() = correction == null
+
+    /** Whether Edit has the When strip: a manual entry's date and start, or the move of a recording. */
+    val offersWhen: Boolean
+        get() = offersTimes || move != null
+
+    /** Whether the When strip can't be opened. */
+    val whenUnreadable: Boolean
+        get() = unreadable && move == null
+
+    /** Whether Edit has the Figures strip: a recording whose every figure its device wrote has nothing to type. */
+    val offersFigures: Boolean
+        get() = unreadable || correction?.figures?.isEmpty() != true
 
     /** The figures the form offers, in order. */
     val figures: List<EntryFigure>
@@ -118,6 +135,10 @@ data class EntryFields(
             EntryFigure.Calories -> calories
         }
 
+    /** From its start to its end; a recording's duration is its moving time. */
+    internal val spanSeconds: Long
+        get() = move?.elapsedSeconds ?: durationSeconds
+
     /** The duration in whole hours, and the minutes and seconds left over, for a picker of the three. */
     val wholeHours: Int
         get() = (durationSeconds / SECONDS_PER_HOUR).toInt()
@@ -130,15 +151,15 @@ data class EntryFields(
 
     /** Every field can be saved as typed. An entry that couldn't be read is left as it is, so it holds nothing back. */
     val complete: Boolean
-        get() = unreadable || blocked == null
+        get() = blocked == null
 
     /** A field holds something it can't take, beyond a duration not entered yet. */
     val hasProblem: Boolean
-        get() = !unreadable && EntryTexts.check(this) != null
+        get() = !whenUnreadable && EntryTexts.check(this) != null
 
     /** Why Save waits: "Check the start time and heart rate", or "Enter a duration to save"; null when it doesn't. */
     val blocked: AppText?
-        get() = if (unreadable) null else EntryTexts.check(this) ?: EntryTexts.needsDuration.takeIf { needsDuration }
+        get() = if (whenUnreadable) null else EntryTexts.check(this) ?: EntryTexts.needsDuration.takeIf { needsDuration }
 
     companion object {
         /** The first day the date picker offers. */
@@ -178,6 +199,20 @@ sealed interface EntryEvent {
 
     /** Puts back the distance the device recorded ([EntryCorrection.recordedDistance]). */
     data object RestoreDistance : EntryEvent
+
+    /** Puts back the start and time zone the device recorded ([StartMove.recorded]). */
+    data object RestoreStart : EntryEvent
+
+    /** Moves a recording by an amount, or back to picking its date and time ([StartMove.byAmount]). */
+    data class ByAmountChanged(val value: Boolean) : EntryEvent
+
+    data class LaterChanged(val value: Boolean) : EntryEvent
+
+    /** The zone a recording happened in; a [TimeZoneOption.id]. */
+    data class ZonePicked(val id: String) : EntryEvent
+
+    /** The answer to [StartMove.question]. */
+    data class KeepsClockChanged(val value: Boolean) : EntryEvent
 }
 
 /** What a manual entry's fields say (record/manual-entry), for the shared and the native forms. */
@@ -277,8 +312,8 @@ object EntryTexts {
 
     /** The closed When strip: "Yesterday · 7:10 AM – 8:02 AM", or that it couldn't be loaded. */
     fun whenSummary(fields: EntryFields): AppText {
-        if (fields.unreadable) return AppText.named("entry_unreadable")
-        val times = if (fields.durationSeconds == 0L) start(fields) else AppText.range(start(fields), end(fields))
+        if (fields.whenUnreadable) return AppText.named("entry_unreadable")
+        val times = if (fields.spanSeconds == 0L) start(fields) else AppText.range(start(fields), end(fields))
         return AppText.dotted(day(fields), times)
     }
 
@@ -307,8 +342,8 @@ object EntryTexts {
     }
 
     /**
-     * Under a recording's fields, why the others aren't there: "Your device recorded the time and heart rate, so those stay as they are.";
-     * null for a manual entry.
+     * Under a recording's fields, why the others aren't there: "Your device recorded the duration and heart rate, so those stay as they
+     * are."; null for a manual entry.
      */
     fun keptLine(fields: EntryFields): AppText? {
         val offered = fields.correction?.figures ?: return null
@@ -321,9 +356,10 @@ object EntryTexts {
                 kept.map(::name)
             }
         return when {
-            names.isEmpty() -> AppText.named("entry_kept_time")
+            names.isEmpty() -> AppText.named("entry_kept_duration")
             names.size >= MAX_NAMED -> AppText.named("entry_kept_rest")
-            else -> AppText.prose((listOf("entry_name_time") + names).map { AppText.named(it) })?.let { AppText.named("entry_kept", it) }
+            else ->
+                AppText.prose((listOf("entry_name_duration") + names).map { AppText.named(it) })?.let { AppText.named("entry_kept", it) }
         }
     }
 
@@ -400,7 +436,7 @@ object EntryTexts {
 
     /** When it ends: its time of day, with its date when that isn't the day it started. */
     private fun end(fields: EntryFields): AppText {
-        val end = fields.startSeconds + fields.durationSeconds
+        val end = fields.startSeconds + fields.spanSeconds
         val clock = UtcOffset(seconds = fields.utcOffsetMinutes * SECONDS_PER_MINUTE).asTimeZone()
         val day = Instant.fromEpochSeconds(end).toLocalDateTime(clock).date
         val time = time(fields, end)

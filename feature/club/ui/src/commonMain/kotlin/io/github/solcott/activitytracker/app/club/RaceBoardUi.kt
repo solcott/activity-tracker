@@ -63,6 +63,11 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
             state.noticeLine?.let { line ->
                 item(key = "not-shown") { NotShownNotice(state, line.string(), Modifier.padding(vertical = 6.dp)) }
             }
+            if (state.showsMoved) {
+                item(key = "moved") {
+                    AppNotice(RaceTexts.moved.string(), RaceTexts.movedLine.string(), Modifier.padding(vertical = 6.dp))
+                }
+            }
             errorItem(state.error, key = "choice-error")
         },
         bottom = {

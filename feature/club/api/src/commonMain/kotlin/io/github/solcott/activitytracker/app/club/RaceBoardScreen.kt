@@ -166,6 +166,10 @@ data class RaceBoardState(
     val noticeLine: AppText?
         get() = viewer?.finish?.takeIf { showsNotice }?.let(RaceTexts::notShownLine)
 
+    /** Whether the board says a finish of the viewer's is left out because they changed its start: while no other of theirs counts. */
+    val showsMoved: Boolean
+        get() = viewer?.movedFinish == true && viewer?.finish == null
+
     /** Whether Show me takes a tap: not while a choice is on its way, nor while the sign-in note shows. */
     val canShowMe: Boolean
         get() = !choosing && signInNotice == null

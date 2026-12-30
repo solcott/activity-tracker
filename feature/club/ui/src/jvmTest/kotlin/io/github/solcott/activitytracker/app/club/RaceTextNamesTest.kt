@@ -129,6 +129,8 @@ class RaceTextNamesTest {
             RaceTexts.showMe,
             RaceTexts.showMeAction,
             RaceTexts.notShown,
+            RaceTexts.moved,
+            RaceTexts.movedLine,
             RaceTexts.footnote,
             RaceTexts.thisIsARace,
             RaceTexts.thisIsARaceLine,
