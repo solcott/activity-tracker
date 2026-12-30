@@ -170,7 +170,10 @@ struct FeedPage: View {
         }
         if state.goals.showsAny {
             FeedGoalTiles(
-                goals: state.goals, onAll: { send(FeedEvent.OpenGoals.shared) }, onGoal: { send(FeedEvent.OpenGoal(uri: $0)) })
+                goals: state.goals, onAll: { send(FeedEvent.OpenGoals.shared) }, onGoal: { send(FeedEvent.OpenGoal(uri: $0)) },
+                onMetPlayed: { send(FeedEvent.GoalMetPlayed(uri: $0)) })
+            // The tiles end at their edge, so the band takes the whole gap over it.
+            Section { ItemBand(top: 16) }.listSectionSeparator(.hidden)
         }
         if state.askSegments {
             SegmentsPrompt(send: send).insetTile().openRow(top: PageRhythm.groupGap)
@@ -180,6 +183,7 @@ struct FeedPage: View {
         }
         let days = state.days(now: clock.now, zone: clock.kotlinZone)
         let items = self.items
+        let underGoals = state.goals.showsAny && !state.askSegments && !state.askGroups
         ForEach(items, id: \.key) { entry in
             let first = entry.key == items.first?.key
             let row = row(entry.item, underItsDay: days.isUnderOwnDay(key: entry.key))
@@ -187,8 +191,8 @@ struct FeedPage: View {
                 if !first {
                     Section { ItemBand() }.listSectionSeparator(.hidden)
                 }
-                // The first day's heading sits close under the filters (feed/feed-cards), a later one under its band.
-                OpenGroup(top: first ? 16 : 0) {
+                // The first day's heading sits close under the filters (feed/feed-cards), one under a band takes the band's gap.
+                OpenGroup(top: first && !underGoals ? 16 : 0) {
                     row
                 } heading: {
                     SectionHeader(day)

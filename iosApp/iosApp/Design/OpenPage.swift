@@ -295,14 +295,14 @@ struct OpenItem<Content: View>: View {
 /// else the column's width.
 struct ItemBand: View {
     /// An item's own actions, with their touch height, are at its foot, so it needs less over the band than under it.
-    private static let top: CGFloat = 8
+    var top: CGFloat = 8
     private static let bottom: CGFloat = 16
     @Environment(\.columnEdges) private var column
 
     var body: some View {
         // Across a map's sheet or panel whatever its width, where a picture may keep to the gutter.
         Color(.itemBand).frame(height: 10)
-            .openRow(top: Self.top, bottom: Self.bottom, picture: true)
+            .openRow(top: top, bottom: Self.bottom, picture: true)
             .transformEnvironment(\.openEdges) { if column != nil { $0?.bleeds = true } }
             .accessibilityHidden(true)
     }

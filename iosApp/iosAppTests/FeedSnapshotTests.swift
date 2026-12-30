@@ -16,7 +16,8 @@ struct FeedSnapshotTests {
         "quotes", "askingGroups", "days", "weekFolded",
     ]
     nonisolated private static let variants = [
-        "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals", "goalMarks", "goalsMet",
+        "mine", "emptyFiltered", "emptyManualOnly", "askingSegments", "actionFailed", "pausedTomorrow", "goals", "goalMarks",
+        "goalTilesMet", "goalsMet",
         "goalClub", "sideNoEvents", "sideNoClubs", "sideFailed", "emptyBluesky",
     ]
     /// The side pane's samples, drawn where it shows.
