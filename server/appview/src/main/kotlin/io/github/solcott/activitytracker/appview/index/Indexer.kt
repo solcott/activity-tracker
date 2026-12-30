@@ -643,6 +643,7 @@ class Indexer(
         json: JsonObject,
         placement: Placement,
     ) {
+        if (!admits(collection, placement)) return
         val now = clock.now().toEpochMilliseconds()
         when (collection) {
             Nsid.FEED_ACTIVITY,
@@ -716,86 +717,52 @@ class Indexer(
             }
 
             in BLOCKS_AND_MUTES -> upsertBlockOrMute(collection, json, author, uri, placement, now)
+            Nsid.FEED_SEGMENT -> upsertSegment(json, author, uri, cid, segmentJobs, now, segmentImporter)
 
-            // Public: from the repo only (spaceCollections never lists it).
-            Nsid.FEED_SEGMENT -> {
-                if (placement.origin == Origins.REPO) upsertSegment(json, author, uri, cid, segmentJobs, now, segmentImporter)
-            }
-
-            // Public: from the repo only (spaceCollections never lists them). A dive site not yet moved is a site of kind dive.
+            // A dive site not yet moved is a site of kind dive.
             Nsid.FEED_SITE,
-            Nsid.FEED_DIVE_SITE -> {
-                if (placement.origin == Origins.REPO) upsertSite(json, author, uri, cid, segmentJobs, now, segmentImporter)
-            }
+            Nsid.FEED_DIVE_SITE -> upsertSite(json, author, uri, cid, segmentJobs, now, segmentImporter)
 
-            // Public: from the repo only (climbing/route-records); a copy in a space is ignored.
-            Nsid.FEED_ROUTE -> {
-                if (placement.origin == Origins.REPO) upsertRoute(json, author, uri, cid, now, segmentImporter)
-            }
+            // climbing/route-records
+            Nsid.FEED_ROUTE -> upsertRoute(json, author, uri, cid, now, segmentImporter)
 
-            // Public, and only the segment importer's: from its repo only (segments/segment-paths).
-            Nsid.FEED_PATH -> {
-                if (placement.origin == Origins.REPO) upsertPath(json, author, uri, cid, segmentJobs, now, segmentImporter)
-            }
+            // Only the segment importer's (segments/segment-paths).
+            Nsid.FEED_PATH -> upsertPath(json, author, uri, cid, segmentJobs, now, segmentImporter)
+            Nsid.FEED_SEGMENT_NAME_PROPOSAL -> upsertNameProposal(json, author, uri, cid, segmentNames, now)
 
-            // Public, so from the repo only; a copy in a space is ignored.
-            Nsid.FEED_SEGMENT_NAME_PROPOSAL -> {
-                if (placement.origin == Origins.REPO) upsertNameProposal(json, author, uri, cid, segmentNames, now)
-            }
+            // segments/trail-detail-suggestions
+            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> upsertTrailSuggestion(json, author, uri, cid, trailDetails, segmentImporter, now)
+            Nsid.FEED_TRAIL_DETAIL_VOTE -> upsertTrailVote(json, author, uri, now)
 
-            // Public, so from the repo only; a copy in a space is ignored (segments/trail-detail-suggestions).
-            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> {
-                if (placement.origin == Origins.REPO) upsertTrailSuggestion(json, author, uri, cid, trailDetails, segmentImporter, now)
-            }
+            // segments/trail-reports
+            Nsid.FEED_TRAIL_REPORT -> upsertTrailReport(json, author, uri, cid, now)
+            Nsid.FEED_SITE_REPORT -> upsertSiteReport(json, author, uri, cid, now)
 
-            // Private, so from the interactions space only (spaceCollections); the firehose never delivers it (indexedCollections).
-            Nsid.FEED_TRAIL_DETAIL_VOTE -> {
-                if (placement.origin != Origins.REPO) upsertTrailVote(json, author, uri, now)
-            }
-
-            // Public, so from the repo only; a copy in a space is ignored (segments/trail-reports).
-            Nsid.FEED_TRAIL_REPORT -> {
-                if (placement.origin == Origins.REPO) upsertTrailReport(json, author, uri, cid, now)
-            }
-            Nsid.FEED_SITE_REPORT -> {
-                if (placement.origin == Origins.REPO) upsertSiteReport(json, author, uri, cid, now)
-            }
-
-            // Private, so from the self space only (spaceCollections); the firehose never delivers it (indexedCollections).
             // From self only (spaceCollections).
             Nsid.GOAL_PAUSE_NOTE -> upsertPauseNote(author, uri, json, placement, now)
             // From self only (spaceCollections): whether the athlete chose to be shown on a race's results (segments/race-boards).
-            Nsid.FEED_RACE_RESULTS_OPT_IN -> {
-                if (placement.origin != Origins.REPO) upsertRaceOptIn(author, uri, json, placement, now)
-            }
+            Nsid.FEED_RACE_RESULTS_OPT_IN -> upsertRaceOptIn(author, uri, json, placement, now)
 
-            // From tier spaces only (spaceCollections), and only its FTP entries (goals/goal-marks); a repo copy is ignored.
+            // Only its FTP entries (goals/goal-marks).
             Nsid.ACTOR_PRIVATE_DETAILS -> {
-                if (placement.origin != Origins.REPO && uri.rkey == PrivateDetailsRecord.RKEY) {
+                if (uri.rkey == PrivateDetailsRecord.RKEY) {
                     val details = AtJson.decodeFromJsonElement(PrivateDetailsRecord.serializer(), json).details
                     replaceFtp(author, placement, ProfileDetailRules.sanitize(details)?.training)
                 }
             }
 
             Nsid.FEED_ACTIVITY_INVITE -> {
-                if (placement.origin != Origins.REPO)
-                    upsertInvite(AtJson.decodeFromJsonElement(ActivityInviteRecord.serializer(), json), author, uri, now)
+                upsertInvite(AtJson.decodeFromJsonElement(ActivityInviteRecord.serializer(), json), author, uri, now)
             }
-
-            // Private, so from the interactions space only (spaceCollections); the firehose never delivers it (indexedCollections).
-            Nsid.FEED_SEGMENT_NAME_VOTE -> {
-                if (placement.origin != Origins.REPO) upsertNameVote(json, author, uri, now)
-            }
+            Nsid.FEED_SEGMENT_NAME_VOTE -> upsertNameVote(json, author, uri, now)
 
             Nsid.ACTOR_PROFILE -> {
                 if (uri.rkey == ProfileRecord.RKEY) {
                     writeProfile(author, AtJson.decodeFromJsonElement(ProfileRecord.serializer(), json), now)
                 }
             }
-
-            // Public, so from the repo only (clubs/organization-accounts).
             Nsid.ACTOR_ORGANIZATION -> {
-                if (placement.origin == Origins.REPO && uri.rkey == ORGANIZATION_RKEY) upsertOrganization(author, json, now)
+                if (uri.rkey == ORGANIZATION_RKEY) upsertOrganization(author, json, now)
             }
         }
     }
@@ -841,8 +808,9 @@ class Indexer(
         if (collection in GOAL_MARK_INPUTS) rederiveGoalMarks(uri.authority, clock)
     }
 
-    @Suppress("LongMethod", "CyclomaticComplexMethod") // A branch per indexed collection.
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount") // A branch per indexed collection.
     private fun JdbcTransaction.deleteRecord(collection: String, uri: AtUri, placement: Placement) {
+        if (!admits(collection, placement)) return
         val held = HELD_ROWS.firstOrNull { it.collection == collection }
         if (held != null) {
             val record = requireNotNull(held.uri)
@@ -894,59 +862,32 @@ class Indexer(
             in BLOCKS_AND_MUTES -> deleteBlockOrMute(collection, uri, placement)
 
             Nsid.ACTOR_PRIVATE_DETAILS -> {
-                if (placement.origin != Origins.REPO && uri.rkey == PrivateDetailsRecord.RKEY)
-                    deleteFtp(Did(uri.authority), placement.origin)
+                if (uri.rkey == PrivateDetailsRecord.RKEY) deleteFtp(Did(uri.authority), placement.origin)
             }
 
-            Nsid.FEED_SEGMENT -> {
-                if (placement.origin == Origins.REPO) deleteSegment(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
-            }
+            Nsid.FEED_SEGMENT -> deleteSegment(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
 
-            Nsid.FEED_SEGMENT_NAME_PROPOSAL -> {
-                if (placement.origin == Origins.REPO) deleteNameProposals(listOf(uri.value))
-            }
+            Nsid.FEED_SEGMENT_NAME_PROPOSAL -> deleteNameProposals(listOf(uri.value))
 
-            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> {
-                if (placement.origin == Origins.REPO) deleteTrailSuggestions(listOf(uri.value))
-            }
+            Nsid.FEED_TRAIL_DETAIL_SUGGESTION -> deleteTrailSuggestions(listOf(uri.value))
 
-            Nsid.FEED_TRAIL_DETAIL_VOTE -> {
-                if (placement.origin != Origins.REPO) deleteTrailVote(uri)
-            }
+            Nsid.FEED_TRAIL_DETAIL_VOTE -> deleteTrailVote(uri)
 
-            Nsid.FEED_TRAIL_REPORT -> {
-                if (placement.origin == Origins.REPO) deleteReports(ReportTables.TRAIL, listOf(uri.value))
-            }
-            Nsid.FEED_SITE_REPORT -> {
-                if (placement.origin == Origins.REPO) deleteReports(ReportTables.SITE, listOf(uri.value))
-            }
+            Nsid.FEED_TRAIL_REPORT -> deleteReports(ReportTables.TRAIL, listOf(uri.value))
+            Nsid.FEED_SITE_REPORT -> deleteReports(ReportTables.SITE, listOf(uri.value))
 
-            Nsid.FORMY_ACTIVITY -> {
-                if (placement.origin == Origins.REPO) {
-                    deleteFormyActivity(uri, FormyDelete(clock.now().toEpochMilliseconds(), formyForeignClient))
-                }
-            }
+            Nsid.FORMY_ACTIVITY -> deleteFormyActivity(uri, FormyDelete(clock.now().toEpochMilliseconds(), formyForeignClient))
 
-            Nsid.FEED_PATH -> {
-                if (placement.origin == Origins.REPO) deletePath(uri)
-            }
+            Nsid.FEED_PATH -> deletePath(uri)
 
-            Nsid.FEED_ROUTE -> {
-                if (placement.origin == Origins.REPO) deleteRoute(uri, segmentImporter)
-            }
+            Nsid.FEED_ROUTE -> deleteRoute(uri, segmentImporter)
 
             Nsid.FEED_SITE,
-            Nsid.FEED_DIVE_SITE -> {
-                if (placement.origin == Origins.REPO) deleteSite(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
-            }
+            Nsid.FEED_DIVE_SITE -> deleteSite(uri, segmentJobs, clock.now().toEpochMilliseconds(), segmentImporter)
 
-            Nsid.FEED_SEGMENT_NAME_VOTE -> {
-                if (placement.origin != Origins.REPO) deleteNameVote(uri)
-            }
+            Nsid.FEED_SEGMENT_NAME_VOTE -> deleteNameVote(uri)
 
-            Nsid.FEED_ACTIVITY_INVITE -> {
-                if (placement.origin != Origins.REPO) deleteInvite(uri)
-            }
+            Nsid.FEED_ACTIVITY_INVITE -> deleteInvite(uri)
 
             Nsid.ACTOR_PROFILE -> {
                 if (uri.rkey == ProfileRecord.RKEY) {
@@ -956,13 +897,9 @@ class Indexer(
             }
 
             Nsid.ACTOR_ORGANIZATION -> {
-                if (placement.origin == Origins.REPO && uri.rkey == ORGANIZATION_RKEY) deleteOrganization(Did(uri.authority))
+                if (uri.rkey == ORGANIZATION_RKEY) deleteOrganization(Did(uri.authority))
             }
-
-            // Public, so from the repo only (clubs/delegated-verification).
-            Nsid.ACTOR_VOUCH -> {
-                if (placement.origin == Origins.REPO) deleteVouch(uri)
-            }
+            Nsid.ACTOR_VOUCH -> deleteVouch(uri)
         }
     }
 
@@ -1256,6 +1193,44 @@ class Indexer(
         /** What a comment and a like in a club's discussion space may name. */
         private val DISCUSSION_COMMENT_SUBJECTS = setOf(Nsid.CLUB_THREAD)
         private val DISCUSSION_LIKE_SUBJECTS = setOf(Nsid.CLUB_THREAD, Nsid.FEED_COMMENT)
+
+        /**
+         * Public records, indexed only from the repo: a copy in a space is ignored, as is its delete there. [spaceCollections] never lists
+         * them.
+         */
+        private val REPO_ONLY =
+            setOf(
+                Nsid.FEED_SEGMENT,
+                Nsid.FEED_SITE,
+                Nsid.FEED_DIVE_SITE,
+                Nsid.FEED_ROUTE,
+                Nsid.FEED_PATH,
+                Nsid.FEED_SEGMENT_NAME_PROPOSAL,
+                Nsid.FEED_TRAIL_DETAIL_SUGGESTION,
+                Nsid.FEED_TRAIL_REPORT,
+                Nsid.FEED_SITE_REPORT,
+                Nsid.FORMY_ACTIVITY,
+                Nsid.ACTOR_ORGANIZATION,
+                Nsid.ACTOR_VOUCH,
+            )
+
+        /** Private records, indexed only from a space ([spaceCollections] says which): a copy in a repo is ignored, as is its delete. */
+        private val SPACE_ONLY =
+            setOf(
+                Nsid.FEED_TRAIL_DETAIL_VOTE,
+                Nsid.FEED_SEGMENT_NAME_VOTE,
+                Nsid.FEED_ACTIVITY_INVITE,
+                Nsid.FEED_RACE_RESULTS_OPT_IN,
+                Nsid.ACTOR_PRIVATE_DETAILS,
+            )
+
+        /** Whether [collection] is taken from [placement]'s origin, for its puts and its deletes alike. */
+        private fun admits(collection: String, placement: Placement): Boolean =
+            when (collection) {
+                in REPO_ONLY -> placement.origin == Origins.REPO
+                in SPACE_ONLY -> placement.origin != Origins.REPO
+                else -> true
+            }
 
         /** Blocks (the app's and Bluesky's) and mutes, which all go through [upsertBlockOrMute] and [deleteBlockOrMute]. */
         private val BLOCKS_AND_MUTES = setOf(Nsid.GRAPH_BLOCK, Nsid.BSKY_GRAPH_BLOCK, Nsid.GRAPH_MUTE)
