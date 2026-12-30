@@ -381,14 +381,15 @@ object EntryTexts {
                 "entry_name_duration".takeIf { fields.durationProblem != null },
             ) +
                 EntryFigure.entries.filter { fields.offers(it) && fields.field(it).problem != null }.map(::name) +
-                diveNames(fields.dive) +
+                fields.dive?.let(DiveTexts::problems).orEmpty() +
                 fields.pool?.let(PoolTexts::problems).orEmpty()
-        if (names.size > MAX_NAMED) return AppText.named("entry_check_many")
-        return AppText.prose(names.map { AppText.named(it) })?.let { AppText.named("entry_check", it) }
+        return check(names)
     }
 
-    private fun diveNames(dive: DiveField?): List<String> =
-        if (dive == null) emptyList() else DiveFigure.entries.filter { dive.field(it).problem != null }.map(DiveTexts::name)
+    /** "Check the visibility and dive number", from what those that can't be saved are called; null for none. */
+    internal fun check(names: List<String>): AppText? =
+        if (names.size > MAX_NAMED) AppText.named("entry_check_many")
+        else AppText.prose(names.map { AppText.named(it) })?.let { AppText.named("entry_check", it) }
 
     /** Why each can't be saved as typed, with what it takes. */
     val startInFuture: AppText = AppText.named("entry_wrong_start")

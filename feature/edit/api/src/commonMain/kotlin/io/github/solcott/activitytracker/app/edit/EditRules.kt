@@ -75,7 +75,7 @@ enum class EditPart {
     Gear,
     DiveSite,
 
-    /** A typed dive's depths, water and tanks (feed/dive-editor). */
+    /** A dive's depths, water and tanks (feed/dive-editor). */
     Dive,
 
     /** The activity's audience or any detail category's. */

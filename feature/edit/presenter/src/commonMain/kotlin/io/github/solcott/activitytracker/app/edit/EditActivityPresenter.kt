@@ -37,6 +37,7 @@ import io.github.solcott.activitytracker.app.record.recentExercises
 import io.github.solcott.activitytracker.app.record.rememberCragEditor
 import io.github.solcott.activitytracker.app.record.rememberEntryEditor
 import io.github.solcott.activitytracker.app.record.rememberLengthsEditor
+import io.github.solcott.activitytracker.app.record.rememberRecordedDiveEditor
 import io.github.solcott.activitytracker.app.record.rememberSetsEditor
 import io.github.solcott.activitytracker.app.record.rememberTicksEditor
 import io.github.solcott.activitytracker.app.record.rememberVenueEditor
@@ -267,6 +268,8 @@ fun EditActivityPresenter(
                 units,
             )
             .takeIf { type.selected.sport == Sport.SWIM }
+    // What a recorded dive's computer left out or was set wrong (feed/dive-editor), saved with the visibility move too.
+    val dive = rememberRecordedDiveEditor(uri, stored = saved?.let { seed?.load?.dive(it) }, units)
     // A workout's sets (feed/set-editor): a Sets category field, saved with the visibility move like the ticks.
     val storedSets = seed?.load?.sets
     val sets =
@@ -283,7 +286,7 @@ fun EditActivityPresenter(
     val isCorrecting = shown != null && !seed.load.correctable.isNullOrEmpty()
     // A recording's start can be corrected even when its figures can't (feed/time-correction).
     val isMovable = shown != null && seed.load.canMove
-    val figures = entry.change.takeIf { isManual || isCorrecting || isMovable }.with(lengths?.change)
+    val figures = entry.change.takeIf { isManual || isCorrecting || isMovable }.with(lengths?.change, dive.change)
     SideEffect {
         entryHolds.value = shown?.let { view ->
             val load = seed.load
@@ -313,7 +316,7 @@ fun EditActivityPresenter(
                     if (form.photosChanged) add(EditPart.Photos)
                     if (gearEdit != null) add(EditPart.Gear)
                     if (shown.record.sport == Sport.DIVE && form.diveSiteChanged) add(EditPart.DiveSite)
-                    if (isManual && entry.diveChanged) add(EditPart.Dive)
+                    if ((isManual && entry.diveChanged) || dive.changed) add(EditPart.Dive)
                     if (visibility.changed != null || visibility.clubsHiddenChanged != null) add(EditPart.Visibility)
                     if (exclusion.changed) add(EditPart.Leaderboards)
                 }
@@ -364,7 +367,7 @@ fun EditActivityPresenter(
                     recording =
                         seed
                             ?.load
-                            ?.takeIf { isCorrecting || lengths?.change != null }
+                            ?.takeIf { isCorrecting || lengths?.change != null || dive.change != null }
                             ?.let { RecordingCharts(feed.localStreams.applyTo(current.uri, it.streams)) },
                 ),
             )
@@ -405,6 +408,7 @@ fun EditActivityPresenter(
         ticks = ticks.field,
         sets = sets.field.takeIf { shown != null },
         lengths = lengths?.field?.takeIf { shown != null },
+        recordedDive = dive.field?.takeIf { shown != null },
         entry =
             shown?.let {
                 val correctable = load?.correctable
@@ -451,7 +455,7 @@ fun EditActivityPresenter(
             // The start is checked again now: it can't be later than when it's saved.
             EditActivityEvent.Save -> {
                 val entryFits = !(isManual || isCorrecting || isMovable) || entry.fields(type.selected).complete
-                val formFits = textsFit && entryFits && lengths?.field?.blocked == null
+                val formFits = textsFit && entryFits && lengths?.field?.blocked == null && dive.field?.blocked == null
                 if (formFits && changes.isNotEmpty()) visibility.save(saveLoaded)
             }
 

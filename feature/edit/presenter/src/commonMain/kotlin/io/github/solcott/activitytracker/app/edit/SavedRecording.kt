@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.edit
 
 import io.github.solcott.activitytracker.app.record.StoredLengths
+import io.github.solcott.activitytracker.app.record.StoredRecordedDive
+import io.github.solcott.activitytracker.data.activity.DiveChange
 import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.LengthCorrections
 import io.github.solcott.activitytracker.data.activity.LengthsChange
@@ -50,6 +52,10 @@ internal fun EditActivityLoad.lengthsUnreadable(saved: SavedRecording): Boolean 
     return counted || (isManual == false && record.poolLength != null && !streamsAnswered)
 }
 
-/** This change with a recorded swim's corrected [lengths] beside it. */
-internal fun FiguresChange?.with(lengths: LengthsChange?): FiguresChange? =
-    if (lengths == null) this else (this ?: FiguresChange()).copy(lengths = lengths)
+/** The dive of [saved], a recording [EditActivityLoad] read, for the Dive strip (feed/dive-editor); null when it can't be corrected now. */
+internal fun EditActivityLoad.dive(saved: SavedRecording): StoredRecordedDive? =
+    if (isManual == false && figuresRead && streamsAnswered) StoredRecordedDive.of(saved.record, saved.data) else null
+
+/** This change with a recorded swim's corrected [lengths], or a recorded dive's [dive] figures, beside it. */
+internal fun FiguresChange?.with(lengths: LengthsChange?, dive: DiveChange?): FiguresChange? =
+    if (lengths == null && dive == null) this else (this ?: FiguresChange()).copy(lengths = lengths, dive = dive)

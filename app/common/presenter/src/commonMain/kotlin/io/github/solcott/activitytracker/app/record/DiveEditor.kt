@@ -146,8 +146,12 @@ internal class DiveEditor(private val texts: List<TextFieldState>, choices: Dive
             DiveEvent.AddTank -> if (tanks.size < ActivityDive.MAX_TANKS) draft = TankDraft(null, null, units)
             is DiveEvent.OpenTank -> tanks.getOrNull(event.index)?.let { draft = TankDraft(event.index, it, units) }
             is DiveEvent.RemoveTank -> keep(tanks.filterIndexed { index, _ -> index != event.index })
-            is DiveEvent.GasPicked -> draft?.pick(event.gas)
-            is DiveEvent.SizePicked -> draft?.pick(event.id)
+            is DiveEvent.GasPicked,
+            is DiveEvent.SizePicked,
+            DiveEvent.RestoreGas,
+            DiveEvent.RestoreSize -> draft?.onEvent(event)
+            // Nothing was recorded under a typed dive's figures.
+            is DiveEvent.RestoreFigure -> Unit
             DiveEvent.Confirm -> confirm()
             DiveEvent.Cancel -> draft = null
             DiveEvent.Remove -> {
@@ -221,7 +225,7 @@ private data class StoredDive(val dive: ActivityDive, val temperature: Long?) {
         }
 }
 
-private val DiveFigure.limits: LongRange
+internal val DiveFigure.limits: LongRange
     get() =
         when (this) {
             DiveFigure.MaxDepth,
@@ -232,7 +236,7 @@ private val DiveFigure.limits: LongRange
             DiveFigure.DiveNumber -> 1..DiveField.MAX_DIVE_NUMBER
         }
 
-private fun shownText(figure: DiveFigure, value: Long, units: UnitSystem): String =
+internal fun shownText(figure: DiveFigure, value: Long, units: UnitSystem): String =
     when (figure) {
         DiveFigure.MaxDepth,
         DiveFigure.AvgDepth,
@@ -245,7 +249,7 @@ private fun shownText(figure: DiveFigure, value: Long, units: UnitSystem): Strin
 private fun decimal(value: Double) = formatDecimal(value, decimals = 1, trimZeros = true, grouping = null)
 
 /** [text], typed in [units], in the record's unit; null when it isn't a number the figure can be. */
-private fun parsed(figure: DiveFigure, text: String, units: UnitSystem): Long? =
+internal fun parsed(figure: DiveFigure, text: String, units: UnitSystem): Long? =
     when (figure) {
         DiveFigure.MaxDepth,
         DiveFigure.AvgDepth,

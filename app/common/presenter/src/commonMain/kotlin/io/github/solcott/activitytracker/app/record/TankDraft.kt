@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.CommonTank
+import io.github.solcott.activitytracker.data.activity.DiveTankRow
 import io.github.solcott.activitytracker.data.units.DiveConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatDecimal
@@ -13,18 +14,30 @@ import io.github.solcott.activitytracker.data.units.parseDecimal
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
 import io.github.solcott.activitytracker.textfield.TextFieldState
+import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.math.roundToLong
 import kotlinx.collections.immutable.toImmutableList
 
 /**
  * One tank's sheet while it's open, over the [original] at [place] in the dive's tanks (null for one being added, which starts on air with
- * no size). What isn't changed keeps its exact stored value. Nothing reaches the strip until [applied].
+ * no size). What isn't changed keeps its exact stored value. Nothing reaches the strip until [applied]. Of a [recorded] dive's row, a
+ * recorded pressure can't be typed over, and the recorded gas and size can be put back.
  */
 @Stable
-internal class TankDraft(val place: Int?, private val original: ActivityDiveTank?, private val units: UnitSystem) {
+@Suppress("TooManyFunctions") // One per part of the sheet.
+internal class TankDraft(
+    val place: Int?,
+    private val original: ActivityDiveTank?,
+    private val units: UnitSystem,
+    private val recorded: DiveTankRow? = null,
+) {
     private val storedGas: TankGas? = if (original == null) TankGas.Air else original.gas?.let(::choiceOf)
-    private val storedSize: String = original?.volume?.let { CommonTank.of(it)?.name ?: TankSizeChoice.STORED } ?: TankSizeChoice.UNKNOWN
+    /** Some dive computers write a size they don't have as 0. */
+    private val storedVolume: Long? = original?.volume?.takeIf { it > 0 }
+    private val storedSize: String = storedVolume?.let { CommonTank.of(it)?.name ?: TankSizeChoice.STORED } ?: TankSizeChoice.UNKNOWN
+    private val lockedStart: Long? = recorded?.recorded?.startPressure
+    private val lockedEnd: Long? = recorded?.recorded?.endPressure
 
     private var gas by mutableStateOf(storedGas)
     private var size by mutableStateOf(storedSize)
@@ -40,13 +53,43 @@ internal class TankDraft(val place: Int?, private val original: ActivityDiveTank
     private val start: TextFieldState = textFieldStateOf(startText)
     private val end: TextFieldState = textFieldStateOf(endText)
 
-    fun pick(gas: TankGas) {
-        this.gas = gas
+    /** What was picked or put back in the sheet; the strip's own events change nothing here. */
+    fun onEvent(event: DiveEvent) {
+        when (event) {
+            is DiveEvent.GasPicked -> gas = event.gas
+            // One the sheet doesn't offer changes nothing.
+            is DiveEvent.SizePicked -> if (sizes().any { it.id == event.id }) size = event.id
+            DiveEvent.RestoreGas -> restoreGas()
+            DiveEvent.RestoreSize -> recorded?.recordedVolume?.let { size = sizeOf(it) }
+            else -> Unit
+        }
     }
 
-    /** Picks a size by its [TankSizeChoice.id]; one the sheet doesn't offer changes nothing. */
-    fun pick(size: String) {
-        if (sizes().any { it.id == size }) this.size = size
+    private fun restoreGas() {
+        val was = recorded?.gas
+        gas = was?.let(::choiceOf)
+        if (was != null && gas == TankGas.Other) {
+            oxygen.setTextAndPlaceCursorAtEnd(was.oxygen.toString())
+            helium.setTextAndPlaceCursorAtEnd(was.helium.toString())
+        }
+    }
+
+    /** The choice that is [volume]: a common tank, the one stored, or the one recorded. */
+    private fun sizeOf(volume: Long): String =
+        CommonTank.of(volume)?.name ?: if (volume == storedVolume) TankSizeChoice.STORED else TankSizeChoice.RECORDED
+
+    /** What the dive computer had of it, beside what the sheet has now ([read]). */
+    private fun recording(read: ReadTank): RecordedTankFields? {
+        val row = recorded ?: return null
+        val now = read.gas
+        val changed = gas != null && (now?.oxygen != row.gas?.oxygen || now?.helium != row.gas?.helium)
+        return RecordedTankFields(
+            start = lockedStart,
+            end = lockedEnd,
+            gas = row.gas.takeIf { changed },
+            volume = row.recordedVolume?.takeIf { it != read.volume },
+            gasUnsaid = changed && row.gas == null,
+        )
     }
 
     /** The tank as the sheet has it; null while a field can't be read or a choice still needs its number. */
@@ -82,17 +125,23 @@ internal class TankDraft(val place: Int?, private val original: ActivityDiveTank
             units = units,
             isNew = place == null,
             canConfirm = read.complete,
+            recording = recording(read),
         )
     }
 
     private fun sizes(): List<TankSizeChoice> {
         // Not read inside the list being built, whose own size would answer.
         val picked = size
+        val computers = recorded?.recordedVolume
         return buildList {
-            add(TankSizeChoice(TankSizeChoice.UNKNOWN, selected = picked == TankSizeChoice.UNKNOWN))
+            // A recorded size can be corrected, not taken off.
+            if (computers == null) add(TankSizeChoice(TankSizeChoice.UNKNOWN, selected = picked == TankSizeChoice.UNKNOWN))
             CommonTank.entries.forEach { add(TankSizeChoice(it.name, selected = picked == it.name, common = it)) }
             if (storedSize == TankSizeChoice.STORED) {
-                add(TankSizeChoice(TankSizeChoice.STORED, selected = picked == TankSizeChoice.STORED, milliliters = original?.volume))
+                add(TankSizeChoice(TankSizeChoice.STORED, selected = picked == TankSizeChoice.STORED, milliliters = storedVolume))
+            }
+            if (computers != null && sizeOf(computers) == TankSizeChoice.RECORDED) {
+                add(TankSizeChoice(TankSizeChoice.RECORDED, selected = picked == TankSizeChoice.RECORDED, milliliters = computers))
             }
             add(TankSizeChoice(TankSizeChoice.OTHER, selected = picked == TankSizeChoice.OTHER))
         }
@@ -108,9 +157,7 @@ internal class TankDraft(val place: Int?, private val original: ActivityDiveTank
             if (cubicFeet.value == null || rated.value == null) null
             else (DiveConversions.waterVolume(cubicFeet.value / THOUSAND, rated.value / THOUSAND) * THOUSAND).roundToLong()
         val fits = worked == null || worked in SIZES
-        val start = pressure(start, original?.startPressure, startText, 1..TankSheet.MAX_PRESSURE, DiveTexts.wrongStart(units))
-        val end = pressure(end, original?.endPressure, endText, 0..TankSheet.MAX_PRESSURE, DiveTexts.wrongEnd(units))
-        val above = end.passes(start)
+        val (start, end) = pressures()
         return ReadTank(
             oxygen,
             if (over) helium.copy(problem = DiveTexts.tooMuchGas) else helium,
@@ -119,9 +166,26 @@ internal class TankDraft(val place: Int?, private val original: ActivityDiveTank
             if (fits) rated else rated.copy(problem = DiveTexts.wrongRatedSize),
             worked,
             start,
-            if (above) end.copy(problem = DiveTexts.endAboveStart) else end,
+            end,
         )
     }
+
+    /** The pressures, a recorded one as it is; an end above the start is said on the one that can be typed. */
+    private fun pressures(): Pressures {
+        val start =
+            lockedStart?.let { Typed(it) }
+                ?: pressure(start, original?.startPressure, startText, 1..TankSheet.MAX_PRESSURE, DiveTexts.wrongStart(units))
+        val end =
+            lockedEnd?.let { Typed(it) }
+                ?: pressure(end, original?.endPressure, endText, 0..TankSheet.MAX_PRESSURE, DiveTexts.wrongEnd(units))
+        return when {
+            !end.passes(start) -> Pressures(start, end)
+            lockedEnd != null -> Pressures(start.copy(problem = DiveTexts.startBelowEnd), end)
+            else -> Pressures(start, end.copy(problem = DiveTexts.endAboveStart))
+        }
+    }
+
+    private data class Pressures(val start: Typed, val end: Typed)
 
     private fun pressure(field: TextFieldState, saved: Long?, savedText: String, limits: LongRange, wrong: AppText): Typed =
         field.read(saved, savedText, limits, wrong) { text ->
@@ -158,7 +222,8 @@ internal class TankDraft(val place: Int?, private val original: ActivityDiveTank
             get() =
                 when (size) {
                     TankSizeChoice.UNKNOWN -> null
-                    TankSizeChoice.STORED -> original?.volume
+                    TankSizeChoice.STORED -> storedVolume
+                    TankSizeChoice.RECORDED -> recorded?.recordedVolume
                     TankSizeChoice.OTHER -> if (units == UnitSystem.Imperial) worked else liters.value
                     else -> CommonTank.valueOf(size).milliliters
                 }

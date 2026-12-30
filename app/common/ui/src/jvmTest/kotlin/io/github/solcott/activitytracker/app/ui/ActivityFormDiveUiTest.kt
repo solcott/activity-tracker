@@ -260,4 +260,94 @@ class ActivityFormDiveUiTest {
         assertEquals(max.left, average.left)
         assertTrue(average.top >= max.bottom)
     }
+
+    /** Only what can change, with what the computer said, and what stays named at the foot. */
+    @Test
+    fun aRecordedDiveOffersOnlyWhatCanChange() = runComposeUiTest {
+        strip(DiveSamples.recordedCorrected)
+        listOf(DiveFigure.MaxDepth, DiveFigure.AvgDepth, DiveFigure.WaterTemp, DiveFigure.BottomTime).forEach {
+            onNodeWithTag(ActivityFormDiveTags.figure(it)).assertDoesNotExist()
+        }
+        onNodeWithTag(ActivityFormDiveTags.MORE).assertDoesNotExist()
+        onNodeWithText("Fresh").assertDoesNotExist()
+        onNodeWithText("Dive computer said 14").assertExists()
+        onNode(hasText("AL80 · EAN32") and hasText("200 → 60 bar, recorded")).assertExists()
+        onNodeWithTag(ActivityFormDiveTags.KEPT)
+            .assertTextContains(
+                "Your dive computer recorded the depth, time, water temperature and water type, so those stay as they are.",
+            )
+    }
+
+    @Test
+    fun aRecordedNumberIsRestoredByKeyboard() = runComposeUiTest {
+        strip(DiveSamples.recordedCorrected)
+        onNodeWithTag(ActivityFormDiveTags.figure(DiveFigure.DiveNumber)).requestFocus()
+        assertEquals(listOf("Restore the recorded dive number"), tab(1))
+        onNode(isFocused()).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<DiveEvent>(DiveEvent.RestoreFigure(DiveFigure.DiveNumber)), events)
+    }
+
+    /** What was recorded comes under the field as another is typed, and the keyboard stays where it was. */
+    @Test
+    fun correctingAFigureKeepsItsFieldFocused() = runComposeUiTest {
+        strip(DiveSamples.recorded)
+        val number = onNodeWithTag(ActivityFormDiveTags.figure(DiveFigure.DiveNumber)).requestFocus()
+        onNodeWithText("Dive computer said 14").assertDoesNotExist()
+        shown = DiveSamples.recordedCorrected
+        onNodeWithText("Dive computer said 14").assertExists()
+        number.assertIsFocused().assert(hasContentDescription("Dive number, recorded as 14"))
+        shown = DiveSamples.recorded
+        number.assertIsFocused()
+    }
+
+    /** A mix and a size typed stay under their choices, over what the computer had. */
+    @Test
+    fun aRecordedTanksTypedMixComesBeforeWhatWasRecorded() = runComposeUiTest {
+        sheet(DiveSamples.sheetRecordedOther)
+        fun top(described: String) = onNode(hasContentDescription(described)).getUnclippedBoundsInRoot().top
+        assertTrue(top("Oxygen in percent") < top("Restore the recorded gas"))
+        assertTrue(top("Water volume in liters") < top("Restore the recorded size"))
+    }
+
+    @Test
+    fun aGasWithNoTankSaysWhatToAdd() = runComposeUiTest {
+        strip(DiveSamples.recorded)
+        onNode(hasText("Air") and hasText("Add its size and pressures")).performClick()
+        assertEquals(listOf<DiveEvent>(DiveEvent.OpenTank(0)), events)
+    }
+
+    /** What the transmitter recorded is read as text, the gas and size with what the computer had, each put back by keyboard. */
+    @Test
+    fun aRecordedTanksSheetSaysWhatStays() = runComposeUiTest {
+        sheet(DiveSamples.sheetRecorded)
+        onNodeWithText("Dive computer was set to Air").assertExists()
+        onNodeWithTag(ActivityFormDiveTags.PRESSURES).assertTextContains("200 → 60 bar, recorded by your transmitter")
+        onNode(hasContentDescription("Start pressure in bar")).assertDoesNotExist()
+        onNode(hasContentDescription("End pressure in bar")).assertDoesNotExist()
+        onNodeWithTag(ActivityFormDiveTags.REMOVE).assertDoesNotExist()
+        onNodeWithContentDescription("Restore the recorded gas").performScrollTo().requestFocus().performKeyInput { pressKey(Key.Enter) }
+        onNodeWithContentDescription("Restore the recorded size").performScrollTo().requestFocus().performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf(DiveEvent.RestoreGas, DiveEvent.RestoreSize), events)
+    }
+
+    @Test
+    fun onlyThePressureNotRecordedIsAField() = runComposeUiTest {
+        sheet(DiveSamples.sheetRecordedStart)
+        onNode(hasContentDescription("Start pressure in bar")).assertDoesNotExist()
+        onNode(hasContentDescription("End pressure in bar")).assertExists()
+        onNodeWithText("Dive computer didn’t say which gas").assertExists()
+        onNodeWithText("Done").assertIsNotEnabled()
+    }
+
+    @Test
+    fun largeTextStacksARecordedDivesFields() = runComposeUiTest {
+        strip(DiveSamples.recordedCorrected, fontScale = 2f)
+        val sight = onNodeWithTag(ActivityFormDiveTags.figure(DiveFigure.Visibility)).getUnclippedBoundsInRoot()
+        val number = onNodeWithTag(ActivityFormDiveTags.figure(DiveFigure.DiveNumber)).getUnclippedBoundsInRoot()
+        val card = onNodeWithTag(ActivityFormDiveTags.KEPT).getUnclippedBoundsInRoot()
+        assertEquals(sight.left, number.left)
+        assertTrue(number.top >= sight.bottom)
+        assertTrue(number.right >= card.right, "The field stops at ${number.right}, short of ${card.right}")
+        onNodeWithTag(ActivityFormDiveTags.restore(DiveFigure.DiveNumber)).assertExists()
+    }
 }

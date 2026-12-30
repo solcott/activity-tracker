@@ -37,6 +37,11 @@ import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.training.ZoneName
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTankRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.GoalMet
 import io.github.solcott.activitytracker.lexicon.app.LabelView
@@ -49,7 +54,9 @@ import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteReach
 import io.github.solcott.activitytracker.lexicon.app.SiteViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
+import io.github.solcott.activitytracker.lexicon.app.TypedTankFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -499,6 +506,35 @@ object ActivityDetailSamples {
             )
         }
 
+    private val completedDive: ActivityDive
+        get() {
+            val air = ActivityDiveGas(21, helium = 0)
+            val ean32 = ActivityDiveGas(32, helium = 0)
+            return ActivityDive(
+                maxDepth = 3_020,
+                avgDepth = 1_450,
+                diveNumber = 212,
+                visibility = 2_500,
+                gases = listOf(ean32, air),
+                startCns = 0,
+                endCns = 12,
+                tanks =
+                    listOf(
+                        ActivityDiveTank(
+                            volume = 11_100,
+                            startPressure = 200_000,
+                            endPressure = 60_000,
+                            gas = ean32,
+                            typedFigures = listOf(TypedTankFigure.GAS),
+                            recorded = ActivityDiveTankRecorded(gas = air),
+                        ),
+                        ActivityDiveTank(volume = 5_700, gas = air, typedFigures = listOf(TypedTankFigure.TANK)),
+                    ),
+                typedFigures = listOf(TypedDiveFigure.DIVE_NUMBER, TypedDiveFigure.VISIBILITY, TypedDiveFigure.GASES),
+                recorded = ActivityDiveRecorded(diveNumber = 14, gases = listOf(air)),
+            )
+        }
+
     /** A dive's depth, with a switch to EAN50, a warning and the deco ceiling, and its two tanks. */
     internal val divePage: ActivityPageContent
         get() {
@@ -773,6 +809,24 @@ object ActivityDetailSamples {
                         page.copy(
                             activity = fakeActivity("3krun", record = fakeActivityRecord(sport = Sport.RUN, title = "Tempo run")),
                             page = runPage,
+                            partners = persistentListOf(),
+                        ),
+                    ),
+                // A dive whose computer was left on air: its gas and number corrected, a visibility and a pony bottle added
+                // (feed/dive-editor).
+                "typedDive" to
+                    state(
+                        page.copy(
+                            activity =
+                                fakeActivity(
+                                    "3kdive",
+                                    record =
+                                        fakeActivityRecord(sport = Sport.DIVE, title = "Ballroom and back")
+                                            .copy(dive = completedDive, distance = null, polyline = null),
+                                ),
+                            page = divePage,
+                            route = null,
+                            segments = persistentListOf(),
                             partners = persistentListOf(),
                         ),
                     ),

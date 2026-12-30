@@ -365,6 +365,16 @@ object EditActivitySamples {
                 changes = EditChange.of(setOf(EditPart.DiveSite, EditPart.Dive)),
             )
 
+    /** A recorded dive its athlete completed (feed/dive-editor). */
+    private val recordedDive: EditActivityState
+        get() =
+            typedDive.copy(
+                entry = null,
+                recordedDive = DiveSamples.recordedCorrected,
+                changes = EditChange.of(setOf(EditPart.Dive)),
+                recording = recording(locked = true),
+            )
+
     /** A treadmill run whose recorded distance is corrected and calories added (feed/figure-corrections). */
     private val corrected: EditActivityState
         get() =
@@ -400,6 +410,8 @@ object EditActivitySamples {
                 "figuresUnreadable" to noRecording.copy(entry = EntrySamples.unreadable),
                 "typedDive" to typedDive,
                 "typedDiveTank" to typedDive.copy(entry = EntrySamples.dive(DiveSamples.twoTanks.copy(sheet = DiveSamples.sheet))),
+                "recordedDive" to recordedDive.copy(recordedDive = DiveSamples.recorded, changes = EditChange.of(emptySet())),
+                "recordedDiveCorrected" to recordedDive,
                 "corrected" to corrected,
                 "correctedUnreadable" to full.copy(entry = EntrySamples.unreadableRecording),
                 "pastLimit" to pastLimit,

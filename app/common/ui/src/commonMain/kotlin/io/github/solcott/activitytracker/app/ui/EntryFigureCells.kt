@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,8 +10,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
@@ -26,6 +25,7 @@ import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.ui.adaptive.AppHighlight
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
@@ -39,23 +39,40 @@ private fun RecordedDistance(fields: EntryFields, enabled: Boolean) {
     }
 }
 
-/** What the device [recorded], and the button that puts it back, [spoken] to a screen reader. */
+/**
+ * What the device [recorded], and the button that puts it back, [spoken] to a screen reader: at the end of its line, or where they don't
+ * fit on one, under it with its label starting where the line does.
+ */
 @Composable
 internal fun RecordedLine(recorded: AppText, spoken: AppText, tag: String, enabled: Boolean, inset: Dp = 16.dp, onRestore: () -> Unit) {
     val description = spoken.string()
-    FlowRow(
+    Layout(
+        content = {
+            QuietLine(recorded)
+            AppTextButton(
+                onClick = onRestore,
+                Modifier.testTag(tag).semantics { contentDescription = description },
+                enabled = enabled,
+            ) {
+                Text(EntryTexts.restore.string())
+            }
+        },
         // Under a field, inset as its own supporting text is.
-        Modifier.fillMaxWidth().padding(start = inset),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        QuietLine(recorded)
-        AppTextButton(
-            onClick = onRestore,
-            Modifier.testTag(tag).semantics { contentDescription = description },
-            enabled = enabled,
-        ) {
-            Text(EntryTexts.restore.string())
+        modifier = Modifier.fillMaxWidth().padding(start = inset),
+    ) { (line, button), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val restore = button.measure(loose)
+        val beside = line.maxIntrinsicWidth(constraints.maxHeight) + restore.width <= constraints.maxWidth
+        val text = line.measure(if (beside) loose.copy(maxWidth = constraints.maxWidth - restore.width) else loose)
+        val height = if (beside) maxOf(text.height, restore.height) else text.height + restore.height
+        layout(constraints.maxWidth, height) {
+            if (beside) {
+                text.placeRelative(0, (height - text.height) / 2)
+                restore.placeRelative(constraints.maxWidth - restore.width, (height - restore.height) / 2)
+            } else {
+                text.placeRelative(0, 0)
+                restore.placeRelative(-AppHighlight.Horizontal.roundToPx(), text.height)
+            }
         }
     }
 }

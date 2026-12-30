@@ -22,8 +22,23 @@ enum class DiveFigure {
 }
 
 /**
- * The activity forms' Dive strip (feed/dive-editor), for a dive typed by hand: its figures, its tanks ([tanks], a row each) and the one
- * tank whose sheet is open ([sheet]), all in the form's [units]. Everything goes to [eventSink], which the strip's holder fills.
+ * What a recorded dive's strip has of its own (feed/dive-editor): which of the water's figures its computer left out, so can be filled in,
+ * whether it recorded a depth, and the dive number and visibility it recorded under those typed over them, each null while it stands.
+ */
+@Immutable
+data class RecordedDiveFields(
+    val offersWaterTemp: Boolean,
+    val offersWater: Boolean,
+    val keepsDepth: Boolean = true,
+    val diveNumber: Long? = null,
+    /** Centimeters. */
+    val visibility: Long? = null,
+)
+
+/**
+ * The activity forms' Dive strip (feed/dive-editor): a dive's figures, its tanks ([tanks], a row each) and the one tank whose sheet is open
+ * ([sheet]), all in the form's [units]. A dive typed by hand has them all; one with a [recording] only what can be filled in or corrected.
+ * Everything goes to [eventSink], which the strip's holder fills.
  */
 @Immutable
 data class DiveField(
@@ -50,8 +65,22 @@ data class DiveField(
     /** One tank's sheet; null while none is open. */
     val sheet: TankSheet? = null,
     val units: UnitSystem = UnitSystem.Metric,
+    /** Set for a recorded dive; null for a typed one. */
+    val recording: RecordedDiveFields? = null,
     val eventSink: (DiveEvent) -> Unit = {},
 ) {
+    /** The rest of its figures are under More dive figures: a recorded dive has too few to hide. */
+    val groupsMore: Boolean
+        get() = recording == null
+
+    /** The strip has the kind of water. */
+    val offersWater: Boolean
+        get() = recording?.offersWater != false
+
+    /** Why Save waits: "Check the visibility"; null when it doesn't. */
+    val blocked: AppText?
+        get() = EntryTexts.check(DiveTexts.problems(this))
+
     /** Another tank may be added. */
     val canAddTank: Boolean
         get() = tanks.size < ActivityDive.MAX_TANKS
@@ -67,7 +96,12 @@ data class DiveField(
         }
 
     /** Whether the strip has [figure]'s field: a list of enums can't reach Swift. */
-    fun offers(figure: DiveFigure): Boolean = figure != DiveFigure.BottomTime || offersBottomTime
+    fun offers(figure: DiveFigure): Boolean =
+        when {
+            recording == null -> figure != DiveFigure.BottomTime || offersBottomTime
+            figure == DiveFigure.WaterTemp -> recording.offersWaterTemp
+            else -> figure == DiveFigure.Visibility || figure == DiveFigure.DiveNumber
+        }
 
     companion object {
         /** 400 m, in centimeters. */
@@ -99,15 +133,31 @@ data class WaterChoice(val token: String?, val selected: Boolean) {
         get() = DiveEvent.WaterPicked(token)
 }
 
-/** A tank's row in the open strip, the [number]th from 1. */
+/**
+ * A tank's row in the open strip, the [number]th from 1. Of a recorded dive's, only one the athlete added [canRemove]; one [isGasAlone] is
+ * a gas the dive computer recorded with no tank, and one whose [pressuresRecorded] says so beside them.
+ */
 @Immutable
-data class TankRow(val tank: ActivityDiveTank, val number: Int) {
+data class TankRow(
+    val tank: ActivityDiveTank,
+    val number: Int,
+    val canRemove: Boolean = true,
+    val isGasAlone: Boolean = false,
+    val pressuresRecorded: Boolean = false,
+) {
     /** "AL80 · Air", "EAN32" for one with no size, or "Tank 2" for one that says neither. */
     val title: AppText
         get() = DiveTexts.tankTitle(tank, number)
 
-    /** "200 → 60 bar"; null with neither pressure. */
-    fun pressures(units: UnitSystem): AppText? = DiveTexts.pressures(tank, units)
+    /** "200 → 60 bar", "200 → 60 bar, recorded" or "Add its size and pressures"; null with neither pressure. */
+    fun summary(units: UnitSystem): AppText? {
+        val pressures = DiveTexts.pressures(tank, units)
+        return when {
+            isGasAlone -> AppText.named("dive_gas_alone")
+            pressures != null && pressuresRecorded -> AppText.named("dive_pressures_recorded", pressures)
+            else -> pressures
+        }
+    }
 
     /** What a screen reader calls taking it off the dive: "Remove tank 2". */
     val removeLabel: AppText
@@ -118,6 +168,15 @@ sealed interface DiveEvent {
     data class MoreChanged(val open: Boolean) : DiveEvent
 
     data class WaterPicked(val token: String?) : DiveEvent
+
+    /** Puts back the dive number or visibility a dive computer recorded. */
+    data class RestoreFigure(val figure: DiveFigure) : DiveEvent
+
+    /** Puts back the gas the dive computer was set to for the sheet's tank, or none when it didn't say. */
+    data object RestoreGas : DiveEvent
+
+    /** Puts back the size the dive computer was given for the sheet's tank. */
+    data object RestoreSize : DiveEvent
 
     /** Opens the sheet of a tank not on the dive yet. */
     data object AddTank : DiveEvent

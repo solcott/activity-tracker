@@ -45,7 +45,9 @@ fun ActivityDataPresenter(
     val shown = remember(served) { served?.let { it.copy(record = it.effectiveRecord()) } }
     val isOwn = shown?.author?.did == profiles.did
     val sport = shown?.record?.sport
-    val shownCharts = remember(sport, charts.charts, segments.liftEfforts) { chartsFor(sport, charts.charts, segments.liftEfforts) }
+    val record = shown?.record
+    val shownCharts =
+        remember(sport, record?.dive, charts.charts, segments.liftEfforts) { chartsFor(record, charts.charts, segments.liftEfforts) }
     val narrower = narrowerCategories(served?.takeIf { isOwn }, charts.streams)
     val page = rememberPage(shown, shownCharts, narrower)
     val sources = remember(shown, shownCharts) { chartSources(shown, shown?.let { detailSections(it, shownCharts) }.orEmpty()) }

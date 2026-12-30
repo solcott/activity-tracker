@@ -34,10 +34,19 @@ object UploadsTexts {
         when (item.state) {
             UploadState.Waiting -> AppText.named("uploads_state_waiting")
             UploadState.Uploading -> AppText.named("uploads_state_uploading", AppText.whole(item.sent), AppText.whole(item.total))
-            UploadState.Uploaded -> AppText.named(if (item.lengthsKept) "uploads_state_lengths_kept" else "uploads_state_uploaded")
+            UploadState.Uploaded -> uploaded(item)
             UploadState.Refused -> refusedState(item.needsSignIn, item.invalidRecord)
             UploadState.Skipped -> AppText.named("uploads_state_skipped")
         }
+
+    private fun uploaded(item: UploadItem): AppText =
+        AppText.named(
+            when {
+                item.lengthsKept -> "uploads_state_lengths_kept"
+                item.tanksKept -> "uploads_state_tanks_kept"
+                else -> "uploads_state_uploaded"
+            },
+        )
 
     /** A refused change's state: refused by the server, or waiting for the athlete to sign in again. */
     fun changeState(change: RejectedChange): AppText = refusedState(change.needsSignIn, change.invalidRecord)

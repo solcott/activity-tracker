@@ -16,8 +16,8 @@ import kotlinx.datetime.asTimeZone
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * What an activity's page says its athlete edited of a recording: its time (feed/time-correction), its lengths (feed/length-editor) and
- * figures (feed/figure-corrections).
+ * What an activity's page says its athlete edited of a recording: its time (feed/time-correction), its lengths (feed/length-editor),
+ * figures (feed/figure-corrections) and what a dive computer left out or was set wrong (feed/dive-editor).
  */
 object TypedFigureTexts {
     /** Each figure's name, first in the list and further on, in the order the forms show them. */
@@ -52,8 +52,11 @@ object TypedFigureTexts {
         val added = NAMES.filter { (figure) ->
             record.isAdded(figure) && record.figure(figure) != null && !(figure == TypedFigure.DISTANCE && edited != null)
         }
-        val names = added.mapIndexed { index, (_, first, next) -> AppText.named(if (index == 0) first else next) }
-        return AppText.sentences(listOfNotNull(time(record, zone), edited, AppText.prose(names)?.let { AppText.named("typed_added", it) }))
+        val dive = RecordedDiveTexts.of(record.dive)
+        val named = added.map { (_, first, next) -> AddedName(AppText.named(first), AppText.named(next)) } + dive.added
+        val names = named.mapIndexed { index, name -> if (index == 0) name.first else name.next }
+        val typed = AppText.prose(names)?.let { AppText.named("typed_added", it) }
+        return AppText.sentences(listOfNotNull(time(record, zone), edited) + dive.edited + listOfNotNull(typed))
     }
 
     /** That a swim's lengths or pool were edited, with the distance recorded when that is another one (feed/length-editor). */

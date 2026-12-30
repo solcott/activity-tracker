@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.CommonTank
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -49,9 +50,25 @@ data class TankSizeChoice(val id: String, val selected: Boolean, val common: Com
     companion object {
         const val UNKNOWN: String = "unknown"
         const val STORED: String = "stored"
+
+        /** The size a dive computer recorded, when it is no common one and another is stored. */
+        const val RECORDED: String = "recorded"
         const val OTHER: String = "other"
     }
 }
+
+/**
+ * What a dive computer recorded of the sheet's tank, or of the gas it is for: the pressures, which stay ([start], [end], in millibar), and
+ * the [gas] and size ([volume], in milliliters) while others are picked. [gasUnsaid] is a gas picked where it didn't say which.
+ */
+@Immutable
+data class RecordedTankFields(
+    val start: Long? = null,
+    val end: Long? = null,
+    val gas: ActivityDiveGas? = null,
+    val volume: Long? = null,
+    val gasUnsaid: Boolean = false,
+)
 
 /**
  * One tank's sheet (feed/dive-editor): its gas, its size and its pressures, as typed in [units]. Nothing reaches the strip until Done,
@@ -75,7 +92,19 @@ data class TankSheet(
     /** The tank isn't on the dive yet: the sheet confirms with Add, and has no Remove tank. */
     val isNew: Boolean = false,
     val canConfirm: Boolean = true,
+    /** Set for a tank or a gas a dive computer recorded, which can't be removed; null for one typed. */
+    val recording: RecordedTankFields? = null,
 ) {
+    val offersRemove: Boolean
+        get() = !isNew && recording == null
+
+    /** The start and the end pressure can be typed: each unless it was recorded. */
+    val typesStart: Boolean
+        get() = recording?.start == null
+
+    val typesEnd: Boolean
+        get() = recording?.end == null
+
     val title: AppText
         get() = AppText.named("dive_tank")
 

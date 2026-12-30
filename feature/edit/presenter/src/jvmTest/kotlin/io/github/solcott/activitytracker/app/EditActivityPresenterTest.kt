@@ -31,6 +31,8 @@ import io.github.solcott.activitytracker.app.record.ActivityTypeChoices
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.CragEvent
 import io.github.solcott.activitytracker.app.record.CragSource
+import io.github.solcott.activitytracker.app.record.DiveEvent
+import io.github.solcott.activitytracker.app.record.DiveFigure
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntryTexts
@@ -2479,13 +2481,61 @@ class EditActivityPresenterTest {
         }
     }
 
-    /** feed/dive-editor, Recorded dive: no strip, and nothing of a dive whose charts can't be read either. */
+    /** feed/dive-editor, Recorded dive: a strip of its own, whose changes are named Dive and saved alone; none on a combined one. */
     @Test
-    fun aRecordedDiveHasNoDiveStrip() = runTest {
+    fun aRecordedDivesNumberIsCorrectedAndSaved() = runTest {
         servedChannels = listOf("depth")
+        record = typedDive.replace(""""maxDepth"""", """"diveNumber":14,"maxDepth"""")
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.recordedDive != null }
+            assertNull(loaded.entry?.dive)
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            val dive = assertNotNull(loaded.dive)
+            dive.diveNumber.text.setTextAndPlaceCursorAtEnd("0")
+            val held = awaitUntil { it.dive?.blocked != null }
+            assertFalse(held.canSave)
+            dive.diveNumber.text.setTextAndPlaceCursorAtEnd("212")
+            val edited = awaitUntil { it.canSave }
+            assertEquals(listOf(EditPart.Dive), edited.parts())
+            dive.eventSink(DiveEvent.RestoreFigure(DiveFigure.DiveNumber))
+            awaitUntil { it.changes.isEmpty() }
+            dive.diveNumber.text.setTextAndPlaceCursorAtEnd("212")
+            awaitUntil { it.canSave }.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        // DiveCorrectionPlacesTest has what sending it writes.
+        val queued = db.outbox().pending(alice.value).single()
+        val change = assertNotNull(AtJson.parseToJsonElement(assertNotNull(queued.payload)).jsonObject["figures"]).jsonObject
+        assertEquals(listOf("dive"), change.keys.toList())
+        assertEquals(listOf("diveNumber"), assertNotNull(change["dive"]).jsonObject.keys.toList())
+    }
+
+    @Test
+    fun aCombinedDiveHasNoStripOfItsOwn() = runTest {
+        servedChannels = listOf("depth")
+        val members = listOf("3kone", "3ktwo").joinToString(",") { """"at://${alice.value}/${Nsid.FEED_ACTIVITY}/$it"""" }
+        record = typedDive.replaceFirst("""{"sport"""", """{"combined":{"members":[$members],"sources":[]},"sport"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().dive)
+            cancelAndIgnoreRemainingEvents()
+        }
+        record = typedDive
+        combinedInto = "at://${alice.value}/${Nsid.FEED_ACTIVITY}/3kboth"
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNotNull(awaitUntil { it.dive != null }.dive?.recording)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Whether the computer charted a temperature isn't known without the charts, so nothing is offered and the title still saves. */
+    @Test
+    fun aRecordedDiveWhoseChartsCantBeReadIsLeftAlone() = runTest {
+        failStreams = true
         record = typedDive
         presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
-            assertNull(awaitLoaded().entry?.dive)
+            assertNull(awaitLoaded().recordedDive)
             cancelAndIgnoreRemainingEvents()
         }
     }

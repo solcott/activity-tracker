@@ -221,7 +221,7 @@ class DiveEditorTest {
             val tank = typed.dive.tanks.single()
             assertEquals(
                 AppText.named("stat_pressure_range", AppText.written("207"), DiveText.pressure(48.0, UnitSystem.Metric)),
-                tank.pressures(UnitSystem.Metric),
+                tank.summary(UnitSystem.Metric),
             )
         }
 

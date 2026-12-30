@@ -181,14 +181,14 @@ private fun ColumnScope.Groups(state: EditActivityState) {
     if (state.signInAgainNotice == null) state.error?.let { ErrorText(it) }
 }
 
-/** A dive's site, then a typed dive's figures and tanks (feed/dive-editor). */
+/** A dive's site, then its figures and tanks (feed/dive-editor). */
 @Composable
 private fun DiveStrips(state: EditActivityState, open: String?, enabled: Boolean, toggle: (String) -> Unit) {
     state.details?.diveSite?.let {
         AppStripDivider()
         ActivityFormDiveSiteStrip(it, open == ActivityFormTags.DIVE_SITE, enabled, onToggle = { toggle(ActivityFormTags.DIVE_SITE) })
     }
-    state.entry?.dive?.let {
+    state.dive?.let {
         AppStripDivider()
         ActivityFormDiveStrip(it, open == ActivityFormDiveTags.STRIP, enabled, onToggle = { toggle(ActivityFormDiveTags.STRIP) })
     }

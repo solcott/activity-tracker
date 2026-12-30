@@ -53,6 +53,13 @@ private fun Strip(field: DiveField, isOpen: Boolean = true) = ComponentPreview {
 
 @PreviewTest @PreviewDive @Composable private fun DiveStripSparseTanks() = Strip(DiveSamples.sparseTanks)
 
+/** A recorded dive's (feed/dive-editor): nothing filled in, completed and corrected, and a gauge's in imperial with a problem. */
+@PreviewTest @PreviewDive @Composable private fun DiveStripRecorded() = Strip(DiveSamples.recorded)
+
+@PreviewTest @PreviewDive @Composable private fun DiveStripRecordedCorrected() = Strip(DiveSamples.recordedCorrected)
+
+@PreviewTest @PreviewDive @Composable private fun DiveStripRecordedGaps() = Strip(DiveSamples.recordedGaps)
+
 /** Add activity's figures card on a dive: no temperature, and no distance or climb. */
 @PreviewTest
 @PreviewComponentVariants
@@ -70,3 +77,10 @@ private fun EntryFiguresDive() = ComponentPreview { EntryFigures(EntrySamples.di
 @PreviewTest @PreviewTank @Composable private fun TankSheetImperial() = Sheet(DiveSamples.sheetImperial)
 
 @PreviewTest @PreviewTank @Composable private fun TankSheetWrong() = Sheet(DiveSamples.sheetWrong)
+
+/** A transmitter's tank, its gas and size corrected, and one whose end pressure can be typed. */
+@PreviewTest @PreviewTank @Composable private fun TankSheetRecorded() = Sheet(DiveSamples.sheetRecorded)
+
+@PreviewTest @PreviewTank @Composable private fun TankSheetRecordedOther() = Sheet(DiveSamples.sheetRecordedOther)
+
+@PreviewTest @PreviewTank @Composable private fun TankSheetRecordedStart() = Sheet(DiveSamples.sheetRecordedStart)

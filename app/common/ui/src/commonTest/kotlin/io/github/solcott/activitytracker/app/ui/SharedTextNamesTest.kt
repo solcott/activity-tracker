@@ -114,6 +114,11 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTankRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityRace
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -159,7 +164,9 @@ import io.github.solcott.activitytracker.lexicon.app.TickSummary
 import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrackView
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
+import io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
+import io.github.solcott.activitytracker.lexicon.app.TypedTankFigure
 import io.github.solcott.activitytracker.lexicon.app.VerificationSource
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
@@ -598,7 +605,36 @@ class SharedTextNamesTest {
                 listOf(null, run.startedAt, run.startedAt - 1.minutes, run.startedAt - 48.hours).map {
                     run.copy(recordedStart = RecordedStart(at = it))
                 }
-        assertAllExist(records.map { assertNotNull(TypedFigureTexts.line(it, UnitSystem.Metric, TimeZone.UTC)) })
+        val air = ActivityDiveGas(21, helium = 0)
+        val ean32 = ActivityDiveGas(32, helium = 0)
+        val dive = ActivityDive(diveNumber = 2, visibility = 1, minTemperature = 1, waterType = "salt", rmv = 1)
+        fun corrected(from: ActivityDiveGas) =
+            ActivityDiveTank(gas = ean32, typedFigures = listOf(TypedTankFigure.GAS), recorded = ActivityDiveTankRecorded(gas = from))
+        val resized =
+            ActivityDiveTank(volume = 2, typedFigures = TypedTankFigure.all - TypedTankFigure.TANK, recorded = ActivityDiveTankRecorded(1))
+        val added = ActivityDiveTank(volume = 2, typedFigures = listOf(TypedTankFigure.TANK))
+        val typed = TypedDiveFigure.all
+        val dives =
+            typed.filter { it != TypedDiveFigure.GASES }.map { dive.copy(typedFigures = listOf(it)) } +
+                dive.copy(
+                    typedFigures = typed,
+                    tanks = listOf(added, ActivityDiveTank(volume = 2, typedFigures = listOf(TypedTankFigure.VOLUME))),
+                ) +
+                dive.copy(typedFigures = typed, recorded = ActivityDiveRecorded(diveNumber = 1, visibility = 2)) +
+                ActivityDive(tanks = listOf(added)) +
+                ActivityDive(tanks = listOf(added, resized.copy(recorded = null))) +
+                ActivityDive(tanks = listOf(resized)) +
+                listOf(listOf(air), listOf(air, ActivityDiveGas(50, helium = 0))).map {
+                    ActivityDive(
+                        endCns = 1,
+                        gases = listOf(ean32),
+                        tanks = it.map(::corrected),
+                        typedFigures = listOf(TypedDiveFigure.GASES),
+                        recorded = ActivityDiveRecorded(gases = it),
+                    )
+                }
+        val all = records + dives.map { ActivityRecord(sport = Sport.DIVE, startedAt = at, elapsedTime = 60, createdAt = at, dive = it) }
+        assertAllExist(all.map { assertNotNull(TypedFigureTexts.line(it, UnitSystem.Metric, TimeZone.UTC), "$it") })
     }
 
     @Test

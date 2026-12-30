@@ -104,6 +104,44 @@ object DiveSamples {
                     ),
             )
 
+    /** A recorded dive with no transmitter, nothing filled in: its gas has no tank, and its computer recorded all it says stays. */
+    val recorded: DiveField
+        get() =
+            none.copy(
+                diveNumber = figure("14"),
+                maxDepthCentimeters = 3_020,
+                waterTempTenths = 260,
+                tanks = persistentListOf(TankRow(tank(21, null, null, null), 1, canRemove = false, isGasAlone = true)),
+                recording = RecordedDiveFields(offersWaterTemp = false, offersWater = false),
+            )
+
+    /** [recorded] completed: a dive number corrected, a visibility and a tank filled in, a pony bottle added, and the air use they give. */
+    val recordedCorrected: DiveField
+        get() =
+            recorded.copy(
+                visibility = figure("25"),
+                diveNumber = figure("212"),
+                tanks =
+                    persistentListOf(
+                        TankRow(tank(32, CommonTank.AL80.milliliters, 200_000, 60_000), 1, canRemove = false, pressuresRecorded = true),
+                        TankRow(tank(21, CommonTank.AL40.milliliters, 190_000, 120_000), 2),
+                    ),
+                airUse = 16_600,
+                recording = RecordedDiveFields(offersWaterTemp = false, offersWater = false, diveNumber = 14, visibility = 1_200),
+            )
+
+    /** A gauge that recorded the depth and time alone, in imperial: the water can be filled in, and what was typed can't be saved. */
+    val recordedGaps: DiveField
+        get() =
+            recorded.copy(
+                units = UnitSystem.Imperial,
+                waterTemp = figure("999", DiveTexts.wrong(DiveFigure.WaterTemp, UnitSystem.Imperial)),
+                diveNumber = figure(""),
+                waterTempTenths = null,
+                tanks = persistentListOf(),
+                recording = RecordedDiveFields(offersWaterTemp = true, offersWater = true),
+            )
+
     private fun gases(picked: TankGas) = TankGas.entries.map { TankGasChoice(it, it == picked) }.toImmutableList()
 
     private fun sizes(picked: String, stored: Long? = null) = buildList {
@@ -147,6 +185,33 @@ object DiveSamples {
                 start = figure("2900"),
                 end = figure("870"),
                 units = UnitSystem.Imperial,
+            )
+
+    /** A transmitter's tank, its gas and size corrected from air and 11.6 liters: the pressures stay. */
+    val sheetRecorded: TankSheet
+        get() =
+            sheet.copy(
+                gases = gases(TankGas.EAN32),
+                recording = RecordedTankFields(200_000, 60_000, gas = ActivityDiveGas(21, helium = 0), volume = 11_600),
+            )
+
+    /** [sheetRecorded] with a mix and a size of its own typed, under their choices and over what the computer had. */
+    val sheetRecordedOther: TankSheet
+        get() =
+            sheetRecorded.copy(
+                gases = gases(TankGas.Other),
+                sizes = sizes(TankSizeChoice.OTHER),
+                oxygen = figure("28"),
+                liters = figure("8.5"),
+            )
+
+    /** A tank whose end pressure and gas alone weren't recorded: what is typed is above the start. */
+    val sheetRecordedStart: TankSheet
+        get() =
+            sheet.copy(
+                end = figure("210", DiveTexts.endAboveStart),
+                canConfirm = false,
+                recording = RecordedTankFields(start = 200_000, gasUnsaid = true),
             )
 
     /** Too much gas in the mix, a size too small and pressures the wrong way round. */

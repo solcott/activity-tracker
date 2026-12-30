@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.detail
 
 import io.github.solcott.activitytracker.activityfile.DiveAlerts
 import io.github.solcott.activitytracker.activityfile.PerSecond
+import io.github.solcott.activitytracker.data.activity.DiveCorrections
 import io.github.solcott.activitytracker.data.activity.StreamAnalytics
 import io.github.solcott.activitytracker.data.activity.TimeGap
 import io.github.solcott.activitytracker.data.activity.averageSpeed
@@ -10,6 +11,8 @@ import io.github.solcott.activitytracker.data.training.ZoneModels
 import io.github.solcott.activitytracker.data.training.ZoneSnapshots
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.Lap
@@ -78,6 +81,17 @@ object ChartsBuilder {
             sets = StructureRows.sets(data.sets.orEmpty()),
             legs = StructureRows.legs(data.legs.orEmpty()),
         )
+    }
+
+    /** [charts] with each switch of gas as the one it was a switch to, where the athlete corrected [dive]'s gases (feed/dive-data). */
+    fun withGasesOf(dive: ActivityDive?, charts: ActivityCharts): ActivityCharts {
+        if (dive == null || charts.gasSwitches.isEmpty() || DiveCorrections.correctedGases(dive).isEmpty()) return charts
+        val switches =
+            charts.gasSwitches.map { switch ->
+                val gas = DiveCorrections.switchedTo(ActivityDiveGas(oxygen = switch.oxygen, helium = switch.helium), dive)
+                switch.copy(oxygen = gas.oxygen, helium = gas.helium)
+            }
+        return charts.copy(gasSwitches = switches.toImmutableList())
     }
 
     /** Whether speed says anything about [sport]: a watch records one through a strength workout, but the athlete goes nowhere. */

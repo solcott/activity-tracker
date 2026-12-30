@@ -230,6 +230,11 @@ class ActivityPageTextsTest {
     fun aTypedDivesNoteIsAboutTheFormatPicked() {
         assertEquals(AppText.named("export_note_dive_fit"), ActivityPageTexts.exportNote(typedDive, 0))
         assertEquals(AppText.named("export_note_dive_uddf"), ActivityPageTexts.exportNote(typedDive, 1))
+        // One from a logbook, with no profile, that its athlete corrected.
+        assertEquals(
+            AppText.named("text_sentence_pair", AppText.named("export_note_dive_fit"), AppText.named("export_note_typed")),
+            ActivityPageTexts.exportNote(typedDive.copy(hasTypedFigures = true), 0),
+        )
     }
 
     /** feed/activity-export: a moved recording's note says its times are the corrected ones, whatever else it says. */

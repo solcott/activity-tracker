@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.record.ActivityTypeField
 import io.github.solcott.activitytracker.app.record.CragField
+import io.github.solcott.activitytracker.app.record.DiveField
 import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearField
@@ -91,6 +92,11 @@ data class EditActivityState(
      */
     val lengths: LengthsField? = null,
     /**
+     * What a recorded dive's computer left out or may have been set wrong, as edited (feed/dive-editor); null while it loads, for any other
+     * activity, and for a combined one, whose recordings' are corrected.
+     */
+    val recordedDive: DiveField? = null,
+    /**
      * When a manual entry happened and its figures, as edited, which the When and Figures strips show (record/manual-entry); null while it
      * loads. For a recording it holds what its device left out or may have got wrong (feed/figure-corrections), which the Figures strip
      * alone shows; null when nothing of it can change.
@@ -125,6 +131,10 @@ data class EditActivityState(
 
     override fun keepEditing() = eventSink(EditActivityEvent.KeepEditing)
 
+    /** The Dive strip (feed/dive-editor): a recorded dive's, or a typed one's; null for neither. */
+    val dive: DiveField?
+        get() = recordedDive ?: entry?.dive
+
     /** The sport as edited, which names an untitled activity; null while it loads. */
     val type: ActivityType?
         get() = sport?.selected
@@ -156,7 +166,7 @@ data class EditActivityState(
 
     /** Why Save waits for a figure or the pool; null when it doesn't. */
     private val blocked: AppText?
-        get() = entry?.blocked ?: lengths?.blocked
+        get() = entry?.blocked ?: lengths?.blocked ?: recordedDive?.blocked
 
     /** The save bar's first line: how many changes there are, or "Can't save yet" while a figure holds Save back. */
     override val changesTitle: AppText

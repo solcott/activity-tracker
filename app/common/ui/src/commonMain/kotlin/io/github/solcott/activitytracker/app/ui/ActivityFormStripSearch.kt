@@ -25,6 +25,6 @@ internal fun StripSearch(query: TextFieldState, label: AppText, hint: AppText, e
 
 /** A quiet line in the muted colour under a form's strip or sheet: a search that found nothing, why a list is missing, a route's line. */
 @Composable
-internal fun QuietLine(text: AppText) {
-    Text(text.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun QuietLine(text: AppText, modifier: Modifier = Modifier) {
+    Text(text.string(), modifier, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

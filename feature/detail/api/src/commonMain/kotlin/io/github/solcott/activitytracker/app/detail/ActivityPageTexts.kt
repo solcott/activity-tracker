@@ -450,12 +450,13 @@ object ActivityPageTexts {
      */
     fun exportNote(export: ActivityExportState, index: Int): AppText {
         val moved = AppText.named("export_note_moved").takeIf { export.isMoved }
+        val typed = AppText.named("export_note_typed").takeIf { export.hasTypedFigures }
         if (export.summaryOnly) {
             val uddf = export.formats.getOrNull(index) == ExportFormat.UDDF
-            return noted(AppText.named(if (uddf) "export_note_dive_uddf" else "export_note_dive_fit"), moved)
+            return noted(AppText.named(if (uddf) "export_note_dive_uddf" else "export_note_dive_fit"), moved, typed)
         }
         val note = AppText.named(if (export.hasLaps) "export_note_with_laps" else "export_note")
-        return noted(note, moved, AppText.named("export_note_typed").takeIf { export.hasTypedFigures })
+        return noted(note, moved, typed)
     }
 
     // The combine suggestion.

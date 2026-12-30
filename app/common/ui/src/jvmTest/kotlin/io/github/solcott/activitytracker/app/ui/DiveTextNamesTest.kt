@@ -22,8 +22,16 @@ import kotlin.test.assertTrue
 class DiveTextNamesTest {
     @Test
     fun everyTextNamesAString() {
-        val fields = with(DiveSamples) { listOf(none, twoTanks, more, imperial, wrong, allWrong, freediving, sparseTanks) }
-        val sheets = with(DiveSamples) { listOf(sheet, sheetNew, sheetStoredSize, sheetOtherMix, sheetImperial, sheetWrong) }
+        val fields =
+            with(DiveSamples) {
+                listOf(none, twoTanks, more, imperial, wrong, allWrong, freediving, sparseTanks) +
+                    listOf(recorded, recordedCorrected, recordedGaps)
+            }
+        val sheets =
+            with(DiveSamples) {
+                listOf(sheet, sheetNew, sheetStoredSize, sheetOtherMix, sheetImperial, sheetWrong) +
+                    listOf(sheetRecorded, sheetRecordedOther, sheetRecordedStart)
+            }
         val texts =
             fields.flatMap(::fieldTexts) +
                 sheets.flatMap(::sheetTexts) +
@@ -36,7 +44,7 @@ class DiveTextNamesTest {
                     listOf(title, more, less, water, tanks, addTank, removeTank, gas, size, pressure, oxygen, helium, oxygenSpoken) +
                         listOf(heliumSpoken, liters, litersSpoken, cubicFeet, cubicFeetSpoken, ratedPressure, ratedPressureSpoken) +
                         listOf(averageBelowMax, bottomTimeTooLong, endAboveStart, wrongOxygen, wrongHelium, tooMuchGas, wrongLiters) +
-                        listOf(wrongCubicFeet, wrongRatedPressure, wrongRatedSize)
+                        listOf(wrongCubicFeet, wrongRatedPressure, wrongRatedSize, startBelowEnd, restoreGas, restoreSize)
                 }
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -56,7 +64,12 @@ class DiveTextNamesTest {
             }
         return listOfNotNull(EntryFields(dive = dive).blocked) +
             UnitSystem.entries.flatMap {
-                listOf(DiveTexts.label(figure, it), DiveTexts.spokenLabel(figure, it), DiveTexts.wrong(figure, it))
+                listOf(
+                    DiveTexts.label(figure, it),
+                    DiveTexts.spokenLabel(figure, it),
+                    DiveTexts.wrong(figure, it),
+                    DiveTexts.restoreSpoken(figure),
+                )
             }
     }
 
@@ -66,12 +79,16 @@ class DiveTextNamesTest {
         }
 
     private fun fieldTexts(field: DiveField): List<AppText> =
-        listOfNotNull(DiveTexts.summary(field), DiveTexts.airUse(field)) +
+        listOfNotNull(DiveTexts.summary(field), DiveTexts.airUse(field), DiveTexts.kept(field), field.blocked) +
+            DiveFigure.entries.flatMap { listOfNotNull(DiveTexts.recorded(field, it), DiveTexts.spokenLabel(it, field)) } +
             field.waters.map { it.name } +
-            field.tanks.flatMap { row -> listOf(row.title, row.removeLabel) + UnitSystem.entries.mapNotNull(row::pressures) }
+            field.tanks.flatMap { row -> listOf(row.title, row.removeLabel) + UnitSystem.entries.mapNotNull(row::summary) }
 
     private fun sheetTexts(sheet: TankSheet): List<AppText> =
-        listOf(sheet.title, sheet.confirmLabel) + sheet.gases.map { it.name } + sheet.sizes.map { it.name }
+        listOf(sheet.title, sheet.confirmLabel) +
+            listOfNotNull(DiveTexts.recordedGas(sheet), DiveTexts.recordedSize(sheet), DiveTexts.recordedPressures(sheet)) +
+            sheet.gases.map { it.name } +
+            sheet.sizes.map { it.name }
 
     private fun names(text: AppText): List<String> =
         when (text) {

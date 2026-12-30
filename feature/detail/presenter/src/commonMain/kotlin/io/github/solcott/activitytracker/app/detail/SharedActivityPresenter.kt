@@ -58,7 +58,7 @@ fun SharedActivityPresenter(
     val charts = rememberCharts(uri, reload.key, units, appView::streams)
     val comments = rememberSignedOutComments(uri, reload.key, appView)
     val sport = shown?.record?.sport
-    val shownCharts = remember(sport, charts.charts) { chartsFor(sport, charts.charts, emptyList()) }
+    val shownCharts = remember(sport, shown?.record?.dive, charts.charts) { chartsFor(shown?.record, charts.charts, emptyList()) }
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
     val pageContent = rememberPage(shown, shownCharts, persistentListOf())
     val chartSources = remember(shown, sections) { chartSources(shown, sections) }

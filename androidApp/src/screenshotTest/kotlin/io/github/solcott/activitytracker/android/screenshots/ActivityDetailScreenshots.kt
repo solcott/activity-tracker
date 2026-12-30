@@ -117,6 +117,14 @@ private fun ActivityDetailTypedLengths() {
     ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("typedLengths")) }
 }
 
+/** A recorded dive whose gas and number were corrected, and a tank added: the line under its figures (feed/dive-editor). */
+@PreviewTest
+@Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ActivityDetailTypedDive() {
+    ScreenPreview { ActivityDetailUi(ActivityDetailSamples.variants.getValue("typedDive")) }
+}
+
 /** A run whose story starts with its PRs over distances (feed/activity-highlights). */
 @PreviewTest
 @Preview(name = "tallPhone", widthDp = 400, heightDp = 1_400, device = SCREENSHOT_DEVICE)

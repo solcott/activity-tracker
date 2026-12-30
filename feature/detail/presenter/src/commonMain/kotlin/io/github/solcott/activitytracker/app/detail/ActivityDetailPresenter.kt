@@ -77,6 +77,7 @@ import io.github.solcott.activitytracker.data.sites.SiteRepository
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.UnitsRepository
 import io.github.solcott.activitytracker.lexicon.AtUri
+import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
 import io.github.solcott.activitytracker.lexicon.app.CombinedActivity
 import io.github.solcott.activitytracker.lexicon.app.EffortView
@@ -168,7 +169,9 @@ fun ActivityDetailPresenter(
     // A visibility change saved on Edit returns at once; until the outbox sends it, the page says so. Only the owner queues moves.
     val visibilityWaiting by remember(uri) { manager.visibilityWaiting(uri) }.collectAsState(false)
     val sport = shown?.record?.sport
-    val shownCharts = remember(sport, charts.charts, segments.liftEfforts) { chartsFor(sport, charts.charts, segments.liftEfforts) }
+    val record = shown?.record
+    val shownCharts =
+        remember(sport, record?.dive, charts.charts, segments.liftEfforts) { chartsFor(record, charts.charts, segments.liftEfforts) }
     val sections = shown?.let { detailSections(it, shownCharts) } ?: persistentListOf()
     val narrower = narrowerCategories(served?.takeIf { managesRecord }, charts.streams)
     val pageContent = rememberPage(shown, shownCharts, narrower)
@@ -509,9 +512,12 @@ private fun rememberManage(
  * [charts] as an activity of [sport] shows them: a ski day's count its runs, and its lift laps take the names of the [lifts] they rode.
  * Null until both have loaded.
  */
-internal fun chartsFor(sport: String?, charts: ActivityCharts?, lifts: List<EffortView>): ActivityCharts? =
-    if (sport == null || charts == null) null
-    else ChartsBuilder.forSport(charts, sport).let { it.copy(laps = namedLiftLaps(it.laps, lifts)) }
+internal fun chartsFor(record: ActivityRecord?, charts: ActivityCharts?, lifts: List<EffortView>): ActivityCharts? =
+    if (record == null || charts == null) null
+    else
+        ChartsBuilder.withGasesOf(record.dive, ChartsBuilder.forSport(charts, record.sport)).let {
+            it.copy(laps = namedLiftLaps(it.laps, lifts))
+        }
 
 /** The activity's charts, and the owner's control over who sees them. */
 internal class Charts(

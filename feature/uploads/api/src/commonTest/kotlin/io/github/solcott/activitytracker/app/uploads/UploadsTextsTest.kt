@@ -153,6 +153,8 @@ class UploadsTextsTest {
     fun lengthsLeftOutOfAnEditAreSaid() {
         val item = item(1, UploadState.Uploaded).copy(lengthsKept = true)
         assertEquals(AppText.named("uploads_state_lengths_kept"), UploadsTexts.state(item))
+        val tanks = item(1, UploadState.Uploaded).copy(tanksKept = true)
+        assertEquals(AppText.named("uploads_state_tanks_kept"), UploadsTexts.state(tanks))
     }
 
     @Test

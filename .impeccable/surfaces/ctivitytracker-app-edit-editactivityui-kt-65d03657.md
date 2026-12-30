@@ -142,3 +142,11 @@ On the activity page, the line under the stats that names edited figures starts 
 iOS uses the system's date and time pickers, and Restore as a button in the same section.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/shift-time-options.html`.
+
+## Dive on a recording (built 2026-12-30, `complete-recorded-dives`)
+
+Direction, chosen from three: only what can change. The Dive strip leaves out what the computer recorded and says so in one closing line; showing it locked made a long strip of fields nobody can use.
+
+A figure typed over the computer's has "Dive computer said 14" and Restore under it, in one column from the start so typing never moves the field. On a phone visibility and the number stay side by side with Restore under its line; wide they take half the row each. In a tank's sheet a typed mix or size stays under its choices, then what the computer had.
+
+Mockup (working material, not committed): `.impeccable/mocks/decision/complete-dives-options.html`.

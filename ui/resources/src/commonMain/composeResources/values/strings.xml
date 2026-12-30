@@ -4175,6 +4175,45 @@
     <string name="dive_wrong_start">Enter a pressure over 0, at most %1$s</string>
     <string name="dive_wrong_end">Enter a pressure of at most %1$s</string>
     <string name="dive_wrong_end_above">End can’t be above the start</string>
+    <string name="dive_wrong_start_below">Start can’t be below the end</string>
+    <!-- A recorded dive's strip (feed/dive-editor). %1$s is what the dive computer recorded under a figure typed over it: "14", "12 m". -->
+    <string name="dive_computer_said">Dive computer said %1$s</string>
+    <!-- %1$s is a gas: "Air", "EAN32". -->
+    <string name="dive_computer_gas">Dive computer was set to %1$s</string>
+    <string name="dive_computer_gas_unsaid">Dive computer didn’t say which gas</string>
+    <string name="dive_restore_number">Restore the recorded dive number</string>
+    <string name="dive_restore_visibility">Restore the recorded visibility</string>
+    <string name="dive_restore_gas">Restore the recorded gas</string>
+    <string name="dive_restore_size">Restore the recorded size</string>
+    <!-- Under a gas the dive computer recorded with no tank. -->
+    <string name="dive_gas_alone">Add its size and pressures</string>
+    <!-- %1$s is a tank's pressures: "200 → 60 bar". -->
+    <string name="dive_pressures_recorded">%1$s, recorded</string>
+    <string name="dive_pressures_transmitter">%1$s, recorded by your transmitter</string>
+    <!-- %1$s is a list: "depth, time, water temperature and water type". -->
+    <string name="dive_kept">Your dive computer recorded the %1$s, so those stay as they are.</string>
+    <string name="dive_kept_one">Your dive computer recorded the %1$s, so it stays as it is.</string>
+    <string name="dive_kept_depth">depth</string>
+    <string name="dive_kept_time">time</string>
+    <string name="dive_name_water">water type</string>
+    <!-- An activity's page, on the dive figures its athlete edited (feed/dive-editor). %1$s is what the dive computer had. -->
+    <string name="typed_dive_number_recorded">Dive number edited, the dive computer said %1$s.</string>
+    <string name="typed_dive_visibility">Visibility edited.</string>
+    <string name="typed_dive_size">Tank %1$s size edited.</string>
+    <string name="typed_dive_gas">Gas edited, the dive computer was set to %1$s.</string>
+    <string name="typed_dive_gases">Gases edited, the dive computer was set to %1$s.</string>
+    <!-- After either: %1$s is the same gas or gases. -->
+    <string name="typed_dive_deco">Its deco and oxygen figures are for %1$s.</string>
+    <!-- When the app worked the RMV out, since no dive computer did, or not for this tank. -->
+    <string name="typed_dive_rmv">RMV worked out from the tanks, average depth and time.</string>
+    <!-- Each first in "… added by hand." (typed_added), then further on in the list. %1$s is a tank's number. -->
+    <string name="typed_first_dive_number">Dive number</string>
+    <string name="typed_first_visibility">Visibility</string>
+    <string name="typed_first_water_temp">Water temperature</string>
+    <string name="typed_first_water">Water type</string>
+    <string name="dive_name_tank">tank %1$s</string>
+    <string name="typed_first_tank_details">Tank %1$s details</string>
+    <string name="typed_tank_details">tank %1$s details</string>
     <!-- The set editor (feed/set-editor) -->
     <string name="sets_strip_title">Sets</string>
     <string name="sets_strip_none">None</string>
@@ -5836,6 +5875,7 @@
     <string name="uploads_state_uploading">Uploading, %1$s of %2$s</string>
     <string name="uploads_state_uploaded">Uploaded</string>
     <string name="uploads_state_lengths_kept">Uploaded without your length changes. The swim’s lengths changed on another device first.</string>
+    <string name="uploads_state_tanks_kept">Uploaded without your tank changes. The dive’s tanks changed on another device first.</string>
     <string name="uploads_state_refused">Refused by the server</string>
     <string name="uploads_state_needs_sign_in">Waiting for you to sign in again</string>
     <string name="uploads_state_invalid_record">Couldn't publish this change</string>

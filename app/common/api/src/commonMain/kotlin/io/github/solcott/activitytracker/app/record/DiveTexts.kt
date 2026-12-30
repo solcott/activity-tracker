@@ -81,6 +81,12 @@ object DiveTexts {
         )
     }
 
+    /** [spokenLabel] in [field], with what the dive computer recorded once another is typed: "Dive number, recorded as 14". */
+    fun spokenLabel(figure: DiveFigure, field: DiveField): AppText {
+        val label = spokenLabel(figure, field.units)
+        return said(field, figure)?.let { AppText.named("entry_spoken_recorded", label, it) } ?: label
+    }
+
     /** Under the tanks: "Air use about 16.6 L/min, worked out from your tanks, average depth and time"; null while it can't be. */
     fun airUse(field: DiveField): AppText? =
         field.airUse?.let { AppText.named("dive_air_use", DiveText.gasRate(it / ML_PER_L, field.units)) }
@@ -101,8 +107,68 @@ object DiveTexts {
             DiveFigure.DiveNumber -> AppText.named("dive_wrong_number", AppText.whole(1), AppText.whole(DiveField.MAX_DIVE_NUMBER))
         }
 
+    /** Under a typed figure, what the dive computer recorded: "Dive computer said 14"; null while that stands. */
+    fun recorded(field: DiveField, figure: DiveFigure): AppText? = said(field, figure)?.let { AppText.named("dive_computer_said", it) }
+
+    private fun said(field: DiveField, figure: DiveFigure): AppText? =
+        when (figure) {
+            DiveFigure.DiveNumber -> field.recording?.diveNumber?.let { AppText.written(it.toString()) }
+            DiveFigure.Visibility -> field.recording?.visibility?.let { StatText.depth(it.toDouble() / CM_PER_M, field.units) }
+            else -> null
+        }
+
+    /** What a screen reader calls the button beside it. */
+    fun restoreSpoken(figure: DiveFigure): AppText =
+        AppText.named(if (figure == DiveFigure.DiveNumber) "dive_restore_number" else "dive_restore_visibility")
+
+    /** Under the gases: "Dive computer was set to Air", or that it didn't say; null while the recorded one is picked. */
+    fun recordedGas(sheet: TankSheet): AppText? {
+        val gas = sheet.recording?.gas
+        return when {
+            gas != null -> AppText.named("dive_computer_gas", DiveText.gasName(gas.oxygen, gas.helium))
+            sheet.recording?.gasUnsaid == true -> AppText.named("dive_computer_gas_unsaid")
+            else -> null
+        }
+    }
+
+    /** Under the sizes: "Dive computer said 11.1 L"; null while the recorded one is picked. */
+    fun recordedSize(sheet: TankSheet): AppText? = sheet.recording?.volume?.let { AppText.named("dive_computer_said", liters(it)) }
+
+    /** The pressures a transmitter recorded, in their fields' place: "200 → 60 bar, recorded by your transmitter"; null for none. */
+    fun recordedPressures(sheet: TankSheet): AppText? {
+        val recording = sheet.recording ?: return null
+        return pressures(ActivityDiveTank(startPressure = recording.start, endPressure = recording.end), sheet.units)?.let {
+            AppText.named("dive_pressures_transmitter", it)
+        }
+    }
+
+    val startBelowEnd: AppText = AppText.named("dive_wrong_start_below")
+    val restoreGas: AppText = AppText.named("dive_restore_gas")
+    val restoreSize: AppText = AppText.named("dive_restore_size")
+
+    /**
+     * At a recorded dive's foot, what its computer recorded that stays: the time always, and what else it recorded; null on a typed one.
+     */
+    fun kept(field: DiveField): AppText? {
+        val recording = field.recording ?: return null
+        val names =
+            listOfNotNull(
+                "dive_kept_depth".takeIf { recording.keepsDepth },
+                "dive_kept_time",
+                "dive_name_water_temp".takeIf { !recording.offersWaterTemp },
+                "dive_name_water".takeIf { !recording.offersWater },
+            )
+        return AppText.prose(names.map { AppText.named(it) })?.let {
+            AppText.named(if (names.size == 1) "dive_kept_one" else "dive_kept", it)
+        }
+    }
+
     val averageBelowMax: AppText = AppText.named("dive_wrong_average")
     val bottomTimeTooLong: AppText = AppText.named("dive_wrong_bottom_time_long")
+
+    /** What "Check the …" calls each figure of [field] that can't be saved as typed. */
+    internal fun problems(field: DiveField): List<String> =
+        DiveFigure.entries.filter { field.offers(it) && field.field(it).problem != null }.map(::name)
 
     /** What "Check the …" calls a figure. */
     internal fun name(figure: DiveFigure): String =

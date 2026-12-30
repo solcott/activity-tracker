@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ExportFormat
 import io.github.solcott.activitytracker.data.activity.ExportedFile
 import io.github.solcott.activitytracker.data.activity.NotSentYetException
+import io.github.solcott.activitytracker.data.activity.isEdited
 import io.github.solcott.activitytracker.data.activity.isMoved
 import io.github.solcott.activitytracker.data.outcomeFlow
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -89,7 +90,7 @@ internal fun rememberExport(
             error = error,
             file = file,
             hasLaps = hasLaps,
-            hasTypedFigures = !activity.effectiveRecord().typedFigures.isNullOrEmpty(),
+            hasTypedFigures = activity.effectiveRecord().let { !it.typedFigures.isNullOrEmpty() || it.dive?.isEdited == true },
             isMoved = activity.effectiveRecord().isMoved,
             original = original,
             summaryOnly = ExportFormat.UDDF in formats && ExportFormat.TCX !in formats,
