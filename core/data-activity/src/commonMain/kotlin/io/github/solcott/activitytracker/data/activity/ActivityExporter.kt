@@ -157,7 +157,7 @@ class ActivityExporter(
                     avgTemperatureCelsius = record.avgTemperature?.div(DECI),
                     gearChanges = streams?.gears.orEmpty(),
                     dive = record.dive,
-                    gasSwitches = streams?.gasSwitches.orEmpty(),
+                    gasSwitches = DiveCorrections.switched(streams?.gasSwitches.orEmpty(), record.dive),
                     diveAlerts = streams?.diveAlerts.orEmpty(),
                     laps = streams?.laps.orEmpty(),
                     totals = ExportTotals.of(record),

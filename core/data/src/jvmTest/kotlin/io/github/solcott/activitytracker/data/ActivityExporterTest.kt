@@ -27,7 +27,9 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityDetailsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTankRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -42,6 +44,8 @@ import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SubSport
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
+import io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
+import io.github.solcott.activitytracker.lexicon.app.TypedTankFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
@@ -52,6 +56,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -359,6 +364,50 @@ class ActivityExporterTest {
         assertEquals(18.0, read.dive?.header?.maxDepthMeters)
         assertEquals(7, read.dive?.header?.diveNumber)
         assertEquals(listOf(DiveGas(32, 0)), read.dive?.header?.gases)
+    }
+
+    /** What the athlete completed goes into a rebuilt file, its switches of gas as they were breathed (feed/dive-editor). */
+    @Test
+    fun aCompletedDiveExportsWhatWasTyped() = runTest {
+        val s = pds.session()
+        val uri = s.activities.publish(draft(ActivityType(Sport.DIVE), gpx = false))
+        val air = ActivityDiveGas(21, helium = 0)
+        val ean32 = ActivityDiveGas(32, helium = 0)
+        serveStreams(
+            uri,
+            ActivityStreamData(
+                time = listOf(0, 60, 120),
+                depth = listOf(0, 1800, 0),
+                gasSwitches = listOf(GasSwitch(0, oxygen = 21, helium = 0)),
+            ),
+        )
+        val tank =
+            ActivityDiveTank(
+                startPressure = 200_000,
+                endPressure = 60_000,
+                volume = 11_100,
+                gas = ean32,
+                typedFigures = listOf(TypedTankFigure.TANK),
+                recorded = ActivityDiveTankRecorded(gas = air),
+            )
+        val completed =
+            ActivityDive(
+                maxDepth = 1800,
+                diveNumber = 212,
+                gases = listOf(ean32),
+                tanks = listOf(tank),
+                typedFigures = listOf(TypedDiveFigure.DIVE_NUMBER, TypedDiveFigure.GASES),
+                recorded = ActivityDiveRecorded(diveNumber = 14, gases = listOf(air)),
+            )
+        val dive = view(uri, Sport.DIVE).let { it.copy(record = it.record.copy(distance = null, dive = completed)) }
+        for (format in listOf(ExportFormat.FIT, ExportFormat.UDDF)) {
+            val read = ActivityFileReader(GarminJavaFitDecoder()).read(s.exporter.export(dive, format).bytes).single()
+            assertEquals(212, read.dive?.header?.diveNumber, format.name)
+            assertEquals(listOf(DiveGas(32, 0)), read.dive?.header?.gases, format.name)
+            assertEquals(listOf(32), read.streams?.gasSwitches?.map { it.oxygen }?.distinct() ?: listOf(32), format.name)
+            val filled = assertNotNull(read.dive?.header?.tanks?.single(), format.name)
+            assertEquals(listOf<Any?>(200.0, 60.0), listOf(filled.startPressureBar, filled.endPressureBar), format.name)
+        }
     }
 
     @Test

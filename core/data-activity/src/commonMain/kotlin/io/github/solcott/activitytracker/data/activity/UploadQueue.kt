@@ -273,6 +273,7 @@ class UploadQueue(
             needsSignIn = rkey != null && rkey in needsSignIn && state(sending) == UploadState.Refused,
             invalidRecord = rkey != null && rkey in invalid && state(sending) == UploadState.Refused,
             lengthsKept = note == UploadItemEntity.NOTE_LENGTHS_KEPT,
+            tanksKept = note == UploadItemEntity.NOTE_TANKS_KEPT,
         )
 
     companion object {

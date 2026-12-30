@@ -15,6 +15,8 @@ import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.Nsid
+import io.github.solcott.activitytracker.lexicon.app.ActivityDive
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
@@ -28,6 +30,7 @@ import io.github.solcott.activitytracker.lexicon.app.PrivacyZone
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
 import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.rkey
@@ -240,6 +243,26 @@ class ActivityInvitesTest {
         val stored = pds.stored.getValue(pds.repo).getValue("${Nsid.FEED_ACTIVITY}/${uri.rkey}")
         val record = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), stored)
         assertEquals(listOf<Any?>(null, null, null), record.run { listOf(recordedDistance, recordedPoolLength, typedFigures) })
+    }
+
+    /** feed/dive-editor: nor that a dive's figures were typed, or what its computer had. */
+    @Test
+    fun theCopyOfACompletedDiveCarriesNoMark() = runTest {
+        val s = pds.session()
+        val view = inviteView()
+        val dive =
+            ActivityDive(
+                diveNumber = 212,
+                typedFigures = listOf(TypedDiveFigure.DIVE_NUMBER),
+                recorded = ActivityDiveRecorded(diveNumber = 14),
+            )
+        val dived = view.copy(record = view.record.copy(sport = Sport.DIVE, dive = dive))
+        val uri = repository(s).accept(GetActivityInvite.Output(dived), VisibilityChoice(Visibility.PUBLIC), null)
+        s.drain()
+        val stored = pds.stored.getValue(pds.repo).getValue("${Nsid.FEED_ACTIVITY}/${uri.rkey}")
+        val copy = AtJson.decodeFromJsonElement(ActivityRecord.serializer(), stored)
+        assertEquals(Sport.DIVE, copy.sport)
+        assertNull(copy.dive, "a copy holds none of the dive's figures")
     }
 
     @Test

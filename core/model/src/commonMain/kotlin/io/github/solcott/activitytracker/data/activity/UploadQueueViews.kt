@@ -32,6 +32,8 @@ data class UploadItem(
     val invalidRecord: Boolean = false,
     /** An edit whose length changes were left out, since the swim's lengths changed elsewhere first (feed/length-editor). */
     val lengthsKept: Boolean = false,
+    /** An edit whose tank changes were left out, since the dive's recorded tanks changed elsewhere first (feed/dive-editor). */
+    val tanksKept: Boolean = false,
 ) {
     /** Waiting and refused items can be cancelled; once a write of it is sent or sending, an activity can't (data/upload-queue). */
     val cancellable: Boolean

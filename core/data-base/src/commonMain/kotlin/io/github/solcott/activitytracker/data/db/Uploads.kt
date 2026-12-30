@@ -57,7 +57,7 @@ data class UploadItemEntity(
      * the queue's observed queries. Cleared when the activity is deleted ([UploadDao.removed]).
      */
     val recordJson: String? = null,
-    /** What of the edit wasn't saved ([NOTE_LENGTHS_KEPT]); null when all of it was. */
+    /** What of the edit wasn't saved ([NOTE_LENGTHS_KEPT], [NOTE_TANKS_KEPT]); null when all of it was. */
     val note: String? = null,
 ) {
     companion object {
@@ -66,6 +66,9 @@ data class UploadItemEntity(
 
         /** The swim's recorded lengths changed before a correction of them was sent, which was left out (feed/length-editor). */
         const val NOTE_LENGTHS_KEPT = "lengthsKept"
+
+        /** The dive's recorded tanks or gases changed before a correction of them was sent, which was left out (feed/dive-editor). */
+        const val NOTE_TANKS_KEPT = "tanksKept"
     }
 }
 

@@ -28,6 +28,8 @@ internal constructor(
     internal val swim: SwimPlan? = null,
     /** The change held lengths made from others than those recorded now, so they were left out. */
     val lengthsKept: Boolean = false,
+    /** The change held edits of a dive's tanks made from others than those recorded now, so they were left out. */
+    val tanksKept: Boolean = false,
 ) {
     val changesCharts: Boolean
         get() = rescaled != null || swim != null
@@ -59,8 +61,8 @@ internal data class RescalePlan(
  * This recording, whole and exact, and its [data] with [change]'s figures typed into it: only those [FigureCorrections] offers, so what a
  * device recorded stays, and never its duration. Its start moves as [change] says (feed/time-correction), a dive's too. A distance typed
  * over a recorded one keeps that in `recordedDistance` and rescales what comes from distance ([DistanceRescale]); typing the recorded one
- * again, or clearing the typed one, restores it. Corrected lengths are laid over the ones recorded, and what follows from them is worked
- * out again ([LengthCorrections]).
+ * again, or clearing the typed one, restores it. A dive takes what [DiveCorrections] offers of it. Corrected lengths are laid over the ones
+ * recorded, and what follows from them is worked out again ([LengthCorrections]).
  */
 fun ActivityRecord.corrected(change: FiguresChange, hasTrack: Boolean, data: ActivityStreamData?): CorrectedActivity =
     corrected(change, hasTrack, data, swim = null)
@@ -73,8 +75,18 @@ internal fun ActivityRecord.corrected(
     swim: SwimPlan?,
 ): CorrectedActivity {
     val typed = withTyped(change, hasTrack, data)
-    val lengths = change.lengths ?: return typed
-    return typed.withLengths(lengths, swim)
+    val swum = change.lengths?.let { typed.withLengths(it, swim) } ?: typed
+    val dive = change.dive?.takeIf { DiveCorrections.isRecordedDive(this) } ?: return swum
+    // Judged on the recording as it was, whose charts may hold a temperature.
+    val dived = this.dive.corrected(dive, DiveCorrections.offered(this, data), elapsedTime)
+    return CorrectedActivity(
+        swum.record.copy(dive = dived.dive),
+        swum.data,
+        swum.rescaled,
+        swum.swim,
+        lengthsKept = swum.lengthsKept,
+        tanksKept = dived.tanksKept,
+    )
 }
 
 private fun CorrectedActivity.withLengths(change: LengthsChange, planned: SwimPlan?): CorrectedActivity {
@@ -182,11 +194,13 @@ internal fun ActivityRecord.finishing(
  */
 internal fun ActivityRecord.withCorrectionsOf(edited: ActivityRecord, change: FiguresChange): ActivityRecord {
     val offered = FigureCorrections.offered(this, hasTrack = false, streams = null)
-    val typed = corrected(change.copy(distance = null, start = null, lengths = null), hasTrack = false, data = null).record
+    val typed = corrected(change.copy(distance = null, start = null, lengths = null, dive = null), hasTrack = false, data = null).record
     val swum = if (change.lengths == null) typed else LengthCorrections.withLengthsOf(typed, edited)
+    // Its own site is this record's: a rewrite may be what changed it.
+    val dived = if (change.dive == null) swum else swum.withDiveOf(edited)
     val filled =
-        if (change.start == null) swum
-        else swum.copy(startedAt = edited.startedAt, utcOffset = edited.utcOffset, recordedStart = edited.recordedStart)
+        if (change.start == null) dived
+        else dived.copy(startedAt = edited.startedAt, utcOffset = edited.utcOffset, recordedStart = edited.recordedStart)
     if (change.distance == null || TypedFigure.DISTANCE !in offered) return filled
     return filled
         .copy(
@@ -200,3 +214,6 @@ internal fun ActivityRecord.withCorrectionsOf(edited: ActivityRecord, change: Fi
         )
         .marked(mapOf(TypedFigure.DISTANCE to FigureEdit(edited.distance.takeIf { edited.isTyped(TypedFigure.DISTANCE) })))
 }
+
+/** This recording with the dive figures and tanks of [other], keeping its own dive site's name. */
+internal fun ActivityRecord.withDiveOf(other: ActivityRecord): ActivityRecord = copy(dive = other.dive.withSite(dive?.site.orEmpty()))

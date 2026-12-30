@@ -345,16 +345,28 @@ class ActivityMoves(
         val placed = full?.placed(keepsCoreNarrower, data)
         // Before the save, so an attempt cut short says it once more rather than never.
         // The record as it's placed: a rewrite queued behind it is at the activity's tier, where nothing kept narrower may go.
-        if (corrected?.lengthsKept == true) keptLengths(uri, placed?.let { desired[to].records(it, null, uri).activity })
+        val leftOut = corrected?.let(::leftOut)
+        if (leftOut != null) keptRecorded(uri, placed?.let { desired[to].records(it, null, uri).activity }, leftOut)
         places.save(stored, desired, placed, data)
     }
 
+    /** What of a correction was left out: the [note] the upload queue says it by, and the record with what's stored of it given [back]. */
+    private class LeftOut(val note: String, val back: ActivityRecord.(stored: ActivityRecord) -> ActivityRecord)
+
+    private fun leftOut(corrected: CorrectedActivity): LeftOut? =
+        when {
+            corrected.lengthsKept -> LeftOut(UploadItemEntity.NOTE_LENGTHS_KEPT) { LengthCorrections.withLengthsOf(this, it) }
+            corrected.tanksKept -> LeftOut(UploadItemEntity.NOTE_TANKS_KEPT) { withDiveOf(it) }
+            else -> null
+        }
+
     /**
-     * [uri]'s lengths changed before a correction of them was sent, so they stay as [stored], its record, has them (feed/length-editor). A
-     * rewrite queued behind the correction took its lengths, and gives them back; the athlete's views drop them, and the upload queue says
-     * so.
+     * [uri]'s recorded lengths (feed/length-editor) or tanks (feed/dive-editor) changed before a correction of them was sent, so they stay
+     * as [stored], its record, has them. A rewrite queued behind the correction took its values, and gives them back; the athlete's views
+     * drop them, and the upload queue says so.
      */
-    private suspend fun keptLengths(uri: AtUri, stored: ActivityRecord?) {
+    private suspend fun keptRecorded(uri: AtUri, stored: ActivityRecord?, leftOut: LeftOut) {
+        val back = leftOut.back
         if (stored == null) return
         val did = clients.did.value
         val rkey = requireNotNull(uri.rkey)
@@ -364,7 +376,7 @@ class ActivityMoves(
             }
         val fixed = rewrites.map { row ->
             val queued = AtJson.decodeFromString(ActivityRecord.serializer(), requireNotNull(row.recordJson))
-            LengthCorrections.withLengthsOf(queued, stored).also {
+            queued.back(stored).also {
                 db.outbox().setRecord(row.id, AtJson.encodeToString(ActivityRecord.serializer(), it))
             }
         }
@@ -372,8 +384,8 @@ class ActivityMoves(
         feed.rewrites.forget(uri)
         feed.localStreams.forget(uri)
         if (fixed.isNotEmpty()) feed.rewrites.set(uri, shown)
-        feed.updateCached(uri) { it.copy(record = LengthCorrections.withLengthsOf(it.record, stored)) }
-        UploadLog.noted(db, did, rkey, shown, UploadItemEntity.NOTE_LENGTHS_KEPT, clock.now())
+        feed.updateCached(uri) { it.copy(record = it.record.back(stored)) }
+        UploadLog.noted(db, did, rkey, shown, leftOut.note, clock.now())
     }
 
     /** This record as it's stored: without the summaries of core charts kept narrower than it ([coreNarrower]), else with [data]'s. */

@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * The figures of a typed dive an edit changed (feed/dive-editor), each null when it didn't, in the record's units: centimeters, tenths of a
- * degree, seconds and millibar. The [tanks] change as one list, empty once the last is removed.
+ * degree, seconds and millibar. The [tanks] change as one list, empty once the last is removed. On a recorded dive only what its form
+ * offers changes (`corrected`), and its tanks as [recordedTanks].
  */
 @Serializable
 data class DiveChange(
@@ -22,6 +23,7 @@ data class DiveChange(
     val diveNumber: FigureEdit? = null,
     val waterType: TokenEdit? = null,
     val tanks: List<ActivityDiveTank>? = null,
+    val recordedTanks: RecordedTanksChange? = null,
 ) {
     val isEmpty: Boolean
         get() = this == NONE
@@ -37,6 +39,7 @@ data class DiveChange(
             diveNumber = later.diveNumber ?: diveNumber,
             waterType = later.waterType ?: waterType,
             tanks = later.tanks ?: tanks,
+            recordedTanks = later.recordedTanks?.let { recordedTanks?.then(it) ?: it } ?: recordedTanks,
         )
 
     private companion object {
