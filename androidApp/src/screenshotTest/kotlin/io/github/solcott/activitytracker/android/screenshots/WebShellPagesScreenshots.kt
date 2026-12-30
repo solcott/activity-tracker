@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import io.github.solcott.activitytracker.app.club.ClubSamples
+import io.github.solcott.activitytracker.app.club.ClubUi
 import io.github.solcott.activitytracker.app.club.ClubsHomeSamples
 import io.github.solcott.activitytracker.app.club.ClubsHomeUi
 import io.github.solcott.activitytracker.app.detail.ActivityDetailSamples
@@ -36,7 +38,7 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
  * (`LocalContentAlignment`) and the site footer, as `AppShell` provides them.
  */
 @Composable
-private fun WebShellPreview(content: @Composable () -> Unit) {
+private fun WebShellPreview(compact: Boolean = false, content: @Composable () -> Unit) {
     AppPreview(
         platform = UiPlatform.Web,
         subUis = SessionPreviewSubUis,
@@ -47,7 +49,7 @@ private fun WebShellPreview(content: @Composable () -> Unit) {
     ) {
         CompositionLocalProvider(
             LocalWebChrome provides WebChrome(),
-            LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact = false)),
+            LocalContentAlignment provides ContentAlignment.Start(webChromeMargin(compact)),
             content = content,
         )
     }
@@ -107,4 +109,12 @@ private fun WebEditActivity() {
 @Composable
 private fun WebEditGear() {
     WebShellPreview { EditGearUi(EditGearSamples.all.loaded()) }
+}
+
+/** A club on a phone-width web page: the Member menu under the header's words, so the name keeps the width (clubs/club-page). */
+@PreviewTest
+@Preview(name = "web-phone", widthDp = 390, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Composable
+private fun WebPhoneClub() {
+    WebShellPreview(compact = true) { ClubUi(ClubSamples.header.getValue("sage")) }
 }

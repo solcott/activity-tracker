@@ -105,14 +105,14 @@ internal fun ClubHeader(
         when {
             cover == null ->
                 Column(band) {
-                    Words(state, club, leave, onTitleLayout, inset.padding(top = top, bottom = 4.dp))
+                    Words(state, club, edges.beside, leave, onTitleLayout, inset.padding(top = top, bottom = 4.dp))
                     ClubRidgeArt(look, state.eventToday, Modifier.fillMaxWidth().height(ridgeHeight(edges)))
                 }
             edges.beside ->
                 BesidePicture(
                     edges.start,
                     edges.end,
-                    words = { Words(state, club, leave, onTitleLayout) },
+                    words = { Words(state, club, menuBeside = true, leave, onTitleLayout) },
                     picture = { height ->
                         // No taller than the words need in a short window, so the page shows under it.
                         val tall = if (edges.short) minOf(height, SHORT_COVER_HEIGHT) else height
@@ -123,7 +123,7 @@ internal fun ClubHeader(
             else ->
                 Column(band) {
                     ClubCover(cover, club, look, Modifier.underBar(edges.coveredTop), shade = edges.coveredTop > 0.dp)
-                    Words(state, club, leave, onTitleLayout, inset.padding(top = 18.dp, bottom = 20.dp))
+                    Words(state, club, menuBeside = false, leave, onTitleLayout, inset.padding(top = 18.dp, bottom = 20.dp))
                 }
         }
     }
@@ -147,11 +147,15 @@ private fun Modifier.underBar(top: Dp): Modifier =
         layout(placeable.width, (height - under).coerceAtLeast(0)) { placeable.place(0, -under) }
     }
 
-/** The header's words, in the order they are read. */
+/**
+ * The header's words, in the order they are read. The web's Member menu stands beside the name with room ([menuBeside]), and under a
+ * phone-width header's words otherwise, where anyone else's main action is, so the name keeps the width.
+ */
 @Composable
 private fun Words(
     state: ClubState,
     club: ClubViewBasic,
+    menuBeside: Boolean,
     leave: () -> Unit,
     onTitleLayout: (LayoutCoordinates) -> Unit,
     modifier: Modifier = Modifier,
@@ -161,12 +165,13 @@ private fun Words(
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Identity(state, club, onTitleLayout, Modifier.weight(1f))
             // The web's pages have no bar to hold it (ui/web-shell).
-            if (menuHere) MemberMenu(state, leave)
+            if (menuHere && menuBeside) MemberMenu(state, leave)
         }
         Column(Modifier.widthIn(max = LayoutSizes.HEADER_WORDS_MAX_WIDTH.dp)) {
             Badges(state, club)
             StaffOf(state)
             Figures(state)
+            if (menuHere && !menuBeside) MemberMenu(state, leave, Modifier.padding(top = 16.dp))
             if (state.action != ClubAction.Member) MainAction(state, Modifier.padding(top = 16.dp))
         }
     }

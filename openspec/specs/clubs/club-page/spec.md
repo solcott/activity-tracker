@@ -347,11 +347,15 @@ While a club that isn't Private has a person mentioned in its description, one l
 - **THEN** the line goes, and returns if they choose Unlisted
 
 ### Requirement: The Member menu stays in reach
-The Member menu SHALL be in the page's bar on every view, and SHALL stay there once the header has scrolled away. On the web, whose pages have no bar of their own, it SHALL stand beside the club's name.
+The Member menu SHALL be in the page's bar on every view, and SHALL stay there once the header has scrolled away. On the web, whose pages have no bar of their own, it SHALL stand beside the club's name, and in a phone-width window under the header's words, where a non-member's main action is, so the name keeps the width.
 
 #### Scenario: Far down the feed
 - **WHEN** a member has scrolled well down their club's feed on a phone
 - **THEN** the bar shows the club's name and the Member menu
+
+#### Scenario: A long name on a phone-width web page
+- **WHEN** a member opens "Draper Trail Alliance" in a web window 390dp wide
+- **THEN** the name has the row to itself beside the avatar, and the Member menu stands under the header's words
 
 ### Requirement: The header holds the week's figures
 A member's header SHALL show this week's club totals for the club's default sport, headed "This week", as up to three figures: members, activities and, for a sport with one, distance. With nothing counted this week the figures and their heading SHALL be absent. A non-member SHALL never see them.

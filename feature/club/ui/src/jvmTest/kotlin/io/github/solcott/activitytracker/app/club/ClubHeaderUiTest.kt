@@ -92,6 +92,22 @@ class ClubHeaderUiTest {
     }
 
     @Test
+    fun theWebsMemberMenuLeavesAPhoneWidthNameItsWidth() {
+        val web: @Composable (@Composable () -> Unit) -> Unit = {
+            CompositionLocalProvider(LocalWebChrome provides WebChrome(), content = it)
+        }
+        show(sample("sage"), around = web) {
+            val name = onNodeWithTag(ClubHeaderTags.NAME, useUnmergedTree = true).getBoundsInRoot()
+            assertTrue(onNodeWithText("Member").getBoundsInRoot().top > name.bottom, "under the name")
+        }
+        show(sample("sage"), WindowWidth.Medium, web) {
+            val name = onNodeWithTag(ClubHeaderTags.NAME, useUnmergedTree = true).getBoundsInRoot()
+            val menu = onNodeWithText("Member").getBoundsInRoot()
+            assertTrue(menu.left > name.right && menu.top < name.bottom, "beside the name: $menu, $name")
+        }
+    }
+
+    @Test
     fun aVisitorGetsTheMainActionInPlaceOfFiguresAndTheMenu() {
         val events = mutableListOf<ClubEvent>()
         show(ClubSamples.variants.getValue("join").copy(eventSink = { events += it })) {
@@ -125,7 +141,7 @@ class ClubHeaderUiTest {
     /** The web's pages have no bar (ui/web-shell), so the menu is beside the name. */
     @Test
     fun onTheWebTheHeaderStartsThePageWithTheMenuBesideTheName() =
-        show(sample("busy"), around = { CompositionLocalProvider(LocalWebChrome provides WebChrome(), content = it) }) {
+        show(sample("busy"), WindowWidth.Medium, around = { CompositionLocalProvider(LocalWebChrome provides WebChrome(), content = it) }) {
             assertEquals(0.dp, onNodeWithTag(ClubHeaderTags.HEADER).getBoundsInRoot().top, "no heading strip over it")
             val name = onNodeWithTag(ClubHeaderTags.NAME, useUnmergedTree = true).getBoundsInRoot()
             val menu = onNodeWithText("Member", useUnmergedTree = true).getBoundsInRoot()
