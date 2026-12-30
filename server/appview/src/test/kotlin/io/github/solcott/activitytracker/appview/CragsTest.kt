@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.segments.SegmentJobs
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -18,6 +19,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** Crags (sites/crags): the dwell rule, the athlete's pick, and the crags near a track. */
 class CragsTest : SiteTestBase() {
@@ -171,8 +174,21 @@ class CragsTest : SiteTestBase() {
         assertEquals(emptyList(), visits())
     }
 
-    private fun activityJson(extra: String) =
-        """{"sport":"climb","startedAt":"2026-10-05T08:00:00Z","utcOffset":120,"elapsedTime":3600,$extra""" +
+    /** feed/time-correction: a visit from a pick alone has no track to match again, and still follows the day. */
+    @Test
+    fun aPickWithNoTrackFollowsACorrectedDay() {
+        gorge()
+        climb("3c1", extra = pick(leftFlank))
+        match()
+        fun days() = transaction(db) { SiteVisits.selectAll().map { it[SiteVisits.startedOn] } }
+        assertEquals(listOf("2026-10-05"), days())
+        put(alice, Nsid.FEED_ACTIVITY, "3c1", activityJson(pick(leftFlank), startedAt = "2026-10-03T08:00:00Z"))
+        match()
+        assertEquals(listOf("2026-10-03"), days())
+    }
+
+    private fun activityJson(extra: String, startedAt: String = "2026-10-05T08:00:00Z") =
+        """{"sport":"climb","startedAt":"$startedAt","utcOffset":120,"elapsedTime":3600,$extra""" +
             """"createdAt":"2026-10-05T08:00:00Z"}"""
 
     @Test

@@ -142,4 +142,48 @@ class EditedEntryTest : GearTestBase() {
         run("3kold", "2026-12-13T07:00:00Z", 10_200, posted = "2026-10-05T09:00:00Z")
         assertEquals(listOf("3knew", "3kold"), feed())
     }
+
+    /** feed/time-correction: by when it was recorded, for its own athlete alone, whatever tier holds the recorded start. */
+    @Test
+    fun aMovedActivityIsFoundByWhenItWasRecordedByItsAthleteAlone() = testApplication {
+        start()
+        run("3kplain", "2026-12-01T07:00:00Z", 5_000, posted = "2026-12-01T09:00:00Z")
+        fun moved(rkey: String, recorded: String?, start: String = "2026-12-12T07:00:00Z") =
+            put(
+                Nsid.FEED_ACTIVITY,
+                Visibility.PUBLIC,
+                rkey,
+                """{"sport":"run","startedAt":"$start","elapsedTime":3000,""" +
+                    recorded?.let { """"recordedStart":{"at":"$it","utcOffset":9999},""" }.orEmpty() +
+                    """"createdAt":"2026-12-12T09:00:00Z"}""",
+            )
+        moved("3kmoved", "2026-12-01T00:10:00Z")
+        moved("3kzone", "2026-12-12T07:00:00Z")
+        moved("3khidden", null)
+        put(
+            Nsid.FEED_ACTIVITY_DETAILS,
+            Visibility.SELF,
+            "3khidden",
+            """{"activity":"at://$alice/${Nsid.FEED_ACTIVITY}/3khidden","startedAt":"2026-12-12T07:00:00Z",""" +
+                """"recordedStart":{"at":"2026-12-01T03:00:00Z"},"createdAt":"2026-12-12T09:00:00Z"}""",
+        )
+        suspend fun recorded(viewer: String = alice, extra: String = "") =
+            client.ok(
+                GetAuthorActivitiesByStart.method,
+                "actor=$alice&since=2026-12-01T00:00:00Z&until=2026-12-02T00:00:00Z&recorded=true$extra",
+                viewer,
+            )
+        val first = recorded(extra = "&limit=1")
+        assertEquals(listOf<String?>("3kmoved"), first.activities.map { it.uri.rkey })
+        assertEquals(null, first.activities.single().record.recordedStart?.utcOffset, "an offset no zone has is dropped")
+        assertEquals(
+            listOf<String?>("3khidden"),
+            recorded(extra = "&limit=1&cursor=${first.cursor?.encodeURLParameter()}").activities.map { it.uri.rkey },
+        )
+        assertEquals(emptyList(), recorded(carol).activities, "nobody else is told")
+        assertEquals(listOf<String?>("3kplain"), client.byStart("2026-12-01", "2026-12-02"), "by start, as before")
+
+        moved("3kmoved", null, start = "2026-12-01T00:10:00Z")
+        assertEquals(listOf<String?>("3khidden"), recorded().activities.map { it.uri.rkey }, "restored")
+    }
 }

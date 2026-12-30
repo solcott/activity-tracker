@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.lexicon.app.BestEffort
 import io.github.solcott.activitytracker.lexicon.app.CardSet
 import io.github.solcott.activitytracker.lexicon.app.CragPick
 import io.github.solcott.activitytracker.lexicon.app.DetailCategory
+import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import io.github.solcott.activitytracker.lexicon.app.Tick
 import io.github.solcott.activitytracker.lexicon.app.VenuePick
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
@@ -26,7 +27,7 @@ import kotlinx.serialization.json.jsonObject
  */
 class InviteGrantTest {
     /** Summary fields of a granted category an invite still leaves out. */
-    private val withheld = setOf("lapSpeeds", "bestEfforts")
+    private val withheld = setOf("recordedStart", "lapSpeeds", "bestEfforts")
 
     /** The core fields an invite grants; the rest (the description, temperature, devices, photos, dive data…) stay the inviter's. */
     private val grantedCore =
@@ -77,6 +78,8 @@ class InviteGrantTest {
             // Copied by nobody: the copy is the invitee's own entry (feed/figure-corrections).
             typedFigures = listOf("distance", "avgHeartRate", "avgPower", "calories"),
             recordedDistance = 29_000,
+            // Nor is that its start was corrected (feed/time-correction): the copy takes the right one.
+            recordedStart = RecordedStart(at = Instant.parse("2026-10-01T00:00:00Z")),
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),
             depthProfile = listOf(0, 1000),
             heartRateProfile = listOf(120, 150),

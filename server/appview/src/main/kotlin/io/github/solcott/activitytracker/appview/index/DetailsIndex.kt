@@ -42,6 +42,7 @@ internal fun JdbcTransaction.upsertDetails(
                 lapSpeeds = boundedPreview(record.lapSpeeds),
                 depthProfile = boundedPreview(record.depthProfile),
                 ticks = boundedTicks(record.ticks),
+                recordedStart = boundedRecordedStart(record.recordedStart),
                 typedFigures = boundedMarks(record.typedFigures) { figure -> record.holds(figure) },
             )
     ActivityDetails.upsert {

@@ -203,6 +203,7 @@ class ClubEventViews(
                     optIn = optIn?.let(::AtUri),
                     finish = own?.toView(),
                     rank = place?.let { ranks[it] },
+                    movedFinish = true.takeIf { ownFinishMoved(race, viewer) },
                 ),
         )
     }

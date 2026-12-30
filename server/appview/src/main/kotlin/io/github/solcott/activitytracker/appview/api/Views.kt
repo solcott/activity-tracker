@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.api
 
 import io.github.solcott.activitytracker.appview.ProfileSportRules
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityMoves
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.Comments
 import io.github.solcott.activitytracker.appview.db.Follows
@@ -61,7 +62,9 @@ import io.github.solcott.activitytracker.lexicon.app.ofActivities
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -70,6 +73,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
@@ -285,25 +289,32 @@ class Views(
         params: GetAuthorActivitiesByStart.Params,
     ): GetAuthorActivitiesByStart.Output = db.tx {
         val did = requireShownActor(viewer, params.actor)
+        // When an activity was recorded, once corrected, is found only by its own athlete (feed/time-correction).
+        val recorded = params.recorded == true
+        if (recorded && viewer?.value != did) return@tx GetAuthorActivitiesByStart.Output(emptyList())
         val since = params.since.toEpochMilliseconds()
         val until = params.until.toEpochMilliseconds()
         if (until <= since) invalidRequest("until must be after since")
         val sport = eqIfGiven(Activities.sport, params.sport)
         val pageSize = Paging.clamp(params.limit)
+        // A combined activity has no recorded start of its own, so the range leaves it out.
+        val start = if (recorded) Coalesce(ActivityMoves.recordedAt, longLiteral(Long.MIN_VALUE)) else Activities.startedAt
+        val source = if (recorded) Activities.join(ActivityMoves, JoinType.INNER, Activities.uri, ActivityMoves.activityUri) else Activities
         val rows =
-            Activities.selectAll()
+            source
+                .select(Activities.columns + start)
                 .where {
                     (Activities.authorDid eq did) and
                         listedActivityRows(viewer) and
-                        (Activities.startedAt greaterEq since) and
-                        (Activities.startedAt less until) and
+                        (start greaterEq since) and
+                        (start less until) and
                         sport and
-                        keysetAfter(Activities.startedAt, Activities.uri, params.cursor)
+                        keysetAfter(start, Activities.uri, params.cursor)
                 }
-                .orderBy(Activities.startedAt to SortOrder.ASC, Activities.uri to SortOrder.ASC)
+                .orderBy(start to SortOrder.ASC, Activities.uri to SortOrder.ASC)
                 .limit(pageSize)
                 .toList()
-        val next = nextCursor(rows, pageSize) { cursorOf(it[Activities.startedAt], it[Activities.uri]) }
+        val next = nextCursor(rows, pageSize) { cursorOf(it[start], it[Activities.uri]) }
         GetAuthorActivitiesByStart.Output(hydrate(rows, viewer), cursor = next)
     }
 

@@ -104,8 +104,15 @@ class FormyActivitiesTest {
     ) = commit(author, Nsid.FORMY_ACTIVITY, rkey, """{"sport":"run","startedAt":"$start","createdAt":"2026-10-02T08:00:00Z",$extra}""")
 
     /** One of [author]'s own activities: a 30-minute run at [start], public or at [tier]. */
-    private fun own(author: String, rkey: String, start: String = "2026-10-02T07:00:00Z", tier: String = Visibility.PUBLIC) {
-        val json = """{"sport":"run","startedAt":"$start","elapsedTime":1800,"createdAt":"2026-10-02T07:31:00Z"}"""
+    private fun own(
+        author: String,
+        rkey: String,
+        start: String = "2026-10-02T07:00:00Z",
+        tier: String = Visibility.PUBLIC,
+        recorded: String? = null,
+    ) {
+        val moved = recorded?.let { """"recordedStart":{"at":"$it"},""" }.orEmpty()
+        val json = """{"sport":"run","startedAt":"$start",$moved"elapsedTime":1800,"createdAt":"2026-10-02T07:31:00Z"}"""
         if (tier == Visibility.PUBLIC) commit(author, Nsid.FEED_ACTIVITY, rkey, json)
         else
             runBlocking {
@@ -344,5 +351,25 @@ class FormyActivitiesTest {
         val from = assertNotNull(client.listOf(alice).single().sharedFrom)
         assertNull(from.name)
         assertNull(from.url)
+    }
+
+    @Test
+    fun aMovedActivityStillHidesTheCopyThatKeptTheRecordedTime() = testApplication {
+        app()
+        profile(alice)
+        shared(alice, "3kshare")
+        own(alice, "3kown")
+        val ownOnly = listOf("at://$alice/${Nsid.FEED_ACTIVITY}/3kown")
+        assertEquals(ownOnly, client.uris(alice))
+        // Weeks away, further than any record near its new start is compared.
+        own(alice, "3kown", start = "2026-11-20T14:00:00Z", recorded = "2026-10-02T07:00:00Z")
+        assertEquals(ownOnly, client.uris(alice))
+        shared(alice, "3kshare")
+        assertEquals(ownOnly, client.uris(alice), "and when the copy is written again")
+        own(alice, "3kown", start = "2026-10-02T09:00:00Z", recorded = "2026-10-02T07:00:00Z")
+        shared(alice, "3kshare", start = "2026-10-02T09:00:00Z")
+        assertEquals(ownOnly, client.uris(alice), "one that has the right time, too")
+        own(alice, "3kown", start = "2026-11-20T14:00:00Z")
+        assertEquals(2, client.uris(alice).size, "two workouts, when nothing says it was moved")
     }
 }

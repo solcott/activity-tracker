@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.appview.db.RaceOptIns
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.index.wasMoved
 import io.github.solcott.activitytracker.appview.segments.boardRowsVisibleTo
 import io.github.solcott.activitytracker.appview.segments.linksOf
 import io.github.solcott.activitytracker.appview.segments.rankedSegment
@@ -44,6 +45,7 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -169,13 +171,15 @@ private val FINISH_GRACE = 1.days
 /**
  * The finishes over [race]'s course among efforts [visible] admits, by [athletes] when given, on [activities] when given: per activity, the
  * fastest way through its efforts in course order (each starting no earlier than the one before, never the same effort twice), the first
- * starting inside the window, all of one board type.
+ * starting inside the window, all of one board type. An activity whose start was moved is none (feed/time-correction), since a typed time
+ * would then pick who won; with [moved], those alone, for telling their athlete.
  */
 internal fun JdbcTransaction.finishesOf(
     race: CountedRace,
     visible: Op<Boolean>,
     athletes: Collection<String>? = null,
     activities: Collection<String>? = null,
+    moved: Boolean = false,
 ): List<Finish> {
     if (athletes != null && athletes.isEmpty()) return emptyList()
     val segments = race.course.map { it.uri }.distinct()
@@ -183,7 +187,8 @@ internal fun JdbcTransaction.finishesOf(
         (SegmentBoardEfforts.segmentUri inList segments) and
             (SegmentBoardEfforts.startedAt greaterEq race.windowStart) and
             (SegmentBoardEfforts.startedAt less race.windowEnd + FINISH_GRACE.inWholeMilliseconds) and
-            visible
+            visible and
+            wasMoved(SegmentBoardEfforts.activityUri, SegmentBoardEfforts.authorDid).let { if (moved) it else not(it) }
     if (athletes != null) where = where and (SegmentBoardEfforts.authorDid inList athletes.distinct())
     if (activities != null) where = where and (SegmentBoardEfforts.activityUri inList activities.distinct())
     val efforts =
@@ -290,6 +295,10 @@ internal fun JdbcTransaction.listedFinishes(race: CountedRace, viewer: Did, extr
 internal fun JdbcTransaction.ownFinish(race: CountedRace, viewer: Did): Finish? =
     fastestPerAthlete(finishesOf(race, raceBoardRows(viewer), athletes = listOf(viewer.value))).firstOrNull()
 
+/** Whether an activity of [viewer]'s would be a finish in [race] but for its moved start: told to them alone. */
+internal fun JdbcTransaction.ownFinishMoved(race: CountedRace, viewer: Did): Boolean =
+    finishesOf(race, raceBoardRows(viewer), athletes = listOf(viewer.value), moved = true).isNotEmpty()
+
 /** [race] as an event view's `race` for [viewer], in [status], at [now]. */
 internal fun JdbcTransaction.raceViewOf(race: CountedRace, status: String?, viewer: Did, now: Long): RaceView {
     val listed = listedFinishes(race, viewer)
@@ -307,6 +316,7 @@ internal fun JdbcTransaction.raceViewOf(race: CountedRace, status: String?, view
                 optIn = optIn?.let(::AtUri),
                 finish = own?.toView(),
                 rank = listed.indexOfFirst { it.athlete == viewer.value }.takeIf { it >= 0 }?.let { ranksOf(listed)[it] },
+                movedFinish = true.takeIf { ownFinishMoved(race, viewer) },
             ),
     )
 }

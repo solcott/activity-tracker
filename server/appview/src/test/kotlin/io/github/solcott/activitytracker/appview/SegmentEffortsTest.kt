@@ -300,4 +300,18 @@ class SegmentEffortsTest : SegmentTestBase() {
         assertEquals(setOf(PersonalMark.PR to null), efforts.map { it.personalMark to it.gainMs }.toSet(), "over an Only me run")
         assertTrue(took.inWholeMilliseconds < 2_000, "marking 30 segments of 500 earlier efforts took $took")
     }
+
+    /** feed/time-correction: the local day follows a corrected time zone, whose moment stays. */
+    @Test
+    fun aCorrectedTimeZoneMovesTheEffortsDay() {
+        segment("3ks")
+        matching(true)
+        activity("3ka")
+        track("3ka")
+        match()
+        assertEquals(listOf("2026-10-06"), efforts().map { it.startedOn })
+        activity("3ka", utcOffset = -420, extra = """"recordedStart":{"at":"2026-10-05T23:30:00Z","utcOffset":120},""")
+        match()
+        assertEquals(listOf("2026-10-05"), efforts().map { it.startedOn })
+    }
 }

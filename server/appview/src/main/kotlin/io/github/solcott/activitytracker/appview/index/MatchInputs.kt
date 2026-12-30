@@ -45,11 +45,16 @@ internal data class MatchInputs(
      * hidden or shown though [start] doesn't, and the efforts' stored starts must follow it.
      */
     val recordStart: Long,
+    /** Minutes east of UTC: with the start, the local day its efforts and visits are stored on, which a corrected time zone can change. */
+    val utcOffset: Int?,
     /** The athlete's crag pick (sites/crags), from the record or the Map tier's details record. */
     val crag: CragPick? = null,
     /** The athlete's venue pick (sites/venues), from the record or the Map tier's details record. */
     val venue: VenuePick? = null,
-)
+) {
+    /** Whether [other] starts at another moment or on another clock, as anything stored of the activity's start would show. */
+    fun startsUnlike(other: MatchInputs): Boolean = start != other.start || recordStart != other.recordStart || utcOffset != other.utcOffset
+}
 
 /** The activity the [collection] record at [uri] belongs to: it, or the activity sharing its rkey. */
 internal fun effortActivity(collection: String, uri: AtUri): String? =
@@ -68,6 +73,7 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
         claims.toSet(),
         exact.startedAt.toEpochMilliseconds(),
         row[Activities.startedAt],
+        exact.utcOffset,
         exact.crag,
         exact.venue,
     )
@@ -76,9 +82,9 @@ internal fun JdbcTransaction.matchInputs(activity: String): MatchInputs? {
 /**
  * After [activity] or one of its details or streams records changed, given its [before] inputs: a deleted activity loses its efforts, its
  * track's candidate riders and its pairs at once; one with efforts, pairs or a held segment track is queued to be matched again when its
- * sport, sub-sport, exact start or record's start changed or it's new, and else to have its efforts and pairs re-tiered. Its invite pairs
- * (feed/activity-invites) are re-tiered at once, or dropped with it. Members it gained or lost as a combined activity are matched again, to
- * drop or regain theirs.
+ * sport, sub-sport, exact start, record's start or UTC offset changed or it's new, and else to have its efforts and pairs re-tiered. Its
+ * invite pairs (feed/activity-invites) are re-tiered at once, or dropped with it. Members it gained or lost as a combined activity are
+ * matched again, to drop or regain theirs.
  */
 internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInputs?, jobs: SegmentJobs, now: Long) {
     val after = matchInputs(activity)
@@ -92,17 +98,14 @@ internal fun JdbcTransaction.activityChanged(activity: String, before: MatchInpu
     }
     Activities.selectAll().where { Activities.uri eq activity }.firstOrNull()?.let { retierInvitePairs(activityTiers(it)) }
     if (matchable(activity)) {
-        val moved =
-            before == null ||
-                before.sport != after.sport ||
-                before.subSport != after.subSport ||
-                before.start != after.start ||
-                before.recordStart != after.recordStart
+        val moved = before == null || before.sport != after.sport || before.subSport != after.subSport || before.startsUnlike(after)
         if (moved) jobs.enqueueTrack(trackOf(activity), now) else jobs.enqueueTiers(activity, now)
     } else if (hasVisits(activity)) {
         // A visit from a pick alone (sites/crags, sites/venues) has no track to match again, and a tier change can leave the merged pick
         // unchanged (moved into the Map tier's details record), so only re-tiering keeps it at the narrowest of the activity and Map.
         jobs.enqueueTiers(activity, now)
+        // Its visits hold the local day, which a corrected start or time zone changes (feed/time-correction): this places both picks again.
+        if (before?.startsUnlike(after) == true) jobs.enqueueCrag(activity, now)
     }
     enqueueCragIfChanged(activity, before, after, jobs, now)
     enqueueVenueIfChanged(activity, before, after, jobs, now)

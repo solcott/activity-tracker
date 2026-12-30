@@ -212,6 +212,7 @@ private fun JdbcTransaction.upsertActivity(
                         media = photos,
                         // Untrusted: an offset no zone has is dropped, counts that can't be are too.
                         utcOffset = record.utcOffset?.takeIf { o -> o in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
+                        recordedStart = boundedRecordedStart(record.recordedStart),
                         cycles = record.cycles?.takeIf { c -> c >= 0 },
                         recordedDistance = record.recordedDistance?.takeIf { d -> d >= 0 },
                         typedFigures = boundedMarks(record.typedFigures) { figure -> record.figure(figure) != null },

@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.api.isMember
 import io.github.solcott.activitytracker.appview.api.notRecording
 import io.github.solcott.activitytracker.appview.api.standsAlone
 import io.github.solcott.activitytracker.appview.db.Activities
+import io.github.solcott.activitytracker.appview.db.ActivityMoves
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.FormyActivities
 import io.github.solcott.activitytracker.appview.db.FormyCoreDeletes
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.JsonObject
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.between
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
@@ -175,26 +177,33 @@ internal fun JdbcTransaction.formyBackfillQueued(author: Did, now: Long, pauseAf
 
 /**
  * Runs [change], a write or delete of a [collection] record at [uri] by [author], then pairs the shared records near the start of the
- * activity it belongs to, before and after ([ownActivityChanged]), when it's an activity or its details.
+ * activity it belongs to, before and after ([ownActivityChanged]), when it's an activity or its details, whose move is written first
+ * ([refreshMove]).
  */
 internal fun JdbcTransaction.pairingOwnActivity(collection: String, author: Did, uri: AtUri, change: () -> Unit) {
-    val startBefore = ownActivityStart(collection, author, uri)
+    val activity = uri.rkey?.takeIf { collection in FORMY_PAIRED }?.let { AtUri.of(author, Nsid.FEED_ACTIVITY, it).value }
+    val before = activity?.let { ownActivityStarts(it) }.orEmpty()
     change()
-    if (collection in FORMY_PAIRED) ownActivityChanged(author, listOfNotNull(startBefore, ownActivityStart(collection, author, uri)))
+    if (activity != null) {
+        refreshMove(activity)
+        ownActivityChanged(author, before + ownActivityStarts(activity))
+    }
 }
 
-/** After one of [author]'s activities changed: the shared records near each of [startedAt] (its start before and after) pair again. */
+/** After one of [author]'s activities changed: the shared records near each of [startedAt] (its starts before and after) pair again. */
 internal fun JdbcTransaction.ownActivityChanged(author: Did, startedAt: List<Long>) {
     if (FormyActivities.select(FormyActivities.uri).where { FormyActivities.authorDid eq author.value }.limit(1).empty()) return
     startedAt.distinct().forEach { pairFormyNear(author, it) }
 }
 
-/** The indexed start of the activity a [collection] record at [uri] belongs to, for an activity or its details; else null. */
-internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, uri: AtUri): Long? {
-    val rkey = uri.rkey?.takeIf { collection in FORMY_PAIRED } ?: return null
-    val activity = AtUri.of(author, Nsid.FEED_ACTIVITY, rkey)
-    return Activities.select(Activities.startedAt).where { Activities.uri eq activity.value }.firstOrNull()?.get(Activities.startedAt)
-}
+/** The indexed start of [activity], and when it was recorded if it was moved (feed/time-correction); none when it isn't indexed. */
+internal fun JdbcTransaction.ownActivityStarts(activity: String): List<Long> =
+    Activities.select(Activities.startedAt).where { Activities.uri eq activity }.map { it[Activities.startedAt] } +
+        ActivityMoves.select(ActivityMoves.recordedAt)
+            .where { ActivityMoves.activityUri eq activity }
+            .mapNotNull {
+                it[ActivityMoves.recordedAt]
+            }
 
 /**
  * Pairs [author]'s shared records near [at] with their own activities ([FormyMatch.pairs]). A time match counts only when unique both ways,
@@ -204,7 +213,8 @@ internal fun JdbcTransaction.ownActivityStart(collection: String, author: Did, u
  * ([notRecording], not [isMember]): a recording of an indexed activity at its visibility and a validly claimed member of a combined
  * activity repeat a workout their primary or combined activity already stands for, and would make every match ambiguous, while an orphaned
  * recording or an invalid claim stands on its own. Our side is compared at full precision, as for-my.space's rules say: its exact start and
- * elapsed time from every tier ([exactRecord]), which nothing here serves.
+ * elapsed time from every tier ([exactRecord]), which nothing here serves. One whose start was corrected (feed/time-correction) is compared
+ * at both its starts, so another app's copy that kept the recorded time stays hidden.
  */
 internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
     val compared =
@@ -223,16 +233,22 @@ internal fun JdbcTransaction.pairFormyNear(author: Did, at: Long) {
     val written = RECORD_WINDOW_MS + COMPETITOR_MARGIN_MS
     val records = compared.filter { it[FormyActivities.startedAt] in (at - written)..(at + written) }
     if (records.isEmpty()) return
+    val reach = (at - WORKOUT_REACH_MS)..(at + WORKOUT_REACH_MS)
+    val recordedThen =
+        ActivityMoves.select(ActivityMoves.activityUri).where {
+            (ActivityMoves.authorDid eq author.value) and ActivityMoves.recordedAt.between(reach.first, reach.last)
+        }
     val workouts =
         Activities.selectAll()
             .where {
                 (Activities.authorDid eq author.value) and
-                    (Activities.startedAt.between(at - WORKOUT_REACH_MS, at + WORKOUT_REACH_MS)) and
+                    (Activities.startedAt.between(reach.first, reach.last) or (Activities.uri inSubQuery recordedThen)) and
                     standsAlone()
             }
-            .mapNotNull { row ->
-                val rkey = AtUri(row[Activities.uri]).rkey ?: return@mapNotNull null
-                FormyWorkout(rkey, formyFormOf(exactRecord(row))) to row[Activities.uri]
+            .flatMap { row ->
+                val rkey = AtUri(row[Activities.uri]).rkey ?: return@flatMap emptyList()
+                val record = exactRecord(row)
+                listOfNotNull(record, record.asRecorded()).map { FormyWorkout(rkey, formyFormOf(it)) to row[Activities.uri] }
             }
     val activityByRkey = workouts.associate { (w, uri) -> w.rkey to uri }
     val pairs =
@@ -268,6 +284,11 @@ internal fun formyFormOf(record: ActivityRecord): FormyActivityRecord =
         movingTime = record.movingTime,
         distance = record.distance?.let { FormyValues.decimalString(it.toDouble()) },
     )
+
+/** This record at the start and offset it was recorded at, when either was corrected; null otherwise. */
+private fun ActivityRecord.asRecorded(): ActivityRecord? = recordedStart?.let { start ->
+    start.at?.let { copy(startedAt = it, utcOffset = start.utcOffset) }
+}
 
 /** The collections whose writes move one of our activities' start, so the shared records near it pair again. */
 private val FORMY_PAIRED = setOf(Nsid.FEED_ACTIVITY, Nsid.FEED_ACTIVITY_DETAILS)

@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.ActivityMediaBlobs
 import io.github.solcott.activitytracker.appview.db.ActivityMembers
+import io.github.solcott.activitytracker.appview.db.ActivityMoves
 import io.github.solcott.activitytracker.appview.db.ActivityStreamFetchFailures
 import io.github.solcott.activitytracker.appview.db.ActivityStreams
 import io.github.solcott.activitytracker.appview.db.ActivityVenueStarts
@@ -1165,6 +1166,7 @@ class Indexer(
                 AccountRows(GoalMetMarks, GoalMetMarks.authorDid),
                 // What each activity was to its athlete, derived from their own (feed/activity-highlights).
                 AccountRows(ActivityHighlights, ActivityHighlights.authorDid),
+                AccountRows(ActivityMoves, ActivityMoves.authorDid),
                 AccountRows(ActivityHighlightsBuilt, ActivityHighlightsBuilt.did),
                 // Each athlete's day and month totals per club sport, and whether they're built (clubs/club-stats).
                 AccountRows(AthleteDayTotals, AthleteDayTotals.did),

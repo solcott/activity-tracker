@@ -439,4 +439,81 @@ class RaceEventsTest : ClubFixture() {
         race()
         assertNull(client.eventOf(alice).event.race?.courseGrant, "withdrawn")
     }
+
+    /** [athlete]'s indexed ride [rkey] started at [start], and [recorded] when given is its `recordedStart`. */
+    private fun indexed(athlete: String, rkey: String, start: Instant = windowStart, recorded: String? = null, extra: String = "") =
+        commit(
+            athlete,
+            Nsid.FEED_ACTIVITY,
+            rkey,
+            """{"sport":"ride","startedAt":"$start","elapsedTime":7200,$extra""" +
+                recorded?.let { """"recordedStart":$it,""" }.orEmpty() +
+                """"createdAt":"2026-10-14T09:00:00Z"}""",
+        )
+
+    @Test
+    fun aMovedRideIsNoFinishAndOnlyItsAthleteIsTold() = testApplication {
+        application { appView(config, db, verifier, clock = clock) }
+        series()
+        race()
+        listOf(alice, bob).forEach { optIn(it) }
+        indexed(alice, "3a1")
+        ride(alice, "3a1")
+        // Bob's clock was an hour behind; he set it right.
+        indexed(bob, "3b1", recorded = """{"at":"${windowStart - 1.hours}"}""")
+        ride(bob, "3b1")
+        client.board(bob).let { board ->
+            assertEquals(listOf(alice), listed(board))
+            assertNull(board.viewer?.finish)
+            assertEquals(true, board.viewer?.movedFinish)
+        }
+        assertEquals(true, client.eventOf(bob).event.race?.viewer?.movedFinish)
+        assertNull(client.board(alice).viewer?.movedFinish, "nobody else hears of it")
+
+        indexed(bob, "3b1", recorded = """{"at":"$windowStart","utcOffset":-420}""")
+        ride(bob, "3b1")
+        client.board(bob).let { board ->
+            assertEquals(listOf(alice, bob), listed(board), "only the time zone was wrong")
+            assertNull(board.viewer?.movedFinish)
+        }
+
+        // The move is in his Only me details alone: nothing public says so, and it still counts.
+        indexed(bob, "3b1")
+        // Any change to the activity works its board rows out again from its efforts, which this fixture has none of.
+        selfWrite(
+            SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, "self"),
+            Nsid.FEED_ACTIVITY_DETAILS,
+            "3b1",
+            """{"activity":"at://$bob/${Nsid.FEED_ACTIVITY}/3b1","startedAt":"$windowStart",""" +
+                """"recordedStart":{"at":"${windowStart - 1.hours}"},"createdAt":"2026-10-14T09:00:00Z"}""",
+        )
+        ride(bob, "3b1")
+        assertEquals(listOf(alice), listed(client.board(alice)))
+        runBlocking { indexer.spaceDelete(SpaceUri.of(Did(bob), Nsid.SPACE_ATHLETE, "self"), Nsid.FEED_ACTIVITY_DETAILS, "3b1") }
+        ride(bob, "3b1")
+        assertEquals(listOf(alice, bob), listed(client.board(alice)), "restored")
+    }
+
+    @Test
+    fun aCombinedRideWithAMovedMemberIsNoFinish() = testApplication {
+        application { appView(config, db, verifier, clock = clock) }
+        series()
+        race()
+        optIn(alice)
+        val refs = listOf("3m1", "3m2").joinToString(",") { """"at://$alice/${Nsid.FEED_ACTIVITY}/$it"""" }
+        val members = """"combined":{"members":[$refs],"sources":[]},"""
+        indexed(alice, "3m1")
+        indexed(alice, "3m2")
+        indexed(alice, "3a1", extra = members)
+        ride(alice, "3a1")
+        assertEquals(listOf(alice), listed(client.board(bob)))
+        indexed(alice, "3m2", recorded = """{"at":"${windowStart - 1.hours}"}""")
+        assertEquals(emptyList(), listed(client.board(bob)), "though the combined ride doesn't say so")
+        assertEquals(true, client.board(alice).viewer?.movedFinish)
+        indexed(alice, "3m2")
+        assertEquals(listOf(alice), listed(client.board(bob)))
+        indexed(alice, "3a1", recorded = "{}", extra = members)
+        ride(alice, "3a1")
+        assertEquals(emptyList(), listed(client.board(bob)), "or when only it does")
+    }
 }

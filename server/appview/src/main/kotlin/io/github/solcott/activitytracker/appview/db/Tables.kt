@@ -156,6 +156,18 @@ object Activities : Table("activities"), PlacedRow {
 }
 
 /**
+ * Activities whose athlete moved their start to another moment (feed/time-correction, `index/ActivityMoves.kt`), derived from the record
+ * and every tier's details. It says more than a viewer may see, so nothing here is served to anyone but the athlete.
+ */
+object ActivityMoves : Table("activity_moves") {
+    val activityUri = varchar("activity_uri", 512)
+    val authorDid = varchar("author_did", 255)
+    /** When it was recorded; null for a combined activity holding a moved recording. */
+    val recordedAt = long("recorded_at").nullable()
+    override val primaryKey = PrimaryKey(activityUri)
+}
+
+/**
  * A combined activity's claim on a member ([io.github.solcott.activitytracker.lexicon.app.ActivityRecord.combined]), one row per listed
  * member of the author's own. Whether it counts is checked at read time (`Views.validMembers`).
  */
