@@ -1315,6 +1315,11 @@ typealias TankGasChoice = RecordPackage.TankGasChoice
 typealias TankSizeChoice = RecordPackage.TankSizeChoice
 typealias DiveEvent = RecordPackage.DiveEvent
 typealias DiveTexts = RecordPackage.DiveTexts
+// The activity forms' Pool strip (record/manual-entry).
+typealias PoolField = RecordPackage.PoolField
+typealias PoolChoice = RecordPackage.PoolChoice
+typealias PoolEvent = RecordPackage.PoolEvent
+typealias PoolTexts = RecordPackage.PoolTexts
 typealias ClimbingPyramidScreen = ProfilePackage.ClimbingPyramidScreen
 typealias ClimbingPyramidState = ProfilePackage.ClimbingPyramidState
 typealias ClimbingPyramidEvent = ProfilePackage.ClimbingPyramidEvent

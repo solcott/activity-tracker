@@ -99,9 +99,24 @@ internal fun figureCell(figure: EntryFigure, fields: EntryFields, enabled: Boole
                 RecordedDistance(fields, enabled)
             }
         }
+    } else if (figure == EntryFigure.Distance && fields.locksDistance) {
+        EntryCell { LockedDistance(fields, it) }
     } else {
         EntryCell(startsRow = figure == EntryFigure.AvgHeartRate) { FigureField(figure, fields, enabled, it) }
     }
+
+/** The distance a swim's lengths give, in its field's place: read out with where it's from, and passed over by Tab. */
+@Composable
+private fun LockedDistance(fields: EntryFields, modifier: Modifier = Modifier) {
+    val spoken = EntryTexts.spokenLabel(EntryFigure.Distance, fields).string()
+    AppTextField(
+        rememberReadOnlyTextFieldState(EntryTexts.distanceValue(fields).string()),
+        modifier.testTag(EntryTags.figure(EntryFigure.Distance)).semantics { contentDescription = spoken },
+        label = EntryTexts.label(EntryFigure.Distance, fields.units).string(),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        derived = true,
+    )
+}
 
 @Composable
 private fun FigureField(figure: EntryFigure, fields: EntryFields, enabled: Boolean, modifier: Modifier = Modifier) {
@@ -155,11 +170,11 @@ internal fun EntryTextField(
 }
 
 @Composable
-private fun ProblemText(problem: AppText) {
-    // Inset as a field's own supporting text is.
+internal fun ProblemText(problem: AppText, modifier: Modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp)) {
+    // Inset as a field's own supporting text is, unless it's under something else.
     Text(
         problem.string(),
-        Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp),
+        modifier,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
     )

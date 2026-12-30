@@ -91,6 +91,7 @@ private struct EditActivityForm: View {
     private static let diveStrip = "dive"
     private static let cragStrip = "crag"
     private static let venueStrip = "venue"
+    private static let poolStrip = "pool"
     private static let routesStrip = "routes"
     private static let setsStrip = "sets"
     private static let activityStrip = "activity"
@@ -127,6 +128,10 @@ private struct EditActivityForm: View {
                 // An indoor session's venue, after its title (sites/venues).
                 if let venue = state.venue {
                     ActivityFormVenueStrip(field: venue, isOpen: .strip(Self.venueStrip, of: $open), enabled: enabled)
+                }
+                // A typed swim's pool and lengths (record/manual-entry).
+                if let pool = state.entry?.pool {
+                    ActivityFormPoolStrip(field: pool, isOpen: .strip(Self.poolStrip, of: $open), enabled: enabled)
                 }
                 // An outdoor climb's ticks, under Crag (climbing/route-ticks).
                 if let ticks = state.ticks {

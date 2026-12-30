@@ -45,7 +45,8 @@ internal fun MutableMap<String, VenueOption>.keep(option: VenueOption) {
 }
 
 /** The venue an activity's visit names, as the strip lists it. */
-internal fun SiteViewBasic.venueOption(): VenueOption = VenueOption(uri.value, name, VenueTexts.facilities(venue).toImmutableList())
+internal fun SiteViewBasic.venueOption(): VenueOption =
+    VenueOption(uri.value, name, VenueTexts.facilities(venue).toImmutableList(), poolLength = venue?.poolLength)
 
 private fun ActivityVenueView.venueOption(): VenueOption = site.venueOption(sessions = sessions)
 
@@ -57,4 +58,5 @@ internal fun SiteView.venueOption(sessions: Int? = null, distance: Int? = null, 
         sessions = sessions,
         distance = distance,
         trackStart = trackStart,
+        poolLength = record.venue?.poolLength,
     )

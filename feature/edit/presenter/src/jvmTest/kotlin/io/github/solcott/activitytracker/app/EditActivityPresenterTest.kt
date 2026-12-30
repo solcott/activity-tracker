@@ -36,6 +36,8 @@ import io.github.solcott.activitytracker.app.record.EntryFigure
 import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.GearEvent
+import io.github.solcott.activitytracker.app.record.PoolEvent
+import io.github.solcott.activitytracker.app.record.PoolKind
 import io.github.solcott.activitytracker.app.record.SetsEvent
 import io.github.solcott.activitytracker.app.record.TicksEvent
 import io.github.solcott.activitytracker.app.record.TicksTexts
@@ -2404,6 +2406,65 @@ class EditActivityPresenterTest {
             val dive = assertNotNull(awaitUntil { it.entry?.dive?.maxDepthCentimeters == 3_000L }.entry?.dive)
             dive.maxDepth.text.clearText()
             assertEquals(listOf(EditPart.Dive), awaitUntil { it.changes.isNotEmpty() }.parts())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** A swim typed in by hand: 64 lengths of a 25 yd pool in 32:30. */
+    private val typedSwim =
+        """{"sport":"swim","subSport":"pool","startedAt":"2026-09-30T10:00:20Z","elapsedTime":1950,"movingTime":1950,"distance":1463,""" +
+            """"poolLength":2286,"lengthCount":64,"createdAt":"2026-09-30T10:55:00Z","title":"Laps"}"""
+
+    /** record/manual-entry, Lengths corrected: the save bar names Pool alone, and the distance follows. */
+    @Test
+    fun aTypedSwimsLengthsAreSavedWithTheirDistance() = runTest {
+        record = typedSwim
+        val navigator = FakeNavigator(EditActivityScreen(uri))
+        presenterTestOf(presenter(navigator)) {
+            val loaded = awaitUntil { it.entry?.pool?.count == 64 }
+            assertTrue(loaded.changes.isEmpty(), "${loaded.changes}")
+            assertNotNull(loaded.entry?.pool).lengths.text.setTextAndPlaceCursorAtEnd("66")
+            val edited = awaitUntil { it.changes.isNotEmpty() && it.preview?.activity?.record?.distance == 1_509L }
+            assertEquals(listOf(EditPart.Pool), edited.parts())
+            edited.eventSink(EditActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, outbox.drain())
+        val saved = putRecords.last()
+        assertEquals(listOf(2_286L, 66L, 1_509L), listOf(saved.poolLength?.toLong(), saved.lengthCount?.toLong(), saved.distance))
+    }
+
+    /** record/manual-entry: the strip follows the sport, stays on one that holds lengths, and a recorded or unreadable swim has none. */
+    @Test
+    fun theFormOffersThePoolStripToTypedPoolSwims() = runTest {
+        record = run
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            val loaded = awaitUntil { it.entry?.distanceMeters == 10_000L }
+            assertNull(loaded.entry?.pool)
+            assertNotNull(loaded.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.SWIM, SubSport.POOL)))
+            val swim = awaitUntil { it.entry?.pool != null }
+            assertNotNull(swim.entry?.pool).eventSink(PoolEvent.PoolPicked(PoolKind.Meters50))
+            assertEquals(setOf(EditPart.Sport, EditPart.Pool), awaitUntil { EditPart.Pool in it.parts() }.parts().toSet())
+            assertNotNull(swim.sport).eventSink(ActivityTypeEvent.Select(ActivityType(Sport.SWIM, SubSport.OPEN_WATER)))
+            assertEquals(listOf(EditPart.Sport), awaitUntil { it.entry?.pool == null }.parts())
+            cancelAndIgnoreRemainingEvents()
+        }
+        record = typedSwim.replace(""""swim","subSport":"pool"""", """"waterFitness"""")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertEquals(64, awaitUntil { it.entry?.pool != null }.entry?.pool?.count)
+            cancelAndIgnoreRemainingEvents()
+        }
+        record = typedSwim
+        failStreams = true
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry?.pool)
+            cancelAndIgnoreRemainingEvents()
+        }
+        failStreams = false
+        servedChannels = listOf("heartRate")
+        presenterTestOf(presenter(FakeNavigator(EditActivityScreen(uri)))) {
+            assertNull(awaitLoaded().entry?.pool)
             cancelAndIgnoreRemainingEvents()
         }
     }

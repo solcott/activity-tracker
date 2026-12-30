@@ -1,7 +1,9 @@
 package io.github.solcott.activitytracker.app.record
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitSystem
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
@@ -134,6 +136,22 @@ object EntrySamples {
             dive = dive,
         )
 
+    /** Yesterday's swim with [pool] in its strip (record/manual-entry), its distance what its lengths come to. */
+    fun swim(pool: PoolField = PoolSamples.yards, units: UnitSystem = UnitSystem.Metric): EntryFields {
+        val meters = pool.count?.let { pool.pool?.meters(it) }
+        return run.copy(
+            minutes = textFieldStateOf("32"),
+            seconds = textFieldStateOf("30"),
+            durationSeconds = SWIM_SECONDS,
+            distance = figure(""),
+            elevationGain = figure(""),
+            distanceMeters = meters,
+            rate = meters?.let { StatText.rate(Sport.SWIM, it.toDouble(), SWIM_SECONDS, units)?.value },
+            units = units,
+            pool = pool.copy(units = units),
+        )
+    }
+
     /** A treadmill run corrected from 8.2 to 8.5 km, its calories added (feed/figure-corrections). */
     val corrected: EntryFields
         get() =
@@ -182,4 +200,7 @@ object EntrySamples {
     /** A recording whose charts couldn't be read: its one strip says so. */
     val unreadableRecording: EntryFields
         get() = EntryFields(unreadable = true, correction = EntryCorrection())
+
+    /** 32:30. */
+    private const val SWIM_SECONDS = 1_950L
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Logging an activity by hand (feed/activity-visibility, ui/card-pages), the shared activity form (`ActivityFormSections`) over the states
 /// `ManualActivityPresenter` publishes: the date, start and figures in their card (`EntryFormSection`), the sport with
-/// the strips it brings (a climb's crag and routes, a venue, a dive's site and figures, sets), Photos, then title and description, gear and who sees it, with a failed save at the top and Save in the publish bar at the bottom (`SaveBar(publishes:)`),
+/// the strips it brings (a climb's crag and routes, a venue, a swim's pool, a dive's site and figures, sets), Photos, then title and description, gear and who sees it, with a failed save at the top and Save in the publish bar at the bottom (`SaveBar(publishes:)`),
 /// held back until a duration is entered and every figure can be saved, which its lines then ask for (`ManualActivityState.canPublish`).
 /// What follows a rule is Kotlin's (`EntryTexts`), shared with the Compose form.
 struct ManualActivityView: View {
@@ -19,7 +19,7 @@ struct ManualActivityView: View {
                 sport: ActivityFormSport(summary: LabelText.shared.activityType(type: state.type.selected), type: state.type.selected) {
                     ActivityTypeRow(field: state.type, enabled: enabled)
                 },
-                crag: state.crag, ticks: state.ticks, venue: state.venue, sets: state.sets, dive: state.entry.dive,
+                crag: state.crag, ticks: state.ticks, venue: state.venue, sets: state.sets, dive: state.entry.dive, pool: state.entry.pool,
                 gear: state.gear, visibility: state.visibility,
                 enabled: enabled)
         }

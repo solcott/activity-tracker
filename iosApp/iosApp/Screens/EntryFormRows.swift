@@ -282,11 +282,31 @@ private struct EntryFigureRows: View {
 
     var body: some View {
         ForEach(figures, id: \.self) { figure in
-            EntryFigureRow(figure: figure, field: fields.field(figure: figure), fields: fields)
+            if figure == .Distance && fields.locksDistance {
+                EntryLockedDistanceRow(fields: fields)
+            } else {
+                EntryFigureRow(figure: figure, field: fields.field(figure: figure), fields: fields)
+            }
             if figure == .Distance {
                 EntryRecordedRow(fields: fields)
             }
         }
+    }
+}
+
+/// The distance a swim's lengths give, in its field's place: a value to read, not to type.
+private struct EntryLockedDistanceRow: View {
+    let fields: EntryFields
+
+    var body: some View {
+        let texts = EntryTexts.shared
+        HStack(spacing: 12) {
+            Text(texts.label(figure: .Distance, units: fields.units)).frame(maxWidth: .infinity, alignment: .leading)
+            Text(texts.distanceValue(fields: fields)).foregroundStyle(.secondary).fixedSize()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(texts.spokenLabel(figure: .Distance, fields: fields)))
+        .accessibilityValue(Text(texts.distanceValue(fields: fields)))
     }
 }
 

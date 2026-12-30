@@ -115,6 +115,8 @@ data class VenueOption(
     val sessions: Int? = null,
     val distance: Int? = null,
     val trackStart: Boolean = false,
+    /** Its pool's length in centimeters, the longest when it has several; null when it lists none. */
+    val poolLength: Int? = null,
 )
 
 sealed interface VenueEvent {

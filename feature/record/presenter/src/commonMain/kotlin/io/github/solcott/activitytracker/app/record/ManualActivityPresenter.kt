@@ -89,6 +89,7 @@ fun ManualActivityPresenter(
             navigator.goTo(CreateRouteScreen(cragUri, cragName, name))
         }
     val venue = rememberVenueEditor(uri = null, offered = true, type.selected, venuePicks, sites, locator, segmentPrefs)
+    SuggestPool(entry, type.selected, venue.field?.chosen, feed)
     // A strip the sport doesn't bring changes nothing, so what it held isn't saved; None is no pick.
     fun draft(): ActivityDraft =
         manualDraft(type.selected, title.text, entry, clock)

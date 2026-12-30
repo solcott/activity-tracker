@@ -241,6 +241,7 @@
             return [
                 "empty": samples.empty, "run": samples.run, "more": samples.more, "imperial": samples.imperial, "wrong": samples.allWrong,
                 "long": samples.long, "unreadable": samples.unreadable,
+                "swim": samples.swim(pool: RecordPackage.PoolSamples.shared.yards, units: .Metric),
                 "corrected": samples.corrected, "gaps": samples.gaps, "correctedWrong": samples.correctedWrong,
             ]
         }
@@ -250,6 +251,14 @@
             return [
                 "none": samples.none, "twoTanks": samples.twoTanks, "more": samples.more, "imperial": samples.imperial,
                 "wrong": samples.allWrong, "freediving": samples.freediving, "sparseTanks": samples.sparseTanks,
+            ]
+        }
+        /// The activity forms' Pool strip (record/manual-entry) in each state it shows.
+        static var poolStrips: [String: PoolField] {
+            let samples = RecordPackage.PoolSamples.shared
+            return [
+                "none": samples.none, "yards": samples.yards, "meters": samples.meters, "alone": samples.alone, "other": samples.other,
+                "suggested": samples.suggested, "noPool": samples.noPool, "imperial": samples.imperial, "wrong": samples.wrong,
             ]
         }
         static var tankSheets: [String: TankSheet] {

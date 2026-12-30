@@ -23,6 +23,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
@@ -34,7 +36,8 @@ import kotlinx.collections.immutable.ImmutableList
  * least 48dp tall, the [selected] label bold. [selected] is an index into [labels], or -1 while nothing is chosen, which fills no button.
  * The choices sit in one row while every label fits, and otherwise all stack, one to a line; none is ever cut off. [even] spreads them over
  * the width (an event's answer): equally while every label fits its share, and by what each needs when one doesn't. Longer choices, or ones
- * with a line of explanation, are an [AppChoiceList].
+ * with a line of explanation, are an [AppChoiceList]. With [pairs], four that don't fit one row stand two to a line, in even columns, while
+ * those fit. [spoken] is what a screen reader calls each in place of its label, for one that shortens a unit.
  *
  * By keyboard, Tab reaches each choice and Space or Enter makes it; the arrows move between them without choosing, so passing over one
  * never changes a setting.
@@ -47,6 +50,8 @@ fun AppChoiceRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     even: Boolean = false,
+    pairs: Boolean = false,
+    spoken: ImmutableList<String>? = null,
 ) {
     // Each highlight reaches past its content, so the first button lines up with the text above it.
     BoxWithConstraints(modifier.fillMaxWidth().outdent(AppHighlight.Horizontal)) {
@@ -58,6 +63,7 @@ fun AppChoiceRow(
         val needed = remember(labels, style, density) { labels.map { measurer.measure(it, style, maxLines = 1).size.width + chrome } }
         val fits = needed.sum() <= constraints.maxWidth
         val equal = needed.all { it * labels.size <= constraints.maxWidth }
+        val columns = if (fits) labels.size else if (pairs && needed.all { it * 2 <= constraints.maxWidth }) 2 else 1
         val focus = remember(labels.size) { List(labels.size) { FocusRequester() } }
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val choice: @Composable (Int, Modifier) -> Unit = { index, place ->
@@ -66,9 +72,10 @@ fun AppChoiceRow(
                 index == selected,
                 enabled,
                 centered = even && fits,
+                spoken = spoken?.get(index),
                 onClick = { onSelect(index) },
                 place.focusRequester(focus[index]).onPreviewKeyEvent { event ->
-                    arrowTo(event, index, labels.size, rtl, stacked = !fits)?.let { focus[it].requestFocus() } != null
+                    arrowTo(event, index, labels.size, rtl, stacked = columns < labels.size)?.let { focus[it].requestFocus() } != null
                 },
             )
         }
@@ -83,7 +90,9 @@ fun AppChoiceRow(
                 }
             }
         } else {
-            Column(Modifier.selectableGroup()) { labels.indices.forEach { choice(it, Modifier.fillMaxWidth()) } }
+            Column(Modifier.selectableGroup()) {
+                labels.indices.chunked(columns).forEach { row -> Row { row.forEach { choice(it, Modifier.weight(1f)) } } }
+            }
         }
     }
 }
@@ -94,6 +103,7 @@ private fun Choice(
     chosen: Boolean,
     enabled: Boolean,
     centered: Boolean,
+    spoken: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -110,6 +120,7 @@ private fun Choice(
         RadioButton(chosen, onClick = null)
         Text(
             label,
+            if (spoken == null) Modifier else Modifier.semantics { contentDescription = spoken },
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (chosen) FontWeight.SemiBold else null,
         )

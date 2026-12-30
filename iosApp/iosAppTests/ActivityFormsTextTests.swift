@@ -61,6 +61,25 @@ struct ActivityFormsTextTests {
         #expect(!card.offers(figure: .Temperature) && !card.offers(figure: .Distance) && card.offers(figure: .Calories))
     }
 
+    /// record/manual-entry: a swim's pools are read with their units in full, and its lengths give a distance that can't be typed.
+    @Test func aSwimsPoolAndLengthsSayWhatTheyComeTo() throws {
+        let texts = PoolTexts.shared
+        let field = try #require(Samples.poolStrips["yards"])
+        #expect(read(texts.summary(field: field)) == "64 × 25 yd")
+        #expect(read(texts.sum(field: field)) == "64 × 25 yd = 1,600 yd (1.46 km)")
+        let pools = field.pools.elements(as: PoolChoice.self)
+        #expect(pools.map { read($0.name) } == ["25 m", "50 m", "25 yd", "Other"])
+        #expect(pools.map { read($0.spokenName) } == ["25 meters", "50 meters", "25 yards", "Other"])
+        #expect(pools.map(\.selected) == [false, false, true, false])
+        let suggested = try #require(Samples.poolStrips["suggested"])
+        #expect(read(texts.summary(field: suggested)) == "None")
+        #expect(read(texts.source(field: suggested)) == "From your last swim at Kearns Aquatic Center")
+        let swim = try #require(Samples.entries["swim"])
+        #expect(swim.locksDistance)
+        #expect(read(EntryTexts.shared.distanceValue(fields: swim)) == "1.46")
+        #expect(read(EntryTexts.shared.spokenLabel(figure: .Distance, fields: swim)) == "Distance in kilometers, from your lengths")
+    }
+
     @Test func manualEntryLabelsItsUnitsAndSavesOnceADurationIsEntered() throws {
         let texts = EntryTexts.shared
         #expect(read(texts.label(figure: .Distance, units: .Metric)) == "Distance (km)")

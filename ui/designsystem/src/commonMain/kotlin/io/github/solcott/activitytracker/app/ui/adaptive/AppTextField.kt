@@ -31,7 +31,8 @@ import io.github.solcott.activitytracker.textfield.TextFieldState
  * A text field over a [TextFieldState]. It is an outlined field with a floating [label]. A [placeholder] always shows in an empty field,
  * with the [label] floating above it. A [warning] (a reserved name) shows in [supportingText]'s place in the warning tone, muted text after
  * the warning glyph (DESIGN.md "The Semantic Colours Only Rule"), never the error colour, and an error's text wins over it. [borderless]
- * leaves the outline to the surface it sits on, which then shows its focus.
+ * leaves the outline to the surface it sits on, which then shows its focus. [derived] is a value worked out from other fields: it can't be
+ * typed or focused, and stays readable, unlike a field that is only disabled.
  *
  * Tab and Shift+Tab always move focus on (ui/accessibility), even in a field of several lines, which would otherwise take Tab as a
  * character (a filtered field drops it, and focus never leaves).
@@ -55,6 +56,7 @@ fun AppTextField(
     inputTransformation: InputTransformation? = null,
     outputTransformation: OutputTransformation? = null,
     borderless: Boolean = false,
+    derived: Boolean = false,
 ) {
     val focus = LocalFocusManager.current
     OutlinedTextField(
@@ -67,7 +69,7 @@ fun AppTextField(
                 }
                 true
             },
-        enabled = enabled,
+        enabled = enabled && !derived,
         readOnly = readOnly,
         isError = isError,
         label = label?.let { { Text(it) } },
@@ -93,7 +95,10 @@ fun AppTextField(
         inputTransformation = inputTransformation,
         outputTransformation = outputTransformation,
         colors =
-            if (borderless) {
+            if (derived) {
+                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+                OutlinedTextFieldDefaults.colors(disabledTextColor = quiet, disabledLabelColor = quiet)
+            } else if (borderless) {
                 OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent)
             } else {
                 OutlinedTextFieldDefaults.colors()

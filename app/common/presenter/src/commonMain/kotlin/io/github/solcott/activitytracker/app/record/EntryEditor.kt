@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.slack.circuit.retained.rememberRetained
@@ -78,6 +79,7 @@ internal constructor(
     correctable: MutableState<Set<EntryFigure>?>,
     restored: MutableState<Boolean>,
     private val dive: DiveEditor,
+    private val pool: PoolEditor,
 ) {
     /** The entry as saved, every detail on it; null for a new one. */
     private var stored by stored
@@ -93,6 +95,9 @@ internal constructor(
     private var picked by picked
     private var moreOpen by more
     private var filled by filled
+
+    // The type the form last showed, which Edit may have changed from the saved one: it decides whether the pool counts.
+    private var shownType: ActivityType? = null
 
     // Shown on a dive once either held something, so clearing its field doesn't take it away under the keyboard.
     private val heldOnDive = mutableSetOf<EntryFigure>()
@@ -112,6 +117,7 @@ internal constructor(
         correctable = offered
         val fill = !filled || refill
         dive.seed(record, fill, units)
+        pool.seed(record, fill)
         if (!fill) return
         filled = true
         restored = false
@@ -122,6 +128,16 @@ internal constructor(
 
     /** Whether [type]'s temperature is its water's, in the Dive strip: a manual entry's that is a dive or holds dive figures. */
     private fun isDive(type: ActivityType): Boolean = correctable == null && dive.offered(type)
+
+    /** Whether [type]'s form has the Pool strip: a manual entry's that is a pool swim, or holds a pool or lengths. */
+    internal fun offersPool(type: ActivityType): Boolean = correctable == null && pool.offered(type)
+
+    /** What the pool's suggestion depends on beside where it is from. */
+    internal val poolFollowed: Any
+        get() = pool.followed
+
+    /** Starts the Pool strip from [next] until a pool is picked. */
+    internal fun suggestPool(next: PoolSuggestion?) = pool.suggest(next)
 
     /** The figures a manual entry's form has for [type]: a dive has no use for a distance or a climb unless it holds one. */
     private fun offered(type: ActivityType): List<EntryFigure> {
@@ -135,6 +151,7 @@ internal constructor(
 
     /** The fields for an activity of [type]. */
     fun fields(type: ActivityType): EntryFields {
+        shownType = type
         val now = clock.now()
         val duration = duration()
         val start = start(now, duration)
@@ -175,6 +192,7 @@ internal constructor(
                 },
             offered = offered(type).toImmutableList(),
             dive = if (isDive(type)) dive.field(type, duration, units) else null,
+            pool = if (offersPool(type)) pool.field(units) else null,
             eventSink = ::onEvent,
         )
     }
@@ -185,11 +203,26 @@ internal constructor(
 
     /** Whether any other figure of a saved entry was changed, to one that can be saved or not. */
     val figuresChanged: Boolean
-        get() = stored != null && (duration().changed || figures().any { (figure, typed) -> typed.changed && !isWaterTemp(figure) })
+        get() =
+            stored != null &&
+                (duration().changed ||
+                    figures().any { (figure, typed) ->
+                        typed.changed && !isWaterTemp(figure) && !(figure == EntryFigure.Distance && locksDistance(editedType))
+                    })
 
     /** Whether the Dive strip of a saved entry was changed, to something that can be saved or not. */
     val diveChanged: Boolean
         get() = storedType?.let(::isDive) == true && dive.changed(duration(), units)
+
+    /** Whether a saved entry's pool or lengths were changed, to something that can be saved or not. */
+    val poolChanged: Boolean
+        get() = stored != null && editedType?.let(::offersPool) == true && pool.changed
+
+    /** The type a saved entry would be saved as. */
+    private val editedType: ActivityType?
+        get() = shownType ?: storedType
+
+    private fun locksDistance(type: ActivityType?): Boolean = type != null && offersPool(type) && pool.distance() != null
 
     /** The saved entry's own sport: Edit never makes a dive of anything else, or anything else of a dive. */
     private val storedType: ActivityType?
@@ -204,6 +237,7 @@ internal constructor(
             val duration = duration()
             val start = start(clock.now(), duration)
             val figures = figures()
+            val pooled = editedType?.let(::offersPool) == true
             fun edit(figure: EntryFigure) =
                 figures.getValue(figure).let { typed -> FigureEdit(typed.value).takeIf { typed.changed && !isWaterTemp(figure) } }
             return FiguresChange(
@@ -217,6 +251,8 @@ internal constructor(
                     avgPower = edit(EntryFigure.AvgPower),
                     calories = edit(EntryFigure.Calories),
                     dive = if (isDive(saved.activityType)) dive.change(duration, units) else null,
+                    poolLength = pool.pool().edit().takeIf { pooled },
+                    lengthCount = pool.count().edit().takeIf { pooled },
                 )
                 .takeUnless { it.isEmpty }
         }
@@ -225,10 +261,11 @@ internal constructor(
     fun applyTo(draft: ActivityDraft): ActivityDraft {
         val duration = duration()
         val start = start(clock.now(), duration)
-        val figures = figures()
+        val figures = figures(draft.type)
         fun value(figure: EntryFigure) = figures.getValue(figure).value
         val seconds = duration.value ?: 0
         val diving = isDive(draft.type)
+        val pooled = offersPool(draft.type)
         val entered =
             draft.copy(
                 startedAt = start.at,
@@ -244,6 +281,8 @@ internal constructor(
                 maxHeartRate = value(EntryFigure.MaxHeartRate)?.toInt(),
                 avgPowerWatts = value(EntryFigure.AvgPower)?.toInt(),
                 calories = value(EntryFigure.Calories)?.toInt(),
+                poolLengthCentimeters = pool.pool().value?.toInt()?.takeIf { pooled },
+                lengthCount = pool.count().value?.toInt()?.takeIf { pooled },
             )
         return if (diving) entered.withDive(dive.change(duration, units)) else entered
     }
@@ -322,12 +361,20 @@ internal constructor(
         }
     }
 
-    private fun figures(): Map<EntryFigure, Typed> {
-        val typed = EntryFigure.entries.associateWith(::read)
+    private fun figures(type: ActivityType? = editedType): Map<EntryFigure, Typed> {
+        val locked = if (locksDistance(type)) distanceFromLengths() else null
+        val typed = EntryFigure.entries.associateWith { if (it == EntryFigure.Distance && locked != null) locked else read(it) }
         val average = typed.getValue(EntryFigure.AvgHeartRate)
         val max = typed.getValue(EntryFigure.MaxHeartRate)
         val below = average.value != null && max.value != null && max.value < average.value && (average.changed || max.changed)
         return if (below) typed + (EntryFigure.MaxHeartRate to max.copy(problem = EntryTexts.maxBelowAverage)) else typed
+    }
+
+    /** The distance the lengths come to; the one stored, to the meter, while neither they nor the pool changed. */
+    private fun distanceFromLengths(): Typed {
+        val saved = storedValue(EntryFigure.Distance)
+        if (stored != null && !pool.changed) return Typed(saved)
+        return pool.distance().let { Typed(it, changed = it != saved) }
     }
 
     private fun Map<EntryFigure, Typed>.field(figure: EntryFigure) = EntryFigureField(texts[figure], getValue(figure).problem)
@@ -396,6 +443,9 @@ internal constructor(
         return StatText.rate(sport, distance.value.toDouble(), seconds, units)?.value?.takeIf { it != StatText.missing }
     }
 }
+
+/** What a save changes of this figure; null when the athlete didn't. */
+private fun Typed.edit(): FigureEdit? = if (changed) FigureEdit(value) else null
 
 private class Start(val at: Instant, val zone: TimeZone, val changed: Boolean = false, val problem: AppText? = null)
 
@@ -467,7 +517,8 @@ fun rememberEntryEditor(clock: Clock, zone: TimeZone, units: UnitSystem): EntryE
     val correctable = rememberRetained { mutableStateOf<Set<EntryFigure>?>(null) }
     val restored = rememberSaveable { mutableStateOf(false) }
     val dive = rememberDiveEditor(texts[EntryFigure.Temperature])
-    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored, dive) }
+    val pool = rememberPoolEditor()
+    return remember { EntryEditor(clock, zone, texts, shownUnits, picked, more, filled, stored, correctable, restored, dive, pool) }
 }
 
 /** The Dive strip's part of the form, over [waterTemp], the entry's temperature field. */
@@ -484,3 +535,26 @@ private fun rememberDiveEditor(waterTemp: TextFieldState): DiveEditor {
         )
     return remember { DiveEditor(DiveFigure.entries.map { if (it == DiveFigure.WaterTemp) waterTemp else texts[it.ordinal] }, choices) }
 }
+
+/** The Pool strip's part of the form. */
+@Composable
+private fun rememberPoolEditor(): PoolEditor {
+    val lengths = rememberTextFieldState()
+    val other = rememberTextFieldState()
+    val choices =
+        PoolChoices(
+            picked = rememberSaveable { mutableStateOf(null) },
+            inYards = rememberSaveable { mutableStateOf(false) },
+            held = rememberSaveable(stateSaver = SUGGESTION_SAVER) { mutableStateOf(null) },
+        )
+    return remember { PoolEditor(lengths, other, choices) }
+}
+
+/** A suggestion as the three values it holds. */
+private val SUGGESTION_SAVER =
+    listSaver<PoolSuggestion?, Any?>(
+        save = { if (it == null) emptyList() else listOf(it.centimeters, it.source.name, it.venue) },
+        restore = { (centimeters, source, venue) ->
+            PoolSuggestion(centimeters as Int, PoolSource.valueOf(source as String), venue as String?)
+        },
+    )

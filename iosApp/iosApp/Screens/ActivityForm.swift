@@ -19,7 +19,7 @@ extension ActivityFormSport where Picker == EmptyView {
 /// One activity form for every way an activity comes in (DESIGN.md "Activity form"; the shared `ActivityForm`), as sections of a grouped
 /// `Form`: Save after a recording, Manual activity, a single-file import and Edit. In order:
 /// 1. the activity's map over its figures (figures only when it has no route), the map edge to edge by its own zero row insets;
-/// 2. the sport with the strips it brings: a climb's crag and routes, an indoor session's venue, a dive's site and
+/// 2. the sport with the strips it brings: a climb's crag and routes, an indoor session's venue, a typed swim's pool, a dive's site and
 ///    typed figures and a workout's sets;
 /// 3. Photos, with Add up to the activity's limit;
 /// 4. the title and description, the gear and who sees it.
@@ -44,6 +44,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
     var venue: VenueField?
     var sets: SetsField?
     var dive: DiveField?
+    var pool: PoolField?
     var gear: GearField?
     var visibility: VisibilityFields?
     var enabled = true
@@ -52,12 +53,12 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
 
     @State private var open: Strip?
 
-    private enum Strip { case sport, crag, routes, venue, diveSite, dive, sets, title, visibility }
+    private enum Strip { case sport, crag, routes, venue, pool, diveSite, dive, sets, title, visibility }
 
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
         figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
-        dive: DiveField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        dive: DiveField? = nil, pool: PoolField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true,
         @ViewBuilder map: @escaping () -> Map, @ViewBuilder more: @escaping () -> More
     ) {
@@ -71,6 +72,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
         self.venue = venue
         self.sets = sets
         self.dive = dive
+        self.pool = pool
         self.gear = gear
         self.visibility = visibility
         self.enabled = enabled
@@ -94,6 +96,7 @@ struct ActivityFormSections<Map: View, SportPicker: View, More: View>: View {
                 if let crag { ActivityFormCragStrip(field: crag, isOpen: .strip(.crag, of: $open), enabled: enabled) }
                 if let ticks { ActivityFormTicksStrip(field: ticks, isOpen: .strip(.routes, of: $open), enabled: enabled) }
                 if let venue { ActivityFormVenueStrip(field: venue, isOpen: .strip(.venue, of: $open), enabled: enabled) }
+                if let pool { ActivityFormPoolStrip(field: pool, isOpen: .strip(.pool, of: $open), enabled: enabled) }
                 if let site = details?.diveSite {
                     ActivityFormDiveSiteStrip(site: site, isOpen: .strip(.diveSite, of: $open), enabled: enabled)
                 }
@@ -122,12 +125,12 @@ extension ActivityFormSections where Map == EmptyView, More == EmptyView {
     init(
         title: KotlinTextFieldState, titleHint: (any AppText)?, details: ActivityDetailsFields?, sport: ActivityFormSport<SportPicker>?,
         figures: [LabeledText] = [], crag: CragField? = nil, ticks: TicksField? = nil, venue: VenueField? = nil, sets: SetsField? = nil,
-        dive: DiveField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
+        dive: DiveField? = nil, pool: PoolField? = nil, gear: GearField? = nil, visibility: VisibilityFields? = nil,
         enabled: Bool = true
     ) {
         self.init(
             title: title, titleHint: titleHint, details: details, sport: sport, figures: figures, crag: crag, ticks: ticks, venue: venue,
-            sets: sets, dive: dive, gear: gear, visibility: visibility,
+            sets: sets, dive: dive, pool: pool, gear: gear, visibility: visibility,
             enabled: enabled, map: { EmptyView() }, more: { EmptyView() })
     }
 }

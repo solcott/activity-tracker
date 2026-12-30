@@ -6206,4 +6206,41 @@
     <string name="segment_one_way_downstream">Downstream only</string>
     <string name="segment_sports_one_way_downstream">%1$s downstream only</string>
     <string name="starting_up">Getting your data ready. After a large import this can take a few minutes, so keep Activity Tracker open.</string>
+
+    <!-- A typed swim's pool and lengths (record/manual-entry). -->
+    <string name="pool_strip">Pool</string>
+    <string name="pool_product">%1$s × %2$s</string>
+    <string name="pool_alone">%1$s pool</string>
+    <!-- "40 × 25 m = 1,000 m", then with the distance in the form's unit: "64 × 25 yd = 1,600 yd (1.46 km)". -->
+    <string name="pool_sum">%1$s = %2$s</string>
+    <string name="pool_sum_distance">%1$s = %2$s (%3$s)</string>
+    <string name="pool_other">Other</string>
+    <string name="pool_spoken_m">%1$s meters</string>
+    <string name="pool_spoken_yd">%1$s yards</string>
+    <string name="pool_unit">Pool length unit</string>
+    <string name="pool_unit_m">Meters</string>
+    <string name="pool_unit_yd">Yards</string>
+    <string name="pool_length_m">Pool length (m)</string>
+    <string name="pool_length_yd">Pool length (yd)</string>
+    <string name="pool_spoken_length_m">Pool length in meters</string>
+    <string name="pool_spoken_length_yd">Pool length in yards</string>
+    <string name="pool_clear">Clear pool</string>
+    <string name="pool_choose">Choose the pool you swam these in</string>
+    <!-- Where the pool the strip starts on is from. -->
+    <string name="pool_from_last_at">From your last swim at %1$s</string>
+    <string name="pool_from_last_there">From your last swim at this venue</string>
+    <string name="pool_from_venue">The pool listed for %1$s</string>
+    <string name="pool_from_this_venue">The pool listed for this venue</string>
+    <string name="pool_from_last">From your last pool swim</string>
+    <string name="pool_wrong_length">Enter a length from %1$s to %2$s, with up to two decimals</string>
+    <string name="pool_wrong_lengths">Enter a whole number from %1$s to %2$s</string>
+    <!-- After "Check the": what can't be saved. -->
+    <string name="pool_name_pool">pool</string>
+    <string name="pool_name_length">pool length</string>
+    <string name="pool_name_lengths">lengths</string>
+    <!-- Under the figures, after when it ends and the pace. -->
+    <string name="pool_gives_distance">Distance is from your lengths.</string>
+    <string name="pool_gives_distance_after">%1$s. Distance is from your lengths.</string>
+    <!-- What a screen reader calls the distance then: "Distance in kilometers, from your lengths". -->
+    <string name="pool_spoken_distance">%1$s, from your lengths</string>
 </resources>

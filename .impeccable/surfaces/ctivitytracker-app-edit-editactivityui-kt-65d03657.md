@@ -99,7 +99,7 @@ For a dive the top card drops the temperature, which moves into the strip, and d
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/manual-dive-options.html`.
 
-## Pool swims (planned 2026-12-29, `manual-pool-swims`)
+## Pool swims (built 2026-12-29, `manual-pool-swims`)
 
 Shared with Add activity, for swims typed by hand. A Pool strip follows Venue.
 
@@ -108,6 +108,8 @@ Direction, chosen from three: the strip, like Dive. Lengths in Distance's place 
 Closed: "64 × 25 yd", "25 yd pool" or "None". Open: the pool as radios (25 m, 50 m, 25 yd, Other with its length and unit), Lengths, then "64 × 25 yd = 1,600 yd (1.46 km)". A pool nobody picked yet says where it came from: "From your last swim at Kearns Aquatic Center".
 
 With lengths, Distance is filled and locked, and the line under the figures adds "Distance is from your lengths." Clearing them gives back the distance typed before. iOS uses the inline picker, and a locked row with its value trailing.
+
+Finish review (2026-12-29), against option A on a phone, in a wide window and on iOS: no open finding. Two differences are meant: the four pools share one row where they fit and go two by two in large text, and "Clear pool" shows for a pool with no lengths, since a radio can't be unpicked. The locked distance keeps its text readable and only its outline fades.
 
 Mockup (working material, not committed): `.impeccable/mocks/decision/manual-pool-options.html`.
 

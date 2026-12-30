@@ -12,8 +12,12 @@ import io.github.solcott.activitytracker.app.record.ManualActivityEvent
 import io.github.solcott.activitytracker.app.record.ManualActivityPresenter
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityState
+import io.github.solcott.activitytracker.app.record.PoolEvent
+import io.github.solcott.activitytracker.app.record.PoolKind
+import io.github.solcott.activitytracker.app.record.PoolSwim
 import io.github.solcott.activitytracker.app.record.SetsEvent
 import io.github.solcott.activitytracker.app.record.recentExercises
+import io.github.solcott.activitytracker.app.record.recentPoolSwims
 import io.github.solcott.activitytracker.app.visibility.VisibilityEvent
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.sport.SportCatalog
@@ -743,5 +747,61 @@ class ManualActivityPresenterTest {
         workout(1, "squat", "row", "squat")
         workout(2, "row", "curl")
         assertEquals(listOf("squat", "row", "curl", "deadlift"), repos.feed.recentExercises().map { it.category })
+    }
+
+    /** record/manual-entry, Add activity: 64 lengths of a 25 yd pool are saved with the distance they come to. */
+    @Test
+    fun aSwimsLengthsAreSavedWithTheirDistance() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({ Form(repos, navigator, Clock.System) }) {
+            val initial = awaitItem()
+            assertEquals(null, initial.entry.pool)
+            initial.type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.SWIM, SubSport.POOL)))
+            val swim = awaitUntil { it.entry.pool != null }
+            swim.entry.minutes.setTextAndPlaceCursorAtEnd("32")
+            swim.entry.pool!!.eventSink(PoolEvent.PoolPicked(PoolKind.Yards25))
+            swim.entry.pool!!.lengths.text.setTextAndPlaceCursorAtEnd("64")
+            awaitUntil { it.entry.distanceMeters == 1_463L && it.valid }.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        val record = fixture.putRecords.single { it.getValue("\$type").jsonPrimitive.content == Nsid.FEED_ACTIVITY }
+        assertEquals(
+            listOf(2_286L, 64L, 1_463L),
+            listOf("poolLength", "lengthCount", "distance").map { record.getValue(it).jsonPrimitive.long },
+        )
+    }
+
+    /** record/manual-entry, Where the pool is from: the athlete's own swims on the device, latest first, each with its own venue pick. */
+    @Test
+    fun recentPoolSwimsAreTheAthletesOwnWithTheirVenues() = runTest {
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        assertEquals(emptyList(), repos.feed.recentPoolSwims())
+        val kearns = AtUri("at://did:plc:osm/app.activitytracker.feed.site/kearns")
+        suspend fun swim(day: Int, pool: Int?, venue: AtUri?, subSport: String? = SubSport.POOL) {
+            repos.activities.publish(
+                ActivityDraft(
+                    ActivityType(Sport.SWIM, subSport),
+                    title = null,
+                    description = null,
+                    startedAt = Clock.System.now() - day.days,
+                    elapsed = 1.hours,
+                    distanceMeters = null,
+                    poolLengthCentimeters = pool,
+                    venue = venue,
+                    // The venue is a place, so it's kept to the athlete, who still starts from it.
+                    visibility = Visibility.PUBLIC,
+                    categories = mapOf(DetailCategory.MAP to Visibility.SELF),
+                ),
+            )
+        }
+        // Queued, the device holds the private pick beside its swim, as the feed does once it is served.
+        fixture.offline = true
+        swim(3, 5_000, null)
+        swim(1, 2_286, kearns)
+        swim(2, null, kearns)
+        swim(4, 2_500, null, SubSport.OPEN_WATER)
+        assertEquals(listOf(PoolSwim(2_286, kearns.value), PoolSwim(5_000, null)), repos.feed.recentPoolSwims())
     }
 }

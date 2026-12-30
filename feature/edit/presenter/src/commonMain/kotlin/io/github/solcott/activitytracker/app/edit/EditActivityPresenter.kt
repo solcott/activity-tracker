@@ -32,6 +32,7 @@ import io.github.solcott.activitytracker.app.record.EntryFields
 import io.github.solcott.activitytracker.app.record.GearChoice
 import io.github.solcott.activitytracker.app.record.GearChoices
 import io.github.solcott.activitytracker.app.record.SetsField
+import io.github.solcott.activitytracker.app.record.SuggestPool
 import io.github.solcott.activitytracker.app.record.recentExercises
 import io.github.solcott.activitytracker.app.record.rememberCragEditor
 import io.github.solcott.activitytracker.app.record.rememberEntryEditor
@@ -251,6 +252,9 @@ fun EditActivityPresenter(
             visited = shown?.site,
         )
     SideEffect { namesVenue.value = venue.namesVenue }
+    SuggestPool(entry, type.selected, venue.field?.chosen, feed)
+    // Before what it changes is asked for: the sport as edited decides whether a pool counts.
+    val entryFields = entry.fields(type.selected)
     // A workout's sets (feed/set-editor): a Sets category field, saved with the visibility move like the ticks.
     val storedSets = seed?.load?.sets
     val sets =
@@ -288,6 +292,7 @@ fun EditActivityPresenter(
                     if (title.text.toString() != seededTitle || form.descriptionChanged) add(EditPart.Title)
                     if (crag.change != null) add(EditPart.Crag)
                     if (venue.change != null) add(EditPart.Venue)
+                    if (isManual && entry.poolChanged) add(EditPart.Pool)
                     if (ticks.change != null) add(EditPart.Routes)
                     if (sets.change != null) add(EditPart.Sets)
                     if (form.photosChanged) add(EditPart.Photos)
@@ -385,7 +390,7 @@ fun EditActivityPresenter(
             shown?.let {
                 val correctable = load?.correctable
                 when {
-                    isManual || isCorrecting -> entry.fields(type.selected)
+                    isManual || isCorrecting -> entryFields
                     load?.isManual == null -> EntryFields(unreadable = true)
                     correctable == null -> EntryFields(unreadable = true, correction = EntryCorrection())
                     else -> null
@@ -614,7 +619,8 @@ private fun EditHolders.unsaved(view: ActivityView, exclusion: LeaderboardExclus
         type.selected != view.record.activityType ||
         entry.whenChanged ||
         entry.figuresChanged ||
-        entry.diveChanged
+        entry.diveChanged ||
+        entry.poolChanged
 
 /**
  * The activity being edited and, when they could be read ([streamsAnswered]), its streams: which detail categories it has data for. Its

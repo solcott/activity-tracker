@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.DistanceFieldValue
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -87,6 +88,8 @@ data class EntryFields(
     val offered: ImmutableList<EntryFigure> = EntryFigure.entries.toImmutableList(),
     /** The Dive strip of a dive typed by hand (feed/dive-editor), whose water temperature is the [temperature]; null when not offered. */
     val dive: DiveField? = null,
+    /** The Pool strip of a pool swim typed by hand, whose lengths may give the distance ([locksDistance]); null when not offered. */
+    val pool: PoolField? = null,
     val eventSink: (EntryEvent) -> Unit = {},
 ) {
     /** Whether the form offers the date, start and duration: a manual entry's, never a recording's. */
@@ -96,6 +99,10 @@ data class EntryFields(
     /** The figures the form offers, in order. */
     val figures: List<EntryFigure>
         get() = correction?.figures ?: offered
+
+    /** The distance is what the lengths in the pool come to, so it's shown and not typed. */
+    val locksDistance: Boolean
+        get() = pool?.givesDistance == true
 
     /** Whether [figure] is one of [figures]: a list of enums can't reach Swift. */
     fun offers(figure: EntryFigure): Boolean = figure in figures
@@ -243,8 +250,8 @@ object EntryTexts {
     fun durationValue(fields: EntryFields): AppText = AppText.written(StatText.duration(fields.durationSeconds))
 
     /**
-     * Under the fields, when it ends and its pace or speed: "Ends 8:02 AM · 5:09 /km", or "Ends now" for an entry that ends as it's saved;
-     * null with nothing to say, and for a recording.
+     * Under the fields, when it ends and its pace or speed: "Ends 8:02 AM · 5:09 /km", or "Ends now" for an entry that ends as it's saved,
+     * then that its lengths give its distance; null with nothing to say, and for a recording.
      */
     fun endsLine(fields: EntryFields): AppText? {
         if (!fields.offersTimes) return null
@@ -254,8 +261,19 @@ object EntryTexts {
                 fields.durationSeconds == 0L -> null
                 else -> AppText.named("entry_ends", end(fields))
             }
-        return AppText.dotted(listOfNotNull(ends, fields.rate))
+        val line = AppText.dotted(listOfNotNull(ends, fields.rate))
+        return when {
+            !fields.locksDistance -> line
+            line == null -> AppText.named("pool_gives_distance")
+            else -> AppText.named("pool_gives_distance_after", line)
+        }
     }
+
+    /** The distance its lengths give, in the label's unit: "1.46". */
+    fun distanceValue(fields: EntryFields): AppText =
+        AppText.written(
+            fields.distanceMeters?.let { DistanceFieldValue.format(it.toDouble(), fields.units, 2, trimZeros = false) }.orEmpty(),
+        )
 
     /** The closed When strip: "Yesterday · 7:10 AM – 8:02 AM", or that it couldn't be loaded. */
     fun whenSummary(fields: EntryFields): AppText {
@@ -274,11 +292,18 @@ object EntryTexts {
     val restore: AppText = AppText.named("entry_restore")
     val restoreSpoken: AppText = AppText.named("entry_restore_spoken")
 
-    /** What a screen reader calls [figure]'s field on this form: a corrected distance with the recorded one after it. */
+    /**
+     * What a screen reader calls [figure]'s field on this form: a corrected distance with the recorded one after it, or that it's from the
+     * lengths.
+     */
     fun spokenLabel(figure: EntryFigure, fields: EntryFields): AppText {
         val label = spokenLabel(figure, fields.units)
         val recorded = if (figure == EntryFigure.Distance) recorded(fields) else null
-        return if (recorded == null) label else AppText.named("entry_spoken_recorded", label, recorded)
+        return when {
+            recorded != null -> AppText.named("entry_spoken_recorded", label, recorded)
+            figure == EntryFigure.Distance && fields.locksDistance -> AppText.named("pool_spoken_distance", label)
+            else -> label
+        }
     }
 
     /**
@@ -318,7 +343,10 @@ object EntryTexts {
             listOfNotNull(
                 "entry_name_start".takeIf { fields.startProblem != null },
                 "entry_name_duration".takeIf { fields.durationProblem != null },
-            ) + EntryFigure.entries.filter { fields.offers(it) && fields.field(it).problem != null }.map(::name) + diveNames(fields.dive)
+            ) +
+                EntryFigure.entries.filter { fields.offers(it) && fields.field(it).problem != null }.map(::name) +
+                diveNames(fields.dive) +
+                fields.pool?.let(PoolTexts::problems).orEmpty()
         if (names.size > MAX_NAMED) return AppText.named("entry_check_many")
         return AppText.prose(names.map { AppText.named(it) })?.let { AppText.named("entry_check", it) }
     }
