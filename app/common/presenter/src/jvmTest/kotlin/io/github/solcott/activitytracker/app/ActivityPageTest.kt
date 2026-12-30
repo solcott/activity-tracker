@@ -31,6 +31,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -366,6 +367,18 @@ class ActivityPageTest {
         val speed = charts().copy(lines = persistentListOf(line(StreamKind.Speed, 800.0)))
         assertEquals(PaceKind.Swim, ActivityPage.build(swim, speed).cards.single().pace)
         assertNull(ActivityPage.build(mtb, rideCharts()).cards.single { it.section == DetailSection.Speed }.pace)
+    }
+
+    @Test
+    fun `a pool swim's number of lengths stands by its pool`() {
+        val typed = record(Sport.SWIM).copy(subSport = "pool", distance = 1_463, movingTime = 1_950, poolLength = 2_286, lengthCount = 64)
+        fun rows(swim: ActivityRecord) =
+            ActivityPage.build(swim, null).stats.first { it.kind == StatsGroupKind.DistanceSpeed }.rows.associate { it.key to it.value }
+        assertEquals(FigureValue.Count(64), rows(typed)[FigureKey.Lengths])
+        assertEquals(listOf(FigureKey.PoolLength, FigureKey.Lengths), rows(typed).keys.toList().takeLast(2))
+        assertEquals(FigureValue.Count(64), rows(typed.copy(lengthTimes = List(64) { 30 }))[FigureKey.Lengths], "an imported one")
+        assertFalse(FigureKey.Lengths in rows(typed.copy(lengthCount = null)))
+        assertTrue(ActivityPage.build(typed, null).cards.none { it.section == DetailSection.Lengths }, "a typed one has no table")
     }
 
     @Test

@@ -272,6 +272,7 @@ internal class Figures(
                         rateAvg(),
                         rateMax(),
                         poolLength(record.poolLength)?.let { Figure(FigureKey.PoolLength, FigureValue.PoolLength(it.value, it.yards)) },
+                        record.lengthCount?.takeIf { it > 0 }?.let { Figure(FigureKey.Lengths, FigureValue.Count(it.toLong())) },
                         record.avgStrokeDistance
                             ?.takeIf { it > 0 }
                             ?.let { Figure(FigureKey.AvgStrokeDistance, FigureValue.Length(it.toDouble() / CM_PER_M)) },
