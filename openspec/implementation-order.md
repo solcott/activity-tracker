@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into six tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** `bold-club-page` (track D, D7). **Ready to build:** `shift-recording-time` (F6), planned in full.
+**In progress:** `bold-club-page` (track D, D7). **Ready to build:** `shift-recording-time` (F6), `correct-pool-lengths` (F7) and `complete-recorded-dives` (F8), planned in full.
 
 ## Track A: shells and the week
 
@@ -75,7 +75,7 @@ Clubs, and the organization kinds built on the archived `add-organization-accoun
 
 ## Track F: typing and correcting activities
 
-What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 to F5 are built and archived, and F6 is planned in full. The others are proposals only: each gets its design round, design, specs and tasks when its turn comes.
+What an athlete can type and correct, on entries made by hand (F1 to F4) and on recordings (F5 to F8), after the archived `edit-strength-sets`. Explored and split on Dec 27, 2026. F1 to F5 are built and archived, and F6 to F8 are planned in full.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
@@ -85,12 +85,12 @@ What an athlete can type and correct, on entries made by hand (F1 to F4) and on 
 | F4 | `manual-pool-swims` | archived | A pool and a number of lengths, which give the distance. |
 | F5 | `correct-recordings` | archived | Fills in what a device didn't record, and corrects distance without GPS. It settled how a correction is marked and undone, which F6 to F8 reuse. |
 | F6 | `shift-recording-time` | F1, F5 | Moves a recording whose device had the wrong clock. A moved recording never counts in a race. Planned in full. |
-| F7 | `correct-pool-lengths` | F4, F5 | Missed turns, wrong strokes and a wrong pool length on a recorded swim. |
-| F8 | `complete-recorded-dives` | F3, F5 | Adds what a dive computer doesn't log, with F3's Dive strip. |
+| F7 | `correct-pool-lengths` | F4, F5 | Missed turns, wrong strokes and a wrong pool length on a recorded swim. Points out likely miscounts. Planned in full. |
+| F8 | `complete-recorded-dives` | F3, F5 | Adds what a dive computer doesn't log, with F3's Dive strip, and corrects its gas, tank size and dive number. Planned in full. |
 
-All eight edit the Add or Edit activity forms, so run them one at a time. F6, F7 and F8 don't need each other and can go in any order.
+All eight edit the Add or Edit activity forms, so run them one at a time. F6, F7 and F8 don't need each other and can go in any order, but all three change the same requirement in `feed/activity-visibility`: whichever is archived later copies it again first.
 
 ## Suggested next starts
 
 1. `bold-club-page` (D7): being built, with a look together after the iPhone version.
-2. `shift-recording-time` (F6): planned in full.
+2. `shift-recording-time` (F6), then `correct-pool-lengths` (F7) and `complete-recorded-dives` (F8): all planned in full.
