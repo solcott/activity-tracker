@@ -439,4 +439,19 @@ class DetailVisibilityTest {
         assertEquals(true, record.typedFigures?.all { it.length <= 64 })
         assertNull(record.recordedDistance)
     }
+
+    @Test
+    fun aCorrectedPoolSaysWhatWasRecordedAndHostileOnesNothing() = testApplication {
+        start()
+        rideWith(""""poolLength":2286,"recordedPoolLength":2500,"lengthCount":40,"typedFigures":["lengths"],""")
+        for (viewer in listOf(alice, carol, dave, null)) {
+            val record = client.view(viewer).effectiveRecord()
+            assertEquals(2_500, record.recordedPoolLength, viewer)
+            assertEquals(listOf("lengths"), record.typedFigures, viewer)
+        }
+        rideWith(""""poolLength":2286,"recordedPoolLength":-1,"typedFigures":["lengths"],""")
+        val record = client.view(dave).effectiveRecord()
+        assertNull(record.recordedPoolLength)
+        assertNull(record.typedFigures, "it holds no lengths to have been corrected")
+    }
 }

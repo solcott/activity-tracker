@@ -76,8 +76,9 @@ class InviteGrantTest {
             work = 720_000,
             calories = 800,
             // Copied by nobody: the copy is the invitee's own entry (feed/figure-corrections).
-            typedFigures = listOf("distance", "avgHeartRate", "avgPower", "calories"),
+            typedFigures = listOf("distance", "avgHeartRate", "avgPower", "calories", "lengths"),
             recordedDistance = 29_000,
+            recordedPoolLength = 2_286,
             // Nor is that its start was corrected (feed/time-correction): the copy takes the right one.
             recordedStart = RecordedStart(at = Instant.parse("2026-10-01T00:00:00Z")),
             gear = listOf(AtUri("at://did:plc:alice/app.activitytracker.gear.item/3kg")),

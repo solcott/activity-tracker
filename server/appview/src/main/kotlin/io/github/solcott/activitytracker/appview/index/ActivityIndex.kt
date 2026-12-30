@@ -16,7 +16,6 @@ import io.github.solcott.activitytracker.appview.db.Posts
 import io.github.solcott.activitytracker.appview.db.RecordShadows
 import io.github.solcott.activitytracker.appview.db.RouteTicks
 import io.github.solcott.activitytracker.appview.db.placeTierRow
-import io.github.solcott.activitytracker.data.activity.FigureCorrections
 import io.github.solcott.activitytracker.data.activity.figure
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -34,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_PERCENT
 import io.github.solcott.activitytracker.lexicon.app.MAX_PREVIEW
 import io.github.solcott.activitytracker.lexicon.app.MIN_UTC_OFFSET
 import io.github.solcott.activitytracker.lexicon.app.SkiRun
+import io.github.solcott.activitytracker.lexicon.app.TypedFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.clampText
 import io.github.solcott.activitytracker.lexicon.app.isNoWiderThan
@@ -215,6 +215,7 @@ private fun JdbcTransaction.upsertActivity(
                         recordedStart = boundedRecordedStart(record.recordedStart),
                         cycles = record.cycles?.takeIf { c -> c >= 0 },
                         recordedDistance = record.recordedDistance?.takeIf { d -> d >= 0 },
+                        recordedPoolLength = record.recordedPoolLength?.takeIf { p -> p >= 0 },
                         typedFigures = boundedMarks(record.typedFigures) { figure -> record.figure(figure) != null },
                         avgStrokeDistance = record.avgStrokeDistance?.takeIf { d -> d >= 0 },
                         // The feed card's previews (feed/feed-cards): the lexicon's length, nothing negative.
@@ -369,7 +370,7 @@ private const val MAX_SENSOR_NAME_LENGTH = 128
 internal fun boundedMarks(marks: List<String>?, holds: (figure: String) -> Boolean): List<String>? =
     marks
         ?.asSequence()
-        ?.filter { it.length <= MAX_MARK_LENGTH && (it !in FigureCorrections.ALL || holds(it)) }
+        ?.filter { it.length <= MAX_MARK_LENGTH && (it !in TypedFigure.all || holds(it)) }
         ?.distinct()
         ?.take(MAX_MARKS)
         ?.toList()

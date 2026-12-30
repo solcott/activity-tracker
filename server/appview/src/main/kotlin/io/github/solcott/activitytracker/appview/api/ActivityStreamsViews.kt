@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityZonesRecord
 import io.github.solcott.activitytracker.lexicon.app.DiveAlert
 import io.github.solcott.activitytracker.lexicon.app.GetActivityStreams
 import io.github.solcott.activitytracker.lexicon.app.INT_CHANNELS
+import io.github.solcott.activitytracker.lexicon.app.Length
 import io.github.solcott.activitytracker.lexicon.app.MAX_STAMINA
 import io.github.solcott.activitytracker.lexicon.app.TankPressure
 import io.github.solcott.activitytracker.lexicon.app.TrainingLoad
@@ -121,12 +122,12 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
 
     /**
      * The activity's streams from every tier, whoever asks, holding only [categories]' channels and lap and leg fields and the core ones
-     * ([forTier]): what an invite lets its invitee copy (feed/activity-invites). Null when there are none. Only `getActivityInvite` calls
-     * it, once it has checked the invite; every other read goes through [streams].
+     * ([forTier]), and nothing of what was recorded before a correction: what an invite lets its invitee copy (feed/activity-invites). Null
+     * when there are none. Only `getActivityInvite` calls it, once it has checked the invite; every other read goes through [streams].
      */
     internal suspend fun granted(activity: AtUri, categories: Set<String>): ActivityStreamData? {
         val all = db.tx { partsOf(ActivityStreams.selectAll().where { ActivityStreams.activityUri eq activity.value }) }
-        return mergeStreams(dataOf(all).map { it.second })?.forTier(categories, core = true)
+        return mergeStreams(dataOf(all).map { it.second })?.forTier(categories, core = true)?.copy(recordedLengths = null)
     }
 
     /** Each of [parts] with its data, held or fetched at once; a part whose data can't be had is left out. */
@@ -438,14 +439,8 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                                 trigger = it.trigger?.take(MAX_TOKEN),
                             )
                         },
-                    lengths =
-                        data.lengths?.take(MAX_LENGTHS)?.map {
-                            it.copy(
-                                elapsed = it.elapsed.coerceAtLeast(0),
-                                stroke = it.stroke?.take(MAX_TOKEN),
-                                strokes = it.strokes?.coerceAtLeast(0),
-                            )
-                        },
+                    lengths = data.lengths?.let(::boundedLengths),
+                    recordedLengths = data.recordedLengths?.takeIf { data.lengths != null }?.let(::boundedLengths),
                     sets =
                         data.sets?.take(MAX_SETS)?.map {
                             it.copy(
@@ -471,5 +466,14 @@ class ActivityStreamsViews(private val db: Database, private val source: StreamS
                 )
             return ActivityStreamData.INT_CHANNELS.fold(base) { bounded, channel -> channel.with(bounded, channel.read(data).aligned()) }
         }
+
+        private fun boundedLengths(lengths: List<Length>) =
+            lengths.take(MAX_LENGTHS).map {
+                it.copy(
+                    elapsed = it.elapsed.coerceAtLeast(0),
+                    stroke = it.stroke?.take(MAX_TOKEN),
+                    strokes = it.strokes?.coerceAtLeast(0),
+                )
+            }
     }
 }

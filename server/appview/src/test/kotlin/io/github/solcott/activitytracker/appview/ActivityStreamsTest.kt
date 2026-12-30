@@ -759,6 +759,23 @@ class ActivityStreamsTest {
     }
 
     @Test
+    fun recordedLengthsAreServedAndHeldToTheLimitsLengthsHave() = testApplication {
+        start()
+        val lengths = listOf(Length(start = 0, elapsed = 30, stroke = "freestyle", strokes = 18))
+        val swim = data.copy(lengths = lengths, recordedLengths = listOf(Length(start = 0, elapsed = 60, strokes = 36)))
+        blobs["bafkswim"] = AtJson.encodeToString(ActivityStreamData.serializer(), swim).encodeToByteArray()
+        streams(Visibility.FOLLOWERS, blob = "bafkswim", channels = swim.channels)
+        for (viewer in listOf(alice, carol)) assertEquals(swim, client.streamsFor(viewer).output().data)
+        client.streamsFor(null).assertNotFound()
+
+        val hostile = List(2_500) { Length(start = it, elapsed = -1, stroke = "x".repeat(100), strokes = -4) }
+        val bounded = ActivityStreamsViews.bounded(swim.copy(recordedLengths = hostile)).recordedLengths.orEmpty()
+        assertEquals(2_000, bounded.size)
+        assertEquals(Length(start = 0, elapsed = 0, stroke = "x".repeat(32), strokes = 0), bounded.first())
+        assertEquals(null, ActivityStreamsViews.bounded(swim.copy(lengths = null)).recordedLengths, "nothing they were replaced by")
+    }
+
+    @Test
     fun aTypedSetIsBoundedWithoutGainingATime() {
         val bounded =
             ActivityStreamsViews.bounded(data.copy(sets = listOf(WorkoutSet(category = "squat", reps = -1), WorkoutSet(elapsed = -5))))
