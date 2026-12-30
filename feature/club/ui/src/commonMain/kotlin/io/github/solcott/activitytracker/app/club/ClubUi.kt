@@ -1,14 +1,13 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,8 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,28 +31,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
+import io.github.solcott.activitytracker.app.RouteEnds
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.mentions.LinkedText
-import io.github.solcott.activitytracker.app.ui.ClubAvatar
-import io.github.solcott.activitytracker.app.ui.ClubBadges
-import io.github.solcott.activitytracker.app.ui.ClubHeaderMosaic
+import io.github.solcott.activitytracker.app.ui.ActivityMap
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
-import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.ErrorText
-import io.github.solcott.activitytracker.app.ui.HeaderAndContentPanes
+import io.github.solcott.activitytracker.app.ui.HeaderOverColumns
 import io.github.solcott.activitytracker.app.ui.ListNote
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
+import io.github.solcott.activitytracker.app.ui.PageHeadline
 import io.github.solcott.activitytracker.app.ui.PersonRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
+import io.github.solcott.activitytracker.app.ui.TitlePlace
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
@@ -67,19 +70,25 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
-import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.OverPhoto
+import io.github.solcott.activitytracker.app.ui.adaptive.PageHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
-import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
+import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WebChromeMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.contentAlignment
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
+import io.github.solcott.activitytracker.app.ui.adaptive.readableSpan
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
-import io.github.solcott.activitytracker.app.ui.clubAvatarShape
+import io.github.solcott.activitytracker.app.ui.adaptive.webChromeMargin
+import io.github.solcott.activitytracker.app.ui.rememberPanesScroll
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.webFooterItem
-import io.github.solcott.activitytracker.app.ui.withoutBottom
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_about
 import io.github.solcott.activitytracker.composeApp.resources.club_accept_invite
@@ -99,79 +108,52 @@ import io.github.solcott.activitytracker.composeApp.resources.club_requested_not
 import io.github.solcott.activitytracker.composeApp.resources.club_rules
 import io.github.solcott.activitytracker.composeApp.resources.club_title
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.lexicon.app.ClubView
+import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A club's page (clubs/club-page, clubs/club-feed, design D9): who it is and its one main action, then the Feed and About control and the
- * chosen tab. About holds About, Rules and Members as groups; Feed holds the members' activities the viewer may see. On Feed a narrow
- * window folds the header into one identity row so the feed starts high, and the control stays pinned under the bar as the list scrolls.
- * From 840dp the full header and the action stay in a 400dp side pane, and the control heads the content pane beside it.
+ * A club's page (clubs/club-page, clubs/club-feed): the club's header on its own colour ([ClubHeader]), what a member's week or a visitor's
+ * goals hold, then the view row, pinned under the bar as the page scrolls, and the chosen view. From 840dp the header runs across two
+ * columns: the view row and its view, and a trailing one with the week or the goals. The Member menu is in the bar, and beside the name on
+ * the web, whose pages have no bar.
  */
 @CircuitInject(ClubScreen::class, SessionScope::class)
 @Composable
 fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     val retry = { state.eventSink(ClubEvent.Retry) }
     var confirmingLeave by rememberSaveable { mutableStateOf(false) }
-    // The list that holds the header: the whole page, or the side pane from 840dp.
-    val identityList = rememberLazyListState()
-    // The list that holds the tab's content: the whole page again, or the content pane from 840dp.
-    val contentList = rememberLazyListState()
-    val headerGone by remember(identityList) { derivedStateOf { identityList.headerScrolledAway() } }
+    val leave = { confirmingLeave = true }
+    val headline = remember { PageHeadline() }
+    val look = rememberClubLook(state)
     AppScaffold(
         topBar = {
-            // The name is the header's; the bar takes it only once the header has scrolled away.
+            // The name is the header's; the bar takes it only once the header's own has scrolled away.
             val name = state.view?.basic?.displayName
             AppTopBar(
                 title = name ?: stringResource(Res.string.club_title),
                 onBack = { state.eventSink(ClubEvent.Back) },
-                titleShown = name == null || headerGone,
+                titleShown = name == null || headline.gone,
+                header = headline.header,
+                ground = look.ground,
+                actions = {
+                    if (name != null && state.action == ClubAction.Member) {
+                        MemberMenu(state, leave, Modifier.padding(end = 8.dp), overPhoto = headline.header == PageHeader.UnderPhoto)
+                    }
+                },
             )
         },
         modifier = modifier,
     ) { padding ->
         ContentStateLayout(state.content, UiError.Kind.LoadClub, retry, contentPadding = padding) { club ->
             if (club != null) {
-                WithWindowWidth(Modifier.fillMaxSize()) { width ->
-                    val leave = { confirmingLeave = true }
-                    val wide = width == WindowWidth.Expanded
-                    if (wide) {
-                        HeaderAndContentPanes(identityList, contentList, DETAILS_MAX_WIDTH) {
-                            LazyColumn(
-                                Modifier.width(SidePaneWidth).fillMaxHeight(),
-                                state = identityList,
-                                contentPadding = padding + PAGE_PADDING,
-                            ) {
-                                identity(state, club, retry, leave)
-                                visitorGoals(state)
-                                week(state, wide = true)
-                            }
-                            LazyColumn(
-                                Modifier.weight(1f, fill = false).widthIn(max = DETAILS_MAX_WIDTH).fillMaxHeight(),
-                                state = contentList,
-                                contentPadding = padding + PAGE_PADDING,
-                            ) {
-                                tabs(state)
-                                tabContent(state)
-                            }
-                        }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val width = WindowWidth.of(maxWidth, maxHeight)
+                    val short = maxHeight < WindowWidth.EXPANDED_MIN_HEIGHT
+                    if (width == WindowWidth.Expanded && state.hasTrailingColumn) {
+                        WideClubPage(state, club.basic, look, padding, headline, retry, leave)
                     } else {
-                        // The feed's pictures run edge to edge on a phone, as in the feed (feed/feed-cards).
-                        CompositionLocalProvider(LocalPageBleed provides if (width == WindowWidth.Compact) PageRhythm.Gutter else 0.dp) {
-                            NarrowClubPage(state, club, identityList, padding + PAGE_PADDING, retry, leave)
-                        }
-                    }
-                    LoadMoreAtEnd(if (wide) contentList else identityList, state.canLoadMoreHere) {
-                        state.eventSink(
-                            when (state.tab) {
-                                ClubTab.Stats -> ClubEvent.LoadMoreBoard
-                                ClubTab.Events -> ClubEvent.LoadMoreEvents
-                                ClubTab.Discussions -> ClubEvent.LoadMoreThreads
-                                ClubTab.Members -> ClubEvent.LoadMoreOrganizations
-                                else -> ClubEvent.LoadMoreFeed
-                            },
-                        )
+                        ClubColumn(state, club.basic, look, padding, headline, maxWidth, short, retry, leave)
                     }
                 }
             }
@@ -208,69 +190,167 @@ fun ClubUi(state: ClubState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The page in one column under 840dp: the header (folded into one row on Feed for a member), then the tab's content. */
+/** The page in one readable column: under 840dp, and in a wider window with nothing for a trailing one. */
+@Suppress("LongParameterList") // The club, how it looks, the window, the bar it tells and what it does.
 @Composable
-private fun NarrowClubPage(
+private fun ClubColumn(
     state: ClubState,
-    club: ClubView,
-    list: LazyListState,
-    listPadding: PaddingValues,
+    club: ClubViewBasic,
+    look: ClubLook,
+    contentPadding: PaddingValues,
+    headline: PageHeadline,
+    window: Dp,
+    short: Boolean,
     retry: () -> Unit,
     leave: () -> Unit,
 ) {
+    val list = rememberLazyListState()
     val footer = showsWebFooter()
-    val direction = LocalLayoutDirection.current
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        state = list,
-        // On the web the site footer closes the page, so no gap under it (ui/web-shell).
-        contentPadding = if (footer) listPadding.withoutBottom(direction) else listPadding,
-    ) {
-        if (state.foldsHeader) memberIdentity(state, retry, leave) else identity(state, club, retry, leave)
-        visitorGoals(state)
-        week(state, wide = false)
-        tabs(state)
-        tabContent(state)
-        if (footer) webFooterItem(list, 16.dp, listPadding)
+    val onWeb = LocalWebChrome.current != null
+    val beside = window >= WindowWidth.MEDIUM_MIN
+    val coveredTop = contentPadding.calculateTopPadding()
+    // A phone's cover runs from the window's top, under the bar.
+    val cover = state.cover.takeIf { !beside }
+    val title = remember { TitlePlace() }
+    val covered = with(LocalDensity.current) { coveredTop.roundToPx() }
+    val gone = rememberHeadlineGone(list, 0, title.bottom, covered)
+    val headerGone = rememberHeadlineGone(list, 0, title.foot, covered)
+    val coverGone = rememberHeadlineGone(list, 0, with(LocalDensity.current) { (CLUB_COVER_HEIGHT - coveredTop).roundToPx() }, covered)
+    val underPhoto = remember(cover != null, coverGone) { computedStateOf { cover != null && !coverGone.value } }
+    SideEffect { headline.follow(gone, headerGone, underPhoto) }
+    val gutter = PageRhythm.Gutter
+    // On the web the words stand on the heading's margins, which the items' own gutters are part of.
+    val side = if (onWeb) webChromeMargin(compact = !beside) - gutter else 0.dp
+    ReadableList(list, Modifier.fillMaxSize(), contentPadding, minSidePadding = side, inset = gutter) { listPadding ->
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = list,
+            // On the web the site footer closes the page, so no gap under it (ui/web-shell).
+            contentPadding = listPadding + PaddingValues(bottom = if (footer) 0.dp else PAGE_FOOT),
+        ) {
+            item(key = HEADER_KEY) {
+                val direction = LocalLayoutDirection.current
+                val start = listPadding.calculateStartPadding(direction)
+                val end = listPadding.calculateEndPadding(direction)
+                // Under the web's bar the photo ends on the content width, past the readable column.
+                val page = readableSpan(window, contentAlignment(), WebChromeMaxWidth, inset = gutter)
+                val trailing = if (onWeb && window >= WindowWidth.EXPANDED_MIN) window - page.start - page.width else end
+                Box(title.item) {
+                    ClubHeader(
+                        state,
+                        club,
+                        look,
+                        HeaderEdges(start + gutter, trailing + gutter, beside, coveredTop, short),
+                        leave,
+                        Modifier.outdent(start, end).then(title.header),
+                        onTitleLayout = title::placed,
+                    )
+                }
+            }
+            item(key = "notes") { ClubNotes(state, retry) }
+            visitorGoals(state)
+            week(state, wide = false)
+            tabs(state)
+            tabContent(state)
+            if (footer) webFooterItem(list, 16.dp, listPadding)
+        }
     }
+    LoadMoreHere(state, list)
 }
-
-/** The header, the main action and what the page says of a club the AppView reads only in part. */
-private fun LazyListScope.identity(state: ClubState, club: ClubView, retry: () -> Unit, leave: () -> Unit) =
-    identityItems(state, retry, leave, showsAction = true) {
-        Header(club, state)
-    }
 
 /**
- * What every club header has around it: the refresh status, the [header], the main action when [showsAction], why an action failed, and
- * what the page says of a club the AppView reads only in part.
+ * From 840dp: the header across the page, then the view row and its view beside a trailing column holding the club's week or a visitor's
+ * goals. The header scrolls away with the page and the columns then scroll on their own ([HeaderOverColumns]).
  */
-internal fun LazyListScope.identityItems(
+@Composable
+private fun WideClubPage(
     state: ClubState,
+    club: ClubViewBasic,
+    look: ClubLook,
+    contentPadding: PaddingValues,
+    headline: PageHeadline,
     retry: () -> Unit,
     leave: () -> Unit,
-    showsAction: Boolean,
-    header: @Composable () -> Unit,
 ) {
-    item(key = "refresh") { RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(horizontal = 16.dp)) }
-    item(key = HEADER_KEY) { header() }
-    if (showsAction) item(key = "action") { MainAction(state, leave) }
-    state.error?.let { error -> item(key = "error") { ErrorText(error, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
-    state.accessNote?.let { note -> item(key = "access") { ListNote(note.string()) } }
+    val content = rememberLazyListState()
+    val aside = rememberLazyListState()
+    val page = rememberPanesScroll()
+    val title = remember { TitlePlace() }
+    val gone = remember(page) { computedStateOf { title.bottom?.let { page.state.value >= it } ?: false } }
+    val headerGone = remember(page) { computedStateOf { page.pastHead } }
+    SideEffect { headline.follow(gone, headerGone) }
+    val gutter = PageRhythm.Gutter
+    HeaderOverColumns(
+        leadList = content,
+        trailingList = aside,
+        contentPadding,
+        page,
+        head = { start, end ->
+            Column(title.item) {
+                val edges = HeaderEdges(start, end, beside = true, coveredTop = contentPadding.calculateTopPadding(), short = false)
+                ClubHeader(state, club, look, edges, leave, title.header, onTitleLayout = title::placed)
+                ClubNotes(state, retry, Modifier.padding(start = start - gutter, end = end - gutter))
+            }
+        },
+        // Both columns' items keep their own gutters.
+        lead = { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = content, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
+                tabs(state)
+                tabContent(state)
+            }
+        },
+        trailing = { padding ->
+            LazyColumn(Modifier.fillMaxSize(), state = aside, contentPadding = PaddingValues(bottom = padding.calculateBottomPadding())) {
+                visitorGoals(state)
+                week(state, wide = true)
+            }
+        },
+        leadMax = ReadableMaxWidth + gutter * 2,
+    )
+    LoadMoreHere(state, content)
 }
 
-/** About, Rules and the first members. */
+/** Loads the shown view's next page once [list] nears its end. */
+@Composable
+private fun LoadMoreHere(state: ClubState, list: LazyListState) {
+    LoadMoreAtEnd(list, state.canLoadMoreHere) {
+        state.eventSink(
+            when (state.tab) {
+                ClubTab.Stats -> ClubEvent.LoadMoreBoard
+                ClubTab.Events -> ClubEvent.LoadMoreEvents
+                ClubTab.Discussions -> ClubEvent.LoadMoreThreads
+                ClubTab.Members -> ClubEvent.LoadMoreOrganizations
+                else -> ClubEvent.LoadMoreFeed
+            },
+        )
+    }
+}
+
+/**
+ * What stands right under the header, on the page's own ground: the page reloading or why it couldn't, why an action failed, and what the
+ * page says of a club the AppView reads only in part.
+ */
+@Composable
+private fun ClubNotes(state: ClubState, retry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        RefreshStatus(state.content, UiError.Kind.LoadClub, retry, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+        state.error?.let { ErrorText(it, Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp)) }
+        state.accessNote?.let { ListNote(it.string()) }
+    }
+}
+
+/** About, Rules, the home area and the first members. */
 internal fun LazyListScope.details(state: ClubState) {
     state.about?.let { about ->
         item(key = "about") {
-            AppGroup(title = stringResource(Res.string.club_about), top = PageRhythm.GroupGap) {
+            AppGroup(title = stringResource(Res.string.club_about), top = groupTop(state, first = true)) {
                 LinkedText(about, onOpen = { state.eventSink(ClubEvent.OpenMention(it)) })
             }
         }
     }
     if (state.rules.isNotEmpty()) {
         item(key = "rules") {
-            AppRowGroup(state.rules, title = stringResource(Res.string.club_rules), top = groupTop(first = state.about == null)) {
+            AppRowGroup(state.rules, title = stringResource(Res.string.club_rules), top = groupTop(state, first = state.about == null)) {
                 index,
                 rule ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -284,11 +364,12 @@ internal fun LazyListScope.details(state: ClubState) {
             }
         }
     }
+    homeArea(state)
     if (state.members.isNotEmpty()) {
         item(key = "members") {
             AppGroup(
                 title = ClubPageTexts.membersHeading(state.memberCount).string(),
-                top = groupTop(first = state.about == null && state.rules.isEmpty()),
+                top = groupTop(state, first = state.about == null && state.rules.isEmpty() && state.homeAreaLine == null),
             ) {
                 AppStripRows(state.members) { _, member ->
                     PersonRow(
@@ -312,18 +393,38 @@ internal fun LazyListScope.details(state: ClubState) {
     }
 }
 
+/** The club's home area on a map in the page's own colours, read as its place's name. */
+private fun LazyListScope.homeArea(state: ClubState) {
+    val area = state.homeAreaLine ?: return
+    item(key = "homeArea") {
+        AppGroup(
+            title = ClubPageTexts.homeAreaHeading.string(),
+            top = groupTop(state, first = state.about == null && state.rules.isEmpty()),
+        ) {
+            val place = state.view?.basic?.homeLocation?.name ?: ClubPageTexts.homeAreaHeading.string()
+            ActivityMap(
+                area,
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clearAndSetSemantics {
+                    contentDescription = place
+                    role = Role.Image
+                },
+                height = HOME_AREA_HEIGHT,
+                ends = RouteEnds.HIDDEN,
+                area = true,
+            )
+        }
+    }
+}
+
 /**
- * The one way in, or out, by membership (design D9): Join or Request to join as the primary; Requested with Cancel; a muted note for an
- * invite-only club; Accept invite and Decline; or, for a member, a quiet Member menu holding Leave.
+ * The one way in by membership, in the header: Join or Request to join as the primary; Requested with Cancel; a muted note for an
+ * invite-only club; or Accept invite and Decline. A member's is the bar's [MemberMenu].
  */
 @Composable
-internal fun MainAction(state: ClubState, leave: () -> Unit) {
+internal fun MainAction(state: ClubState, modifier: Modifier = Modifier) {
     val send = state.eventSink
     val enabled = !state.acting
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    Column(modifier.widthIn(max = ACTION_MAX).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (state.action) {
             ClubAction.Join ->
                 AppButton(onClick = { send(ClubEvent.Join) }, Modifier.fillMaxWidth(), enabled = enabled) {
@@ -353,19 +454,26 @@ internal fun MainAction(state: ClubState, leave: () -> Unit) {
                         Text(stringResource(Res.string.club_invite_decline))
                     }
                 }
-            ClubAction.Member -> MemberMenu(state, enabled, leave)
             ClubAction.SignInAgain -> state.signInNotice?.let { notice -> SignInAgainNoticeUi(notice, { send(ClubEvent.SignInAgain) }) }
+            ClubAction.Member,
             null -> {}
         }
     }
 }
 
-/** The quiet "Member ▾" menu a member's page leads with: Invite people and Manage club for managers, Show my activities here, Leave. */
+/**
+ * The quiet "Member ▾" menu a member's page keeps in its bar: Invite people and Manage club for managers, Show my activities here, Leave.
+ * [overPhoto] sets it on a dark backing, clear of the cover under the bar.
+ */
 @Composable
-internal fun MemberMenu(state: ClubState, enabled: Boolean, leave: () -> Unit) {
+internal fun MemberMenu(state: ClubState, leave: () -> Unit, modifier: Modifier = Modifier, overPhoto: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Box {
-        AppSecondaryButton(onClick = { open = true }, enabled = enabled) {
+    Box(modifier) {
+        AppSecondaryButton(
+            onClick = { open = true },
+            enabled = !state.acting,
+            container = if (overPhoto) OverPhoto else Color.Unspecified,
+        ) {
             Text(stringResource(Res.string.club_member))
             PlatformIcon(AppIcon.ChevronDown, null, Modifier.padding(start = 4.dp))
         }
@@ -411,80 +519,20 @@ private fun Muted(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/**
- * The full header (design D2): the cover and home-area mosaic, the 64px club avatar overlapping its lower edge (or alone without one), the
- * name in headline, a muted line with the sports, place and member count, and the visibility badge for a club that isn't public, an
- * approved steward's badge and its verified domain's. It sits on the page's ground, as the activity page's title block does.
- */
-@Composable
-private fun Header(club: ClubView, state: ClubState) {
-    val mosaic = state.mosaic
-    val line = ClubPageTexts.headerLine(state)
-    val basic = club.basic
-    val ground = MaterialTheme.colorScheme.background
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (mosaic != null) {
-            Box(Modifier.fillMaxWidth()) {
-                ClubHeaderMosaic(mosaic, Modifier.padding(bottom = AVATAR_SIZE / 2))
-                // Ringed in the page's colour, so the avatar reads apart from the mosaic it overlaps.
-                ClubAvatar(
-                    basic,
-                    AVATAR_SIZE,
-                    Modifier.align(Alignment.BottomStart).padding(start = 16.dp).border(AVATAR_RING, ground, clubAvatarShape(AVATAR_SIZE)),
-                )
-            }
-        } else {
-            ClubAvatar(basic, AVATAR_SIZE)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SelectableText {
-                Text(basic.displayName, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-            }
-            line?.let {
-                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            // The visibility badge, an approved steward's "Steward of 14 trails" and its verified domain with its class
-            // (clubs/trail-stewards, clubs/organization-accounts).
-            ClubBadges(
-                ClubTexts.visibility(basic)?.string(),
-                state.stewardBadge?.string(),
-                state.domain,
-                organizationClass = state.organizationClass,
-                marks = state.identityMarks,
-                name = basic.displayName,
-                onOpen = { did, isClub -> state.eventSink(ClubEvent.OpenOrganization(did, isClub)) },
-            )
-            // "Staff of Salt Lake County ✓ slco.gov" for a club linked to an organization account.
-            state.staffOf?.let { staff ->
-                val open = state.openStaffOf
-                FlowRow(
-                    Modifier.then(
-                        if (open == null) Modifier else Modifier.clickable(role = Role.Button) { state.eventSink(open) },
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(staff.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-                    state.staffOfDomain?.let { DomainBadge(it, organizationClass = state.staffOfClass) }
-                }
-            }
-        }
-    }
-}
-
-/** Whether the header has scrolled up out of view, under the top bar: past it, or its bottom edge above the list's content start. */
-private fun LazyListState.headerScrolledAway(): Boolean {
-    val items = layoutInfo.visibleItemsInfo
-    val header = items.firstOrNull { it.key == HEADER_KEY } ?: return items.isNotEmpty() && firstVisibleItemIndex > 0
-    return header.offset + header.size <= 0
-}
-
 internal const val HEADER_KEY = "header"
-private val AVATAR_SIZE = 64.dp
-private val AVATAR_RING = 3.dp
-private val DETAILS_MAX_WIDTH = 640.dp
 
-private val PAGE_PADDING = PaddingValues(vertical = 10.dp)
+/** A joining action's widest, so a button in a wide header isn't a bar. */
+private val ACTION_MAX = 420.dp
+private val HOME_AREA_HEIGHT = 200.dp
+
+/** Under the last row. */
+private val PAGE_FOOT = 10.dp
 
 /** Above a named group: less for the [first] of a view, which follows the tabs. */
-private fun groupTop(first: Boolean): Dp = if (first) PageRhythm.GroupGap else PageRhythm.SectionGap
+private fun groupTop(state: ClubState, first: Boolean): Dp =
+    when {
+        !first -> PageRhythm.SectionGap
+        // A viewer with one view has no tabs, so it follows the header as any group does.
+        state.tabs.isEmpty() -> PageRhythm.GroupGap
+        else -> PageRhythm.UnderTabs
+    }

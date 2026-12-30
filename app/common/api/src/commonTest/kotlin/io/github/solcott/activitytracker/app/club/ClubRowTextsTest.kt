@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 import io.github.solcott.activitytracker.lexicon.app.ClubViewerState
 import io.github.solcott.activitytracker.lexicon.app.ClubVisibility
 import io.github.solcott.activitytracker.lexicon.atgrp.JoinPolicy
+import kotlin.math.pow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -115,5 +116,55 @@ class ClubRowTextsTest {
         val tone = ClubRowTexts.avatarTone(club())
         assertTrue(tone in 0 until ClubRowTexts.AVATAR_TONES)
         assertEquals(tone, ClubRowTexts.avatarTone(club(roles = null)))
+    }
+
+    /** White, muted white (80%) and a white button's label, which is the ground itself, on every club's ground (clubs/club-page). */
+    @Test
+    fun aClubHeadersWordsReadOnEveryGround() {
+        assertEquals(ClubRowTexts.AVATAR_TONES, palettes(dark = false).size)
+        (palettes(dark = false) + palettes(dark = true)).forEach { (_, palette) ->
+            assertTrue(contrast(WHITE, palette.ground) >= 4.5, "white on ${palette.ground.toString(16)}")
+            assertTrue(contrast(mutedOn(palette.ground), palette.ground) >= 4.5, "muted on ${palette.ground.toString(16)}")
+        }
+    }
+
+    @Test
+    fun aClubKeepsItsGroundInDarkAndItsRangesStopAStepEarlier() {
+        val dark = palettes(dark = true)
+        palettes(dark = false).forEach { (tone, light) ->
+            val night = dark.getValue(tone)
+            assertEquals(light.ground, night.ground)
+            assertEquals(light.middleRange, night.frontRange)
+            assertEquals(light.farRange, night.middleRange)
+            listOf(light, night).forEach { palette ->
+                val steps = listOf(palette.ground, palette.farRange, palette.middleRange, palette.frontRange).map(::luminance)
+                assertEquals(steps.sorted(), steps, "lighter toward the front")
+            }
+        }
+    }
+
+    /** Each tone's palette, by its tone. */
+    private fun palettes(dark: Boolean): Map<Int, ClubHeaderPalette> =
+        (0 until 40).map { "did:plc:club$it" }.associate { ClubRowTexts.avatarToneOf(it) to ClubHeaderLook.paletteOf(it, dark) }
+
+    private fun mutedOn(ground: Int): Int =
+        listOf(16, 8, 0).fold(0) { rgb, shift -> rgb or ((0.8 * 255 + 0.2 * ((ground shr shift) and 0xFF)).toInt() shl shift) }
+
+    private fun contrast(one: Int, other: Int): Double {
+        val (dark, light) = listOf(luminance(one), luminance(other)).sorted()
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    private fun luminance(rgb: Int): Double {
+        val (r, g, b) =
+            listOf(16, 8, 0).map { shift ->
+                val c = ((rgb shr shift) and 0xFF) / 255.0
+                if (c <= 0.04045) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+            }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+
+    private companion object {
+        const val WHITE = 0xFFFFFF
     }
 }

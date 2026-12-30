@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -16,6 +17,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
@@ -27,6 +29,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.underTabs
 import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
@@ -37,9 +40,14 @@ import kotlinx.collections.immutable.ImmutableList
 internal fun LazyListScope.trails(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryTrails) }
     item(key = "trails-head") {
-        ContentStateLayout(state.trails, UiError.Kind.LoadClubTrails, retry) { groups ->
+        ContentStateLayout(state.trails, UiError.Kind.LoadClubTrails, retry, spinnerTop(state.trails)) { groups ->
             Column {
-                RefreshStatus(state.trails, UiError.Kind.LoadClubTrails, retry, Modifier.padding(horizontal = 16.dp))
+                RefreshStatus(
+                    state.trails,
+                    UiError.Kind.LoadClubTrails,
+                    retry,
+                    Modifier.padding(start = 16.dp, top = PageRhythm.UnderTabs, end = 16.dp),
+                )
                 if (groups.isEmpty) {
                     EmptyListText(ClubStewardTexts.noTrails.string(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -54,12 +62,15 @@ internal fun LazyListScope.trails(state: ClubState) {
         item(key = "trails-open") { TrailGroup(state, groups.openHeading.string(), groups.open, first = groups.closed.isEmpty()) }
     }
     // A race organizer's granted races, each course under the race's name (segments/trail-updates).
-    groups.races.forEach { race -> item(key = "trails-race-${race.event}") { RaceGroup(state, race) } }
+    val racesLead = groups.closed.isEmpty() && groups.open.isEmpty()
+    groups.races.forEachIndexed { index, race ->
+        item(key = "trails-race-${race.event}") { RaceGroup(state, race, first = racesLead && index == 0) }
+    }
 }
 
 /** A race's course: its name and window as the heading, with Post for the course for posters, over its segment rows. */
 @Composable
-private fun RaceGroup(state: ClubState, race: ClubRaceTrails) {
+private fun RaceGroup(state: ClubState, race: ClubRaceTrails, first: Boolean) {
     AppRowGroup(
         race.rows,
         title = race.name,
@@ -68,6 +79,7 @@ private fun RaceGroup(state: ClubState, race: ClubRaceTrails) {
             if (state.canPostTrails) {
                 { AppGroupAction(race.post.string(), onClick = { state.eventSink(ClubEvent.PostForRace(race.event)) }) }
             } else null,
+        top = trailsTop(first, beside = state.canPostTrails),
     ) { _, row ->
         TrailRow(state, row)
     }
@@ -76,14 +88,15 @@ private fun RaceGroup(state: ClubState, race: ClubRaceTrails) {
 /** A group's heading, with Post to several trailing the first for posters, over its rows. */
 @Composable
 private fun TrailGroup(state: ClubState, heading: String, rows: ImmutableList<ClubTrailRow>, first: Boolean) {
+    val posts = first && state.canPostTrails && state.trailGroups.hasStewardTrails
     AppRowGroup(
         rows,
         title = heading,
         trailing =
-            if (first && state.canPostTrails && state.trailGroups.hasStewardTrails) {
+            if (posts) {
                 { AppGroupAction(ClubStewardTexts.postToSeveral.string(), onClick = { state.eventSink(ClubEvent.PostToSeveral) }) }
             } else null,
-        top = if (first) PageRhythm.GroupGap else PageRhythm.SectionGap,
+        top = trailsTop(first, beside = posts),
     ) { _, row ->
         TrailRow(state, row)
     }
@@ -136,3 +149,15 @@ private fun TrailStatus(state: ClubState, row: ClubTrailRow) {
         StatusBadge(row.statusMark)
     }
 }
+
+/** Over a group's heading: the [first] stands under the tabs, and a button [beside] a heading is the taller of the two. */
+@Composable
+@ReadOnlyComposable
+private fun trailsTop(first: Boolean, beside: Boolean): Dp =
+    when {
+        !first -> PageRhythm.SectionGap
+        beside -> underTabs(HEADING)
+        else -> PageRhythm.UnderTabs
+    }
+
+private val HEADING = 26.dp

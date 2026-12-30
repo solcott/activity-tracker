@@ -4955,6 +4955,16 @@
     <string name="weekday_long_7">Sunday</string>
     <string name="club_tab_events">Events</string>
     <string name="club_week_heading">This week</string>
+    <plurals name="club_week_members">
+        <item quantity="one">Member</item>
+        <item quantity="other">Members</item>
+    </plurals>
+    <plurals name="club_week_activities">
+        <item quantity="one">Activity</item>
+        <item quantity="other">Activities</item>
+    </plurals>
+    <string name="club_home_area">Home area</string>
+    <string name="club_cover_description">Cover photo of %1$s</string>
     <string name="club_week_spoken">This week: events on %1$s, today is %2$s</string>
     <string name="club_week_spoken_none">This week: no events, today is %1$s</string>
     <string name="week_strip_day">%1$s: %2$s</string>

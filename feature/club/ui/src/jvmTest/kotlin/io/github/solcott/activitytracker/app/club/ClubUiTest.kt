@@ -323,9 +323,9 @@ class ClubUiTest {
         show({ ClubUi(ClubSamples.stats.getValue(SampleKind.LOADED)) }) {
             onNodeWithText("Stats").assertExists()
             onNodeWithText("48 activities · 17 members").assertExists()
-            // The totals card, and This week's line over the view row (D1).
+            // The totals, and the header's figures (clubs/club-page).
             onAllNodesWithText("413 km", substring = true).assertCountEquals(2)
-            // This week's card sits over the view, so the board's rows start below the first screen.
+            // The header and the week sit over the view, so the board's rows start below the first screen.
             val list = onNode(hasScrollToIndexAction())
             list.performScrollToNode(hasText("Leaderboard"))
             list.performScrollToNode(hasText("Bob"))
@@ -338,7 +338,7 @@ class ClubUiTest {
     fun aMemberLeftOutOfThisClubsStatsIsOfferedListMe() {
         val events = mutableListOf<ClubEvent>()
         show({ ClubUi(ClubSamples.statsVariants.getValue("notListed").copy(eventSink = { events += it })) }) {
-            onNodeWithText("You're not listed in this club's stats").performScrollTo()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("You're not listed in this club's stats"))
             onNodeWithText("List me").performClick()
         }
         assertEquals(listOf<ClubEvent>(ClubEvent.SetListedHere(true)), events)
@@ -347,7 +347,7 @@ class ClubUiTest {
     @Test
     fun aMemberLeftOutOfEveryClubsStatsIsNotOfferedListMeHere() =
         show({ ClubUi(ClubSamples.statsVariants.getValue("hiddenEverywhere")) }) {
-            onNodeWithText("You're not listed in this club's stats").performScrollTo()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("You're not listed in this club's stats"))
             onNodeWithText("List me").assertDoesNotExist()
         }
 
@@ -366,41 +366,45 @@ class ClubUiTest {
         }
 
     @Test
-    fun aMemberGetsTheIdentityRowAndThisWeek() {
+    fun aMembersHeaderHasTheWeeksFiguresAndTheWeekFollowsIt() {
         val events = mutableListOf<ClubEvent>()
         val state = ClubSamples.feed.getValue(SampleKind.LOADED).copy(eventSink = { events += it })
         show({ ClubUi(state) }) {
-            // The identity row reads as one element; the Member menu stays a control of its own (design D2, D9).
-            onNodeWithContentDescription("Lone Peak Riders, Draper, Utah", substring = true).assertExists()
+            onNodeWithText("Lone Peak Riders").assertExists()
+            onNodeWithText("Ride, Run · Draper, Utah · 37 members").assertExists()
             onNodeWithText("Member").assertExists()
+            // The figures under "This week", then the week, whose heading is only read out.
             onNodeWithText("This week").assertExists()
+            onNodeWithText("17").assertExists()
+            onNodeWithText("48").assertExists()
+            onNodeWithText("413 km").assertExists()
+            onNodeWithContentDescription("This week").assertExists()
             onNodeWithText("Tuesday night ride", substring = true).assertExists()
             onNodeWithContentDescription("This week: events on Tuesday, Saturday, today is Monday").assertExists()
-            onNodeWithText("17 members", substring = true).assertExists()
-            onNodeWithContentDescription("Saturday: Saturday canyon ride").performClick()
+            onNodeWithContentDescription("Saturday: Saturday canyon ride").performScrollTo().performClick()
         }
         assertTrue(events.last() is ClubEvent.OpenEvent)
     }
 
     @Test
-    fun withEventsOffTheWeekShowsOnlyItsTotals() =
+    fun withEventsOffTheHeaderAloneShowsTheWeek() =
         show({ ClubUi(ClubSamples.week.getValue("eventsOff")) }) {
             onNodeWithText("This week").assertExists()
-            onNodeWithContentDescription("This week:", substring = true).assertDoesNotExist()
-            onNodeWithText("17 members", substring = true).assertExists()
+            onNodeWithContentDescription("This week", substring = true).assertDoesNotExist()
+            onNodeWithText("17").assertExists()
         }
 
-    /** Every row of the This week card starts where its totals line does (DESIGN.md "Card rows"). */
+    /** Every row of the club's week starts where the header's words do (DESIGN.md "Card rows"). */
     @Test
-    fun theWeekCardsGoalRowsKeepTheCardsPadding() {
+    fun theWeeksGoalRowsStandUnderTheHeadersWords() {
         show({ ClubUi(ClubSamples.week.getValue("clubGoal")) }) {
-            val totals = onNodeWithText("17 members", substring = true).getBoundsInRoot()
-            assertEquals(totals.left, onNodeWithText("10,000 km in December", useUnmergedTree = true).getBoundsInRoot().left)
+            val words = onNodeWithText("This week").getBoundsInRoot()
+            assertEquals(words.left, onNodeWithText("10,000 km in December", useUnmergedTree = true).getBoundsInRoot().left)
         }
         show({ ClubUi(ClubSamples.week.getValue("setClubGoal")) }) {
-            val totals = onNodeWithText("17 members", substring = true).getBoundsInRoot()
+            val words = onNodeWithText("This week").getBoundsInRoot()
             // The label follows the 24dp plus and the 12dp gap after it.
-            assertEquals(totals.left + 36.dp, onNodeWithText("Set a club goal", useUnmergedTree = true).getBoundsInRoot().left)
+            assertEquals(words.left + 36.dp, onNodeWithText("Set a club goal", useUnmergedTree = true).getBoundsInRoot().left)
         }
     }
 
@@ -409,11 +413,11 @@ class ClubUiTest {
         show({ ClubUi(ClubSamples.week.getValue("nothingThisWeek")) }) { onNodeWithText("This week").assertDoesNotExist() }
 
     @Test
-    fun aboutShowsTheFullHeaderAndOffersAllMembers() {
+    fun aboutLeavesTheWeekOutAndOffersAllMembers() {
         val events = mutableListOf<ClubEvent>()
         val state = ClubSamples.week.getValue("memberOnAbout").copy(eventSink = { events += it })
         show({ ClubUi(state) }) {
-            onNodeWithText("This week").assertDoesNotExist()
+            onNodeWithContentDescription("This week").assertDoesNotExist()
             onNode(hasScrollToIndexAction()).performScrollToNode(hasText("All 37"))
             onNodeWithText("All 37").performClick()
         }

@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -49,7 +48,6 @@ import io.github.solcott.activitytracker.app.ui.PhotoReminderNote
 import io.github.solcott.activitytracker.app.ui.PhotoTilesRow
 import io.github.solcott.activitytracker.app.ui.SignInAgainNoticeUi
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
@@ -103,9 +101,7 @@ internal fun LazyListScope.discussions(state: ClubState) {
     }
     if (state.canPost) {
         item(key = "new-thread") {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                AppButton(onClick = { state.eventSink(ClubEvent.NewThread) }) { Text(ClubDiscussionTexts.newThread.string()) }
-            }
+            ViewAction(ClubDiscussionTexts.newThread.string(), onClick = { state.eventSink(ClubEvent.NewThread) })
         }
     }
     val retry = { state.eventSink(ClubEvent.RetryThreads) }
@@ -117,7 +113,8 @@ internal fun LazyListScope.discussions(state: ClubState) {
         key = "threads",
         empty = { EmptyListText(ClubDiscussionTexts.empty.string()) },
     ) { threads ->
-        AppRowGroup(threads, title = ClubPageTexts.threadsHeading(threads.size).string(), top = PageRhythm.GroupGap) { _, thread ->
+        val top = if (state.canPost) PageRhythm.GroupGap else PageRhythm.UnderTabs
+        AppRowGroup(threads, title = ClubPageTexts.threadsHeading(threads.size).string(), top = top) { _, thread ->
             ClubThreadRow(
                 thread,
                 isNew = state.isNew(thread),

@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +20,6 @@ import io.github.solcott.activitytracker.app.ui.ClubEventDateRow
 import io.github.solcott.activitytracker.app.ui.EmptyListText
 import io.github.solcott.activitytracker.app.ui.LoadMoreAtEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBottomSheet
-import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -56,11 +54,14 @@ internal fun LazyListScope.events(state: ClubState) {
         }
         return
     }
-    if (state.offersNewEvent || state.eventsNeedClubSignIn) {
+    val opens = state.offersNewEvent || state.eventsNeedClubSignIn
+    if (opens) {
         item(key = "new-event") { NewEvent(state) }
     }
     val retry = { state.eventSink(ClubEvent.RetryEvents) }
-    item(key = "events-upcoming") { AppGroupHeader(ClubEventTexts.upcoming.string(), top = PageRhythm.GroupGap) }
+    item(key = "events-upcoming") {
+        AppGroupHeader(ClubEventTexts.upcoming.string(), top = if (opens) PageRhythm.GroupGap else PageRhythm.UnderTabs)
+    }
     pagedRefreshStatus(state.events, UiError.Kind.LoadClubEvents, retry)
     itemsIndexed(state.events.items, key = { _, event -> "up-" + event.uri.value }) { index, event ->
         AppGroupRow(first = index == 0) {
@@ -99,9 +100,7 @@ private fun NewEvent(state: ClubState) {
     if (state.eventsNeedClubSignIn) {
         ClubSignInNote(state.signingInAsClub, onSignIn = { state.eventSink(ClubEvent.SignInAsClub) })
     } else {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            AppButton(onClick = { state.eventSink(ClubEvent.NewEvent) }) { Text(ClubEventTexts.newEvent.string()) }
-        }
+        ViewAction(ClubEventTexts.newEvent.string(), onClick = { state.eventSink(ClubEvent.NewEvent) })
     }
 }
 
