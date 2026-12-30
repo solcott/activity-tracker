@@ -92,6 +92,8 @@ import io.github.solcott.activitytracker.app.ui.webFooterItem
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
+import io.github.solcott.uistate.errorOrNull
+import io.github.solcott.uistate.isLoading
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -202,7 +204,7 @@ private fun ColumnProfile(
             state = listState,
             // On the web the site footer closes the page, so no gap under it (ui/web-shell).
             contentPadding = listPadding + PaddingValues(top = 16.dp, bottom = if (footer) 0.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
         ) {
             item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true), photoInSky = inSky) }
             profileLists(state, retry, motion)
@@ -239,7 +241,7 @@ private fun PanedProfile(
                 Modifier.fillMaxSize(),
                 state = listState,
                 contentPadding = padding,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
             ) {
                 profileLists(state, retry, motion)
             }
@@ -262,7 +264,8 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
                 selected = tabs.indexOfFirst { it.tab == state.shownTab },
                 onSelect = { state.eventSink(ProfileEvent.SelectTab(tabs[it].tab)) },
                 // The list pads its items; the tabs' line runs to its edges and their first name stays on the gutter.
-                modifier = motion.modifierFor(MotionKeys.TABS).fillMaxWidth().outdent(PageRhythm.Gutter),
+                modifier =
+                    Modifier.closeUp(LIST_SPACING).then(motion.modifierFor(MotionKeys.TABS)).fillMaxWidth().outdent(PageRhythm.Gutter),
             )
         }
     }
@@ -273,6 +276,7 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
         ProfileTab.Members ->
             vouchedOrganizations(
                 state.members,
+                top = if (state.underTabs) PageRhythm.UnderTabs else 8.dp,
                 onOpen = { did, isClub -> state.eventSink(ProfileEvent.OpenOrganization(did, isClub)) },
                 onRetry = { state.eventSink(ProfileEvent.RetryMembers) },
             )
@@ -287,14 +291,23 @@ private fun LazyListScope.profileLists(state: ProfileState, retry: () -> Unit, m
 private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Unit, motion: ProfileLayoutMotion?) {
     if (state.activitiesHidden) {
         // Reached by URI only: the athlete is left out of lists, so their activities wait behind a warning.
-        item(key = HIDDEN_KEY) { HiddenCard(onShow = { state.revealed.eventSink(state.hiddenKey) }) }
+        item(key = HIDDEN_KEY) {
+            HiddenCard(onShow = { state.revealed.eventSink(state.hiddenKey) }, Modifier.padding(top = state.topOf(0.dp)))
+        }
     } else if (state.showsActivities) {
-        item(key = ACTIVITIES_STATUS_KEY) { RefreshStatus(state.activities, UiError.Kind.LoadActivities, retry) }
+        // Only when it says something: an empty item would still take the list's spacing.
+        val status = state.activities.isLoading || state.activities.errorOrNull != null
+        if (status) {
+            item(key = ACTIVITIES_STATUS_KEY) {
+                RefreshStatus(state.activities, UiError.Kind.LoadActivities, retry, Modifier.padding(top = state.topOf(0.dp)))
+            }
+        }
         // Workouts other apps shared lead the athlete's own list with one way to bring them all in (feed/formy-adoption).
         if (state.offersBringInAll) {
             item(key = BRING_IN_ALL_KEY) {
                 AppBanner(
                     AppBannerTone.Info,
+                    Modifier.padding(top = if (status) 0.dp else state.topOf(0.dp)),
                     action = {
                         AppTextButton(onClick = { state.eventSink(ProfileEvent.BringInAll) }) {
                             Text(ProfileTexts.bringInAllAction.string())
@@ -313,7 +326,8 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
                 authorClickable = false,
                 state.revealed,
                 onEvent,
-                motion.modifierFor(MotionKeys.activity(activity.uri.value)),
+                Modifier.padding(top = if (i == 0 && !status && !state.offersBringInAll) state.topOf(CARD_SPACE) else 0.dp)
+                    .then(motion.modifierFor(MotionKeys.activity(activity.uri.value))),
                 divider = i > 0,
             )
         }
@@ -321,6 +335,7 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
             item(key = NO_ACTIVITIES_KEY) {
                 Text(
                     ProfileTexts.activitiesEmpty.string(),
+                    Modifier.padding(top = state.topOf(0.dp)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -340,13 +355,15 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
             state.viewerDid,
             state.reporting.available,
             onEvent = { state.eventSink(ProfileEvent.Post(it)) },
-            modifier = motion.modifierFor(MotionKeys.post(post.uri.value)),
+            modifier =
+                Modifier.padding(top = if (i == 0) postTop(state) else 0.dp).then(motion.modifierFor(MotionKeys.post(post.uri.value))),
             divider = i > 0,
         )
     }
     pagedFooter(state.posts, UiError.Kind.LoadPosts, retry) {
         Text(
             ProfileTexts.postsEmpty.string(),
+            Modifier.padding(top = state.topOf(0.dp)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

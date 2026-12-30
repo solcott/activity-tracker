@@ -97,12 +97,24 @@ private val CARD_TOP = 4.dp
 /** A button that opens a view (New event, New thread), under the tabs. */
 @Composable
 internal fun ViewAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(start = 16.dp, top = underTabs(BUTTON), end = 16.dp, bottom = 6.dp)) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                top = underTabs(MaterialTheme.typography.labelLarge, BUTTON_PADDING, atLeast = BUTTON),
+                end = 16.dp,
+                bottom = 6.dp,
+            ),
+    ) {
         AppButton(onClick = onClick) { Text(label) }
     }
 }
 
 private val BUTTON = 40.dp
+
+/** A button's space over and under its label. */
+private val BUTTON_PADDING = 16.dp
 
 private const val TABS_KEY = "tabs"
 

@@ -71,7 +71,7 @@ fun ClubDiscoverUi(state: ClubDiscoverState, modifier: Modifier = Modifier) {
                 SearchField(
                     state.query,
                     stringResource(Res.string.clubs_search_hint),
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, top = frame.top, end = 16.dp, bottom = 8.dp),
                     autoFocus = state.focusOnOpen || frame.focus,
                 )
                 SideEffect(frame.focus) { if (frame.focus) frame.onFocused() }

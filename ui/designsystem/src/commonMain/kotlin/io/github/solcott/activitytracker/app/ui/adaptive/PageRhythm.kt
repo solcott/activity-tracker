@@ -4,6 +4,7 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -45,3 +46,12 @@ object PageRhythm {
 @Composable
 @ReadOnlyComposable
 fun underTabs(seen: Dp): Dp = PageRhythm.UnderTabs - ((LocalMinimumInteractiveComponentSize.current - seen) / 2).coerceAtLeast(0.dp)
+
+/**
+ * [underTabs] for one line of [text] with a touch target, with [padding] over and under it in all and drawn at least [atLeast] tall: it
+ * grows with the reader's text size, so what is taken off for its target shrinks.
+ */
+@Composable
+@ReadOnlyComposable
+fun underTabs(text: TextStyle, padding: Dp = 0.dp, atLeast: Dp = 0.dp): Dp =
+    underTabs(with(LocalDensity.current) { text.lineHeight.toDp() + padding }.coerceAtLeast(atLeast))

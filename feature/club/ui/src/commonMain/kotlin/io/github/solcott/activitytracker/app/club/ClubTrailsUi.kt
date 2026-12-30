@@ -156,8 +156,6 @@ private fun TrailStatus(state: ClubState, row: ClubTrailRow) {
 private fun trailsTop(first: Boolean, beside: Boolean): Dp =
     when {
         !first -> PageRhythm.SectionGap
-        beside -> underTabs(HEADING)
+        beside -> underTabs(PageRhythm.heading)
         else -> PageRhythm.UnderTabs
     }
-
-private val HEADING = 26.dp

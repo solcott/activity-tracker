@@ -157,7 +157,7 @@ private fun LazyListScope.comingUp(state: ClubsHomeState) {
     item(key = "coming-up") {
         AppGroupHeader(
             ClubEventTexts.comingUp.string(),
-            top = if (state.inviteTitle == null) PageRhythm.GroupGap else PageRhythm.SectionGap,
+            top = if (state.inviteTitle == null) opensTop(state) else PageRhythm.SectionGap,
         )
     }
     itemsIndexed(state.comingUp, key = { _, upcoming -> "coming-" + upcoming.event.uri.value }) { index, upcoming ->
@@ -179,7 +179,7 @@ private fun LazyListScope.yours(state: ClubsHomeState) {
         val requested = state.requested
         val open = { club: ClubViewBasic -> state.eventSink(ClubsHomeEvent.Open(club.did.value)) }
         // The first thing on the page unless an invite or something coming up leads it.
-        val top = if (state.comingUp.isEmpty() && state.inviteTitle == null) PageRhythm.GroupGap else PageRhythm.SectionGap
+        val top = if (state.comingUp.isEmpty() && state.inviteTitle == null) opensTop(state) else PageRhythm.SectionGap
         ClubRowsCard(heading.string(), clubs.size + requested.size, top = top) { index ->
             if (index < clubs.size) {
                 ClubRow(clubs[index], ClubRowKind.Member, onClick = { open(clubs[index]) })
@@ -191,6 +191,13 @@ private fun LazyListScope.yours(state: ClubsHomeState) {
     }
 }
 
+/** Whether an intro opens the view ([intro]). */
+private val ClubsHomeState.hasIntro: Boolean
+    get() = needsSignIn || isNew
+
+/** Over Your clubs' first group: right under the tabs, or a group after the intro. */
+private fun opensTop(state: ClubsHomeState) = if (state.hasIntro) PageRhythm.GroupGap else PageRhythm.UnderTabs
+
 /** The view's intro: signing in again for a session that predates clubs, else what clubs are for a new athlete (design D6, D7). */
 private fun LazyListScope.intro(state: ClubsHomeState) {
     if (state.needsSignIn) {
@@ -200,7 +207,7 @@ private fun LazyListScope.intro(state: ClubsHomeState) {
             AppNotice(
                 stringResource(Res.string.clubs_title),
                 stringResource(Res.string.clubs_empty),
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, top = PageRhythm.UnderTabs, end = 16.dp, bottom = 8.dp),
             )
         }
     }
@@ -215,6 +222,7 @@ private fun Discover(state: ClubsHomeState, padding: PaddingValues) {
             focus = state.focusSearch,
             onFocused = { state.eventSink(ClubsHomeEvent.SearchFocused) },
             lead = { intro(state) },
+            top = if (state.hasIntro) 8.dp else PageRhythm.UnderTabs,
         )
     CompositionLocalProvider(LocalClubDiscoverFrame provides frame) {
         SubCircuitContent(
@@ -239,8 +247,8 @@ private fun InviteRow(state: ClubsHomeState) {
     val open = { state.eventSink(ClubsHomeEvent.OpenInvites) }
     val label = state.inviteLabel?.string().orEmpty()
     AppTintedRow(
-        // With the row's own 8dp, a group's gap under the tabs.
-        Modifier.padding(top = PageRhythm.GroupGap - 8.dp),
+        // The row has 8dp of its own.
+        Modifier.padding(top = opensTop(state) - 8.dp),
         onClick = open,
         contentModifier =
             Modifier.clearAndSetSemantics {

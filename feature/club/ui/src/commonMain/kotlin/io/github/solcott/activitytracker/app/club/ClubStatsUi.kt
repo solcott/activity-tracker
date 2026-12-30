@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.BoardChipRow
@@ -65,7 +66,9 @@ private fun StatsHead(state: ClubState, content: ClubStatsContent) {
     val now = LocalClock.current.now()
     val zone = LocalTimeZone.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BoardChipRow(Modifier.padding(top = underTabs(CHIP) - CHIP_ROW_TOP)) {
+        BoardChipRow(
+            Modifier.padding(top = (underTabs(MaterialTheme.typography.labelLarge, atLeast = CHIP) - CHIP_ROW_TOP).coerceAtLeast(0.dp)),
+        ) {
             state.statsChoices.forEachIndexed { index, choice ->
                 BoardChoiceChip(
                     choice,
