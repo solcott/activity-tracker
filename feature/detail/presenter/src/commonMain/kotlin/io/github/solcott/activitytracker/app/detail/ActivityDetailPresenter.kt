@@ -53,6 +53,7 @@ import io.github.solcott.activitytracker.app.site.CreateSiteScreen
 import io.github.solcott.activitytracker.app.site.RouteScreen
 import io.github.solcott.activitytracker.app.site.SiteScreen
 import io.github.solcott.activitytracker.app.trim.TrimScreen
+import io.github.solcott.activitytracker.app.ui.narrowerCategories
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityExporter
 import io.github.solcott.activitytracker.data.activity.ActivityManager
