@@ -66,7 +66,7 @@ The duration SHALL be entered as hours, minutes and seconds, from 1 second to 72
 - **THEN** Save is unavailable, and the save bar asks for a duration
 
 ### Requirement: Optional figures
-Add activity SHALL offer distance, elevation gain and temperature, and, under More figures, average and max heart rate, average power and calories. All SHALL be optional, and an empty one SHALL store nothing. A distance or elevation gain of 0 SHALL store nothing.
+Add activity SHALL offer distance, elevation gain and temperature, and, under More figures, average and max heart rate, average power and calories. All SHALL be optional, and an empty one SHALL store nothing. A distance or elevation gain of 0 SHALL store nothing. For a dive, the temperature SHALL be the Dive strip's water temperature instead, and distance and elevation gain SHALL be left out while empty (`feed/dive-editor`).
 
 #### Scenario: Gym bike
 - **WHEN** alice opens More figures on a 40-minute indoor ride and enters 142 average heart rate and 380 calories
@@ -75,6 +75,14 @@ Add activity SHALL offer distance, elevation gain and temperature, and, under Mo
 #### Scenario: Left closed
 - **WHEN** alice saves without opening More figures
 - **THEN** the activity has no heart rate, power or calories
+
+#### Scenario: Temperature typed before the sport
+- **WHEN** alice enters a temperature of 26 °C and then picks a dive as the sport
+- **THEN** the Dive strip's water temperature reads 26, and the figures no longer show a temperature
+
+#### Scenario: Distance on a dive
+- **WHEN** alice enters a distance of 0.4 km and then picks a dive
+- **THEN** the distance stays in the figures, and elevation gain is left out
 
 ### Requirement: Figures have limits
 A figure SHALL be refused outside these limits: distance 10,000 km, elevation gain 100,000 m, temperature −100 to 100 °C, heart rate 20 to 300 bpm, average power 1 to 5,000 W, calories 1 to 50,000. Max heart rate SHALL NOT be below the average. A refused figure SHALL say why under its field, and Save SHALL wait.
@@ -175,7 +183,7 @@ On iOS the date and start SHALL use the system's date and time pickers, and the 
 - **THEN** every label and value is readable in full, and nothing overlaps
 
 ### Requirement: Add activity offers what the sport brings
-Add activity SHALL offer, in one card with Sport and under the rules Edit activity follows: Crag for a climb, Routes for a climb that isn't indoors, Venue for a sport some venue facility admits, Dive site for a dive, and Sets for a workout. All SHALL be optional. A sport that brings none SHALL show Sport alone.
+Add activity SHALL offer, in one card with Sport and under the rules Edit activity follows: Crag for a climb, Routes for a climb that isn't indoors, Venue for a sport some venue facility admits, Dive site and Dive for a dive, and Sets for a workout. All SHALL be optional. A sport that brings none SHALL show Sport alone.
 
 #### Scenario: A climb
 - **WHEN** alice picks Climb in Add activity

@@ -55,7 +55,7 @@ A dive with neither a track nor streams SHALL offer UDDF and FIT alone when its 
 - **THEN** no Export is offered
 
 ### Requirement: A typed dive exports without a profile
-A UDDF or FIT export of a dive with no samples SHALL hold the dive's start, duration, summary, gases and tanks and no depth profile, and SHALL NOT invent one. Importing the file SHALL give back the same summary, gases and tanks.
+A UDDF or FIT export of a dive with no samples SHALL hold the dive's start, duration, summary, gases and tanks and no depth profile, and SHALL NOT invent one. Importing the UDDF SHALL give back the same figures, gases and tanks, except bottom time, water type and air use, which it leaves out. Importing the FIT SHALL give back the same figures, gases and tank pressures, with the temperature in whole degrees and without the site, visibility, air use and each tank's size and gas.
 
 #### Scenario: Round trip of a typed dive
 - **WHEN** an athlete exports as UDDF a typed dive with a max depth of 30.2 m, visibility of 25 m and two tanks, and imports the file

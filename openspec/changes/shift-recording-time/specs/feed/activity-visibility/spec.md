@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Edit activity groups what it changes in three cards
-Edit activity SHALL show three headed cards on every platform, each strip or row folded until opened, with its value on one line: About it (Sport, Title and description, Photos, Gear, Dive site for a dive, When and Figures for a manual entry or a recording), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
+Edit activity SHALL show three headed cards on every platform, each strip or row folded until opened, with its value on one line: About it (Sport, Title and description, Photos, Gear, a dive's Dive site, When, Figures, and a manual entry's Dive), Who sees it (the activity, then each detail category it offers), and The recording (Trim, Combine and People where offered, and Leave out of segment leaderboards where offered). A card with nothing offered SHALL be left out.
 
 #### Scenario: A ride with heart rate and power
 - **WHEN** alice opens Edit on her Followers ride with a route, heart rate and power, three photos and a bike
@@ -28,3 +28,7 @@ Edit activity SHALL show three headed cards on every platform, each strip or row
 #### Scenario: A treadmill run
 - **WHEN** alice opens Edit on a treadmill run her watch recorded without calories
 - **THEN** About it shows Figures after Sport, folded, reading its distance, time and pace
+
+#### Scenario: Typed dive
+- **WHEN** an athlete opens Edit activity on a dive they entered by hand
+- **THEN** About it shows Dive site, then Dive with its depth, temperature and tanks on one line
