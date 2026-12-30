@@ -5,6 +5,19 @@ import SwiftUI
 /// while closed, which beside rows that open a page reads as a push.
 struct StripDisclosureStyle: DisclosureGroupStyle {
     func makeBody(configuration: Configuration) -> some View {
+        DisclosureHeader(configuration: configuration)
+        if configuration.isExpanded {
+            // SwiftUI gives a group inside another group's content the system's style again.
+            configuration.content.disclosureGroupStyle(self)
+        }
+    }
+}
+
+/// The button that opens and closes a disclosure group: its label and the strip's chevron, read with whether it is expanded.
+struct DisclosureHeader: View {
+    let configuration: DisclosureGroupStyleConfiguration
+
+    var body: some View {
         Button {
             configuration.isExpanded.toggle()
         } label: {
@@ -16,10 +29,6 @@ struct StripDisclosureStyle: DisclosureGroupStyle {
         }
         .buttonStyle(.plain)
         .accessibilityValue(Text(LabelText.shared.expanded(expanded: configuration.isExpanded)))
-        if configuration.isExpanded {
-            // SwiftUI gives a group inside another group's content the system's style again.
-            configuration.content.disclosureGroupStyle(self)
-        }
     }
 }
 

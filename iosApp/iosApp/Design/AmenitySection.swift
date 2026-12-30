@@ -58,16 +58,7 @@ struct AmenitySection: View {
 private struct ExpandInPlaceStyle: DisclosureGroupStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                configuration.isExpanded.toggle()
-            } label: {
-                HStack(spacing: 8) {
-                    configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-                    StripChevron(open: configuration.isExpanded)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            DisclosureHeader(configuration: configuration)
             if configuration.isExpanded {
                 configuration.content
             }
