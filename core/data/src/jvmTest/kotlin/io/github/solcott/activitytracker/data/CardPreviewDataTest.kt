@@ -15,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Instant
 
 /** feed/feed-cards: the previews a saved activity's record carries for its feed card, built from its streams. */
 class CardPreviewDataTest {
@@ -148,6 +149,33 @@ class CardPreviewDataTest {
         assertEquals(listOf(99), CardPreviewData.lengthRests(swim), "halfway, as in the swim")
         assertEquals(400, CardPreviewData.lengthCount(swim))
         assertEquals(ActivityRecord.MAX_LENGTH_TIMES, CardPreviewData.lengthTimes(lengths(201))?.size)
+    }
+
+    private val typedSwim =
+        ActivityRecord(
+            sport = "swim",
+            startedAt = Instant.fromEpochSeconds(1_767_000_000),
+            elapsedTime = 1_950,
+            createdAt = Instant.fromEpochSeconds(1_767_000_000),
+            poolLength = 2_286,
+            lengthCount = 64,
+        )
+
+    @Test
+    fun aTypedCountStaysWhereNothingCountsTheLengths() {
+        assertEquals(64, CardPreviewData.summarized(typedSwim, null).lengthCount)
+        assertEquals(64, CardPreviewData.summarized(typedSwim, sets(WorkoutSet(reps = 5))).lengthCount)
+        assertEquals(64, CardPreviewData.withCore(typedSwim, null).lengthCount)
+        assertEquals(64, CardPreviewData.withoutCore(typedSwim).lengthCount)
+    }
+
+    @Test
+    fun aRecordedCountFollowsItsLengths() {
+        val recorded = CardPreviewData.summarized(typedSwim, lengths(6))
+        assertEquals(6, recorded.lengthCount)
+        assertNull(CardPreviewData.summarized(recorded, null).lengthCount, "a trim that leaves no length")
+        assertNull(CardPreviewData.withoutCore(recorded).lengthCount, "lengths narrower than the swim")
+        assertEquals(6, CardPreviewData.withCore(CardPreviewData.withoutCore(recorded), lengths(6)).lengthCount)
     }
 
     @Test

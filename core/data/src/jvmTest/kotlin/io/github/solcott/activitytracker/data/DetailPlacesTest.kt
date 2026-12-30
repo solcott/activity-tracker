@@ -322,7 +322,8 @@ class DetailPlacesTest {
     }
 
     private fun assertLengthsStayOnlyMe(uri: AtUri) {
-        assertFalse("lengthTimes" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the repo is public")
+        val summaries = setOf("lengthTimes", "lengthCount")
+        assertEquals(emptySet(), record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!).keys intersect summaries, "the repo is public")
         assertTrue(StreamChannel.LENGTHS in streamsChannels(Visibility.SELF, uri.rkey!!))
         assertFalse(stored.getValue(repo)["${Nsid.FEED_ACTIVITY_STREAMS}/${uri.rkey}"].toString().contains(StreamChannel.LENGTHS))
     }
@@ -356,6 +357,31 @@ class DetailPlacesTest {
         assertLengthsStayOnlyMe(uri)
     }
 
+    /** record/manual-entry: typed lengths are the swim's own, so they go where it goes. */
+    @Test
+    fun aTypedSwimsLengthsMoveWithIt() = runTest {
+        val s = session()
+        val swim =
+            ActivityDraft(
+                ActivityType(Sport.SWIM),
+                title = null,
+                description = null,
+                startedAt = splitRun(VisibilityChoice.PUBLIC).startedAt,
+                elapsed = 32.minutes,
+                distanceMeters = 1_463.0,
+                poolLengthCentimeters = 2_286,
+                lengthCount = 64,
+                visibility = Visibility.PUBLIC,
+            )
+        val uri = s.activities.publish(swim)
+        s.outbox.drain()
+        fun count(place: String) = record(place, Nsid.FEED_ACTIVITY, uri.rkey!!).getValue("lengthCount").jsonPrimitive.content
+        assertEquals("64", count(repo))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice(Visibility.FOLLOWERS))
+        s.outbox.drain()
+        assertEquals("64", count(Visibility.FOLLOWERS))
+    }
+
     @Test
     fun aPrivateWorkoutMadePublicWithItsSetsOnlyMeKeepsThemPrivate() = runTest {
         val s = session()
@@ -378,7 +404,7 @@ class DetailPlacesTest {
     fun aSwimWhoseLengthsAreBackAtItsTierHasItsPictureAgain() = runTest {
         val s = session()
         val uri = s.privateSwim()
-        val summaries = setOf("lengthTimes", "lengthRests")
+        val summaries = setOf("lengthTimes", "lengthRests", "lengthCount")
         val before = record(Visibility.SELF, Nsid.FEED_ACTIVITY, uri.rkey!!).filterKeys { it in summaries }
         s.manager.setVisibility(view(uri, Visibility.SELF), VisibilityChoice.PUBLIC, widenCoreCharts = false)
         s.outbox.drain()

@@ -26,7 +26,8 @@ object CardPreviewData {
     const val MIN_DEPTH_POINTS = 2
 
     /**
-     * [record] with every summary [streams] give over its elapsed time, and none it held before: what a save, a combine and a trim write.
+     * [record] with every summary [streams] give over its elapsed time, and none it held before but a typed [lengthCount][typedCount]: what
+     * a save, a combine and a trim write.
      */
     fun summarized(record: ActivityRecord, streams: ActivityStreamData?): ActivityRecord =
         record
@@ -36,7 +37,7 @@ object CardPreviewData {
                 skiRuns = skiRuns(record.sport, record.subSport, streams),
                 lengthTimes = lengthTimes(streams),
                 lengthRests = lengthRests(streams),
-                lengthCount = lengthCount(streams),
+                lengthCount = lengthCount(streams) ?: typedCount(record),
                 heartRateProfile = heartRateProfile(streams, record.elapsedTime),
                 powerProfile = powerProfile(streams, record.elapsedTime),
             )
@@ -48,9 +49,10 @@ object CardPreviewData {
 
     /**
      * [record] without its lengths' summaries: they are core, at the activity's own tier, so an activity whose lengths are stored narrower
-     * than it gives none (feed/effort-pictures).
+     * than it gives none (feed/effort-pictures). A number typed for a manual swim is at the activity's own tier, so it stays.
      */
-    fun withoutCore(record: ActivityRecord): ActivityRecord = record.copy(lengthTimes = null, lengthRests = null, lengthCount = null)
+    fun withoutCore(record: ActivityRecord): ActivityRecord =
+        record.copy(lengthTimes = null, lengthRests = null, lengthCount = typedCount(record))
 
     /**
      * [record] with its lengths' summaries from [streams] where it holds none ([withoutCore] took them): for one whose lengths are stored
@@ -62,8 +64,11 @@ object CardPreviewData {
             record.copy(
                 lengthTimes = lengthTimes(streams),
                 lengthRests = lengthRests(streams),
-                lengthCount = lengthCount(streams),
+                lengthCount = lengthCount(streams) ?: typedCount(record),
             )
+
+    /** The number of lengths typed for [record]: a count with no lengths behind it; null for a recorded swim's. */
+    private fun typedCount(record: ActivityRecord): Int? = record.lengthCount.takeIf { record.lengthTimes == null }
 
     /**
      * Millimeters per second: each active lap's average speed ([averageSpeed], as the lap table reads it), rest laps left out; null with

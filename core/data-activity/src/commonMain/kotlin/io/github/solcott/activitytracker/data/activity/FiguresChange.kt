@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 /**
  * The figures of a manual entry an edit changed (record/manual-entry), or those typed into a recording (feed/figure-corrections), each null
  * when it didn't, so two devices' changes to different figures both last. Units are the record's: seconds, meters, tenths of a degree,
- * beats per minute, watts and kilocalories.
+ * beats per minute, watts, kilocalories, and centimeters for the pool.
  */
 @Serializable
 data class FiguresChange(
@@ -28,11 +28,15 @@ data class FiguresChange(
     val calories: FigureEdit? = null,
     /** What changed of a typed dive's own figures; null when nothing did. */
     val dive: DiveChange? = null,
+    /** A typed swim's pool and its number of lengths; the distance they come to is [distance], set beside them. */
+    val poolLength: FigureEdit? = null,
+    val lengthCount: FigureEdit? = null,
 ) {
     val isEmpty: Boolean
         get() = this == NONE
 
     /** This change followed by a [later] one, whose figures win. */
+    @Suppress("CyclomaticComplexMethod") // One choice per figure.
     fun then(later: FiguresChange): FiguresChange =
         FiguresChange(
             startedAt = later.startedAt ?: startedAt,
@@ -45,6 +49,8 @@ data class FiguresChange(
             avgPower = later.avgPower ?: avgPower,
             calories = later.calories ?: calories,
             dive = later.dive?.let { dive?.then(it) ?: it } ?: dive,
+            poolLength = later.poolLength ?: poolLength,
+            lengthCount = later.lengthCount ?: lengthCount,
         )
 
     private companion object {
@@ -79,6 +85,11 @@ fun ActivityRecord.withFigures(change: FiguresChange?): ActivityRecord {
             avgPower = change.avgPower.over(avgPower),
             calories = change.calories.over(calories),
             dive = dive.with(change.dive, change.elapsedTime ?: elapsedTime, timeChanged = change.elapsedTime != null),
+            poolLength = change.poolLength.over(poolLength),
+            lengthCount = change.lengthCount.over(lengthCount),
+            // A manual entry has no lengths to time, and times from another app would be of another swim now.
+            lengthTimes = lengthTimes.takeIf { change.poolLength == null && change.lengthCount == null },
+            lengthRests = lengthRests.takeIf { change.poolLength == null && change.lengthCount == null },
         )
     return if (change.elapsedTime == null && change.distance == null) figures
     else

@@ -172,7 +172,7 @@
             "items": { "type": "integer", "minimum": 0 },
             "description": "The positions in lengthTimes, from 0, of the lengths the swimmer rested after."
           },
-          "lengthCount": { "type": "integer", "minimum": 0, "description": "All the swim's lengths, rests left out, which lengthTimes may have averaged into fewer." },
+          "lengthCount": { "type": "integer", "minimum": 0, "description": "How many lengths of the pool were swum, rests left out: counted by the client from the activity's lengths, which lengthTimes may have averaged into fewer, or typed for a swim entered by hand, which has no lengthTimes." },
           "heartRateProfile": {
             "type": "array",
             "maxLength": 60,

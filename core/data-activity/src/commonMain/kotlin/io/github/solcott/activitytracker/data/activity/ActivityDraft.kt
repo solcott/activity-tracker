@@ -114,6 +114,8 @@ data class ActivityDraft(
     val devices: ImportedDevices? = null,
     /** A pool swim's pool length, in centimeters. */
     val poolLengthCentimeters: Int? = null,
+    /** How many lengths were swum, typed by hand; lengths in the [streams] are counted instead. */
+    val lengthCount: Int? = null,
     /** The device's cycle count: steps, strokes or pushes by sport ([ActivityRecord.cycles]). */
     val cycles: Int? = null,
     val avgStrokeDistanceCentimeters: Int? = null,
@@ -229,6 +231,7 @@ data class ActivityDraft(
                 grit = grit?.let { (it * TENTHS).roundToInt().coerceAtLeast(0) },
                 flow = flow?.let { (it * TENTHS).roundToInt().coerceAtLeast(0) },
                 poolLength = poolLengthCentimeters,
+                lengthCount = lengthCount,
                 cycles = cycles,
                 avgStrokeDistance = avgStrokeDistanceCentimeters,
                 utcOffset = utcOffsetMinutes?.takeIf { it in ActivityRecord.MIN_UTC_OFFSET..ActivityRecord.MAX_UTC_OFFSET },
@@ -287,6 +290,7 @@ data class ActivityDraft(
             flow,
             trainingLoad,
             poolLengthCentimeters,
+            lengthCount,
             cycles,
             avgStrokeDistanceCentimeters,
             utcOffsetMinutes,

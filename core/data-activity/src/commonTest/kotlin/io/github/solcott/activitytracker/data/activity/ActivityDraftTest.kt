@@ -119,6 +119,26 @@ class ActivityDraftTest {
     }
 
     @Test
+    fun aTypedSwimKeepsItsPoolAndItsCount() {
+        val swim =
+            ActivityDraft(
+                ActivityType(Sport.SWIM, SubSport.POOL),
+                title = null,
+                description = null,
+                startedAt = start,
+                elapsed = 32.minutes,
+            )
+        fun ActivityDraft.saved() = toRecord(start).let { it.poolLength to it.lengthCount }
+        assertEquals(2286 to 64, swim.copy(poolLengthCentimeters = 2286, lengthCount = 64).saved())
+        assertEquals(2286 to null, swim.copy(poolLengthCentimeters = 2286).saved())
+        assertEquals(null to 64, swim.copy(lengthCount = 64).saved())
+        assertEquals(null to null, swim.saved())
+        val counted = swim.copy(poolLengthCentimeters = 2286, lengthCount = 64)
+        assertEquals(swim.heldCategories(), counted.heldCategories(), "both are as visible as the swim")
+        assertFalse(counted == counted.copy(lengthCount = 65))
+    }
+
+    @Test
     fun indoorImportHasNoTrack() {
         val draft = ActivityDraft.fromImport(imported(emptyList()), type = ActivityType(Sport.RIDE, SubSport.INDOOR), title = null)
         assertTrue(draft.route.isEmpty())
