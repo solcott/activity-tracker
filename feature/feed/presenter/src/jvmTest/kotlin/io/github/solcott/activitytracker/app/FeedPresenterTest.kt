@@ -1183,11 +1183,12 @@ class FeedPresenterTest {
     fun aGoalMetSinceTheLastLoadIsCelebratedOnce() = runTest {
         goalsServed = listOf(weeklyGoal(GoalOutcome.IN_PROGRESS))
         presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), http = appView) {
-            assertTrue(awaitUntil { it.goals.showsAny }.goals.celebrating.isEmpty())
+            val loaded = awaitUntil { it.goals.showsAny && !it.content.isLoading }
+            assertTrue(loaded.goals.celebrating.isEmpty())
 
             val met = weeklyGoal(GoalOutcome.MET)
             goalsServed = listOf(met)
-            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.Refresh)
+            loaded.eventSink(FeedEvent.Refresh)
             val due = awaitUntil { it.goals.celebrating.isNotEmpty() }
             assertTrue(due.goals.celebrates(due.goals.shown.single()))
             due.eventSink(FeedEvent.GoalMetPlayed(met.uri.value))
@@ -1201,9 +1202,9 @@ class FeedPresenterTest {
     fun aFailedGoalsLoadKeepsTheTiles() = runTest {
         goalsServed = listOf(weeklyGoal(GoalOutcome.MET))
         presenterTest(FakeNavigator(FeedScreen), FakeLocationTracker(), http = appView) {
-            awaitUntil { it.goals.showsAny }
+            val loaded = awaitUntil { it.goals.showsAny && !it.content.isLoading }
             goalsServed = null
-            awaitUntil { !it.content.isLoading }.eventSink(FeedEvent.Refresh)
+            loaded.eventSink(FeedEvent.Refresh)
             awaitUntil { it.content.isLoading }
             val after = awaitUntil { !it.content.isLoading }
             assertTrue(after.goals.showsAny)
