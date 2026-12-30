@@ -11,7 +11,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.ActivityDevicesRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityDive
       - io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+      - io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
       - io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+      - io.github.solcott.activitytracker.lexicon.app.ActivityDiveTankRecorded
       - io.github.solcott.activitytracker.lexicon.app.ActivityInviteDeclineRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
       - io.github.solcott.activitytracker.lexicon.app.ActivityMedia
@@ -529,7 +531,9 @@ activitytracker:
       - io.github.solcott.activitytracker.lexicon.app.TrainingDetails
       - io.github.solcott.activitytracker.lexicon.app.TrainingLoad
       - io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
+      - io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
       - io.github.solcott.activitytracker.lexicon.app.TypedFigure
+      - io.github.solcott.activitytracker.lexicon.app.TypedTankFigure
       - io.github.solcott.activitytracker.lexicon.app.UpcomingClubEvent
       - io.github.solcott.activitytracker.lexicon.app.VenueFacility
       - io.github.solcott.activitytracker.lexicon.app.VenuePick

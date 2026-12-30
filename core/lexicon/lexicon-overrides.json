@@ -981,6 +981,10 @@
           "names": {
             "vpmBGfs": "VPM_B_GFS"
           }
+        },
+        "typedFigures[]": {
+          "constants": "TypedDiveFigure",
+          "reason": "The figures an athlete can type into a recorded dive."
         }
       },
       "kotlin": "ActivityDive",
@@ -1007,10 +1011,42 @@
         "volumeUsed": {
           "long": true,
           "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "typedFigures[]": {
+          "constants": "TypedTankFigure",
+          "reason": "The figures an athlete can type into a recorded dive's tank."
         }
       },
       "kotlin": "ActivityDiveTank",
       "reason": "Named for the activity it belongs to."
+    },
+    "app.activitytracker.feed.activity#recordedDive": {
+      "fields": {
+        "rmv": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "visibility": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      },
+      "kotlin": "ActivityDiveRecorded",
+      "reason": "Named for the dive it belongs to."
+    },
+    "app.activitytracker.feed.activity#recordedTank": {
+      "fields": {
+        "volume": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        },
+        "volumeUsed": {
+          "long": true,
+          "reason": "A dive measurement, held as Long like the rest of the dive figures."
+        }
+      },
+      "kotlin": "ActivityDiveTankRecorded",
+      "reason": "Named for the tank it belongs to."
     },
     "app.activitytracker.feed.activity#image": {
       "kotlin": "ActivityMedia.Image",

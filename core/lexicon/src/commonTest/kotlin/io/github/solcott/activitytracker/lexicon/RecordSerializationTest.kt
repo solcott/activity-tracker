@@ -2,7 +2,9 @@ package io.github.solcott.activitytracker.lexicon
 
 import io.github.solcott.activitytracker.lexicon.app.ActivityDive
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveGas
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTank
+import io.github.solcott.activitytracker.lexicon.app.ActivityDiveTankRecorded
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivitySensor
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
@@ -42,6 +44,8 @@ import io.github.solcott.activitytracker.lexicon.app.ThresholdEntry
 import io.github.solcott.activitytracker.lexicon.app.ThresholdSource
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
 import io.github.solcott.activitytracker.lexicon.app.TrainingSetAt
+import io.github.solcott.activitytracker.lexicon.app.TypedDiveFigure
+import io.github.solcott.activitytracker.lexicon.app.TypedTankFigure
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.WaterType
 import io.github.solcott.activitytracker.lexicon.app.atMost
@@ -198,6 +202,31 @@ class RecordSerializationTest {
         assertFalse("avgDepth" in json || "volumeUsed" in json, json)
         assertEquals(dive, AtJson.decodeFromString(ActivityRecord.serializer(), json))
         assertFalse("\"dive\"" in AtJson.encodeToString(ActivityRecord.serializer(), record))
+    }
+
+    /** feed/dive-editor: what the athlete typed is marked, with what the dive computer had beside it. */
+    @Test
+    fun aCorrectedDiveRoundTripsWithWhatItsComputerRecorded() {
+        val air = ActivityDiveGas(21, helium = 0)
+        val dive =
+            ActivityDive(
+                diveNumber = 212,
+                gases = listOf(ActivityDiveGas(32, helium = 0)),
+                tanks =
+                    listOf(
+                        ActivityDiveTank(
+                            gas = ActivityDiveGas(32, helium = 0),
+                            typedFigures = listOf(TypedTankFigure.GAS),
+                            recorded = ActivityDiveTankRecorded(gas = air),
+                        ),
+                    ),
+                typedFigures = listOf(TypedDiveFigure.DIVE_NUMBER, TypedDiveFigure.GASES),
+                recorded = ActivityDiveRecorded(diveNumber = 14, gases = listOf(air)),
+            )
+        val corrected = record.copy(sport = Sport.DIVE, dive = dive)
+        val json = AtJson.encodeToString(ActivityRecord.serializer(), corrected)
+        assertTrue(""""recorded":{"diveNumber":14,"gases":[{"oxygen":21,"helium":0}]}""" in json, json)
+        assertEquals(corrected, AtJson.decodeFromString(ActivityRecord.serializer(), json))
     }
 
     @Test

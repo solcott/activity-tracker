@@ -291,12 +291,17 @@
       "properties": {
         "maxDepth": { "type": "integer", "minimum": 0, "description": "Centimeters below the surface." },
         "avgDepth": { "type": "integer", "minimum": 0, "description": "Centimeters below the surface." },
-        "minTemperature": { "type": "integer", "description": "The coldest water, in tenths of a degree Celsius. May be negative." },
+        "minTemperature": { "type": "integer", "description": "The coldest water, in tenths of a degree Celsius. May be negative. From the dive computer, or typed where it recorded none." },
         "bottomTime": { "type": "integer", "minimum": 0, "description": "Seconds from leaving the surface to the start of the final ascent." },
         "surfaceInterval": { "type": "integer", "minimum": 0, "description": "Seconds at the surface since the previous dive." },
         "diveNumber": { "type": "integer", "minimum": 0, "description": "The dive's number in its dive computer's count or its athlete's logbook." },
         "closedCircuit": { "type": "boolean", "description": "Breathed from a closed-circuit rebreather for at least part of the dive." },
-        "gases": { "type": "array", "maxLength": 10, "items": { "type": "ref", "ref": "#diveGas" }, "description": "Each gas breathed, in order of first use." },
+        "gases": {
+          "type": "array",
+          "maxLength": 10,
+          "items": { "type": "ref", "ref": "#diveGas" },
+          "description": "Each gas breathed, in order of first use, as the dive computer was set or as its athlete corrected it."
+        },
         "gradientFactorLow": { "type": "integer", "minimum": 0, "description": "Percent." },
         "gradientFactorHigh": { "type": "integer", "minimum": 0, "description": "Percent." },
         "startCns": { "type": "integer", "minimum": 0, "description": "Central nervous system oxygen toxicity at the start, in percent of the limit." },
@@ -304,7 +309,12 @@
         "otu": { "type": "integer", "minimum": 0, "description": "Whole-body oxygen exposure, in oxygen toxicity units." },
         "sac": { "type": "integer", "minimum": 0, "description": "Air consumption by tank pressure, adjusted to the surface, in millibar per minute." },
         "rmv": { "type": "integer", "minimum": 0, "description": "Air consumption by volume (respiratory minute volume), in milliliters per minute, from the dive computer or worked out from tanks its athlete typed." },
-        "tanks": { "type": "array", "maxLength": 8, "items": { "type": "ref", "ref": "#diveTank" }, "description": "The dive's tanks: one per pressure transmitter, or those its athlete typed." },
+        "tanks": {
+          "type": "array",
+          "maxLength": 8,
+          "items": { "type": "ref", "ref": "#diveTank" },
+          "description": "The dive's tanks: one per pressure transmitter, then those its athlete typed."
+        },
         "startN2": { "type": "integer", "minimum": 0, "description": "Nitrogen loading at the start, in percent of the limit." },
         "endN2": { "type": "integer", "minimum": 0, "description": "Nitrogen loading at the end, in percent of the limit." },
         "avgAscentRate": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },
@@ -312,7 +322,7 @@
         "avgDescentRate": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },
         "maxDescentRate": { "type": "integer", "minimum": 0, "description": "Millimeters per second." },
         "descentTime": { "type": "integer", "minimum": 0, "description": "Seconds from leaving the surface to reaching the maximum depth." },
-        "waterType": { "type": "string", "maxLength": 64, "knownValues": ["fresh", "salt", "en13319", "custom"], "description": "The water the dive computer was set for; custom has its waterDensity." },
+        "waterType": { "type": "string", "maxLength": 64, "knownValues": ["fresh", "salt", "en13319", "custom"], "description": "The water the dive computer was set for, or the dive was in as its athlete typed it; custom has its waterDensity." },
         "waterDensity": { "type": "integer", "minimum": 0, "description": "Kilograms per cubic meter." },
         "decoModel": { "type": "string", "maxLength": 64, "knownValues": ["zhl16c", "vpmB", "vpmBGfs", "dciem"], "description": "The decompression model the dive computer was set to; zhl16c is Bühlmann ZHL-16C with gradientFactorLow and gradientFactorHigh." },
         "ppO2Warn": { "type": "integer", "minimum": 0, "description": "The ppO₂ the dive computer warns at, in millibar." },
@@ -327,7 +337,14 @@
         "noFlyTime": { "type": "integer", "minimum": 0, "description": "Seconds after the dive before flying." },
         "desaturationTime": { "type": "integer", "minimum": 0, "description": "Seconds after the dive until fully desaturated." },
         "highestPpO2": { "type": "integer", "minimum": 0, "description": "The highest partial pressure of oxygen breathed, in millibar." },
-        "site":{ "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The dive site's name. Never its coordinates: records are public." }
+        "site": { "type": "string", "maxLength": 640, "maxGraphemes": 64, "description": "The dive site's name. Never its coordinates: records are public." },
+        "typedFigures": {
+          "type": "array",
+          "maxLength": 32,
+          "items": { "type": "string", "maxLength": 64, "knownValues": ["diveNumber", "visibility", "minTemperature", "waterType", "gases", "rmv"] },
+          "description": "Which of this dive's own figures the athlete typed into a recorded dive, each by its field's name: corrected when what the dive computer recorded is kept in recorded, else added where it recorded none. gases says they follow corrected or added tanks, and rmv that it was worked out from them, or left out because it no longer can be. A tank's own are on the tank. Absent when none was typed, and on a dive typed in whole."
+        },
+        "recorded": { "type": "ref", "ref": "#recordedDive", "description": "What the dive computer recorded of the figures typedFigures says were corrected. Absent when none was." }
       }
     },
     "image": {
@@ -365,7 +382,38 @@
         "endPressure": { "type": "integer", "minimum": 0, "description": "Millibar." },
         "volumeUsed": { "type": "integer", "minimum": 0, "description": "Liters of gas used, at the surface." },
         "volume": { "type": "integer", "minimum": 0, "description": "The tank's water volume, in milliliters." },
-        "gas": { "type": "ref", "ref": "#diveGas", "description": "The gas the tank held." }
+        "gas": { "type": "ref", "ref": "#diveGas", "description": "The gas the tank held." },
+        "typedFigures": {
+          "type": "array",
+          "maxLength": 32,
+          "items": { "type": "string", "maxLength": 64, "knownValues": ["tank", "gas", "volume", "startPressure", "endPressure"] },
+          "description": "Which of this tank's figures the athlete typed into a recorded dive, each by its field's name, or tank when no transmitter recorded it and they typed it whole. Absent when none was typed, and on a dive typed in whole."
+        },
+        "recorded": { "type": "ref", "ref": "#recordedTank", "description": "What the dive computer recorded of the figures typedFigures says were corrected, or the recorded gas a typed tank held. Absent when there is none." }
+      }
+    },
+    "recordedDive": {
+      "type": "object",
+      "description": "What a dive computer recorded of a dive before its athlete corrected it. Every field is optional.",
+      "properties": {
+        "diveNumber": { "type": "integer", "minimum": 0, "description": "The dive's number in its dive computer's count." },
+        "visibility": { "type": "integer", "minimum": 0, "description": "Centimeters." },
+        "gases": {
+          "type": "array",
+          "maxLength": 10,
+          "items": { "type": "ref", "ref": "#diveGas" },
+          "description": "Each gas the dive computer was set to, in order of first use."
+        },
+        "rmv": { "type": "integer", "minimum": 0, "description": "Air consumption by volume (respiratory minute volume), in milliliters per minute." }
+      }
+    },
+    "recordedTank": {
+      "type": "object",
+      "description": "What a dive computer recorded of a tank before its athlete corrected it. Every field is optional.",
+      "properties": {
+        "volume": { "type": "integer", "minimum": 0, "description": "The tank's water volume, in milliliters." },
+        "volumeUsed": { "type": "integer", "minimum": 0, "description": "Liters of gas used, at the surface, worked out with the recorded volume." },
+        "gas": { "type": "ref", "ref": "#diveGas", "description": "The gas the dive computer was set to." }
       }
     },
     "skiRun": {
