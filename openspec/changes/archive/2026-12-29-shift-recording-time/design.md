@@ -116,6 +116,17 @@ Period leaderboards, Mayors and personal records count a moved activity on its n
 
 The activity must end by now, and start no earlier than January 1, 1970, as for manual entries. There is no largest shift: a clock that lost power starts again at 2000 or 1970. Restore skips the limits, since the device's time may itself be in the future.
 
+### 11. Settled while building
+
+- **`StartCorrection` carries the recorded offset** beside the shift and the new one, so applying it needs nothing but the record.
+- **`getAuthorActivitiesByStart` takes `recorded: true`** for the search by recorded start, a query of its own, so other callers' answers don't change.
+- **`RecordedTrack` is the one place** that puts the full track on the activity's clock.
+- **`activity_moves`** says which activities were moved, worked out from every tier. It only decides race finishes, and is served to no one but the athlete, as `movedFinish`.
+- **Visits an athlete picked** follow the corrected day.
+- **When is offered on a recording even when its figures can't be read**, or none of them can be typed. The start needs only the record.
+- **The Figures strip's note says "duration"**, not "time", stays as recorded, since the time can now be corrected beside it.
+- **A shift past 99 hours is said in days**, as for a clock that started again at 2000.
+
 ## Risks / Trade-offs
 
 - **A typed date can win this week's leaderboard or a Mayor** → accepted. The page says the time was edited.

@@ -305,3 +305,10 @@ A trim SHALL keep which figures were typed. A corrected distance's recorded valu
 #### Scenario: Typed heart rate
 - **WHEN** alice trims a ride whose average heart rate of 142 she typed
 - **THEN** it still shows 142 bpm, marked as added
+
+### Requirement: A trim keeps a corrected time
+Trimming an activity whose time was corrected SHALL move its recorded start by what was cut from the beginning, so that how far it was moved doesn't change, and SHALL keep saying that its time was edited.
+
+#### Scenario: Start trimmed
+- **WHEN** alice trims 5 minutes off the start of a ride moved from 12:10 to 7:10 AM
+- **THEN** it starts at 7:15 AM, and Restore offers 12:15 AM
