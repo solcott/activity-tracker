@@ -409,6 +409,30 @@
         "displayName": "Dusk (dark)",
         "canonical": "#1F1830",
         "purpose": "Web shell only (WebChromeColors): bar, page heading sky, ranges and footer; never inside a page."
+      },
+      "club-sage": {
+        "role": "club-header",
+        "displayName": "Club Sage",
+        "canonical": "#34503F",
+        "purpose": "Ground of a sage club's header (ClubHeaderLook), under white type, the same in light and dark; only on that club's page."
+      },
+      "club-sand": {
+        "role": "club-header",
+        "displayName": "Club Sand",
+        "canonical": "#5A472B",
+        "purpose": "Ground of a sand club's header (ClubHeaderLook), under white type, the same in light and dark; only on that club's page."
+      },
+      "club-slate": {
+        "role": "club-header",
+        "displayName": "Club Slate",
+        "canonical": "#2F4460",
+        "purpose": "Ground of a slate club's header (ClubHeaderLook), under white type, the same in light and dark; only on that club's page."
+      },
+      "club-clay": {
+        "role": "club-header",
+        "displayName": "Club Clay",
+        "canonical": "#65333F",
+        "purpose": "Ground of a clay club's header (ClubHeaderLook), under white type, the same in light and dark; only on that club's page."
       }
     },
     "typographyMeta": {
@@ -1097,6 +1121,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "ae9c2415b51412c7608436f7f7227b135d19f55bbaf6a0e18ac71c916a8bf138"
+    "digest": "77fc5bd46e9890534bc952ba492400bcfc03602bdcbcc8d0e574085c6c492194"
   }
 }
