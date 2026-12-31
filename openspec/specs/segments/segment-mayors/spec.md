@@ -181,11 +181,11 @@ The Mayors screen SHALL list the entries with rank, athlete, count and the date 
 - **THEN** the athlete's profile opens
 
 ### Requirement: The Mayors screen is native on iOS
-On iOS a segment's Mayors board SHALL be drawn with the system's own list and navigation bar, titled "Mayors of" the segment's name, listing in the shared screen's words each entry's rank (the Mayor's crowned in the accent colour, the rest plain), picture, name, "Reached" with a day ("Mayor · Reached" for the Mayor), and count, opening the athlete's profile; the viewer's own place under "Your place"; and the empty message, page by page following `ui/content-loading`.
+On iOS a segment's Mayors board SHALL be drawn with the system's own list and navigation bar, titled "Mayors of" the segment's name, listing in the shared screen's words the Mayor in the winner's band with a gold crown, then each other entry's plain rank, picture, name, "Reached" with a day ("Mayor · Reached" for the Mayor), and count, opening the athlete's profile; the viewer's own place under "Your place"; and the empty message, page by page following `ui/content-loading`.
 
 #### Scenario: Two entries
 - **WHEN** a viewer opens a Mayors board where Bob has 14 efforts and Alice 9
-- **THEN** it lists Bob crowned, read as "Mayor", with "Mayor · Reached" and a day and "14 efforts", and 2 Alice, unaccented, with "Reached" and a day and "9 efforts"
+- **THEN** the band shows Bob with a crown read as "Mayor", with "Mayor · Reached" and a day and "14 efforts", and 2 Alice, unaccented, with "Reached" and a day and "9 efforts"
 
 #### Scenario: Opening an athlete on iOS
 - **WHEN** the viewer taps Alice's entry
@@ -247,22 +247,22 @@ Every place on a Mayors board SHALL belong to exactly one athlete: no two entrie
 - **THEN** their own entry is ranked 2nd
 
 ### Requirement: The Mayors screen crowns its Mayor
-On every platform the Mayors screen SHALL show the entry ranked 1st with a crown in place of its rank number, in the board's accent and taking the rank column's width, so the rows' names stay aligned. Assistive technology SHALL read the crown as "Mayor". That entry's line SHALL read "Mayor · Reached" with the day it reached its count. Every other entry SHALL show its rank number, unaccented as before, and SHALL NOT be crowned.
+On every platform the Mayors screen SHALL show the entry ranked 1st in the winner's band (`segments/segment-leaderboards`), with a gold crown leading its count. Assistive technology SHALL read the crown as "Mayor". That entry's line SHALL read "Mayor · Reached" with the day it reached its count. Every other entry SHALL show its rank number, unaccented as before, and SHALL NOT be crowned.
 
 #### Scenario: Crowned first entry
 - **WHEN** a viewer opens a Mayors board where Bob has 14 efforts, reached on 3 November, Alice 14, reached on 9 November, and Cy 11
-- **THEN** Bob's row shows a crown where its rank would be, read as "Mayor", and the line "Mayor · Reached Nov 3", and Alice's and Cy's rows show 2 and 3
+- **THEN** the band shows Bob with a crown beside 14, read as "Mayor", and the line "Mayor · Reached Nov 3", and Alice's and Cy's rows show 2 and 3
 
 #### Scenario: No efforts, no crown
 - **WHEN** no one has an effort in the chosen window
 - **THEN** the screen shows its empty message and no crown
 
 ### Requirement: The viewer's crowned row is their own
-On the Mayors screen, when the viewer is the Mayor, their crowned row SHALL also be marked as their own.
+On the Mayors screen, when the viewer is the Mayor, the band SHALL also mark the entry as their own.
 
 #### Scenario: The viewer is Mayor
 - **WHEN** the viewer is ranked 1st
-- **THEN** their row is crowned and marked as their own, and no place is pinned
+- **THEN** the band shows their name with a "You" tag and the crown, and no place is pinned
 
 ### Requirement: The Mayors screen says who is Mayor
 The Mayors screen SHALL say, in one line under its choices and above the entries, on every platform, who is Mayor: "Whoever has the most efforts here in the period is Mayor. A tie goes to whoever reached it first." The line SHALL show whether or not the board has entries.

@@ -82,11 +82,19 @@ All three SHALL write and delete the same record, and each SHALL show its curren
 - **THEN** it shows no Race card
 
 ### Requirement: The race board screen
-The race board SHALL be drawn like the segment leaderboard: ranked rows with the avatar, name and time, each opening the racer's activity; the filter chips in one row; the viewer's own place pinned with the gap to first; and a muted line saying only racers who chose it, and only what the viewer may see, are listed.
+The race board SHALL be drawn like the segment leaderboard: the winner's band, then ranked rows with the avatar, name and time over the gap to first, each opening the racer's activity; the filter chips in one row; the viewer's own place pinned with the gap to first; and a muted line saying only racers who chose it, and only what the viewer may see, are listed.
 
 #### Scenario: Pinned place
 - **WHEN** a viewer listed 12th opens the board
 - **THEN** their row is pinned at the bottom with "+16:12"
+
+#### Scenario: The winner
+- **WHEN** a viewer opens the board of a race Bob won in 1:42:18, with Carol second in 1:46:42
+- **THEN** the band shows Bob and 1:42:18, and Carol's row reads 1:46:42 over "+4:24"
+
+#### Scenario: A viewer who isn't shown
+- **WHEN** a viewer with a finish isn't on the results
+- **THEN** the notice saying so shows above the band
 
 ### Requirement: A moved recording is no finish
 An activity whose start was moved to another moment (`feed/time-correction`), and a combined activity holding one, SHALL NOT be a finish in any race, whichever way it was moved. Correcting the time zone alone SHALL NOT matter. Restoring the recorded time SHALL let it count again.

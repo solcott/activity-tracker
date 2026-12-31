@@ -153,7 +153,7 @@ The Stats view SHALL show the period's span, then distance, moving time and elev
 - **THEN** the week's figures stay on screen until the year's arrive
 
 ### Requirement: The Stats view's board
-The Stats view's leaderboard SHALL accent the top three ranks as a podium and mark the viewer's own row. When the viewer's own place isn't among the rows shown, it SHALL be pinned under them. Each row SHALL open the member's profile.
+The Stats view's leaderboard SHALL show the top three ranks as gold medallions, with no winner's band, and mark the viewer's own row. When the viewer's own place isn't among the rows shown, it SHALL be pinned under them. Each row SHALL open the member's profile.
 
 #### Scenario: Opening a member
 - **WHEN** a member taps a row on the board
@@ -161,7 +161,7 @@ The Stats view's leaderboard SHALL accent the top three ranks as a podium and ma
 
 #### Scenario: Podium
 - **WHEN** a member opens a board with five members on it
-- **THEN** the first three ranks are accented and the other two aren't
+- **THEN** the first three ranks are gold medallions and the other two are plain numbers, all five as rows
 
 ### Requirement: The Stats view with nothing to count
 With no counted activity in the period, the Stats view's totals SHALL read zero and its board SHALL say "No activities this week yet", or the period's wording. With no counted activity ever, the view SHALL say "Stats appear once members record activities" and offer no choices.
