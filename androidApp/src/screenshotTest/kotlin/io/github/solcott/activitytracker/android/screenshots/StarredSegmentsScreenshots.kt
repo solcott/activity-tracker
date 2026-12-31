@@ -22,4 +22,12 @@ private fun StarredSegmentsStates(@PreviewParameter(StarredSegmentsStates::class
     ScreenPreview { StarredSegmentsUi(state) }
 }
 
-class StarredSegmentsStates : OtherSamples<StarredSegmentsState>(StarredSegmentsSamples.all)
+/** Every rating's line, a name of several lines and a time over an hour, whole. */
+@PreviewTest
+@PreviewEntry
+@Composable
+private fun StarredSegmentsRatings() {
+    ScreenPreview { StarredSegmentsUi(StarredSegmentsSamples.variants.getValue("ratings")) }
+}
+
+class StarredSegmentsStates : OtherSamples<StarredSegmentsState>(StarredSegmentsSamples.all + StarredSegmentsSamples.variants)

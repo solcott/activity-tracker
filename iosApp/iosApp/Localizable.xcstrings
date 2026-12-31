@@ -52064,6 +52064,39 @@
         }
       }
     },
+    "starred_segment_best" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your best"
+          }
+        }
+      }
+    },
+    "starred_segment_best_lap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your best lap"
+          }
+        }
+      }
+    },
+    "starred_segment_no_time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No time yet"
+          }
+        }
+      }
+    },
     "starred_segment_unavailable" : {
       "extractionState" : "manual",
       "localizations" : {

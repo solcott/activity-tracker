@@ -3,8 +3,6 @@ package io.github.solcott.activitytracker.app.segment
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RowGap
-import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
-import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
@@ -192,17 +190,31 @@ object LeaderboardBracketTexts {
 /** What the starred segments list says (segments/segment-favorites, dev/shared-display-text). */
 object StarredSegmentsTexts {
     /**
-     * A starred segment's place row line: what it is and, unless active, its status ("Ride", "Ride · Archived"), its length trailing
-     * ([lengthParts]).
+     * A starred segment's line under its name: what it is and, unless active, its status ("Ride", "Ride · Archived"), over its [length].
      */
     fun line(segment: SegmentView): AppText = SegmentPageTexts.heading(segment)
 
-    /** A starred segment's swatch: its trail rating, or none when unrated. */
+    /** What colours a starred segment's line: its trail rating, or none when unrated. */
     fun rating(segment: SegmentView): TrailRating? = TrailRating.of(segment)
 
-    /** A starred segment's length, value and unit apart, trailing its place row: "1.60" over "km". */
-    fun lengthParts(segment: SegmentView, units: UnitSystem): ValueParts =
-        MapBrowseTexts.lengthParts(segment.distanceMeters.toDouble(), units)
+    /** A starred segment's length under its type ("1.60 km"). */
+    fun length(segment: SegmentView, units: UnitSystem): AppText = StatText.distance(segment.distanceMeters.toDouble(), units)
+
+    /**
+     * The athlete's own best on a starred segment ("6:32", or a ranked track's best lap, "56.2"); null with none, and where nobody is
+     * ranked. Only the effort the AppView marks as their best is one.
+     */
+    fun best(segment: SegmentView): AppText? =
+        segment.viewer?.best?.takeIf { segment.ranksEfforts && it.best == true }?.let { AppText.written(EffortTexts.time(it)) }
+
+    /** The words under [best], or "No time yet" in its place on a segment that ranks efforts; null where nobody is ranked. */
+    fun bestLabel(segment: SegmentView): AppText? =
+        when {
+            !segment.ranksEfforts -> null
+            best(segment) == null -> AppText.named("starred_segment_no_time")
+            segment.track != null -> AppText.named("starred_segment_best_lap")
+            else -> AppText.named("starred_segment_best")
+        }
 
     /** A starred segment's line: its length in [units] and its type ("1.6 km · Ride", "1.2 km · Ski lift"). */
     fun summary(segment: SegmentView, units: UnitSystem): AppText =

@@ -4608,6 +4608,9 @@
     <string name="segment_unstar">Unstar segment</string>
     <string name="starred_segments_title">Starred segments</string>
     <string name="starred_segments_empty">Star a segment to keep it here</string>
+    <string name="starred_segment_best">Your best</string>
+    <string name="starred_segment_best_lap">Your best lap</string>
+    <string name="starred_segment_no_time">No time yet</string>
     <string name="starred_segment_unavailable">This segment is no longer available</string>
     <!-- Gear (gear/gear-items) -->
     <string name="settings_gear">Gear</string>

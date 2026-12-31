@@ -112,6 +112,7 @@ object TestTags {
 
     /** A rated row's or legend line's rating swatch (segments/trail-ratings). */
     const val TRAIL_RATING_SWATCH = "trailRatingSwatch"
+    const val SEGMENT_TILE = "segmentTile"
 
     /** A place page's sign, heading its sheet (ui/card-pages). */
     const val PLACE_SIGN = "placeSign"

@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.lexicon.app.SegmentStatus
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
 import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.TrackType
 import io.github.solcott.activitytracker.lexicon.app.TrailAttributes
 import io.github.solcott.activitytracker.lexicon.app.TrailDetail
 import io.github.solcott.activitytracker.lexicon.app.TrailDetailInfo
@@ -58,10 +59,14 @@ import io.github.solcott.activitytracker.lexicon.app.TrailLit
 import io.github.solcott.activitytracker.lexicon.app.TrailSeason
 import io.github.solcott.activitytracker.lexicon.app.TrailSource
 import io.github.solcott.activitytracker.lexicon.app.currentName
+import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.textfield.textFieldStateOf
 import io.github.solcott.dataresult.DataError
 import io.github.solcott.uistate.ContentState
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.days
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -925,6 +930,72 @@ object StarredSegmentsSamples {
     val all: Map<String, StarredSegmentsState>
         get() = pagedSamples(segments, Unit) { StarredSegmentsState(it, eventSink = {}) }
 
+    /** A star on [segment] with its viewer's best in [seconds], or none. */
+    private fun star(segment: SegmentView, seconds: Long? = null): StarredSegment {
+        val best = seconds?.let { fakeEffort(fakeSegmentBasic(segment), elapsed = it, best = true) }
+        return StarredSegment(segment.uri, segment.copy(viewer = SegmentViewerState(best = best)))
+    }
+
+    /** A segment along [line], rated [imba] on IMBA's scale (0 Easiest to 4 Extreme) or unrated. */
+    private fun along(rkey: String, name: String, meters: Long, line: String, imba: Int? = null) =
+        fakeSegment(rkey, record = fakeSegmentRecord(name = name, line = line), distanceMeters = meters)
+            .copy(trail = imba?.let { TrailAttributes(mtbScaleImba = it) })
+
+    /**
+     * A made-up line of [steps] points from Boulder's foothills: heading [heading] degrees from east, swinging [swing] degrees either side
+     * [waves] times, and turning [turn] degrees in all.
+     */
+    private fun wander(heading: Double, swing: Double, waves: Double, turn: Double = 0.0, steps: Int = 60): String {
+        var lat = 40.0
+        var lng = -105.29
+        val points =
+            List(steps) { i ->
+                val along = i.toDouble() / steps
+                val angle = (heading + turn * along + swing * sin(2 * PI * waves * along)) * PI / 180
+                lat += STEP_DEGREES * sin(angle)
+                lng += STEP_DEGREES * cos(angle) / cos(lat * PI / 180)
+                GeoPoint(lat, lng)
+            }
+        return SegmentGeometry.encodePolyline(points)
+    }
+
+    private const val STEP_DEGREES = 0.0004
+
+    private val ratings: ImmutableList<StarredSegment>
+        get() =
+            persistentListOf(
+                star(along("3krate2", "Ridge Trail", 1_600, wander(50.0, 45.0, 1.5), imba = 2), seconds = 245),
+                star(along("3krate", "Flagstaff Climb", 7_420, wander(60.0, 95.0, 3.0)), seconds = 1_458),
+                star(along("3krate3", "Corner Canyon Rush", 2_100, wander(-50.0, 70.0, 2.0), imba = 3), seconds = 392),
+                star(along("3krate1", "Clark's Loop", 4_300, wander(0.0, 0.0, 0.0, turn = 400.0), imba = 1)),
+                star(
+                    along("3krate4", "Mount Sanitas to Lion's Lair Full Traverse", 14_800, wander(80.0, 60.0, 2.5), imba = 4),
+                    seconds = 3_765,
+                ),
+                star(along("3krate0", "Creek Path", 900, wander(10.0, 25.0, 1.0), imba = 0), seconds = 98),
+            )
+
+    private val bests: ImmutableList<StarredSegment>
+        get() {
+            val lap = wander(0.0, 0.0, 0.0, turn = 366.0)
+            fun oval(rkey: String, name: String, ranked: Boolean, meters: Long) =
+                LapTrackSamples.track(rkey, name, SegmentSportGroup.RIDE, TrackType.CYCLING, ranked, meters).let {
+                    it.copy(record = it.record.copy(line = lap))
+                }
+            val circuit = oval("3kcircuit", "Boulder Cycle Circuit", ranked = true, meters = 1_000)
+            val session = LapTrackSamples.session(circuit, elapsed = 2_300, laps = 10, bestLapMs = 56_240, best = true)
+            return persistentListOf(
+                star(along("3knew", "Notch Road Climb", 3_050, wander(75.0, 50.0, 1.0))),
+                StarredSegment(circuit.uri, circuit.copy(viewer = SegmentViewerState(best = session))),
+                star(oval("3kvelodrome", "Valley Velodrome", ranked = false, meters = 250)),
+                star(
+                    along("3kold", "Breckenridge Switchbacks", 3_050, wander(-30.0, 60.0, 1.5)).copy(status = SegmentStatus.ARCHIVED),
+                    seconds = 1_187,
+                ),
+                star(along("3kbroken", "Hogback Drop", 1_200, line = "_"), seconds = 201),
+            )
+        }
+
     /** A star whose segment is gone and one being unstarred, beside a ski lift. */
     private val mixed: ImmutableList<StarredSegment>
         get() {
@@ -938,13 +1009,16 @@ object StarredSegmentsSamples {
         }
 
     /**
-     * States beyond content loading: a gone star being unstarred beside a ski lift (`unavailable`), a failed unstar over the stars
-     * (`unstarFailed`), and a session that must sign in again (`needsSignIn`). Kept apart from [all], whose keys are the content-loading
-     * conformance set.
+     * States beyond content loading: every trail rating's line and an unrated one, with a long name and a time over an hour (`ratings`), a
+     * segment not ridden yet, a ranked and an unranked lap track, an archived segment and a line that can't be read (`bests`), a gone star
+     * being unstarred beside a ski lift (`unavailable`), a failed unstar over the stars (`unstarFailed`), and a session that must sign in
+     * again (`needsSignIn`). Kept apart from [all], whose keys are the content-loading conformance set.
      */
     val variants: Map<String, StarredSegmentsState>
         get() =
             mapOf(
+                "ratings" to StarredSegmentsState(PagedStates.end(ratings, Unit), eventSink = {}),
+                "bests" to StarredSegmentsState(PagedStates.end(bests, Unit), eventSink = {}),
                 "unavailable" to
                     StarredSegmentsState(PagedStates.end(mixed, Unit), removing = persistentSetOf(mixed[1].uri), eventSink = {}),
                 "unstarFailed" to

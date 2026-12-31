@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
-import io.github.solcott.activitytracker.app.browse.ValueParts
+import io.github.solcott.activitytracker.app.fixtures.fakeEffort
 import io.github.solcott.activitytracker.app.fixtures.fakeLeaderboardEntry
 import io.github.solcott.activitytracker.app.fixtures.fakeMayorEntry
 import io.github.solcott.activitytracker.app.text.AppText
@@ -11,9 +11,9 @@ import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.allPluralStringResources
 import io.github.solcott.activitytracker.composeApp.resources.allStringResources
 import io.github.solcott.activitytracker.data.units.UnitSystem
-import io.github.solcott.activitytracker.data.units.formatDecimal
 import io.github.solcott.activitytracker.lexicon.app.BoardPeriod
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
+import io.github.solcott.activitytracker.lexicon.app.SegmentViewerState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,6 +42,11 @@ class SegmentBoardTextNamesTest {
                 SegmentBoardTexts.effortDay(fakeLeaderboardEntry()) +
                 listOfNotNull(SegmentBoardTexts.raceMark(fakeLeaderboardEntry().copy(race = true))) +
                 UnitSystem.entries.map { StarredSegmentsTexts.summary(SegmentSamples.segment, it) } +
+                StarredSegmentsSamples.variants.getValue("bests").segments.items.mapNotNull {
+                    StarredSegmentsTexts.bestLabel(it.segment!!)
+                } +
+                StarredSegmentsTexts.bestLabel(SegmentSamples.segment)!! +
+                AppText.named("starred_segment_best") +
                 StarredSegmentsTexts.summary(SegmentSamples.lift.content.data!!, UnitSystem.Metric)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
@@ -82,13 +87,40 @@ class SegmentBoardTextNamesTest {
     }
 
     @Test
-    fun aStarredRowReadsWhatItIsWithItsLengthTrailing() {
+    fun aStarredRowReadsWhatItIsOverItsLength() {
         val segment = SegmentSamples.segment
         assertEquals(SegmentPageTexts.heading(segment), StarredSegmentsTexts.line(segment))
         assertEquals(
-            ValueParts(AppText.written(formatDecimal(segment.distanceMeters / 1_000.0, 2)), AppText.named("unit_symbol_km")),
-            StarredSegmentsTexts.lengthParts(segment, UnitSystem.Metric),
+            StatText.distance(segment.distanceMeters.toDouble(), UnitSystem.Metric),
+            StarredSegmentsTexts.length(segment, UnitSystem.Metric),
         )
+    }
+
+    @Test
+    fun aStarredRowReadsTheAthletesOwnBest() {
+        fun read(sample: String) =
+            StarredSegmentsSamples.variants
+                .getValue(sample)
+                .segments
+                .items
+                .mapNotNull { it.segment }
+                .associate { segment ->
+                    segment.record.name to (StarredSegmentsTexts.best(segment) to StarredSegmentsTexts.bestLabel(segment))
+                }
+        val best = AppText.named("starred_segment_best")
+        val none = null to AppText.named("starred_segment_no_time")
+        val ratings = read("ratings")
+        assertEquals(AppText.written("4:05") to best, ratings["Ridge Trail"])
+        assertEquals(AppText.written("1:02:45") to best, ratings["Mount Sanitas to Lion's Lair Full Traverse"])
+        assertEquals(none, ratings["Clark's Loop"])
+        val bests = read("bests")
+        assertEquals(AppText.written("56.2") to AppText.named("starred_segment_best_lap"), bests["Boulder Cycle Circuit"])
+        assertEquals(null to null, bests["Valley Velodrome"], "nobody is ranked on a short track")
+        assertEquals(null to null, read("unavailable")["Summit Express"], "a lift")
+        // The fastest session on a track may have no counted lap, so the AppView doesn't mark it.
+        val unmarked = SegmentSamples.segment.copy(viewer = SegmentViewerState(best = fakeEffort(best = null)))
+        assertEquals(none, StarredSegmentsTexts.best(unmarked) to StarredSegmentsTexts.bestLabel(unmarked))
+        assertEquals(StatText.distance(1_000.0, UnitSystem.Metric), StarredSegmentsTexts.length(SegmentSamples.segment, UnitSystem.Metric))
     }
 
     @Test
