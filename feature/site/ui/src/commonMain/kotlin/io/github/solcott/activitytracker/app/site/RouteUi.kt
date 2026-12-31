@@ -142,7 +142,7 @@ private fun LazyListScope.ascents(state: RouteState) {
     item { AppGroupHeader(AppText.named("route_ascents_card").string(), inset = 0.dp) }
     pagedRefreshStatus(state.ascents, UiError.Kind.LoadClimbingRoute) { state.eventSink(RouteEvent.RetryAscents) }
     val shown = state.shownAscents
-    itemsIndexed(shown, key = { _, ascent -> state.keyOf(ascent) }) { index, ascent ->
+    itemsIndexed(shown, key = { _, ascent -> state.keyOf(ascent) }, contentType = { _, _ -> "ascent" }) { index, ascent ->
         AppGroupRow(first = index == 0, inset = 0.dp) {
             RankRow(
                 rank = "",

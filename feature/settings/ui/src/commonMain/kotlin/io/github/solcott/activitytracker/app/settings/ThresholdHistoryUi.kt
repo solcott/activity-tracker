@@ -93,7 +93,7 @@ fun ThresholdHistoryUi(state: ThresholdHistoryState, modifier: Modifier = Modifi
         } else {
             // What the page holds, as iOS puts it over the groups: help with no heading of its own, since each group names itself.
             item { AppSectionFooter(stringResource(Res.string.zones_history_help), Modifier.padding(vertical = 8.dp), inset = 0.dp) }
-            itemsIndexed(groups, key = { _, group -> "group/${group.sport}" }) { index, group ->
+            itemsIndexed(groups, key = { _, group -> "group/${group.sport}" }, contentType = { _, _ -> "group" }) { index, group ->
                 Group(group, state, first = index == 0, Modifier.animateContentSize(StripMotion.size))
             }
             item { Spacer(Modifier.heightIn(min = 16.dp)) }

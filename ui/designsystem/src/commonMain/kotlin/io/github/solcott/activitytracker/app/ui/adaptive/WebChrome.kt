@@ -1,12 +1,12 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -143,7 +145,7 @@ internal fun SkyTopBar(
 @Composable
 fun WebChromeTitle(chrome: WebChrome, modifier: Modifier = Modifier) {
     val page = chrome.page
-    val shown by remember(page) { derivedStateOf { page?.titleInBar == true } }
+    val shown by remember(page) { computedStateOf { page?.titleInBar == true } }
     if (page == null || !shown) return
     val colors = webChromeColors()
     Row(
@@ -223,21 +225,26 @@ fun RidgeRanges(
     groundHeight: Dp = 6.dp,
     groundColor: Color? = null,
 ) {
-    Canvas(modifier) {
-        drawRect(sky)
-        drawRange(far, colors.farRange)
-        drawRange(near, groundColor ?: colors.nearRange)
-        val strip = groundHeight.toPx()
-        drawRect(ground, topLeft = Offset(0f, size.height - strip))
-    }
+    Spacer(
+        modifier.drawWithCache {
+            val farPath = range(far, size)
+            val nearPath = range(near, size)
+            val strip = groundHeight.toPx()
+            onDrawBehind {
+                drawRect(sky)
+                drawPath(farPath, colors.farRange)
+                drawPath(nearPath, groundColor ?: colors.nearRange)
+                drawRect(ground, topLeft = Offset(0f, size.height - strip))
+            }
+        },
+    )
 }
 
 /**
  * One range: straight slopes between the points, each peak and valley rounded over [EASE] of the slopes either side, filled to the foot.
  */
-private fun DrawScope.drawRange(points: List<Offset>, color: Color) {
-    drawPath(rangePath(projected(points, size.width, size.height), size.width, size.height), color)
-}
+private fun Density.range(points: List<Offset>, size: Size): Path =
+    rangePath(projected(points, size.width, size.height), size.width, size.height)
 
 /**
  * A run of [points] ([RANGE_SPAN]dp wide, `y` a fraction of [height]) in pixels across [width]: at a fixed scale, centred and repeated

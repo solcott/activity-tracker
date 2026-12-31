@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -73,10 +73,7 @@ fun SettingsUi(state: SettingsState, modifier: Modifier = Modifier) {
     // The index in the shown words, which the presenter matches what's typed against.
     val words = SettingsIndex.searchTexts().map { it.string() }
     val sink by rememberUpdatedState(state.eventSink)
-    DisposableEffect(words) {
-        sink(SettingsEvent.SearchWords(words))
-        onDispose {}
-    }
+    SideEffect(words) { sink(SettingsEvent.SearchWords(words)) }
     ScrollScreen(stringResource(Res.string.settings_title), { state.eventSink(SettingsEvent.Back) }, modifier) {
         SearchField(state.search, stringResource(Res.string.settings_search_hint), Modifier.fillMaxWidth())
         val results = state.results

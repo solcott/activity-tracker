@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into seven tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** nothing is being built. Track G's five changes are planned in full.
+**In progress:** `bolder-goals` and `bolder-profiles`, side by side. `richer-starred-segments` is the only other open change, planned in full.
 
 ## Track A: shells and the week
 
@@ -88,16 +88,16 @@ What an athlete can type and correct, on entries made by hand (F1 to F4) and on 
 
 ## Track G: bolder screens
 
-Screens one tap under the tabs that read flat beside the feed, club, activity and place pages. Picked on Dec 30, 2026 from the Android screenshots of 74 screens. None changes a lexicon or a permission, and only G5 touches the AppView (one query's order). They touch different screens, so they can be built in any order. All five design rounds are settled. Two can run at once if they share little code: G4 goes beside any other, and G2 beside G3 or G5. G1 shares the header colours with G3, `SegmentBoardTexts.kt` with G5 and the club goals page with G2, so it goes first or alone with G4.
+Screens one tap under the tabs that read flat beside the feed, club, activity and place pages. Picked on Dec 30, 2026 from the Android screenshots of 74 screens. None changes a lexicon or a permission, and only G5 touches the AppView (one query's order). They touch different screens, so they can be built in any order. All five design rounds are settled. G1 and G4 are built. Two can run at once if they share little code: G2 goes beside G3 or G5.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
-| G1 | `bolder-leaderboards` | planned in full | One shared row behind seven boards, and amber is already the podium's colour, so it gains the most for the least new design. |
-| G2 | `bolder-goals` | planned in full | Replaces the locked rule that keeps the week strip in ink. Its week strip is shared with the club page. |
-| G3 | `bolder-profiles` | planned in full | Makes a profile the third page to open on a band of colour, which changes a named rule in DESIGN.md. |
-| G4 | `zone-bars-in-training-zones` | planned in full | Small: the zones are already in the page's state. |
+| G1 | `bolder-leaderboards` | archived | One shared row behind seven boards, and amber is already the podium's colour, so it gains the most for the least new design. |
+| G2 | `bolder-goals` | in progress | Replaces the locked rule that keeps the week strip in ink. Its week strip is shared with the club page. |
+| G3 | `bolder-profiles` | in progress | Makes a profile the third page to open on a band of colour, which changes a named rule in DESIGN.md. |
+| G4 | `zone-bars-in-training-zones` | archived | Small: the zones are already in the page's state. |
 | G5 | `richer-starred-segments` | planned in full | Small: the line and the viewer's best time are already served with each star. Fixes which session is the best on a ranked lap track. |
 
 ## Suggested next starts
 
-`bolder-leaderboards` is ready to build (the winner's band, in dusk and gold). `bolder-goals` is ready too (the filling panel). `bolder-profiles` is ready too (the portrait). `zone-bars-in-training-zones` is ready too (colour blocks with whole ranges). `richer-starred-segments` is ready too (rows with the line).
+`richer-starred-segments` (rows with the line), after `bolder-goals` and `bolder-profiles`.

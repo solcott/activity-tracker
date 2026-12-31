@@ -274,7 +274,7 @@ private fun LazyListScope.segmentRows(state: PathState, hover: MapBrowseHover, u
                 // The land manager's photo and description of the section, over its rows (segments/path-page).
                 if (expanded && entry.hasMedia) item(key = "${entry.key}:media") { SectionMedia(state, entry, SECTION_INDENT) }
                 if (expanded) {
-                    items(entry.rows, key = { it.shown.uri.value }) { group ->
+                    items(entry.rows, key = { it.shown.uri.value }, contentType = { "segment" }) { group ->
                         GroupRow(state, group, first = false, hover, units, indent = SECTION_INDENT)
                     }
                 }

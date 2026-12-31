@@ -155,7 +155,7 @@ fun <T : Any> LazyListScope.pagedRows(
     row: @Composable (T) -> Unit,
 ) {
     pagedRefreshStatus(state, errorKind, onRetry)
-    itemsIndexed(state.items, key = { _, item -> key(item) }) { index, item ->
+    itemsIndexed(state.items, key = { _, item -> key(item) }, contentType = { _, _ -> "row" }) { index, item ->
         AppGroupRow(first = index == 0, inset = 0.dp) { row(item) }
     }
     if (empty != null) pagedFooter(state, errorKind, onRetry, empty)

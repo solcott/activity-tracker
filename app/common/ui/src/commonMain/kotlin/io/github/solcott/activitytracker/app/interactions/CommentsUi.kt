@@ -118,7 +118,7 @@ fun LazyListScope.comments(
         // One item per thread, under its top-level comment's key, which asks for the next page as its rows did (CommentsTexts.wantsMore).
         item(key = "${CommentsTexts.threadKey(item.uri)}|root") { ThreadRows(item, state, reporting, landing, divider = i > 0, thread) }
     }
-    items(state.sent, key = { CommentsTexts.sentKey(it.uri) }) {
+    items(state.sent, key = { CommentsTexts.sentKey(it.uri) }, contentType = { "comment" }) {
         AppGroup(thread, top = 0.dp, inset = 0.dp) {
             if (state.paging.items.isNotEmpty() || it !== state.sent.first()) AppStripDivider()
             SentCommentRow(it, state, Modifier.padding(vertical = ROW_VERTICAL))

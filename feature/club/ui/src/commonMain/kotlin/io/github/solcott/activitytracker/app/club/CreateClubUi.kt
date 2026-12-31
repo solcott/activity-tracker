@@ -21,8 +21,8 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,8 +114,8 @@ fun ClubForm(state: CreateClubState, modifier: Modifier = Modifier, opened: Stri
     var open by rememberSaveable { mutableStateOf<String?>(opened) }
     // A wrong handle opens its strip, so Create never waits on something hidden.
     val handleWrong = state.handleWrong
-    @Suppress("UnnecessaryLaunchedEffect") // Opens it once when it turns wrong; a SideEffect would keep it from closing.
-    LaunchedEffect(handleWrong) { if (handleWrong) open = NAME }
+    // Once, when it turns wrong, so the strip can still be closed.
+    SideEffect(handleWrong) { if (handleWrong) open = NAME }
     val toggle = { strip: String -> open = if (open == strip) null else strip }
     val scrollBehavior = rememberAppTopBarScrollBehavior()
     MentionHost(state.mentions, modifier) {

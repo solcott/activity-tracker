@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -74,8 +75,15 @@ internal fun StickyJumps(
     val scope = rememberCoroutineScope()
     val jumper = rememberSectionJump(state, listState, cardsItem = -1, positionOf)
     val chosen = rememberChosenSection(listState)
-    val top = JumpPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset + 1)
-    val selected = chosen.index?.takeIf { it in jumps.indices } ?: jumps.indexOfLast { (_, at) -> at <= top }
+    // Follows the scroll, but recomposes the bar only as another section reaches the top.
+    val atTop by
+        remember(listState, jumps) {
+            computedStateOf {
+                val top = JumpPosition(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset + 1)
+                jumps.indexOfLast { (_, at) -> at <= top }
+            }
+        }
+    val selected = chosen.index?.takeIf { it in jumps.indices } ?: atTop
     ReadableList(rememberLazyListState(), modifier.fillMaxWidth()) { padding ->
         SectionBar(
             jumps.map { it.first.label }.toImmutableList(),

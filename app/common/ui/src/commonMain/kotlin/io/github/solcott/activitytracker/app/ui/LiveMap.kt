@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -79,11 +79,10 @@ fun LiveMap(
             MarkerLayer("position", here, POSITION_RADIUS, fill = color, ring = Color.White)
         }
     // Follows the athlete without animating every fix: the camera is set, not flown.
-    DisposableEffect(mapState, following, position) {
+    SideEffect(mapState, following, position) {
         if (following && position != null) {
             mapState.jumpTo(CameraUpdate(center = position.toPosition(), zoom = FOLLOW_ZOOM))
         }
-        onDispose {}
     }
     val panned by rememberUpdatedState(onPan)
     MaplibreMap(

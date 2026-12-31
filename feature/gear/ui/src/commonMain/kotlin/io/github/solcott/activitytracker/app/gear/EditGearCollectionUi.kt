@@ -260,7 +260,7 @@ private fun AddItemsSheet(others: ImmutableList<GearRow>, onDismiss: () -> Unit,
             return@AppBottomSheet
         }
         LazyColumn(Modifier.fillMaxWidth()) {
-            items(others, key = { it.rkey }) { row ->
+            items(others, key = { it.rkey }, contentType = { "gear" }) { row ->
                 val checked = row.rkey in ticked
                 GearRowItem(
                     row,

@@ -75,7 +75,7 @@ fun CragRoutesUi(state: CragRoutesState, modifier: Modifier = Modifier) {
         val results = state.results
         if (results != null) {
             item { RefreshStatus(results, UiError.Kind.LoadCragRoutes, onRetry = { state.eventSink(CragRoutesEvent.RetrySearch) }) }
-            items(state.shownResults, key = { it.uri.value }) { route -> ServedRouteRow(route, open) }
+            items(state.shownResults, key = { it.uri.value }, contentType = { "route" }) { route -> ServedRouteRow(route, open) }
             if (results.data.isEmpty() && results.status !is LoadStatus.Loading) {
                 item { EmptyListText(AppText.named("route_crag_no_results").string(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -115,7 +115,7 @@ internal fun LazyListScope.routeBands(
         item(key = "band ${band.routes.first().uri.value}") {
             AppGroupHeader(band.heading.string(), Modifier.testTag(CragRoutesTags.BAND), top = PageRhythm.GroupGap, inset = 0.dp)
         }
-        itemsIndexed(band.routes, key = { _, route -> route.uri.value }) { index, route ->
+        itemsIndexed(band.routes, key = { _, route -> route.uri.value }, contentType = { _, _ -> "route" }) { index, route ->
             val view = viewOf(route)
             AppGroupRow(first = index == 0, inset = 0.dp) {
                 RouteRow(

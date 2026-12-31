@@ -26,8 +26,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -105,7 +107,8 @@ internal fun PaneTopBar(
 ) {
     val state = scrollBehavior?.state
     // The hairline shows once the pane's content has scrolled under the header.
-    val line by animateFloatAsState(if ((state?.overlappedFraction ?: 0f) > 0.01f) 1f else 0f)
+    val scrolledUnder by remember(state) { computedStateOf { (state?.overlappedFraction ?: 0f) > 0.01f } }
+    val line by animateFloatAsState(if (scrolledUnder) 1f else 0f)
     Column(
         (if (titleShown) modifier else modifier.semantics { paneTitle = title })
             .testTag(TestTags.PANE_HEADER)

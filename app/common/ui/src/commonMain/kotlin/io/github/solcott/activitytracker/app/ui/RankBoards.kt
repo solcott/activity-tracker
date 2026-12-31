@@ -290,7 +290,7 @@ fun <E : Any> LazyListScope.rankBoardRows(
         item(key = key(first), contentType = WinnerBandTag) { WinnerBand(band, onClick = { onOpen(first) }) }
     }
     val rows = if (band != null) entries.items.drop(1) else entries.items
-    itemsIndexed(rows, key = { _, entry -> key(entry) }) { index, entry ->
+    itemsIndexed(rows, key = { _, entry -> key(entry) }, contentType = { _, _ -> "rank" }) { index, entry ->
         AppGroupRow(first = index == 0, inset = 0.dp) { row(entry) }
     }
     pagedFooter(entries, errorKind, onRetry) {
