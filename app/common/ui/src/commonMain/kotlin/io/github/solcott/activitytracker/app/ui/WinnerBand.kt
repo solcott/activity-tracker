@@ -116,7 +116,7 @@ private fun Names(leader: BoardLeader) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                leader.name.string(),
+                breakingAtHyphens(leader.name.string()),
                 Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
