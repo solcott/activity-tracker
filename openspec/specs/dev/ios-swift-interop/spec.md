@@ -316,7 +316,7 @@ A profile photo the iOS app picks natively SHALL be handed to shared code, which
 
 #### Scenario: A large photo
 - **WHEN** Swift hands shared code a 2,000 × 1,500 photo
-- **THEN** the presenter receives a JPEG no more than 512 pixels on its long edge
+- **THEN** the presenter receives a JPEG no more than 1,080 pixels on its long edge
 
 #### Scenario: A HEIC
 - **WHEN** the photo picked is a HEIC

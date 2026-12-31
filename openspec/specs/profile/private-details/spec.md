@@ -192,7 +192,7 @@ On iOS edit profile SHALL show the profile photo (the saved one, one picked and 
 
 #### Scenario: Picking a photo
 - **WHEN** alice taps Change photo and picks a photo taken with her phone's location on
-- **THEN** the form shows the photo with Remove photo, and the photo saved is a JPEG no more than 512 pixels on its long edge that carries no location
+- **THEN** the form shows the photo with Remove photo, and the photo saved is a JPEG no more than 1,080 pixels on its long edge that carries no location
 
 #### Scenario: Removing it
 - **WHEN** alice taps Remove photo
@@ -255,3 +255,14 @@ Saving the profile, its hidden details or the athlete's units SHALL return witho
 #### Scenario: Saved offline
 - **WHEN** an athlete changes their display name and their weight's visibility while offline
 - **THEN** their profile shows the new name at once, edit profile shows the weight at its new visibility and says the save is waiting to upload, and both are published when the device is back online
+
+### Requirement: Profile photos are saved large enough for the portrait
+On every platform a picked profile photo SHALL be saved as a JPEG of at most 1,080 pixels on its long edge and within the record's 1,000,000 byte limit, lowering the quality when needed, and SHALL never be enlarged. Avatars SHALL be loaded at the size they are drawn, so a larger photo costs a list nothing.
+
+#### Scenario: A detailed photo
+- **WHEN** an athlete picks a 12-megapixel photo whose 1,080-pixel JPEG would be over the limit
+- **THEN** it is saved at a lower quality within the limit
+
+#### Scenario: A small photo
+- **WHEN** an athlete picks a photo 400 pixels wide
+- **THEN** it is saved at 400 pixels

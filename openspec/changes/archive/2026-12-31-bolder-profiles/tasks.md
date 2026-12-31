@@ -27,5 +27,5 @@
 ## 5. Finish
 
 - [x] 5.1 Update DESIGN.md: a "Profile portrait" section, the third page that opens on a header of its own, and Organization page; verify `impeccable context` reports no stale map
-- [ ] 5.2 Re-record the changed Android references and iOS snapshots and look at every one
-- [ ] 5.3 Run the finish review, then the full `check` and `scripts/ios-test.sh`
+- [x] 5.2 Re-record the changed Android references and iOS snapshots and look at every one
+- [x] 5.3 Run the finish review, then the full `check` and `scripts/ios-test.sh`
