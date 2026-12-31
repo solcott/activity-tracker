@@ -110,6 +110,6 @@ struct EditProfileTextTests {
         #expect(try #require(Samples.editProfile["loaded"]).avatar == nil)
         #expect(String(localized: .editProfilePhotoChange) == "Change photo")
         #expect(String(localized: .editProfilePhotoRemove) == "Remove photo")
-        #expect(EditProfileLimits.shared.avatarPixels == 512)
+        #expect(EditProfileLimits.shared.avatarPixels == 1_080)
     }
 }

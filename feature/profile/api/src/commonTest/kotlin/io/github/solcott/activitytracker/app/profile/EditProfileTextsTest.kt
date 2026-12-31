@@ -197,7 +197,7 @@ class EditProfileTextsTest {
 
     @Test
     fun theAvatarIsASmallJpeg() {
-        assertEquals(512, EditProfileLimits.avatarPixels)
+        assertEquals(1_080, EditProfileLimits.avatarPixels)
         assertEquals(85, EditProfileLimits.avatarQuality)
         assertEquals(64, EditProfileLimits.displayName)
         assertEquals(256, EditProfileLimits.description)
