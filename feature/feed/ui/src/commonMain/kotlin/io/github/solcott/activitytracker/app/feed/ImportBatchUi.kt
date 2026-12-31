@@ -92,7 +92,7 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
             }
             // A month is headed as the feed's days are: a band splits it from the one before.
             months.forEachIndexed { index, month ->
-                item(key = month.key) {
+                item(key = month.key, contentType = "month") {
                     Column {
                         if (index > 0) AppItemBand()
                         AppGroupHeader(
@@ -103,7 +103,7 @@ fun ImportBatchUi(state: ImportBatchState, modifier: Modifier = Modifier) {
                         )
                     }
                 }
-                itemsIndexed(month.activities, key = { _, item -> item.uri.value }) { i, activity ->
+                itemsIndexed(month.activities, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, activity ->
                     ActivityListCard(
                         activity,
                         state.viewerDid,

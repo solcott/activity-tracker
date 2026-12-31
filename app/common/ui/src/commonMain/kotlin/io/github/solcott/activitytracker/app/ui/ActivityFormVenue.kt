@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -39,10 +39,10 @@ import kotlinx.collections.immutable.toImmutableList
 fun ActivityFormVenueStrip(field: VenueField, isOpen: Boolean, enabled: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val sink by rememberUpdatedState(field.eventSink)
     val requestPermission = rememberLocationPermissionRequest { sink(VenueEvent.PermissionResult(it)) }
-    @Suppress("UnnecessaryLaunchedEffect") // Asks once when the presenter asks; a SideEffect would ask again on every composition.
-    LaunchedEffect(field.askPermission) { if (field.askPermission) requestPermission() }
-    @Suppress("UnnecessaryLaunchedEffect") // Drops the fix once when the strip closes, not on every composition while closed.
-    LaunchedEffect(isOpen) { if (!isOpen) sink(VenueEvent.Closed) }
+    // Once, when the presenter asks.
+    SideEffect(field.askPermission) { if (field.askPermission) requestPermission() }
+    // Drops the fix once, when the strip closes.
+    SideEffect(isOpen) { if (!isOpen) sink(VenueEvent.Closed) }
     AppSummaryStrip(
         VenueStripTexts.title.string(),
         VenueStripTexts.summary(field).string(),

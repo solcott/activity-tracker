@@ -68,7 +68,7 @@ fun <T : Any> LazyListScope.mapBrowseAreaRows(
 ) {
     if (capped) item(key = "capped") { ListNote(cappedText.string()) }
     // One group of place rows (DESIGN.md "Place row", Card rows).
-    itemsIndexed(items, key = { _, item -> key(item) }) { index, item ->
+    itemsIndexed(items, key = { _, item -> key(item) }, contentType = { _, _ -> "place" }) { index, item ->
         AppGroupRow(first = index == 0) { row(item) }
     }
     if (items.isEmpty()) item(key = "none") { EmptyListText(noneText.string()) }
@@ -93,7 +93,7 @@ fun <T : Any> MapBrowseNameResults(
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 8.dp)) {
         pagedRefreshStatus(results, errorKind, onRetry)
         // One group of place rows, as an area's (DESIGN.md "Place row").
-        itemsIndexed(results.items, key = { _, item -> key(item) }) { index, item ->
+        itemsIndexed(results.items, key = { _, item -> key(item) }, contentType = { _, _ -> "place" }) { index, item ->
             AppGroupRow(first = index == 0) { row(item) }
         }
         pagedFooter(

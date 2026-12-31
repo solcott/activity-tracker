@@ -4,14 +4,12 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -21,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,7 +37,7 @@ import org.maplibre.compose.overlay.attributions
 
 /** OSM's attribution guidelines allow collapsing the attribution after about five seconds. */
 private val ATTRIBUTION_EXPANDED_FOR = 5.seconds
-private val ATTRIBUTION_SHAPE = RoundedCornerShape(24.dp)
+private val ATTRIBUTION_CORNER = 24.dp
 
 /**
  * Whether a map has shown its attribution expanded yet in this process. Only the first map does; later ones start collapsed behind the info
@@ -95,7 +95,7 @@ private fun CollapsingAttribution(mapState: MapState, modifier: Modifier = Modif
 
     val containerColor by animateColorAsState(if (expanded) AttributionDefaults.ContainerColor else Color.Transparent)
     Row(
-        modifier.background(containerColor, ATTRIBUTION_SHAPE),
+        modifier.drawBehind { drawRoundRect(containerColor, cornerRadius = CornerRadius(ATTRIBUTION_CORNER.toPx())) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(

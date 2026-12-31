@@ -14,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -142,11 +142,10 @@ internal fun FeedBody(
 }
 
 /** Says the side column shows once it does, and again if it goes: a window that never shows one (a phone) never asks for its loads. */
-@Suppress("UnnecessaryLaunchedEffect") // Once per change: a SideEffect would send it again on every composition.
 @Composable
 private fun ReportSideShown(sideShown: Boolean, state: FeedState) {
     var saidShown by remember { mutableStateOf(false) }
-    LaunchedEffect(sideShown) {
+    SideEffect(sideShown) {
         if (sideShown || saidShown) state.eventSink(FeedEvent.SideShown(sideShown))
         saidShown = saidShown || sideShown
     }

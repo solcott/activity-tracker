@@ -75,7 +75,7 @@ internal fun LazyListScope.tabContent(state: ClubState) {
 internal fun LazyListScope.feed(state: ClubState) {
     val retry = { state.eventSink(ClubEvent.RetryFeed) }
     pagedRefreshStatus(state.feed, UiError.Kind.LoadClubFeed, retry)
-    itemsIndexed(state.feed.items, key = { _, item -> item.uri.value }) { i, activity ->
+    itemsIndexed(state.feed.items, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, activity ->
         ActivityListCard(
             activity,
             state.viewerDid,

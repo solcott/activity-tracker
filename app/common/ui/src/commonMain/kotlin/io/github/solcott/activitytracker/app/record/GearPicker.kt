@@ -95,7 +95,7 @@ internal fun GearSheet(field: GearField, onDismiss: () -> Unit) {
             )
         }
         LazyColumn(Modifier.fillMaxWidth()) {
-            items(field.options, key = { it.uri.value }) { option ->
+            items(field.options, key = { it.uri.value }, contentType = { "gear" }) { option ->
                 GearRow(option, checked = field.isSelected(option)) { field.eventSink(GearEvent.Toggle(option.uri)) }
             }
         }
