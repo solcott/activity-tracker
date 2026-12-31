@@ -42,8 +42,5 @@ for id in "$@"; do
   echo "==> $id ($(jq -r '.license' "$mapping"), $(jq -r '.attribution // "no credit"' "$mapping"))"
   # GDAL's ESRIJSON driver pages through the layer when it advertises pagination; curves are linearized and dates kept as text.
   ogr2ogr "${OGR_GEOJSONSEQ[@]}" "$out.part" "ESRIJSON:$url/query?where=$where&outFields=*&outSR=4326&f=json"
-  mv "$out.part" "$out"
-  features=$(wc -l <"$out" | tr -d ' ')
-  echo "    $out ($(du -h "$out" | cut -f1), $features features)"
-  [[ $features -gt 0 ]] || echo "    warning: no features; check the service before staging" >&2
+  finish_geojsonl "$out" features "no features; check the service before staging"
 done

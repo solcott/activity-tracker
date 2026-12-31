@@ -14,7 +14,8 @@
 #   --plan PLAN            plan for a new cluster (default: dev-256; basic before real athletes)
 #   --admin DID=ROLE       an admin-site user, ROLE viewer or operator (repeatable)
 #   --importer DID         the segment importer's account (SEGMENT_IMPORTER_DID)
-#   --sha SHA              the published image to deploy first (default: the last main commit whose image workflow succeeded)
+#   --sha SHA              the published image to deploy first (default: the commit the last successful image run on main names in its
+#                          title). Either way `docker manifest inspect` must find the image before it is deployed
 #   --backup-bucket REMOTE:BUCKET  also schedule the daily encrypted dump (rclone remote and bucket; see below)
 #   --age-recipient AGE1…  the operators' age public key the dumps are encrypted to (required with --backup-bucket)
 #   --dry-run              print the flyctl commands, secrets masked, and change nothing
@@ -135,6 +136,7 @@ image_repo() {
 if ! $DRY_RUN; then
   command -v flyctl >/dev/null || die "flyctl isn't installed (brew install flyctl)"
   flyctl auth whoami >/dev/null 2>&1 || die "not logged in: run flyctl auth login"
+  command -v docker >/dev/null || die "docker isn't installed, which checks the image to deploy is published"
 fi
 
 step "App $APP"
@@ -211,12 +213,22 @@ if [[ -z $SHA ]]; then
     SHA="<sha>"
   else
     command -v gh >/dev/null || die "pass --sha (gh isn't installed to find the last published image)"
-    SHA=$(gh run list --workflow appview-image.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha')
+    # The commit the image run published, from its title (appview-image.yml's run-name), not its headSha: that is main's tip when
+    # the run started, which may be a later commit whose image doesn't exist yet.
+    title=$(gh run list --workflow appview-image.yml --branch main --status success --limit 1 --json displayTitle --jq '.[0].displayTitle')
+    SHA=${title#AppView image }
     [[ $SHA =~ ^[0-9a-f]{40}$ ]] || die "no published image found; pass --sha"
   fi
 fi
 image="$(image_repo):$SHA"
 echo "image $image"
+# As appview-deploy.yml does: a run whose publish job was skipped published nothing, and --sha may name a commit that never got an
+# image. A dry run checks too when it has a commit and docker.
+if $DRY_RUN && { [[ $SHA == "<sha>" ]] || ! command -v docker >/dev/null; }; then
+  echo "+ docker manifest inspect $image"
+else
+  docker manifest inspect "$image" >/dev/null || die "not published: $image"
+fi
 fly deploy --config "$CONFIG" --app "$APP" --image "$image" --wait-timeout 5m
 
 step "Second machine"

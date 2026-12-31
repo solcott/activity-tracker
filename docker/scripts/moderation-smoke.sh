@@ -21,12 +21,6 @@ labeler=${OZONE_SERVER_DID:?run scripts/dev.sh first: OZONE_SERVER_DID is unset}
 # A 1x1 JPEG.
 photo_b64='/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='
 
-ok() { echo "ok   $*"; }
-fail() {
-  echo "FAIL $*" >&2
-  exit 1
-}
-
 # HTTP status of a GET. Args: url, curl args...
 status() { curl -s -o /dev/null -w '%{http_code}' "${@:2}" "$1"; }
 
@@ -121,7 +115,7 @@ post "$appview" app.activitytracker.space.notifySpace -H "Authorization: Bearer 
 ok "bob posted a Public and a Followers activity, each with a photo; alice follows bob"
 
 lookup_status() {
-  query "$1" app.activitytracker.feed.getActivity "uri=$(jq -rn --arg u "$2" '$u|@uri')"
+  query "$1" app.activitytracker.feed.getActivity "uri=$(urlencode "$2")"
   echo "$last_status"
 }
 in_timeline() { q alice app.activitytracker.feed.getTimeline "limit=100" | jq -e --arg u "$1" '[.feed[].uri] | index($u) != null' >/dev/null; }
@@ -131,7 +125,7 @@ wait_for "the Followers activity (synced from bob's space)" indexed "$followers_
 ok "alice sees both; signed out, the Followers one answers $(lookup_status - "$followers_uri")"
 
 # --------------------------------------------------------------------------------------------- report and block
-followers_cid=$(q alice app.activitytracker.feed.getActivity "uri=$(jq -rn --arg u "$followers_uri" '$u|@uri')" | jq -r .activity.cid)
+followers_cid=$(q alice app.activitytracker.feed.getActivity "uri=$(urlencode "$followers_uri")" | jq -r .activity.cid)
 report=$(post "$pds" com.atproto.moderation.createReport -H "Authorization: Bearer $(jwt alice)" \
   -H "atproto-proxy: $labeler#atproto_labeler" -d "{\"reasonType\":\"com.atproto.moderation.defs#reasonRude\",
   \"subject\":{\"\$type\":\"com.atproto.repo.strongRef\",\"uri\":\"$followers_uri\",\"cid\":\"$followers_cid\"}}")
@@ -149,17 +143,17 @@ wait_for "alice's unblock" indexed "$public_uri"
 ok "unblocked again, for the label checks"
 
 # --------------------------------------------------------------------------------------------- the moderator
-query mod app.activitytracker.moderation.getSubject "uri=$(jq -rn --arg u "$followers_uri" '$u|@uri')"
+query mod app.activitytracker.moderation.getSubject "uri=$(urlencode "$followers_uri")"
 subject=$last_body
 [[ $last_status == 200 ]] || fail "getSubject as mod.test: $last_status $subject"
 photo=$(jq -r '.activity.media[0].fullsize' <<<"$subject")
-[[ $photo == *"viewer=$(jq -rn --arg u "$(did mod)" '$u|@uri')"* ]] || fail "the photo isn't signed for mod.test: $photo"
+[[ $photo == *"viewer=$(urlencode "$(did mod)")"* ]] || fail "the photo isn't signed for mod.test: $photo"
 local_photo="$appview/${photo#*://*/}"
 [[ $(status "$local_photo") == 200 ]] || fail "mod.test's photo link: $(status "$local_photo")"
 audit=$(docker compose -f compose.yaml exec -T appview-db psql -U appview -d "${APPVIEW_DB:-appview}" -tAc \
   "select count(*) from moderation_access where subject_uri = '$followers_uri' and moderator_did = '$(did mod)'" 2>/dev/null || echo "?")
 ok "mod.test opened it ($(jq -r .visibility <<<"$subject")) and its photo; audit entries: $audit"
-query alice app.activitytracker.moderation.getSubject "uri=$(jq -rn --arg u "$followers_uri" '$u|@uri')"
+query alice app.activitytracker.moderation.getSubject "uri=$(urlencode "$followers_uri")"
 [[ $last_status == 403 ]] || fail "alice isn't a moderator but getSubject answered $last_status"
 ok "alice, not on the team, is refused ($last_status)"
 
@@ -173,7 +167,7 @@ label() { # value, negate (true|false)
   post "$ozone" tools.ozone.moderation.emitEvent "${admin[@]}" -d "{
     \"event\":{\"\$type\":\"tools.ozone.moderation.defs#modEventLabel\",\"createLabelVals\":$create,\"negateLabelVals\":$negate},
     \"subject\":{\"\$type\":\"com.atproto.repo.strongRef\",\"uri\":\"$public_uri\",\"cid\":\"$(q bob app.activitytracker.feed.getActivity \
-    "uri=$(jq -rn --arg u "$public_uri" '$u|@uri')" | jq -r .activity.cid)\"},\"createdBy\":\"$labeler\"}" >/dev/null
+    "uri=$(urlencode "$public_uri")" | jq -r .activity.cid)\"},\"createdBy\":\"$labeler\"}" >/dev/null
 }
 public_photo="$appview/img/media/$(did bob)/$cid"
 not_in_timeline() { ! in_timeline "$public_uri"; }
@@ -181,7 +175,7 @@ not_in_timeline() { ! in_timeline "$public_uri"; }
 label '!hide' false
 wait_for "!hide to apply" not_in_timeline
 [[ $(lookup_status alice "$public_uri") == 200 && $(lookup_status - "$public_uri") == 200 ]] || fail "a hidden activity should still open by URI"
-labels=$(q alice app.activitytracker.feed.getActivity "uri=$(jq -rn --arg u "$public_uri" '$u|@uri')" | jq -c '[.activity.labels[]?.val]')
+labels=$(q alice app.activitytracker.feed.getActivity "uri=$(urlencode "$public_uri")" | jq -c '[.activity.labels[]?.val]')
 [[ $(status "$public_photo") == 302 ]] || fail "a hidden activity's photo should still redirect"
 ok "!hide: out of alice's timeline, still opens by URI for alice and signed out (labels $labels), photo redirects"
 

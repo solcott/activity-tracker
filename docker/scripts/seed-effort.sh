@@ -22,7 +22,7 @@ TEST_ACCOUNT_PASSWORD="$TEST_ACCOUNT_PASSWORD" python3 -I - "$name" "$gpx_path" 
 import argparse, json, os, sys, time, urllib.request
 
 sys.path.insert(0, os.path.join(os.getcwd(), "scripts"))  # docker/scripts: the shell script runs from docker/
-from atproto_local import fail, gpx_points, meters, must, tid, xrpc
+from atproto_local import create_session, fail, get_service_auth, gpx_points, meters, must, tid, xrpc
 
 parser = argparse.ArgumentParser(prog="seed-effort.sh")
 parser.add_argument("name")
@@ -44,11 +44,7 @@ points = gpx_points(args.gpx)
 if len(points) < 2:
     fail(f"only {len(points)} track points")
 
-session = must(
-    xrpc(args.pds, "com.atproto.server.createSession", "POST",
-         body={"identifier": f"{args.name}.test", "password": os.environ["TEST_ACCOUNT_PASSWORD"]}),
-    f"createSession as {args.name}.test",
-)
+session = must(create_session(args.pds, args.name, os.environ["TEST_ACCOUNT_PASSWORD"]), f"createSession as {args.name}.test")
 did, token = session["did"], session["accessJwt"]
 self_space = f"at:space/{did}/{SPACE_TYPE}/self"
 
@@ -68,7 +64,7 @@ elif not 200 <= status < 300:
     fail(f"createSpace: HTTP {status} {payload}")
 
 notify = f"{NS}.space.notifySpace"
-service = must(xrpc(args.pds, "com.atproto.server.getServiceAuth", params={"aud": appview_did, "lxm": notify}, token=token), "getServiceAuth")
+service = must(get_service_auth(args.pds, token, appview_did, notify), "getServiceAuth")
 must(xrpc(args.appview, notify, "POST", body={"space": self_space}, token=service["token"]), "notifySpace")
 
 

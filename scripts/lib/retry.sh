@@ -12,6 +12,12 @@ retry() {
   return 1
 }
 
+# Retries a GET of URL every 2 s until it answers 2xx, for TIMEOUT seconds in all, each try giving up after 5. Quiet; fails if it never
+# does. Usage: wait_url <url> <timeout>
+wait_url() {
+  curl -fs -o /dev/null -m 5 --retry $(($2 / 2)) --retry-delay 2 --retry-all-errors --retry-max-time "$2" "$1"
+}
+
 # As retry, sleeping TIMEOUT seconds in all, DELAY apart; the time the command itself takes comes on top.
 # Usage: wait_until <timeout> <delay> <command...>
 wait_until() {

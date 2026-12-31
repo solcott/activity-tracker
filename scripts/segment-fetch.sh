@@ -82,22 +82,11 @@ done
 dir="build/segment-import/$region"
 mkdir -p "$dir"
 
-size() { du -h "$1" | cut -f1; }
-
-# The extract: curl -z asks only for one newer than ours, and leaves the .part empty when it isn't.
+# The extract, only when Geofabrik's is newer.
 extract="$dir/$(basename "$GEOFABRIK")-latest.osm.pbf"
 echo "==> OpenStreetMap: https://download.geofabrik.de/$GEOFABRIK-latest.osm.pbf"
-rm -f "$extract.part"
-newer=()
-[[ -f "$extract" ]] && newer=(-z "$extract")
-curl -fsSL --retry 3 "${newer[@]+"${newer[@]}"}" -o "$extract.part" "https://download.geofabrik.de/$GEOFABRIK-latest.osm.pbf"
-if [[ -s "$extract.part" ]]; then
-  mv "$extract.part" "$extract"
-else
-  rm -f "$extract.part"
-  echo "    unchanged since the last download"
-fi
-echo "    $extract ($(size "$extract"))"
+fetch_if_newer "https://download.geofabrik.de/$GEOFABRIK-latest.osm.pbf" "$extract"
+echo "    $extract ($(file_size "$extract"))"
 
 # The state's USGS GNIS Domestic Names file (sites/site-import), for the summits OSM lacks: only when USGS's is newer, unzipped to gnis.txt.
 if [[ -n "$GNIS_STATE" ]]; then
@@ -108,21 +97,12 @@ if [[ -n "$GNIS_STATE" ]]; then
   gnis_zip="$dir/gnis.zip"
   gnis_url="https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_${GNIS_STATE}_Text.zip"
   echo "==> GNIS: $gnis_url"
-  rm -f "$gnis_zip.part"
-  newer=()
-  [[ -f "$gnis_zip" ]] && newer=(-z "$gnis_zip")
-  curl -fsSL --retry 3 "${newer[@]+"${newer[@]}"}" -o "$gnis_zip.part" "$gnis_url"
-  if [[ -s "$gnis_zip.part" ]]; then
-    mv "$gnis_zip.part" "$gnis_zip"
-  else
-    rm -f "$gnis_zip.part"
-    echo "    unchanged since the last download"
-  fi
+  fetch_if_newer "$gnis_url" "$gnis_zip"
   if [[ ! -f "$dir/gnis.txt" || "$gnis_zip" -nt "$dir/gnis.txt" ]]; then
     unzip -p "$gnis_zip" '*.txt' >"$dir/gnis.txt.part"
     mv "$dir/gnis.txt.part" "$dir/gnis.txt"
   fi
-  echo "    $dir/gnis.txt ($(size "$dir/gnis.txt"))"
+  echo "    $dir/gnis.txt ($(file_size "$dir/gnis.txt"))"
 fi
 
 # NOAA's charted wrecks in the sites box (sites/site-import): the service gives no modified date, so each run fetches them again.
@@ -145,7 +125,7 @@ if [[ ! -f "$trails" || "$extract" -nt "$trails" || "$(cat "$stamp" 2>/dev/null)
   mv "$trails.part.osm.pbf" "$trails"
   echo "${filter[*]}" >"$stamp"
 fi
-echo "    $trails ($(size "$trails"))"
+echo "    $trails ($(file_size "$trails"))"
 
 # Agency trails: the services give no reliable modified date, so each run fetches them again.
 feature_service() { # <service url> <layer>
@@ -175,11 +155,7 @@ for kind in $AGENCIES; do
       exit 2
       ;;
   esac
-  mv "$out.part" "$out"
-  features=$(wc -l <"$out" | tr -d ' ')
-  echo "    $out ($(size "$out"), $features features)"
-  # A service outage often answers with no features rather than an error.
-  [[ $features -gt 0 ]] || echo "    warning: no $kind trails in the box; check the service before importing" >&2
+  finish_geojsonl "$out" features "no $kind trails in the box; check the service before importing"
 done
 
 # A Socrata dataset's rows that pass the mapping's SoQL filter and touch the box, as GeoJSONSeq in WGS 84: the dataset's metadata names
@@ -238,10 +214,7 @@ for id in $DATASETS; do
       [[ -z "$edited" ]] || jq -n --argjson at "$edited" '{lastEditDate: $at}' >"$dir/datasets/$id.meta.json"
       ;;
   esac
-  mv "$out.part" "$out"
-  features=$(wc -l <"$out" | tr -d ' ')
-  echo "    $out ($(size "$out"), $features features)"
-  [[ $features -gt 0 ]] || echo "    warning: no $id features in the box; check the service before importing" >&2
+  finish_geojsonl "$out" features "no $id features in the box; check the service before importing"
 done
 
 # Terrain over the box, the tiles extract judges climbs by and the AppView samples segment elevation from.

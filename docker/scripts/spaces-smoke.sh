@@ -13,7 +13,6 @@ pds="${2:-http://localhost:2583}"
 space_type="app.activitytracker.smoke"
 collection="app.activitytracker.smoke.note"
 
-urlencode() { jq -rn --arg u "$1" '$u|@uri'; }
 # shellcheck disable=SC2016 # JSON's "$type", not a shell expansion
 policy='{"$type": "com.atproto.memberspace.policy"}'
 
@@ -21,43 +20,41 @@ session=$(sign_in "$name" "$pds")
 did=$(jq -r .did <<<"$session")
 auth=(-H "Authorization: Bearer $(jq -r .accessJwt <<<"$session")")
 space="at:space/$did/$space_type/smoke"
-echo "ok   signed in as $name.test ($did)"
+ok "signed in as $name.test ($did)"
 
 XRPC_ALLOW="SpaceAlreadyExists"
 created=$(post "$pds" com.atproto.space.createSpace "${auth[@]}" \
   -d "$(jq -n --arg type "$space_type" --argjson policy "$policy" '{spaceType: $type, skey: "smoke", policy: $policy}')")
 XRPC_ALLOW=""
-[[ $created == *SpaceAlreadyExists* ]] && echo "ok   createSpace: already exists" || echo "ok   createSpace: $(jq -r '.space // empty' <<<"$created")"
+if [[ $created == *SpaceAlreadyExists* ]]; then
+  ok "createSpace: already exists"
+else
+  ok "createSpace: $(jq -r '.space // empty' <<<"$created")"
+fi
 
 xrpc "$pds" com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$space")" >/dev/null
-echo "ok   getSpace"
+ok "getSpace"
 
 marker="smoke-$(date +%s)"
 post "$pds" com.atproto.space.putRecord "${auth[@]}" -d "$(jq -n --arg space "$space" --arg did "$did" --arg collection "$collection" \
   --arg marker "$marker" '{space: $space, repo: $did, collection: $collection, rkey: "self", record: {"$type": $collection, text: $marker}}')" \
   >/dev/null
-echo "ok   putRecord"
+ok "putRecord"
 
 query=(-G --data "space=$(urlencode "$space")" --data "repo=$did" --data "collection=$collection" --data "rkey=self")
 record=$(xrpc "$pds" com.atproto.space.getRecord GET "${auth[@]}" "${query[@]}")
-[[ $record == *"\"text\":\"$marker\""* ]] || {
-  echo "FAIL com.atproto.space.getRecord: value didn't round-trip: ${record:0:300}" >&2
-  exit 1
-}
-echo "ok   getRecord as owner"
+[[ $record == *"\"text\":\"$marker\""* ]] || fail "com.atproto.space.getRecord: value didn't round-trip: ${record:0:300}"
+ok "getRecord as owner"
 
 XRPC_ALLOW="AuthMissing AuthRequired"
 anonymous=$(xrpc "$pds" com.atproto.space.getRecord GET "${query[@]}")
 XRPC_ALLOW=""
-[[ $anonymous == *'"error"'* ]] || {
-  echo "FAIL com.atproto.space.getRecord: anonymous read wasn't refused" >&2
-  exit 1
-}
-echo "ok   getRecord refused without credentials"
+[[ $anonymous == *'"error"'* ]] || fail "com.atproto.space.getRecord: anonymous read wasn't refused"
+ok "getRecord refused without credentials"
 
 post "$pds" com.atproto.space.deleteRecord "${auth[@]}" -d "$(jq -n --arg space "$space" --arg did "$did" --arg collection "$collection" \
   '{space: $space, repo: $did, collection: $collection, rkey: "self"}')" >/dev/null
-echo "ok   deleteRecord"
+ok "deleteRecord"
 
 # Space deletion (leave-activity-tracker): a throwaway space per run, so the space above stays for the other checks.
 gone="at:space/$did/$space_type/gone-$(date +%s)"
@@ -65,15 +62,12 @@ post "$pds" com.atproto.space.createSpace "${auth[@]}" \
   -d "$(jq -n --arg type "$space_type" --arg skey "${gone##*/}" --argjson policy "$policy" '{spaceType: $type, skey: $skey, policy: $policy}')" \
   >/dev/null
 post "$pds" com.atproto.space.deleteSpace "${auth[@]}" -d "$(jq -n --arg space "$gone" '{space: $space}')" >/dev/null
-echo "ok   deleteSpace"
+ok "deleteSpace"
 post "$pds" com.atproto.space.deleteSpace "${auth[@]}" -d "$(jq -n --arg space "$gone" '{space: $space}')" >/dev/null
-echo "ok   deleteSpace again is a no-op"
+ok "deleteSpace again is a no-op"
 XRPC_ALLOW="SpaceNotFound"
 after=$(xrpc "$pds" com.atproto.space.getSpace GET "${auth[@]}" -G --data "space=$(urlencode "$gone")")
 XRPC_ALLOW=""
-[[ $after == *SpaceNotFound* || $after == *deleted* ]] || {
-  echo "FAIL com.atproto.space.getSpace: deleted space still served: ${after:0:300}" >&2
-  exit 1
-}
-echo "ok   getSpace after deleteSpace: ${after:0:80}"
+[[ $after == *SpaceNotFound* || $after == *deleted* ]] || fail "com.atproto.space.getSpace: deleted space still served: ${after:0:300}"
+ok "getSpace after deleteSpace: ${after:0:80}"
 echo "Spaces smoke check passed on $pds"

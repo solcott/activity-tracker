@@ -73,8 +73,5 @@ for band in harbour approach coastal general; do
   done
   echo "    $band: $count named or noted wreck points"
 done
-mv "$out.part" "$out"
-features=$(wc -l <"$out" | tr -d ' ')
-echo "    $out ($features wreck points)"
-# An outage often answers with no features rather than an error; a box with no charted coast has none either.
-[[ $features -gt 0 ]] || echo "    warning: no NOAA wreck points in the box; check ENC Direct if the box has coast" >&2
+# A box with no charted coast has no wrecks either.
+finish_geojsonl "$out" "wreck points" "no NOAA wreck points in the box; check ENC Direct if the box has coast"

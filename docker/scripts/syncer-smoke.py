@@ -30,7 +30,7 @@ import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run with python3 -I, which leaves this folder off sys.path
-from atproto_local import fail, must, xrpc  # noqa: E402
+from atproto_local import create_session, fail, must, xrpc  # noqa: E402
 
 P256_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 P256_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
@@ -290,10 +290,7 @@ def main():
     start_stub(int(stub_port), did_doc, notifications, tokens)
     log(f"ok   stub {stub_did} serving did.json (#atproto {signing.multibase[:16]}...)")
 
-    session = must(
-        xrpc(pds, "com.atproto.server.createSession", "POST", body={"identifier": f"{name}.test", "password": password}),
-        "createSession",
-    )
+    session = must(create_session(pds, name, password), "createSession")
     did, owner = session["did"], {"Authorization": f"Bearer {session['accessJwt']}"}
     skey = "syncer"
     space = f"at:space/{did}/{SPACE_TYPE}/{skey}"

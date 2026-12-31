@@ -25,7 +25,7 @@ Cost at this size: about $14 a month for the two machines, $4 for Postgres on th
 Each item is needed for `scripts/fly-setup.sh` to finish, or for the result to be reachable.
 
 - [ ] **Choose the hostname.** It becomes the AppView's identity (`did:web:<host>`), which every athlete space's policy names and every client build points at, so it can't change later without re-pointing every space. Use a domain the project will keep.
-- [ ] **A Fly account and organization**, with a payment method, and `flyctl` installed and logged in (`brew install flyctl`, `flyctl auth login`).
+- [ ] **A Fly account and organization**, with a payment method, and `flyctl` installed and logged in (`brew install flyctl`, `flyctl auth login`). The setup also needs the `docker` command, to check an image is published before deploying it, and `gh` unless given `--sha`.
 - [ ] **The images are published and public.** `ghcr.io/<owner>/<repo>/appview` is public already. `…/appview-backup` is first published by the image workflow after this change lands on main: check its package settings on GitHub and make it public too, or Fly can't pull it without credentials.
 - [ ] **DNS for `<host>`** you can edit, to add the records the setup prints.
 - [ ] **For the dump** (can be added later by re-running setup with `--backup-bucket`):

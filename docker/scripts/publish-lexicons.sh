@@ -28,17 +28,10 @@ while IFS= read -r file; do
   published+=("$id")
 done < <(find ../lexicons -name '*.json' | sort)
 
-((${#published[@]} > 0)) || {
-  echo "FAIL no space lexicons found under lexicons/" >&2
-  exit 1
-}
+((${#published[@]} > 0)) || fail "no space lexicons found under lexicons/"
 
 # The PDS keeps each declaration it resolved in its database, across restarts, and grants new sessions' space: scopes from that
 # copy until it refreshes on its own schedule, so a collection added here would be refused as ScopeMissingError. Drop the
 # copies of what was just published; the next sign-in resolves them again.
-docker compose -f compose.yaml exec -T -w /app/node_modules/@atproto/pds pds node -e '
-  const db = new (require("better-sqlite3"))("/pds/account.sqlite")
-  const drop = db.prepare("delete from lexicon where nsid = ?")
-  for (const nsid of process.argv.slice(1)) drop.run(nsid)
-' "${published[@]}"
+pds_sql account.sqlite "delete from lexicon where nsid = ?" "${published[@]}"
 echo "$did"

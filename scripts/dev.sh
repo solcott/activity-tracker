@@ -33,6 +33,8 @@ source scripts/lib/env-file.sh
 source scripts/lib/keys.sh
 # shellcheck source=lib/retry.sh
 source scripts/lib/retry.sh
+# shellcheck source=lib/cloudflared.sh
+source scripts/lib/cloudflared.sh
 
 STATE_DIR="$ROOT/.dev"
 COMPOSE=(docker compose -f docker/compose.yaml)
@@ -73,9 +75,14 @@ http_code() { curl -s -o /dev/null -m "${2:-5}" -w '%{http_code}' "$1" 2>/dev/nu
 # Retries a GET every 2 s until it answers 2xx. Args: url, timeout seconds, label.
 wait_http() {
   local url=$1 timeout=$2 label=$3
-  curl -fs -o /dev/null -m 5 --retry $((timeout / 2)) --retry-delay 2 --retry-all-errors --retry-max-time "$timeout" "$url" ||
-    return 1
+  wait_url "$url" "$timeout" || return 1
   ok "$label"
+}
+
+# Waits for the PDS and the relay, which shares its network namespace. Args: the PDS line's label.
+wait_pds_and_relay() {
+  wait_http "http://localhost:2583/xrpc/_health" 180 "$1" || die "PDS not healthy; see: ${COMPOSE[*]} logs pds"
+  wait_http "http://localhost:2470/xrpc/_health" 180 "relay :2470" || die "relay not healthy; see: ${COMPOSE[*]} logs relay"
 }
 
 # ---------------------------------------------------------------- mode
@@ -187,8 +194,7 @@ ensure_docker() {
   # Idempotent: only (re)creates containers whose config changed. The first run builds PLC, the
   # relay and Jetstream from source and takes a few minutes.
   "${COMPOSE[@]}" up -d --remove-orphans
-  wait_http "http://localhost:2583/xrpc/_health" 180 "PDS :2583" || die "PDS not healthy; see: ${COMPOSE[*]} logs pds"
-  wait_http "http://localhost:2470/xrpc/_health" 180 "relay :2470" || die "relay not healthy; see: ${COMPOSE[*]} logs relay"
+  wait_pds_and_relay "PDS :2583"
   wait_http "http://localhost:2600/xrpc/_health" 120 "group host :2600" ||
     die "group host not healthy; see: ${COMPOSE[*]} logs group-host"
   # Already up: this only waits for its pg_isready healthcheck. Named alone, as it has no dependencies or one-shot dependents.
@@ -212,9 +218,7 @@ ensure_lexicons() {
     # Not `up -d pds`: the relay and Jetstream share the PDS's network namespace, and only a full `up`
     # recreates them along with it.
     "${COMPOSE[@]}" up -d --remove-orphans
-    wait_http "http://localhost:2583/xrpc/_health" 180 "PDS recreated with lexicon authority $did" ||
-      die "PDS not healthy; see: ${COMPOSE[*]} logs pds"
-    wait_http "http://localhost:2470/xrpc/_health" 180 "relay :2470" || die "relay not healthy; see: ${COMPOSE[*]} logs relay"
+    wait_pds_and_relay "PDS recreated with lexicon authority $did"
   else
     ok "lexicons.test ($did)"
   fi
@@ -331,7 +335,7 @@ ensure_app_links() {
 running_tunnel_host() {
   local port host
   for port in "${METRICS_PORTS[@]}"; do
-    host=$(curl -s -m 2 "http://127.0.0.1:$port/quicktunnel" 2>/dev/null | jq -r '.hostname // empty' 2>/dev/null || true)
+    host=$(quick_tunnel_host "$port")
     if [[ -n $host ]]; then
       echo "$host"
       return
@@ -340,16 +344,6 @@ running_tunnel_host() {
 }
 
 tunnel_pids() { pgrep -f "cloudflared tunnel --url http://localhost:$APPVIEW_PORT" || true; }
-
-# Tunnel hostnames are resolved with a public resolver, never the system one: a fresh quick
-# tunnel's record doesn't exist for its first few seconds, and macOS's mDNSResponder caches that
-# NXDOMAIN for trycloudflare.com's 60 s negative TTL, re-caching it on every poll. Prints the IP,
-# nothing if the record doesn't exist yet; fails only if 1.1.1.1 can't be reached at all.
-tunnel_ip() {
-  local out
-  out=$(dig +short +time=2 +tries=1 A "$1" @1.1.1.1 2>/dev/null) || return 1
-  grep -E '^[0-9.]+$' <<<"$out" | head -n 1 || true
-}
 
 # http_code for https://HOST/PATH, pinned to tunnel_ip's answer. Args: host, path, timeout seconds.
 # Falls back to the system resolver only when the public one is unreachable (a filtered network).
@@ -373,18 +367,14 @@ tunnel_answers_ok() { [[ $(tunnel_http_code "$@") == 2* ]]; }
 # so any HTTP response means the hostname is live. 000 means DNS or the edge doesn't know it.
 tunnel_alive() { [[ $(tunnel_http_code "$1" / 10) != 000 ]]; }
 
-# Whether the cloudflared on this metrics port holds at least one edge connection (it logs
-# "Registered tunnel connection" at the same time). Before that, the hostname can't answer.
-tunnel_registered() {
-  grep -qE '^cloudflared_tunnel_ha_connections [1-9]' <<<"$(curl -s -m 2 "http://127.0.0.1:$1/metrics" 2>/dev/null)"
-}
+need_cloudflared() { command -v cloudflared >/dev/null || die "cloudflared not installed: brew install cloudflared"; }
 
 # Sets the caller's $host to the quick tunnel's hostname; fails while there is none.
 tunnel_reports_host() { host=$(running_tunnel_host) && [[ -n $host ]]; }
 
 ensure_tunnel() {
   step "cloudflared tunnel"
-  command -v cloudflared >/dev/null || die "cloudflared not installed: brew install cloudflared"
+  need_cloudflared
   local host
   host=$(running_tunnel_host)
   if [[ -n $host ]] && tunnel_alive "$host"; then
@@ -490,7 +480,7 @@ stop_named_tunnel() {
 # One-time: log in to Cloudflare, create the named tunnel, point the five hostnames at it and write the ingress file.
 # Safe to rerun; it only does what's missing.
 cmd_device_setup() {
-  command -v cloudflared >/dev/null || die "cloudflared not installed: brew install cloudflared"
+  need_cloudflared
   local host zone plc appview groups web id creds name config
   host=$(device_host)
   [[ -n $host ]] || die "set $DEVICE_HOST_KEY in ${USER_PROPS/#$HOME/~} (every checkout) or local.properties (this one) to a subdomain of your Cloudflare zone, e.g. dev.example.com"
@@ -580,13 +570,18 @@ user_property() {
 }
 configured_url() { property "$PROP_KEY"; }
 
-# Sets KEY=VALUE in local.properties, dropping earlier lines for KEY.
-set_property() {
+# Removes every KEY line from local.properties, creating the file if it is missing.
+drop_property() {
   local tmp
   tmp=$(mktemp)
   [[ -f $PROPS ]] && { grep -v "^$1=" "$PROPS" >"$tmp" || true; }
-  echo "$1=$2" >>"$tmp"
   mv "$tmp" "$PROPS"
+}
+
+# Sets KEY=VALUE in local.properties, dropping earlier lines for KEY.
+set_property() {
+  drop_property "$1"
+  echo "$1=$2" >>"$PROPS"
 }
 
 # Sets the property to $TUNNEL_URL, dropping duplicates (the last line wins, which hid a stale
@@ -615,10 +610,7 @@ ensure_device_properties() {
     ok "AppView URL derived from $DEVICE_HOST_KEY: $TUNNEL_URL"
     return
   fi
-  local tmp
-  tmp=$(mktemp)
-  { grep -v "^$PROP_KEY=" "$PROPS" || true; } >"$tmp"
-  mv "$tmp" "$PROPS"
+  drop_property "$PROP_KEY"
   [[ $current != "$TUNNEL_URL" ]] && URL_CHANGED=1
   ok "dropped $PROP_KEY${current:+ ($current)}: the AppView URL is derived from $DEVICE_HOST_KEY ($TUNNEL_URL)"
 }

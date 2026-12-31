@@ -57,9 +57,10 @@ services:
       interval: 2s
       retries: 30
 
+  # Built from a pinned commit, as the relay and Jetstream are: bump it deliberately.
   plc:
     build:
-      context: https://github.com/bluesky-social/did-method-plc.git#main
+      context: https://github.com/bluesky-social/did-method-plc.git#9c8ea2fe23b89a5c1011246cbb4957dad9dbf7db
       dockerfile: packages/server/Dockerfile
     environment:
       PORT: "2582"

@@ -12,27 +12,30 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+# Reports a failed check; the script goes on and exits 1 at the end.
+error() {
+  echo "❌ Error: $*"
+  FAILED=1
+}
+
 check_symlink() {
   local link="$1"
   local expected_target="$2"
 
   if [[ ! -L "$link" ]]; then
-    echo "❌ Error: $link is not a symbolic link."
-    FAILED=1
+    error "$link is not a symbolic link."
     return
   fi
 
   local target
   target="$(readlink "$link")"
   if [[ "$target" != "$expected_target" ]]; then
-    echo "❌ Error: $link points to '$target', expected '$expected_target'."
-    FAILED=1
+    error "$link points to '$target', expected '$expected_target'."
     return
   fi
 
   if [[ ! -e "$link" ]]; then
-    echo "❌ Error: $link is a broken symbolic link (target does not exist)."
-    FAILED=1
+    error "$link is a broken symbolic link (target does not exist)."
     return
   fi
 
@@ -42,14 +45,12 @@ check_symlink() {
 check_json() {
   local file="$1"
   if [[ ! -f "$file" ]]; then
-    echo "❌ Error: $file does not exist."
-    FAILED=1
+    error "$file does not exist."
     return
   fi
 
   if ! jq . "$file" >/dev/null 2>&1; then
-    echo "❌ Error: $file contains invalid JSON."
-    FAILED=1
+    error "$file contains invalid JSON."
     return
   fi
 
@@ -59,8 +60,7 @@ check_json() {
 check_executable() {
   local file="$1"
   if [[ ! -x "$file" ]]; then
-    echo "❌ Error: $file is not executable."
-    FAILED=1
+    error "$file is not executable."
     return
   fi
 
@@ -98,9 +98,8 @@ echo "=== Checking Hook Parity ==="
 claude_hooks="$(jq -r '.. | .command? // empty' .claude/settings.json | grep -oE '[a-z-]+\.sh' | sort -u)"
 agents_hooks="$(jq -r '.. | .command? // empty' .agents/hooks.json | grep -oE '[a-z-]+\.sh' | sort -u)"
 if [[ "$claude_hooks" != "$agents_hooks" ]]; then
-  echo "❌ Error: .claude/settings.json and .agents/hooks.json wire different hooks:"
+  error ".claude/settings.json and .agents/hooks.json wire different hooks:"
   diff <(echo "$claude_hooks") <(echo "$agents_hooks") || true
-  FAILED=1
 else
   echo "✅ Both configs wire: ${claude_hooks//$'\n'/ }"
 fi
@@ -111,26 +110,23 @@ echo "=== Checking OpenSpec Skill Links ==="
 # Claude Code needs one link per skill in .claude/skills.
 openspec_skills="$(cd .agents/skills && find . -maxdepth 1 -mindepth 1 -type d -name 'openspec*' | sed 's#^\./##' | sort)"
 if [[ -z "$openspec_skills" ]]; then
-  echo "❌ Error: no OpenSpec skills found in .agents/skills."
-  FAILED=1
+  error "no OpenSpec skills found in .agents/skills."
 fi
 for skill in $openspec_skills; do
   check_symlink ".claude/skills/$skill" "../../.agents/skills/$skill"
 done
 claude_openspec="$(cd .claude/skills && find . -maxdepth 1 -mindepth 1 -name 'openspec*' | sed 's#^\./##' | sort)"
 if [[ "$claude_openspec" != "$openspec_skills" ]]; then
-  echo "❌ Error: .agents/skills (<) and .claude/skills (>) list different OpenSpec skills:"
+  error ".agents/skills (<) and .claude/skills (>) list different OpenSpec skills:"
   diff <(echo "$openspec_skills") <(echo "$claude_openspec") || true
-  FAILED=1
 fi
 
 echo ""
 echo "=== Checking For Machine-Specific Links ==="
 # Antigravity rewrites paths into absolute file:/// links, which break in worktrees and on other machines.
 if abs_links="$(grep -rnI 'file:///' AGENTS.md .agents .claude/skills 2>/dev/null)"; then
-  echo "❌ Error: absolute file:/// links found; use paths relative to the file:"
+  error "absolute file:/// links found; use paths relative to the file:"
   echo "$abs_links"
-  FAILED=1
 else
   echo "✅ No absolute file:/// links."
 fi

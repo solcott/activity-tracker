@@ -29,10 +29,7 @@ ensure_account() { session_for "$1" "$pds" | jq -r .did; }
 
 # Ozone's label-signing key: secp256k1, the private scalar as 64 hex chars (openssl's text dump, as for the AppView key).
 if [[ ! ${OZONE_SIGNING_KEY_HEX:-} =~ ^[0-9a-f]{64}$ ]]; then
-  key=$(ec_private_hex secp256k1) || {
-    echo "FAIL couldn't generate a secp256k1 key with openssl" >&2
-    exit 1
-  }
+  key=$(ec_private_hex secp256k1) || fail "couldn't generate a secp256k1 key with openssl"
   set_env OZONE_SIGNING_KEY_HEX "$key"
   OZONE_SIGNING_KEY_HEX=$key
   echo "generated OZONE_SIGNING_KEY_HEX" >&2
@@ -77,10 +74,7 @@ ensure_app_password triage "$pds" APPVIEW_TRIAGE_PASSWORD appview
 
 # The PDS caches DID documents (for an hour before it even refreshes in the background) and cached moderation.test's when it created
 # it, before the labeler entries existed; it would refuse to proxy reports ("could not resolve proxy did service url"). Drop the entry.
-"${COMPOSE[@]}" exec -T -w /app/node_modules/@atproto/pds pds node -e '
-  const db = new (require("better-sqlite3"))("/pds/did_cache.sqlite")
-  db.prepare("delete from did_doc where did = ?").run(process.argv[1])
-' "$did"
+pds_sql did_cache.sqlite "delete from did_doc where did = ?" "$did"
 
 if [[ ${OZONE_SERVER_DID:-} != "$did" ]]; then
   set_env OZONE_SERVER_DID "$did"
@@ -89,10 +83,7 @@ fi
 # Recreates Ozone if its environment changed. A full `up`, never `up -d ozone`: the PDS reads docker/.env too, so a changed value
 # recreates it, and only a full `up` recreates the relay and Jetstream in its new network namespace along with it.
 "${COMPOSE[@]}" up -d --remove-orphans 2>/dev/null
-curl -fsS -o /dev/null -m 5 --retry 60 --retry-delay 2 --retry-all-errors --retry-max-time 120 "$ozone/xrpc/_health" 2>/dev/null || {
-  echo "FAIL Ozone not healthy; see: docker compose -f docker/compose.yaml logs ozone" >&2
-  exit 1
-}
+wait_url "$ozone/xrpc/_health" 120 || fail "Ozone not healthy; see: docker compose -f docker/compose.yaml logs ozone"
 
 # Adds a team member unless they're already on the team.
 add_member() {

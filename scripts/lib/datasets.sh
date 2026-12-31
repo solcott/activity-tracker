@@ -43,3 +43,31 @@ check_mapping() {
     exit 1
   }
 }
+
+# Prints FILE's size as du does, such as 12M.
+file_size() { du -h "$1" | cut -f1; }
+
+# Downloads URL to FILE only when the server's copy is newer: curl -z asks only for one newer than ours, and leaves FILE.part empty or
+# absent when it isn't. Call it on its own, so set -e ends the script when curl fails. Usage: fetch_if_newer <url> <file>
+fetch_if_newer() {
+  local url=$1 file=$2 newer=()
+  rm -f "$file.part"
+  [[ -f "$file" ]] && newer=(-z "$file")
+  curl -fsSL --retry 3 "${newer[@]+"${newer[@]}"}" -o "$file.part" "$url"
+  if [[ -s "$file.part" ]]; then
+    mv "$file.part" "$file"
+  else
+    rm -f "$file.part"
+    echo "    unchanged since the last download"
+  fi
+}
+
+# Moves the complete OUT.part into place as OUT, a GeoJSON text sequence, and prints its size and its count of NOUN. A service outage
+# often answers with no features rather than an error, so none prints WARNING. Usage: finish_geojsonl <out> <noun> <warning>
+finish_geojsonl() {
+  local out=$1 count
+  mv "$out.part" "$out"
+  count=$(wc -l <"$out" | tr -d ' ')
+  echo "    $out ($(file_size "$out"), $count $2)"
+  [[ $count -gt 0 ]] || echo "    warning: $3" >&2
+}

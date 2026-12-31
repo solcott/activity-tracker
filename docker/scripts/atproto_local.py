@@ -54,6 +54,16 @@ def request(url, verb="GET", data=None, headers=None):
         return status, payload, rh
 
 
+def create_session(pds, name, password):
+    """createSession for NAME.test on PDS; returns as xrpc does."""
+    return xrpc(pds, "com.atproto.server.createSession", "POST", body={"identifier": f"{name}.test", "password": password})
+
+
+def get_service_auth(pds, token, aud, lxm):
+    """getServiceAuth for a call of LXM at AUD, as the account TOKEN signs in; returns as xrpc does."""
+    return xrpc(pds, "com.atproto.server.getServiceAuth", params={"aud": aud, "lxm": lxm}, token=token)
+
+
 def must(result, what):
     """The payload of an xrpc result, or fail naming WHAT on a non-2xx."""
     status, payload, _ = result

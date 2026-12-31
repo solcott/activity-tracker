@@ -17,7 +17,7 @@ import time
 import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # under python3 -I this folder is off sys.path
-from atproto_local import request, xrpc  # noqa: E402
+from atproto_local import create_session, get_service_auth, request, xrpc  # noqa: E402
 
 PDS = "http://localhost:2583"
 HOST = os.environ.get("GROUP_HOST_URL", "http://localhost:2600")
@@ -55,14 +55,14 @@ def check(ok, step, answer=None):
 
 class Account:
     def __init__(self, name, password):
-        status, session = call(PDS, "com.atproto.server.createSession", {"identifier": f"{name}.test", "password": password})
+        status, session = answered(create_session(PDS, name, password))
         check(status == 200, f"sign in {name}.test", session)
         self.name = name
         self.did = session["did"]
         self.jwt = session["accessJwt"]
 
     def to_host(self, host_did, method, body):
-        status, auth = call(PDS, "com.atproto.server.getServiceAuth", token=self.jwt, params={"aud": host_did, "lxm": method})
+        status, auth = answered(get_service_auth(PDS, self.jwt, host_did, method))
         check(status == 200, f"{self.name}'s service auth for {method}", auth)
         return call(HOST, method, body, token=auth["token"])
 
