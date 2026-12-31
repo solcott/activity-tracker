@@ -324,9 +324,9 @@ private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, fir
         val key = state.keyOf(item)
         val day = days.header(key)
         if (day == null) {
-            item(key = key) { TimelineCard(state, item, days.isUnderOwnDay(key), divider = index > 0) }
+            item(key = key, contentType = item.cardType) { TimelineCard(state, item, days.isUnderOwnDay(key), divider = index > 0) }
         } else {
-            item(key = key, contentType = "day") {
+            item(key = key, contentType = "day-${item.cardType}") {
                 Column {
                     if (index > 0) AppItemBand()
                     DayHeader(day.string(), top = if (index > 0) DAY_UNDER_BAND else firstDayTop)
@@ -336,6 +336,17 @@ private fun LazyListScope.timelineItems(state: FeedState, days: FeedDayPlan, fir
         }
     }
 }
+
+/** Which card [TimelineCard] draws an item as, so a scrolled-off card is reused only for one like it. */
+private val TimelineItem.cardType: String
+    get() =
+        when (this) {
+            is ActivityView -> "activity"
+            is ImportCardView -> "import"
+            is PostView,
+            is RepostedPostView -> "post"
+            is TimelineItem.Unknown -> "unknown"
+        }
 
 /** Over the first day's heading, under what leads the feed: a group's gap, less what an action row keeps under its icons. */
 private val DAY_TOP = PageRhythm.SectionGap - 12.dp

@@ -160,7 +160,9 @@ private fun LazyListScope.comingUp(state: ClubsHomeState) {
             top = if (state.inviteTitle == null) opensTop(state) else PageRhythm.SectionGap,
         )
     }
-    itemsIndexed(state.comingUp, key = { _, upcoming -> "coming-" + upcoming.event.uri.value }) { index, upcoming ->
+    itemsIndexed(state.comingUp, key = { _, upcoming -> "coming-" + upcoming.event.uri.value }, contentType = { _, _ -> "event" }) {
+        index,
+        upcoming ->
         AppGroupRow(first = index == 0) {
             ClubEventCard(
                 upcoming.event,

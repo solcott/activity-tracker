@@ -47,7 +47,7 @@ fun StarredSegmentsUi(state: StarredSegmentsState, modifier: Modifier = Modifier
         val segments = state.segments
         pagedRefreshStatus(segments, UiError.Kind.LoadStarredSegments) { state.eventSink(StarredSegmentsEvent.Retry) }
         // One group of place rows, newest star first (DESIGN.md "Place row").
-        itemsIndexed(segments.items, key = { _, starred -> starred.uri.value }) { index, starred ->
+        itemsIndexed(segments.items, key = { _, starred -> starred.uri.value }, contentType = { _, _ -> "segment" }) { index, starred ->
             AppGroupRow(first = index == 0) {
                 StarredRow(
                     starred,

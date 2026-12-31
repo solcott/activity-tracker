@@ -62,6 +62,7 @@ import io.github.solcott.activitytracker.composeApp.resources.uploads_uploading_
 import io.github.solcott.activitytracker.composeApp.resources.uploads_yours
 import io.github.solcott.activitytracker.data.activity.ImportSaveStatus
 import io.github.solcott.activitytracker.data.activity.UploadImport
+import io.github.solcott.activitytracker.data.activity.UploadItem
 import io.github.solcott.activitytracker.data.activity.UploadQueueView
 import io.github.solcott.activitytracker.data.di.SessionScope
 import org.jetbrains.compose.resources.StringResource
@@ -104,20 +105,21 @@ private fun LazyListScope.queueItems(state: UploadsState, view: UploadQueueView)
     banners(state, view)
     view.current?.let { current ->
         header("current", Res.string.uploads_uploading_now)
-        item(key = "current:${current.id}") { ItemRow(current, first = true, state) }
+        item(key = "current:${current.id}", contentType = "upload") { ItemRow(current, first = true, state) }
     }
     if (view.own.isNotEmpty()) {
         header("own", Res.string.uploads_yours)
-        itemsIndexed(view.own, key = { _, row -> "own:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
+        itemRows(view.own, "own", state)
     }
     view.imports.forEach { group -> importGroup(group, state) }
     if (view.finished.isNotEmpty()) {
         header("finished", Res.string.uploads_finished)
-        itemsIndexed(view.finished, key = { _, row -> "finished:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
+        itemRows(view.finished, "finished", state)
     }
     if (view.refusedOther.isNotEmpty()) {
         header("refusedOther", Res.string.uploads_refused_other)
-        itemsIndexed(view.refusedOther, key = { _, row -> "refused:${row.holdKey}" }) { index, change ->
+        itemsIndexed(view.refusedOther, key = { _, row -> "refused:${row.holdKey}" }, contentType = { _, _ -> "refused" }) { index, change
+            ->
             RefusedChangeRow(change, first = index == 0, state)
         }
     }
@@ -156,8 +158,15 @@ private fun LazyListScope.banners(state: UploadsState, view: UploadQueueView) {
     if (state.isOpenOnly) item(key = "openOnly") { Note(stringResource(Res.string.uploads_open_only)) }
 }
 
+/** [rows], each keyed under [key]; the first has no hairline over it when they open their group ([opensGroup]). */
+private fun LazyListScope.itemRows(rows: List<UploadItem>, key: String, state: UploadsState, opensGroup: Boolean = true) {
+    itemsIndexed(rows, key = { _, row -> "$key:${row.id}" }, contentType = { _, _ -> "upload" }) { index, item ->
+        ItemRow(item, first = index == 0 && opensGroup, state)
+    }
+}
+
 private fun LazyListScope.header(key: String, title: StringResource) {
-    item(key = "header:$key") { AppListSectionTitle(stringResource(title)) }
+    item(key = "header:$key", contentType = "header") { AppListSectionTitle(stringResource(title)) }
 }
 
 /**
@@ -174,9 +183,7 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
                 UploadImportTexts.skipped(group)?.let { Detail(it.string()) }
             }
         }
-        itemsIndexed(UploadImportTexts.needsYou(group), key = { _, row -> "import:${group.id}:needs:${row.id}" }) { index, item ->
-            ItemRow(item, first = index == 0, state)
-        }
+        itemRows(UploadImportTexts.needsYou(group), "import:${group.id}:needs", state)
     }
     if (UploadImportTexts.showsByMonth(group)) {
         item(key = "import:${group.id}:months") {
@@ -196,7 +203,7 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
             )
         }
     }
-    itemsIndexed(live, key = { _, row -> "import:${group.id}:${row.id}" }) { index, item -> ItemRow(item, first = index == 0, state) }
+    itemRows(live, "import:${group.id}", state)
     if (state.showsShowAll(group)) {
         item(key = "import:${group.id}:showAll") {
             AppTextButton(onClick = { state.eventSink(UploadsEvent.ShowAll(group.id)) }, Modifier.flushStart()) {
@@ -204,9 +211,7 @@ private fun LazyListScope.importGroup(group: UploadImport, state: UploadsState) 
             }
         }
     }
-    itemsIndexed(group.finished, key = { _, row -> "import:${group.id}:finished:${row.id}" }) { index, item ->
-        ItemRow(item, first = index == 0 && live.isEmpty(), state)
-    }
+    itemRows(group.finished, "import:${group.id}:finished", state, opensGroup = live.isEmpty())
     if (state.offersCancelRest(group)) {
         item(key = "import:${group.id}:cancelRest") {
             val description = UploadImportTexts.cancelRest(group).string()

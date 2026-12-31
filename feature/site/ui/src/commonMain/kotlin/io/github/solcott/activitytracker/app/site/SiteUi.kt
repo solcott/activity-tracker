@@ -368,7 +368,9 @@ private fun Photos(state: SiteState) {
     val more = state.morePhotos
     AppGroup(title = SitePageTexts.photosTitle.string(), inset = 0.dp) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            itemsIndexed(photos, key = { _, photo -> "${photo.dive.value} ${photo.index}" }) { index, photo ->
+            itemsIndexed(photos, key = { _, photo -> "${photo.dive.value} ${photo.index}" }, contentType = { _, _ -> "photo" }) {
+                index,
+                photo ->
                 val open = { state.eventSink(SiteEvent.OpenPhoto(photo)) }
                 Box(Modifier.size(PHOTO_SIZE).clip(PHOTO_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
                     AsyncImage(
@@ -566,7 +568,7 @@ private fun About(state: SiteState, site: SiteView) {
 private fun LazyListScope.dives(state: SiteState) {
     item { AppGroupHeader(SiteTexts.visitsHeading(state.kind).string(), inset = 0.dp) }
     pagedRefreshStatus(state.dives, UiError.Kind.LoadDiveSiteDives) { state.eventSink(SiteEvent.RetryDives) }
-    itemsIndexed(state.dives.items, key = { _, item -> item.uri.value }) { i, dive ->
+    itemsIndexed(state.dives.items, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, dive ->
         val open = { state.eventSink(SiteEvent.OpenDive(dive.uri)) }
         // The sheet runs to the edges, so the band between two activities does too.
         CompositionLocalProvider(LocalPageBleed provides PageRhythm.Gutter) {

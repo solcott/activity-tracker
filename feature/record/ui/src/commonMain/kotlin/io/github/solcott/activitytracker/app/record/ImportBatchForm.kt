@@ -79,13 +79,13 @@ internal fun BatchContent(state: ImportActivityState, batch: ImportBatch, paddin
                 if (!wide) item(key = "grid") { BatchGrid(state, batch, enabled, Modifier.padding(top = ITEM_GAP)) }
                 item(key = "filters") { BatchFilters(state, batch, enabled) }
                 if (batch.filter == BatchFilter.Duplicates) {
-                    itemsIndexed(batch.shown, key = { _, row -> row.index }) { index, row ->
+                    itemsIndexed(batch.shown, key = { _, row -> row.index }, contentType = { _, _ -> "duplicate" }) { index, row ->
                         DuplicateDecision(row, batch, first = index == 0, enabled, state.eventSink, Modifier.animateItem())
                     }
                 } else {
                     months.forEach { month ->
-                        item(key = "month-${month.month}") { AppListSectionTitle(month.heading.string()) }
-                        items(month.rows, key = { it.index }) { row ->
+                        item(key = "month-${month.month}", contentType = "month") { AppListSectionTitle(month.heading.string()) }
+                        items(month.rows, key = { it.index }, contentType = { "activity" }) { row ->
                             BatchRow(row, batch, enabled, state.eventSink, Modifier.animateItem())
                         }
                     }

@@ -107,7 +107,7 @@ private fun LazyListScope.results(state: VerifiedOrganizationsState) {
     val retry = { state.eventSink(VerifiedOrganizationsEvent.RetrySearch) }
     pagedRefreshStatus(state.results, UiError.Kind.SearchVouchable, retry)
     val shown = state.shownResults
-    itemsIndexed(shown, key = { _, found -> "found:${found.organization.did.value}" }) { index, found ->
+    itemsIndexed(shown, key = { _, found -> "found:${found.organization.did.value}" }, contentType = { _, _ -> "found" }) { index, found ->
         AppGroupRow(first = index == 0, inset = 0.dp) { ResultRow(found, state) }
     }
     pagedFooter(state.results, UiError.Kind.SearchVouchable, retry) {
@@ -146,7 +146,7 @@ private fun LazyListScope.vouches(state: VerifiedOrganizationsState) {
         item(key = "list-title") { AppGroupHeader(VouchTexts.listTitle.string(), inset = 0.dp) }
     }
     val vouches = state.vouches.items
-    itemsIndexed(vouches, key = { _, vouch -> "vouch:${vouch.subject.value}" }) { index, vouch ->
+    itemsIndexed(vouches, key = { _, vouch -> "vouch:${vouch.subject.value}" }, contentType = { _, _ -> "vouch" }) { index, vouch ->
         AppGroupRow(first = index == 0, inset = 0.dp) { VouchRow(vouch, state) }
     }
     pagedFooter(state.vouches, UiError.Kind.LoadVouches, retry) {

@@ -22,7 +22,7 @@ fun LazyListScope.activityItems(
     revealed: Revealed,
     onEvent: (ActivityListEvent) -> Unit,
 ) {
-    itemsIndexed(activities, key = { _, item -> item.uri.value }) { i, activity ->
+    itemsIndexed(activities, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, activity ->
         ActivityListCard(activity, viewerDid, authorClickable, revealed, onEvent, divider = i > 0)
     }
 }

@@ -114,7 +114,7 @@ internal fun FeedGoalTiles(
             contentPadding = PaddingValues(horizontal = LocalPageBleed.current ?: 0.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(goals.shown, key = { it.uri.value }) { goal ->
+            items(goals.shown, key = { it.uri.value }, contentType = { "goal" }) { goal ->
                 var visible by remember { mutableStateOf(false) }
                 GoalTile(
                     goals,
