@@ -11,7 +11,9 @@ import Testing
 @Suite(.enabled(if: Snapshots.comparesHere, Snapshots.skipped))
 struct ZonesPagesSnapshotTests {
     nonisolated private static let trainingSamples = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
-    nonisolated private static let trainingVariants = ["sports", "runDefaults", "noZones", "saveFailed", "saveWaiting"]
+    nonisolated private static let trainingVariants = [
+        "sports", "runDefaults", "noZones", "runAndRide", "slowPaces", "saveFailed", "saveWaiting",
+    ]
     nonisolated private static let zonesSamples = ["loading", "failed", "loaded", "invalid"]
     nonisolated private static let zonesVariants = ["saving", "saveFailed", "autoUpdate", "missing", "unchanged", "confirmDiscard"]
     nonisolated private static let sportSamples = ["loading", "failed", "loaded", "invalid"]
@@ -29,6 +31,15 @@ struct ZonesPagesSnapshotTests {
         let state = try #require(Samples.trainingZones[sample] ?? Samples.trainingZonesVariants[sample])
         assertAppSnapshot(
             of: NavigationStack { TrainingZonesView(state: state) }, size: Self.trainingSize, named: sample
+        )
+    }
+
+    /// Large text: the blocks take the rows it needs, each range whole.
+    @Test func trainingZonesAtAnAccessibilitySize() throws {
+        let state = try #require(Samples.trainingZonesVariants["runAndRide"])
+        assertAppSnapshot(
+            of: NavigationStack { TrainingZonesView(state: state) }.environment(\.dynamicTypeSize, .accessibility3),
+            size: Self.trainingSize, named: "accessibility"
         )
     }
 

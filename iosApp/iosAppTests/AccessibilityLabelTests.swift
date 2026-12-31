@@ -60,6 +60,16 @@ struct AccessibilityLabelTests {
         }
     }
 
+    /// A closed set of zones is one button: its name, its thresholds and the kind its blocks show ("Zone blocks").
+    @Test func aClosedSetOfZonesIsReadAsOneControl() async throws {
+        let state = try #require(Samples.trainingZonesVariants["runAndRide"])
+        let ride = "Ride zones"
+        let read = try await labels(of: NavigationStack { TrainingZonesView(state: state) }, until: ride)
+        let set = try #require(read.first { $0.contains(ride) }, "\(read)")
+        #expect(set.contains("265 W") && set.contains("Power zones"), "\(set)")
+        #expect(!set.contains("399+"), "\(set)")
+    }
+
     /// A title that can be selected (ui/text-selection) is still read once, as a heading.
     @Test func aSelectableTitleIsReadOnceAsAHeading() async throws {
         let page = try #require(Samples.clubThread["loaded"])

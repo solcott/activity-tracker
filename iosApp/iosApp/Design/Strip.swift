@@ -13,6 +13,45 @@ struct StripDisclosureStyle: DisclosureGroupStyle {
     }
 }
 
+/// A strip with something under its header while it is closed, part of the same button (a set of zones' colour blocks, DESIGN.md "Zone
+/// blocks"), which folds away as it opens. The row has no insets of its own, so `below` can run to the card's edges; with `flush` it
+/// also meets the row's foot, with no hairline under it.
+struct StripBelowDisclosureStyle<Below: View>: DisclosureGroupStyle {
+    let flush: Bool
+    /// The space under what stands below, before what follows it in the card: none for the card's last row.
+    var gap: CGFloat = 0
+    @ViewBuilder let below: () -> Below
+
+    func makeBody(configuration: Configuration) -> some View {
+        let open = configuration.isExpanded
+        Button {
+            configuration.isExpanded.toggle()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    configuration.label.frame(maxWidth: .infinity, alignment: .leading)
+                    StripChevron(open: open)
+                }
+                .padding(.horizontal, 16)
+                if !open {
+                    below()
+                }
+            }
+            .padding(.top, 11)
+            .padding(.bottom, open || !flush ? 11 : gap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(LabelText.shared.expanded(expanded: open)))
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(flush && !open ? .hidden : .automatic, edges: .bottom)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 16 }
+        if open {
+            configuration.content.disclosureGroupStyle(StripDisclosureStyle())
+        }
+    }
+}
+
 /// The button that opens and closes a disclosure group: its label and the strip's chevron, read with whether it is expanded.
 struct DisclosureHeader: View {
     let configuration: DisclosureGroupStyleConfiguration
