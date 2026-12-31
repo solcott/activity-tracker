@@ -7,7 +7,7 @@ On the Training zones page each closed set, the defaults and every sport with it
 
 #### Scenario: The defaults
 - **WHEN** an athlete whose threshold heart rate is 170 bpm opens Training zones
-- **THEN** Default zones shows five blocks, reading 1 "0–115", 2 "116–142", 3 "143–160", 4 "161–179" and 5 "180+", from grey to red
+- **THEN** Default zones shows five blocks, reading 1 "0–116", 2 "117–142", 3 "143–161", 4 "162–179" and 5 "180+", from grey to red
 
 #### Scenario: Opening a set
 - **WHEN** the athlete taps the band or the name of Run zones
@@ -25,7 +25,7 @@ The band SHALL show pace for running and swimming, power for riding and rowing, 
 - **THEN** the band shows the heart rate zones
 
 ### Requirement: Whole ranges always fit
-Every block SHALL show its range whole, on one line, at every width and text size. The band SHALL wrap to more rows when the ranges don't fit on one, keeping the zones in order, with each row filling the band's width. A zone open at the end SHALL read "180+"; for pace, the slowest SHALL read "5:50+" and the fastest "<4:27". The unit SHALL be the one in the set's line of thresholds.
+Every block SHALL show its range whole, on one line, at every width and text size. The band SHALL wrap to more rows when the ranges don't fit on one, keeping the zones in order, with each row filling the band's width. A zone open at the end SHALL read "180+"; for pace, the slowest SHALL read "5:48+" and the fastest "<4:27". The unit SHALL be the one in the set's line of thresholds.
 
 #### Scenario: Seven zones on a phone
 - **WHEN** a set shows seven power zones on a phone 360dp wide

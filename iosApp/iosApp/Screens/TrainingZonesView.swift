@@ -20,6 +20,7 @@ struct TrainingZonesView: View {
                 status
                 content(zones)
             }
+            .stripMotion(open)
         }
         .pageTitle(Text(.zonesTitle), back: { send(TrainingZonesEvent.Back.shared) })
     }
@@ -60,13 +61,18 @@ struct TrainingZonesView: View {
             }
         }
         Section {
-            set(zones.defaults, key: Self.defaultsKey) { send(TrainingZonesEvent.EditDefaults.shared) }
-            ForEach(zones.sports.elements(as: ZoneSummary.self), id: \.sport) { sport in
+            let sports = zones.sports.elements(as: ZoneSummary.self)
+            let addable = zones.addableSports.elements(as: String.self)
+            set(zones.defaults, key: Self.defaultsKey, last: sports.isEmpty && addable.isEmpty) {
+                send(TrainingZonesEvent.EditDefaults.shared)
+            }
+            ForEach(sports, id: \.sport) { sport in
                 if let name = sport.sport {
-                    set(sport, key: name) { send(TrainingZonesEvent.EditSport(sport: name)) }
+                    set(sport, key: name, last: addable.isEmpty && sport.sport == sports.last?.sport) {
+                        send(TrainingZonesEvent.EditSport(sport: name))
+                    }
                 }
             }
-            let addable = zones.addableSports.elements(as: String.self)
             if !addable.isEmpty {
                 Menu {
                     ForEach(addable, id: \.self) { sport in
@@ -90,9 +96,10 @@ struct TrainingZonesView: View {
     private static let visibilityKey = "visibility"
     private static let defaultsKey = "defaults"
 
-    /// One set of zones folded to a strip: its name over its thresholds in brief. Open, what it applies to, every threshold it uses (a
+    /// One set of zones folded to a strip: its name over its thresholds in brief, over its zones as colour blocks, or what it needs to have
+    /// them. Open, what it applies to, every threshold it uses (a
     /// sport's own, or marked as the default's), each kind of zone it offers with its bar and zones, then Edit.
-    private func set(_ summary: ZoneSummary, key: String, edit: @escaping () -> Void) -> some View {
+    private func set(_ summary: ZoneSummary, key: String, last: Bool, edit: @escaping () -> Void) -> some View {
         DisclosureGroup(isExpanded: .strip(key, of: $open)) {
             Text(TrainingZonesTexts.shared.help(summary: summary)).font(.footnote).foregroundStyle(.secondary)
             ForEach(Array(TrainingZonesTexts.shared.thresholds(summary: summary).enumerated()), id: \.offset) { _, line in
@@ -112,6 +119,17 @@ struct TrainingZonesView: View {
             StripLabel(
                 Text(TrainingZonesTexts.shared.heading(summary: summary)),
                 summary: Text(TrainingZonesTexts.shared.summary(summary: summary)))
+        }
+        // A band has no hairline under it, so space keeps the next name with its own band; the card's last row ends flush.
+        .disclosureGroupStyle(StripBelowDisclosureStyle(flush: summary.bandKind != nil, gap: last ? 0 : 12) { blocks(summary) })
+    }
+
+    /// What a closed set shows under its name: its zones of one kind as blocks, or, with none worked out, the threshold to enter.
+    @ViewBuilder private func blocks(_ summary: ZoneSummary) -> some View {
+        if let kind = summary.bandKind, let zones = summary.zones(kind: kind)?.elements(as: Zone.self) {
+            ZoneBlocks(zones: zones, kind: kind, paceUnit: summary.paceUnit)
+        } else if let missing = TrainingZonesTexts.shared.bandMissing(summary: summary) {
+            Text(missing).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
         }
     }
 

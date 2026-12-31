@@ -412,6 +412,15 @@ A row on the page (a toggle or header row, a strip, a gear row, a comment thread
 - **Accessibility:** the whole line is one control with the strip's name that says whether it's open.
 - **Not a strip:** a tree of sections on a map sheet stays a list; a page link stays a row.
 
+### Zone blocks
+A closed set of training zones shows one kind of zone as a band of colour blocks under its name and thresholds (`ZoneBlocksUi.kt`; iOS `ZoneBlocks.swift`): pace for a run or swim, power for a ride or row, else heart rate, from shared code (`ZoneSummary.bandKind`).
+- **Blocks:** equal widths, 68dp tall, 2dp apart, square. The zone's number (22sp bold) at the top and its **whole range** (14sp semibold) at the foot, tabular figures, 6dp inside: `117–142`, `180+`, `5:48+`, `5:48–5:08`, `<4:27`. A range is never cut off or shortened to where it starts.
+- **Rows:** as few as hold every range on one line, the longer row first (`ZoneBand`). Five zones on a phone set their ranges at 13sp before they wrap.
+- **Width:** edge to edge where the page fills a phone; as wide as the group from 600dp and in a pane (iOS: as wide as the grouped card). On desktop and web an edge-to-edge band stops where the page's scrollbar begins (`scrollbarCover`).
+- **Ink:** `#1C1C1C` on every zone tone in both themes, but white on light purple; each pair holds 4.5:1.
+- **One control:** the band opens and closes the set with its name, and folds away while the set is open. A screen reader hears the kind it shows; the zones are read one by one in the open set. No hairline follows a closed band.
+- **No zones:** the threshold to enter, in muted text, in the band's place.
+
 ### Choices in a strip
 - **Two or three short choices** (Metric / Imperial): radios in a row (`AppChoiceRow`), in the row or in the open strip, with the chosen one's line under it. Each radio and its label is one 48px target, the chosen label is bold, and when one doesn't fit all of them stack. A choice not made yet fills none. iOS: the system's segmented control (`segmentedChoice()`), 420pt at most, which becomes the system's menu at accessibility text sizes.
 - **Three or more, or any label that won't fit a phone at large text:** the open strip lists the choices as rows (`AppChoiceList` over Kotlin's `ChoiceOption`s; iOS `ChoiceList`, an inline `Picker` in the strip's `DisclosureGroup`), one per choice, each with a radio (iOS: the picker's check) and a one-line description of what it means (Followers: "People who follow you"). The whole row is the tap target, and labels and lines wrap freely.

@@ -25,7 +25,7 @@ Equal blocks, 68dp tall, 2dp apart, square corners, edge to edge on a phone and 
 Shared code chooses the rows from the band's width, the widest range and the text scale: as few rows as hold every range on one line, the longer row first (4 over 3, 3 over 2). The UI measures the text and passes the width. From 600dp seven zones fit on one row at the usual text size.
 
 ### D3. Words
-Heart rate and power reuse the bounds the open list shows ("0–115", "116–142", "180+") without the unit, which the line above already has. Pace shows "5:50+", "5:49–5:09" and "<4:27": the open list's "Slower than" and "or faster" don't fit a block.
+Heart rate and power reuse the bounds the open list shows ("0–116", "117–142", "180+") without the unit, which the line above already has. Pace shows "5:48+", "5:48–5:08" and "<4:27", repeating each boundary as the open list does: the open list's "Slower than" and "or faster" don't fit a block.
 
 ### D4. Text on the colours
 Ink `#1C1C1C` on every tone in both themes, apart from purple in light, which takes white. The lowest are ink on dark's purple and white on light's purple, both 4.8:1, and ink on light's red, 4.9:1. No outline is needed, since the numbers carry the zone.

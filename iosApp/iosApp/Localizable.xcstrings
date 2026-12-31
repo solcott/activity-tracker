@@ -64593,6 +64593,17 @@
         }
       }
     },
+    "zones_band_pace_faster" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<%1$@"
+          }
+        }
+      }
+    },
     "zones_basis_ftp" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -65358,7 +65369,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your defaults, and each sport with its own. Open one to see its zones."
+            "value" : "Your defaults, and each sport with its own. Open one for every kind of zone, or to edit it."
           }
         }
       }
