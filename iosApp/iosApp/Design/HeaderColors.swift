@@ -14,6 +14,16 @@ nonisolated enum HeaderColors {
     static let badgeOpacity = 0.16
     static let muted = Color.white.opacity(mutedOpacity)
     static let badge = Color.white.opacity(badgeOpacity)
+
+    /// The header's black-violet, for what darkens a photo: behind a button on it (`overPhoto`) and behind a portrait's words (`shade`,
+    /// DESIGN.md "Profile portrait"), as the shared `OverPhoto` and `PortraitShade`.
+    static let blackViolet = Color(red: 0.09, green: 0.06, blue: 0.16)
+    static let overPhotoOpacity = 0.66
+    static let shadeOpacity = 0.8
+    static let overPhoto = blackViolet.opacity(overPhotoOpacity)
+    static let shade = blackViolet.opacity(shadeOpacity)
+    /// The initial standing on dusk where a portrait has no photo, as the shared `PortraitLetter`: decoration only.
+    static let letter = Color(red: 0x4A / 255, green: 0x3A / 255, blue: 0x78 / 255)
 }
 
 extension View {

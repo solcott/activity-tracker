@@ -140,4 +140,33 @@ struct AppColorsContrastTests {
         let medal = contrast(named("LikeColor", .dark), dusk)
         #expect(medal >= 3, "LikeColor on the header: \(medal)")
     }
+
+    /// A profile portrait's words and bar buttons read over any photo (profile/profile-page).
+    @Test(arguments: ["white", "black", "mid-grey"])
+    func aPortraitsWordsReadOverAnyPhoto(photo: String) {
+        let base: Double = photo == "white" ? 1 : photo == "black" ? 0 : 0.5
+        let under = UIColor(white: base, alpha: 1)
+        let ink = UIColor(HeaderColors.blackViolet)
+        let shaded = mix(ink, over: under, at: HeaderColors.shadeOpacity)
+        let name = contrast(.white, shaded)
+        #expect(name >= 9, "The name over \(photo): \(name)")
+        let handle = contrast(mix(.white, over: shaded, at: HeaderColors.mutedOpacity), shaded)
+        #expect(handle >= 5, "The handle over \(photo): \(handle)")
+        let badge = contrast(.white, mix(.white, over: shaded, at: HeaderColors.badgeOpacity))
+        #expect(badge >= 4.5, "A badge over \(photo): \(badge)")
+        let button = contrast(.white, mix(ink, over: under, at: HeaderColors.overPhotoOpacity))
+        #expect(button >= 4.5, "A bar button over \(photo): \(button)")
+    }
+
+    /// `color` at `opacity` over an opaque `ground`.
+    private func mix(_ color: UIColor, over ground: UIColor, at opacity: Double) -> UIColor {
+        var top: (red: CGFloat, green: CGFloat, blue: CGFloat) = (0, 0, 0)
+        var bottom: (red: CGFloat, green: CGFloat, blue: CGFloat) = (0, 0, 0)
+        var alpha: CGFloat = 0
+        color.getRed(&top.red, green: &top.green, blue: &top.blue, alpha: &alpha)
+        ground.getRed(&bottom.red, green: &bottom.green, blue: &bottom.blue, alpha: &alpha)
+        func blend(_ front: CGFloat, _ back: CGFloat) -> CGFloat { front * opacity + back * (1 - opacity) }
+        return UIColor(
+            red: blend(top.red, bottom.red), green: blend(top.green, bottom.green), blue: blend(top.blue, bottom.blue), alpha: 1)
+    }
 }

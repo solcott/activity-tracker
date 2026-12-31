@@ -1,3 +1,4 @@
+import Nuke
 import SwiftUI
 import Testing
 import UIKit
@@ -14,6 +15,8 @@ struct AccessibilityLabelTests {
         let state = try #require(Samples.profileVariants["organizationLabeled"])
         let blur = try #require(state.avatarBlur)
         let why = AppStrings.string(ModerationTexts.shared.blur(reason: blur))
+        // The portrait drops Show over a photo that can't load, and the sample's URL can't: a drawn one stands for it.
+        seedPhoto(at: try #require(state.profile?.avatar))
         let read = try await labels(of: ProfilePage(state: state).environment(\.clock, Samples.clock), until: why)
         #expect(read.contains(why), "\(read)")
         let plain = try #require(Samples.profileVariants["organization"])
@@ -22,6 +25,16 @@ struct AccessibilityLabelTests {
         let handle = AppStrings.string(try #require(LabelText.shared.handleLine(handle: profile.handle.value)))
         let unlabelled = try await labels(of: ProfilePage(state: plain).environment(\.clock, Samples.clock), until: handle)
         #expect(unlabelled.contains(handle) && !unlabelled.contains(why), "\(unlabelled)")
+    }
+
+    private func seedPhoto(at url: String) {
+        let size = CGSize(width: Snapshots.screen.width, height: Snapshots.screen.width)
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { $0.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }
+        for scale in [2.0, 3.0] {
+            if let request = RemoteImages.request(for: url, maxSize: size, scale: scale) {
+                ImagePipeline.shared.cache[request] = ImageContainer(image: photo)
+            }
+        }
     }
 
     @Test func aReportsPhotosAreNumberedToRemoveAmongSeveral() async throws {
