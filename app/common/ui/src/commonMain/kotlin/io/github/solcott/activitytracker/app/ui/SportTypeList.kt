@@ -95,7 +95,7 @@ fun LazyListScope.sportTypeList(
         val nested = { type: ActivityType -> type.nestsIn(types) }
         val collapsible = types.filter(nested).mapTo(mutableSetOf()) { it.sport }
         val visible = types.filter { !nested(it) || expandAll || it.sport in expanded }
-        items(visible, key = { "${category.name}/${it.sport}/${it.subSport}" }) { type ->
+        items(visible, key = { "${category.name}/${it.sport}/${it.subSport}" }, contentType = { "type" }) { type ->
             TypeRow(
                 type,
                 indent = indent + if (nested(type)) NESTED_INDENT else 0.dp,

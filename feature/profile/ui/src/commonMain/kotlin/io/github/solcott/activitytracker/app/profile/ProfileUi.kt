@@ -373,7 +373,7 @@ private fun LazyListScope.activitiesSection(state: ProfileState, retry: () -> Un
             }
         }
         val onEvent = { event: ActivityListEvent -> state.eventSink(ProfileEvent.Activity(event)) }
-        itemsIndexed(state.activities.data, key = { _, item -> item.uri.value }) { i, activity ->
+        itemsIndexed(state.activities.data, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, activity ->
             ActivityListCard(
                 activity,
                 state.viewerDid,
@@ -403,7 +403,7 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
     if (state.blocking) return
     val retry = { state.eventSink(ProfileEvent.RetryPosts) }
     pagedRefreshStatus(state.posts, UiError.Kind.LoadPosts, retry)
-    itemsIndexed(state.posts.items, key = { _, item -> "post:${item.uri.value}" }) { i, post ->
+    itemsIndexed(state.posts.items, key = { _, item -> "post:${item.uri.value}" }, contentType = { _, _ -> "post" }) { i, post ->
         PostCard(
             post,
             state.viewerDid,

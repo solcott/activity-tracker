@@ -1,8 +1,8 @@
 package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,9 +62,8 @@ internal fun FrameCamera(
 ) {
     val currentFrame by rememberUpdatedState(frame)
     val sizeKey: Any? = if (followSize) size else size != null
-    DisposableEffect(mapState, key1, key2, sizeKey) {
+    SideEffect(mapState, key1, key2, sizeKey) {
         size?.let(currentFrame)?.let { mapState.jumpTo(it.toCameraUpdate()) }
-        onDispose {}
     }
 }
 

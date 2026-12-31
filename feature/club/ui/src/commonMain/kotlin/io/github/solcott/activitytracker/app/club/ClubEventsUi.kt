@@ -63,7 +63,7 @@ internal fun LazyListScope.events(state: ClubState) {
         AppGroupHeader(ClubEventTexts.upcoming.string(), top = if (opens) PageRhythm.GroupGap else PageRhythm.UnderTabs)
     }
     pagedRefreshStatus(state.events, UiError.Kind.LoadClubEvents, retry)
-    itemsIndexed(state.events.items, key = { _, event -> "up-" + event.uri.value }) { index, event ->
+    itemsIndexed(state.events.items, key = { _, event -> "up-" + event.uri.value }, contentType = { _, _ -> "event" }) { index, event ->
         AppGroupRow(first = index == 0) {
             ClubEventCard(
                 event,
@@ -75,7 +75,8 @@ internal fun LazyListScope.events(state: ClubState) {
     pagedFooter(state.events, UiError.Kind.LoadClubEvents, onRetry = retry) { EmptyListText(ClubEventTexts.empty.string()) }
     if (!state.events.endReached) return
     item(key = "events-past") { AppGroupHeader(ClubEventTexts.past.string()) }
-    itemsIndexed(state.pastEvents.items, key = { _, event -> "past-" + event.uri.value }) { index, event ->
+    itemsIndexed(state.pastEvents.items, key = { _, event -> "past-" + event.uri.value }, contentType = { _, _ -> "event" }) { index, event
+        ->
         AppGroupRow(first = index == 0) {
             ClubEventCard(event, onClick = { state.eventSink(ClubEvent.OpenEvent(event.uri.value)) }, past = true)
         }
@@ -120,7 +121,7 @@ internal fun ClubEventSeriesSheet(state: ClubState) {
         val retry = { state.eventSink(ClubEvent.LoadMoreSeries) }
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = SHEET_LIST_MAX), list) {
             pagedRefreshStatus(state.seriesDates, UiError.Kind.LoadClubEvents, retry)
-            items(state.seriesDates.items, key = { it.uri.value }) { date ->
+            items(state.seriesDates.items, key = { it.uri.value }, contentType = { "event" }) { date ->
                 ClubEventDateRow(
                     date,
                     onClick = { state.eventSink(ClubEvent.OpenEvent(date.uri.value)) },

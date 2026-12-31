@@ -17,7 +17,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,7 +146,7 @@ private fun CardBody(
 private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, onToggle: (() -> Unit)?) {
     val units = LocalUnitSystem.current
     val spark = remember(card, charts, units) { CardLines.spark(card, charts, units) }
-    val opened by animateFloatAsState(if (open) 1f else 0f)
+    val opened = animateFloatAsState(if (open) 1f else 0f)
     // The toggle row's highlight reaches past the page's text, rounded (DESIGN.md "Card rows").
     val toggle =
         onToggle?.let {
@@ -162,10 +161,7 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
     ) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    FigureTexts.cardTitle(card).string(),
-                    style = lerp(MaterialTheme.typography.titleMedium, PageRhythm.heading, opened),
-                )
+                CardTitle(FigureTexts.cardTitle(card).string(), opened = { opened.value })
                 card.mark?.let { VisibilityBadge(it) }
             }
             StripFigures(card)
@@ -174,7 +170,7 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
             // Kept in the row while it fades, so the title and figures never move.
             Column(
                 Modifier.width(SPARK_WIDTH)
-                    .graphicsLayer { alpha = 1f - opened }
+                    .graphicsLayer { alpha = 1f - opened.value }
                     .then(if (open) Modifier.clearAndSetSemantics {} else Modifier),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -186,6 +182,12 @@ private fun CardHeader(card: MetricCard, charts: ActivityCharts, open: Boolean, 
             AppStripChevron(open)
         }
     }
+}
+
+/** A card's title, growing into a heading as it opens: apart, so only it recomposes on each frame [opened] moves. */
+@Composable
+private fun CardTitle(text: String, opened: () -> Float) {
+    Text(text, style = lerp(MaterialTheme.typography.titleMedium, PageRhythm.heading, opened()))
 }
 
 /** The strip's figures: the first headline's value large with its label, the second's label and value muted after it. */

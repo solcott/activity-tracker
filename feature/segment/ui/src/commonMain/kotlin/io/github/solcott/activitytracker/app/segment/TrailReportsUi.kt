@@ -81,7 +81,7 @@ fun TrailReportsUi(state: TrailReportsState, modifier: Modifier = Modifier) {
     ) {
         pagedRefreshStatus(state.reports, UiError.Kind.LoadTrailReports, retry)
         errorItem(state.error)
-        itemsIndexed(state.reports.items, key = { _, row -> row.uri }) { index, row ->
+        itemsIndexed(state.reports.items, key = { _, row -> row.uri }, contentType = { _, _ -> "report" }) { index, row ->
             val heading = state.heading(index)
             Column {
                 heading?.let { text -> AppGroupHeader(text.string(), top = if (index == 0) 8.dp else PageRhythm.SectionGap) }

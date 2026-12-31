@@ -125,7 +125,8 @@ private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
  */
 internal fun LazyListScope.visitorGoals(state: ClubState) {
     if (state.visitorGoals.isEmpty()) return
-    itemsIndexed(state.visitorGoals, key = { _, goal -> "visitor-goal-${goal.uri.value}" }) { index, goal ->
+    itemsIndexed(state.visitorGoals, key = { _, goal -> "visitor-goal-${goal.uri.value}" }, contentType = { _, _ -> "goal" }) { index, goal
+        ->
         val today = state.today ?: return@itemsIndexed
         AppGroupRow(first = index == 0, if (index == 0) Modifier.padding(top = PageRhythm.HeadingGap) else Modifier) {
             Column(

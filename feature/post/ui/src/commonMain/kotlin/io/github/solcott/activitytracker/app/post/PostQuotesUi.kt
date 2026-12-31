@@ -37,7 +37,7 @@ fun PostQuotesUi(state: PostQuotesState, modifier: Modifier = Modifier) {
             return@ListScreen
         }
         pagedRefreshStatus(state.quotes, UiError.Kind.LoadQuotes) { state.eventSink(PostQuotesEvent.Retry) }
-        itemsIndexed(state.quotes.items, key = { _, item -> item.uri.value }) { i, post ->
+        itemsIndexed(state.quotes.items, key = { _, item -> item.uri.value }, contentType = { _, _ -> "post" }) { i, post ->
             PostCard(
                 post,
                 state.viewerDid,

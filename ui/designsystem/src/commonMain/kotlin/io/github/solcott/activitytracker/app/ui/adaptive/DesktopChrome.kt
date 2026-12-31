@@ -13,7 +13,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,7 +137,7 @@ private val PAGE_MIN_MARGIN = 16.dp
 @Composable
 fun DesktopChromeTitle(chrome: DesktopChrome, modifier: Modifier = Modifier) {
     val page = chrome.page
-    val shown by remember(page) { derivedStateOf { page?.titleInBar == true } }
+    val shown by remember(page) { computedStateOf { page?.titleInBar == true } }
     if (page == null || !shown) return
     Row(modifier.graphicsLayer { alpha = page.titleAlpha }, verticalAlignment = Alignment.CenterVertically) {
         TopBarTitle(page.title, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), page.titleMenu)

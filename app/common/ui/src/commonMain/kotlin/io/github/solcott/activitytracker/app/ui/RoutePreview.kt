@@ -2,12 +2,14 @@ package io.github.solcott.activitytracker.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.RouteEnds
@@ -84,70 +87,44 @@ fun RoutePreview(
             else -> MaterialTheme.colorScheme.primary
         }
     Box(modifier.fillMaxWidth().height(height)) {
-        Canvas(Modifier.matchParentSize()) {
-            val at = canvasFit(points, size, pad = ROUTE_PAD.toPx()) ?: return@Canvas
-            val path =
-                Path().apply {
-                    for (piece in curves) {
-                        moveTo(at(piece.first()).x, at(piece.first()).y)
-                        for (p in piece.drop(1)) lineTo(at(p).x, at(p).y)
+        // Built once per size: the card's map image fades in over this, redrawing it each frame.
+        Spacer(
+            Modifier.matchParentSize().drawWithCache {
+                val at = canvasFit(points, size, pad = ROUTE_PAD.toPx()) ?: return@drawWithCache onDrawBehind {}
+                val path = linePath(curves, at)
+                // A cut's short dashes with room between; an area's as a privacy zone's ring is drawn (2dp, 6 on and 4 off).
+                val lineDashes =
+                    when {
+                        area -> PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                        cut -> PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx()))
+                        else -> null
                     }
-                }
-            // A cut's short dashes with room between; an area's as a privacy zone's ring is drawn (2dp, 6 on and 4 off).
-            val lineDashes =
-                when {
-                    area -> PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-                    cut -> PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx()))
-                    else -> null
-                }
-            if (secondCurves.isNotEmpty()) {
-                val secondPath =
-                    Path().apply {
-                        for (piece in secondCurves) {
-                            moveTo(at(piece.first()).x, at(piece.first()).y)
-                            for (p in piece.drop(1)) lineTo(at(p).x, at(p).y)
-                        }
+                val secondPath = if (secondCurves.isEmpty()) null else linePath(secondCurves, at)
+                val secondDashes = PathEffect.dashPathEffect(floatArrayOf(SECOND_WIDTH.toPx() * 2, SECOND_WIDTH.toPx() * 1.5f))
+                val lineWidth =
+                    when {
+                        area -> 2.dp
+                        secondPath != null -> CASED_WIDTH
+                        else -> 3.dp
                     }
-                val dashes = PathEffect.dashPathEffect(floatArrayOf(SECOND_WIDTH.toPx() * 2, SECOND_WIDTH.toPx() * 1.5f))
-                drawPath(secondPath, ink, style = Stroke(width = SECOND_WIDTH.toPx(), join = StrokeJoin.Round, pathEffect = dashes))
-                drawPath(
-                    path,
-                    Color.White,
-                    style = Stroke(width = (CASED_WIDTH + CASING * 2).toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-            }
-            val lineWidth =
-                when {
-                    area -> 2.dp
-                    secondCurves.isNotEmpty() -> CASED_WIDTH
-                    else -> 3.dp
-                }
-            drawPath(
-                path,
-                color,
-                style = Stroke(width = lineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = lineDashes),
-            )
-            drawHighlight(stretchCurve.map { at(it) }, highlightColor, width = if (cut) 3.dp else 5.dp)
-            markers.let { (start, end, breaks) ->
-                val dashes =
+                val stretchPath = if (stretchCurve.size < 2) null else linePath(listOf(stretchCurve), at)
+                val connectorDashes =
                     PathEffect.dashPathEffect(floatArrayOf(RouteMarkers.CONNECTOR_DASH.toPx(), RouteMarkers.CONNECTOR_SPACE.toPx()))
-                for ((stop, resume) in breaks) {
-                    drawLine(RouteMarkers.BREAK_COLOR, at(stop), at(resume), RouteMarkers.CONNECTOR_WIDTH.toPx(), pathEffect = dashes)
+                onDrawBehind {
+                    if (secondPath != null) {
+                        drawPath(
+                            secondPath,
+                            ink,
+                            style = Stroke(width = SECOND_WIDTH.toPx(), join = StrokeJoin.Round, pathEffect = secondDashes),
+                        )
+                        drawPath(path, Color.White, style = roundStroke(CASED_WIDTH + CASING * 2))
+                    }
+                    drawPath(path, color, style = roundStroke(lineWidth, lineDashes))
+                    if (stretchPath != null) drawPath(stretchPath, highlightColor, style = roundStroke(if (cut) 3.dp else 5.dp))
+                    drawMarkers(markers, at, connectorDashes)
                 }
-                for ((stop) in breaks) drawMarker(at(stop), RouteMarkers.BREAK_RADIUS, fill = RouteMarkers.BREAK_COLOR, ring = Color.White)
-                for ((_, resume) in breaks) {
-                    drawMarker(
-                        at(resume),
-                        RouteMarkers.BREAK_RADIUS,
-                        fill = Color.White,
-                        ring = RouteMarkers.BREAK_COLOR,
-                        RouteMarkers.RESUME_RING,
-                    )
-                }
-                start?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.START_COLOR, ring = Color.White) }
-                end?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.END_COLOR, ring = Color.White) }
-            }
-        }
+            },
+        )
         // A river segment's downstream chevrons along it (segments/segment-direction), as the map draws them from zoom 12.
         if (downstream) {
             val fill = MaterialTheme.colorScheme.surface
@@ -173,15 +150,32 @@ fun RoutePreview(
 /** The room the preview keeps round its route. */
 private val ROUTE_PAD = 12.dp
 
-/** [points], a highlighted stretch already placed on the canvas, as a wider line over the route; nothing for fewer than two. */
-private fun DrawScope.drawHighlight(points: List<Offset>, color: Color, width: Dp = 5.dp) {
-    if (points.size < 2) return
-    val path =
-        Path().apply {
-            moveTo(points.first().x, points.first().y)
-            for (p in points.drop(1)) lineTo(p.x, p.y)
+/** [pieces], each a line of its own, placed on the canvas by [at]. */
+private fun linePath(pieces: List<List<GeoPoint>>, at: (GeoPoint) -> Offset): Path =
+    Path().apply {
+        for (piece in pieces) {
+            piece.forEachIndexed { i, point ->
+                val (x, y) = at(point)
+                if (i == 0) moveTo(x, y) else lineTo(x, y)
+            }
         }
-    drawPath(path, color, style = Stroke(width = width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+
+private fun Density.roundStroke(width: Dp, dashes: PathEffect? = null) =
+    Stroke(width.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dashes)
+
+/** The route's breaks, each joined by a line in [dashes], then its start and end, placed by [at]. */
+private fun DrawScope.drawMarkers(markers: RouteMarkers<GeoPoint>, at: (GeoPoint) -> Offset, dashes: PathEffect) {
+    val (start, end, breaks) = markers
+    for ((stop, resume) in breaks) {
+        drawLine(RouteMarkers.BREAK_COLOR, at(stop), at(resume), RouteMarkers.CONNECTOR_WIDTH.toPx(), pathEffect = dashes)
+    }
+    for ((stop) in breaks) drawMarker(at(stop), RouteMarkers.BREAK_RADIUS, fill = RouteMarkers.BREAK_COLOR, ring = Color.White)
+    for ((_, resume) in breaks) {
+        drawMarker(at(resume), RouteMarkers.BREAK_RADIUS, fill = Color.White, ring = RouteMarkers.BREAK_COLOR, RouteMarkers.RESUME_RING)
+    }
+    start?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.START_COLOR, ring = Color.White) }
+    end?.let { drawMarker(at(it), RouteMarkers.END_RADIUS, fill = RouteMarkers.END_COLOR, ring = Color.White) }
 }
 
 /** A dot of [radius] filled with [fill] and ringed with [ring], [ringWidth] wide, as `ActivityMap` draws its markers. */

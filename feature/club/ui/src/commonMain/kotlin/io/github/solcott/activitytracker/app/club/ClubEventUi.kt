@@ -208,7 +208,7 @@ private fun LazyListScope.eventPage(state: ClubEventState, page: ClubEventPage) 
         item(key = "went-head") { AppGroupHeader(stringResource(Res.string.club_event_who_went)) }
         val retryActivities = { state.eventSink(ClubEventEvent.RetryActivities) }
         pagedRefreshStatus(state.activities, UiError.Kind.LoadEventActivities, retryActivities)
-        itemsIndexed(state.activities.items, key = { _, item -> item.uri.value }) { i, activity ->
+        itemsIndexed(state.activities.items, key = { _, item -> item.uri.value }, contentType = { _, _ -> "activity" }) { i, activity ->
             ActivityListCard(
                 activity,
                 state.viewerDid,

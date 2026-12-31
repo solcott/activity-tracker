@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -105,7 +105,7 @@ internal fun ActivityDataList(
             startedAt = true
         }
     }
-    val current by remember(sections) { derivedStateOf { sections.getOrNull(listState.firstVisibleItemIndex)?.section } }
+    val current by remember(sections, listState) { computedStateOf { sections.getOrNull(listState.firstVisibleItemIndex)?.section } }
     val top = contentPadding.calculateTopPadding()
     val sides =
         PaddingValues(
@@ -113,7 +113,8 @@ internal fun ActivityDataList(
             end = contentPadding.calculateEndPadding(LayoutDirection.Ltr),
         )
     val chosen = rememberChosenSection(listState)
-    val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
+    val scrolled by
+        remember(listState) { computedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
     val reduced = reducesMotion()
     // The bar stays above the list rather than in it, so it shows wherever it opened.
     Column(modifier.fillMaxSize()) {

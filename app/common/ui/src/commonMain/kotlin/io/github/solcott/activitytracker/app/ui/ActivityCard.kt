@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -169,27 +170,26 @@ private fun CardPicture(
             val record = content.record
             val gaps = remember(record) { record.polylineGaps?.toImmutableList() }
             val clip = if (bleedsToPage) Modifier.pageBleed() else Modifier.clip(AppHighlight.shape)
-            BoxWithConstraints(clip.fillMaxWidth()) {
-                val height = if (maxWidth >= WIDE_CARD) WIDE_MOSAIC_HEIGHT else CARD_MOSAIC_HEIGHT
-                MediaMosaicUi(
-                    content.mosaic,
-                    content.media,
-                    onOpen = onOpenMedia,
-                    height = height,
-                    map =
-                        record.polyline?.let { polyline ->
-                            { mapModifier, mapHeight -> RouteMapTile(polyline, mapHeight, gaps, mapModifier) }
-                        },
-                    blur = content.blur,
-                    revealed = revealed,
-                    onReveal = onReveal,
-                    takenDown = content.takenDown,
-                    tileShape = RectangleShape,
-                    gap = HEAD_GAP,
-                    subject = record.title,
-                    effort = picture,
-                )
-            }
+            MediaMosaicUi(
+                content.mosaic,
+                content.media,
+                onOpen = onOpenMedia,
+                modifier = clip.fillMaxWidth().then(CardMosaicHeight),
+                // The most it is: CardMosaicHeight holds the mosaic, and the map in it, to the card's own height.
+                height = WIDE_MOSAIC_HEIGHT,
+                map =
+                    record.polyline?.let { polyline ->
+                        { mapModifier, mapHeight -> RouteMapTile(polyline, mapHeight, gaps, mapModifier) }
+                    },
+                blur = content.blur,
+                revealed = revealed,
+                onReveal = onReveal,
+                takenDown = content.takenDown,
+                tileShape = RectangleShape,
+                gap = HEAD_GAP,
+                subject = record.title,
+                effort = picture,
+            )
         }
         ActivityCardHead.Chart ->
             if (picture != null) {
@@ -199,6 +199,13 @@ private fun CardPicture(
             }
         ActivityCardHead.None -> Unit
     }
+}
+
+/** The mosaic's height for the width the card gives it, chosen in layout so a card in a scrolling list needs no subcomposition. */
+private val CardMosaicHeight = Modifier.layout { measurable, constraints ->
+    val height = (if (constraints.maxWidth >= WIDE_CARD.roundToPx()) WIDE_MOSAIC_HEIGHT else CARD_MOSAIC_HEIGHT).roundToPx()
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 /** One labelled figure in a [StatsRow]. */

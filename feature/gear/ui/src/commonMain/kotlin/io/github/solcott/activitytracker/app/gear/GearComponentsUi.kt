@@ -296,7 +296,7 @@ private fun MountSheet(picker: GearMountPicker, send: (GearEvent) -> Unit) {
             return@AppBottomSheet
         }
         LazyColumn(Modifier.fillMaxWidth()) {
-            items(picker.candidates, key = { it.rkey }) { candidate ->
+            items(picker.candidates, key = { it.rkey }, contentType = { "gear" }) { candidate ->
                 Column(
                     Modifier.fillMaxWidth()
                         .highlight(placement = HighlightPlacement.Gutter)
