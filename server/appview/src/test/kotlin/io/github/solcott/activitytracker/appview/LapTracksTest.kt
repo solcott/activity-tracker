@@ -465,6 +465,28 @@ class LapTracksTest : SegmentTestBase() {
     }
 
     @Test
+    fun theViewersBestOnARankedTrackIsTheirFastestLap() = testApplication {
+        start()
+        lapTrack("velodrome", TrackType.CYCLING, SegmentSportGroup.RIDE, velodrome.line())
+        // 1000 m in 30 s is over the ride cap: the least time on the track, with no lap counted.
+        session("3kh", listOf(Stint(velodrome, listOf(lapIn(velodrome, 30.0)))), startedAt = "2026-10-01T10:00:00Z")
+        // Two slow laps, less time on the track than the four faster ones.
+        session("3ks", listOf(Stint(velodrome, List(2) { lapIn(velodrome, 110.0) })), startedAt = "2026-10-02T10:00:00Z")
+        match()
+        val uri = segmentUri("velodrome", importer)
+        val quickest = lapEfforts(uri).minBy { it.elapsed }
+        assertEquals(activityUri("3kh") to null, quickest.activity to quickest.bestLapMs, "the least time on the track has no lap")
+        fun best() = runBlocking { client.xrpcOk(GetSegment.method, mapOf("uri" to uri), alice).segment.viewer?.best }
+        assertEquals(activityUri("3ks"), assertNotNull(best()).activity.value)
+
+        session("3kf", listOf(Stint(velodrome, List(4) { lapIn(velodrome, 100.0) })), startedAt = "2026-10-03T10:00:00Z")
+        match()
+        val fastest = assertNotNull(best())
+        assertEquals(activityUri("3kf"), fastest.activity.value)
+        assertEquals(true, fastest.best)
+    }
+
+    @Test
     fun aFollowersTrackEffortIsHiddenFromAStranger() = testApplication {
         start()
         lapTrack("velodrome", TrackType.CYCLING, SegmentSportGroup.RIDE, velodrome.line())

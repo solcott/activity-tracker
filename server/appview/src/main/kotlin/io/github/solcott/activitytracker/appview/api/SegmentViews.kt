@@ -203,12 +203,15 @@ class SegmentViews(
         val row =
             Segments.selectAll().where { (Segments.uri eq uri) and SegmentPlace.servedTo(viewer) }.firstOrNull()
                 ?: throw notFound("Segment not found")
-        // Only the fastest the viewer may see is read, however often they've ridden it.
+        // Only the fastest the viewer may see is read, however often they've ridden it: by best lap on a ranked track
+        // (segments/lap-tracks).
+        val ranked = trackViewOf(row[Segments.kind], row[Segments.trackType], row[Segments.distanceM])?.ranked == true
         val best = viewer?.let { own ->
             effortViews(
                     viewer,
                     (SegmentEfforts.segmentUri eq uri) and (SegmentEfforts.authorDid eq own.value),
-                    order = listOf(SegmentEfforts.elapsedS to SortOrder.ASC, SegmentEfforts.id to SortOrder.ASC),
+                    order =
+                        listOf((if (ranked) LAP_ORDER else SegmentEfforts.elapsedS) to SortOrder.ASC, SegmentEfforts.id to SortOrder.ASC),
                     limit = 1,
                 )
                 .singleOrNull()
@@ -1016,12 +1019,11 @@ class SegmentViews(
     ): GetSegmentEfforts.Output {
         val mine = (SegmentEfforts.segmentUri eq params.segment.value) and (SegmentEfforts.authorDid eq athlete)
         if (ranked) {
-            val lap = Coalesce(SegmentEfforts.bestLapMs, longLiteral(Long.MAX_VALUE))
             val efforts =
                 effortViews(
                     viewer,
-                    mine and keysetAfter(lap, SegmentEfforts.id, params.cursor),
-                    order = listOf(lap to SortOrder.ASC, SegmentEfforts.id to SortOrder.ASC),
+                    mine and keysetAfter(LAP_ORDER, SegmentEfforts.id, params.cursor),
+                    order = listOf(LAP_ORDER to SortOrder.ASC, SegmentEfforts.id to SortOrder.ASC),
                     limit = limit,
                 )
             return GetSegmentEfforts.Output(
@@ -1618,6 +1620,9 @@ class SegmentViews(
 
         /** An athlete's best lap on a track (segments/lap-tracks). */
         private val BEST_LAP = SegmentEfforts.bestLapMs.min()
+
+        /** What orders a ranked track's sessions, fastest first: their best lap, a session with no counted lap last. */
+        private val LAP_ORDER = Coalesce(SegmentEfforts.bestLapMs, longLiteral(Long.MAX_VALUE))
 
         /** An athlete's best time on a board, over its board efforts. */
         private val BOARD_BEST = SegmentBoardEfforts.rankMs.min()
