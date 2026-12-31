@@ -1,4 +1,6 @@
 import org.gradle.api.Project
+import org.gradle.api.Task
+import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
@@ -35,9 +37,7 @@ fun Project.registerLexiconModels(dependencyOverrides: List<RegularFile> = empty
             description = "Generates the Kotlin mirror of this module's generated lexicon namespaces from lexicons/ and its overrides."
             classpath = generator
             mainClass.set("io.github.solcott.activitytracker.tools.lexicon.GeneratorMainKt")
-            inputs.dir(lexicons).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("lexicons")
-            inputs.file(overrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("overrides")
-            inputs.files(dependencyOverrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("dependencyOverrides")
+            lexiconInputs(lexicons, overrides, dependencyOverrides)
             outputs.dir(sources).withPropertyName("output")
             outputs.file(detektTypes).withPropertyName("detektTypes")
             outputs.cacheIf { true }
@@ -52,10 +52,13 @@ fun Project.registerLexiconModels(dependencyOverrides: List<RegularFile> = empty
     extensions.getByType<KotlinMultiplatformExtension>().sourceSets.named("commonMain") {
         kotlin.srcDir(files(sources).builtBy(task))
     }
-    tasks.named<Test>("jvmTest") {
-        inputs.dir(lexicons).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("lexicons")
-        inputs.file(overrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("overrides")
-        inputs.files(dependencyOverrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("dependencyOverrides")
-    }
+    tasks.named<Test>("jvmTest") { lexiconInputs(lexicons, overrides, dependencyOverrides) }
     return LexiconModels(task, detektTypes)
+}
+
+/** What both the generator and the drift check read. */
+private fun Task.lexiconInputs(lexicons: Directory, overrides: RegularFile, dependencyOverrides: List<RegularFile>) {
+    inputs.dir(lexicons).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("lexicons")
+    inputs.file(overrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("overrides")
+    inputs.files(dependencyOverrides).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("dependencyOverrides")
 }

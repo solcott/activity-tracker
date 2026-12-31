@@ -19,10 +19,3 @@ fun File.addDetektConfig() {
     resolve("config/detekt/detekt.yml").writeText("")
     resolve("config/detekt/generated-lexicon.yml").writeText("")
 }
-
-/** The compose-rules detekt plugin's version in the repo's catalog, so a fixture resolves the detekt the build does. */
-val composeRulesVersion: String by lazy {
-    val catalog = File(System.getProperty("activitytracker.versionCatalog")).readText()
-    Regex("""^composeRules = "([^"]+)"""", RegexOption.MULTILINE).find(catalog)?.groupValues?.get(1)
-        ?: error("No composeRules version in the catalog")
-}

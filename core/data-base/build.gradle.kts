@@ -19,9 +19,7 @@ kotlin {
             api(libs.kermit)
             api(libs.room.runtime)
 
-            implementation(libs.kotlin.retry)
             implementation(libs.kotlinx.io.core)
-            implementation(libs.kotlinx.serialization.json.io)
         }
         nonWebMain { dependencies { implementation(libs.sqlite.bundled) } }
         wasmJsMain.dependencies { implementation(projects.webSqliteWorker) }

@@ -2,9 +2,11 @@ plugins { id("activitytracker.data") }
 
 kotlin {
     sourceSets {
+        // :core-data-base, which activitytracker.data adds as api, brings every dependent :core-atproto, the pure models (:core-model:
+        // units,
+        // sports, training, charts), DataResult, Page (which paged reads return), Kermit and Room.
         commonMain.dependencies {
             api(projects.coreActivityfile)
-            api(projects.coreAtproto)
             // The activity domain: recording, publishing, editing, trimming, combining and the upload queue.
             api(projects.coreDataActivity)
             // OpenStreetMap amenities beside places, read only (places/amenities).
@@ -44,17 +46,10 @@ kotlin {
             // The units the athlete reads in.
             api(projects.coreDataUnits)
             api(projects.coreLocation)
-            // Pure models (units, sports, training, charts), which every dependent of this module reads too.
-            api(projects.coreModel)
             api(projects.coreSensors)
-            api(libs.dataresult)
-            // Page, which paged reads return.
-            api(libs.dataresult.uistate)
             // PlatformFile, which picked files keep (importsave/) so a save can reopen them after process death.
             api(libs.filekit.core)
-            api(libs.room.runtime)
 
-            implementation(libs.kermit)
             implementation(libs.kotlinx.io.core)
         }
         commonTest { kotlin.srcDir("../data-activity/src/sharedTestFixtures/kotlin") }

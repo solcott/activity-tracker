@@ -3,7 +3,6 @@ import org.gradle.api.GradleException
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.IgnoreEmptyDirectories
@@ -64,11 +63,9 @@ class SwiftExportContractConventionPlugin : Plugin<Project> {
             excludeComposeUiOnIos()
             val check =
                 tasks.register<CheckSwiftExportSources>(CHECK_SWIFT_EXPORT_SOURCES_TASK_NAME) {
-                    group = JavaBasePlugin.VERIFICATION_GROUP
                     description = "Fails when this module's sources hold a construct Swift export can't carry (dev/ios-swift-interop)."
                     sources.from(fileTree("src") { include("*Main/**/*.kt") })
                     sourceRoot.set(layout.projectDirectory.asFile.absolutePath)
-                    marker.set(layout.buildDirectory.file("swiftExport/sources.txt"))
                 }
             addToCheck(check)
         }

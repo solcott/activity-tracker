@@ -19,16 +19,10 @@ class CpdConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            resolve("gradle/libs.versions.toml")
-                .writeText(
-                    """
-                    [libraries]
-                    pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version = "$PMD_VERSION" }
-                    pmd-swift = { module = "net.sourceforge.pmd:pmd-swift", version = "$PMD_VERSION" }
-                    """
-                        .trimIndent(),
-                )
+            addVersionCatalog(
+                """pmd-kotlin = { module = "net.sourceforge.pmd:pmd-kotlin", version = "$PMD_VERSION" }""",
+                """pmd-swift = { module = "net.sourceforge.pmd:pmd-swift", version = "$PMD_VERSION" }""",
+            )
             resolve("build.gradle.kts").writeText("plugins { id(\"activitytracker.cpd\") }\n")
         }
 

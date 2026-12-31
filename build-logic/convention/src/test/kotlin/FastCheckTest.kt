@@ -18,15 +18,7 @@ class FastCheckTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            resolve("gradle/libs.versions.toml")
-                .writeText(
-                    """
-                    [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
-                    """
-                        .trimIndent(),
-                )
+            addVersionCatalog(composeRulesLibrary)
             addDetektConfig()
             addDetektRulesStub()
             resolve("build.gradle.kts")

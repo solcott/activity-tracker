@@ -10,8 +10,6 @@ kotlin {
             api(projects.coreDataAuth)
             api(projects.coreDataFeedstate)
             api(projects.coreLocation)
-
-            implementation(libs.kotlin.retry)
         }
         // Trim fixtures that :core-data's own tests (which need its FakeAthletePds) read too, compiled into each module's tests.
         commonTest { kotlin.srcDir("src/sharedTestFixtures/kotlin") }

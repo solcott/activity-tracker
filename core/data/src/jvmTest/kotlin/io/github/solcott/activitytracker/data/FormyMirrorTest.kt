@@ -432,7 +432,7 @@ class FormyMirrorTest {
             requireNotNull(
                 SourceFile.prepare(bytes, "ride.fit", ImportedFile(ActivityFileFormat.FIT, gzipped = false, activities = emptyList())),
             )
-        val expected = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        val expected = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 
         val uri = s.activities.publish(draft(source = DraftSource(file)))
 

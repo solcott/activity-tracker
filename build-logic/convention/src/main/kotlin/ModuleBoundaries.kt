@@ -2,7 +2,6 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ProjectDependency
-import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
@@ -189,12 +188,10 @@ internal fun Project.configureModuleBoundaries() {
     val projectPath = path
     val check =
         tasks.register<CheckModuleBoundaries>(CHECK_MODULE_BOUNDARIES_TASK_NAME) {
-            group = JavaBasePlugin.VERIFICATION_GROUP
             description = "Fails when this module depends on a module the dev/module-boundaries rules forbid."
             modulePath.set(projectPath)
             dependencyPaths.set(declared)
             libraryCoordinates.set(libraries)
-            marker.set(layout.buildDirectory.file("moduleBoundaries/check.txt"))
         }
     addToCheck(check)
 }

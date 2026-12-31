@@ -36,8 +36,7 @@ class CandidateDedupClusterTest {
         assertEquals("c88f2c543d95b963e6c6d3efd12fa6b8132d103510b7021e96a164ccd5deb642", sha256(kept.joinToString(",")))
     }
 
-    private fun sha256(text: String): String =
-        MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun sha256(text: String): String = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHexString()
 
     /** The plain test: each candidate, in keeping order, against every one kept before it in its group and kind. */
     private fun reference(candidates: List<Candidate>): List<Candidate> =

@@ -136,16 +136,22 @@ fun localStackEnvironment(
     added
 }
 
+/**
+ * [localStackEnvironment] as this build is configured, for `run` and `localStackEnv` alike. Each takes it into a local val before its
+ * action, so the action captures the result and not this script (the configuration cache).
+ */
+fun configuredLocalStackEnvironment(): (Map<String, String>) -> Map<String, String> =
+    localStackEnvironment(
+        nativeOAuth.effectiveAppviewPublicUrl,
+        nativeOAuth.deviceMode,
+        nativeOAuth.webOrigin,
+        rootDir,
+        nativeOAuth.dockerEnv,
+        nativeOAuth.permissionSets,
+    )
+
 tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
-    val localStack =
-        localStackEnvironment(
-            nativeOAuth.effectiveAppviewPublicUrl,
-            nativeOAuth.deviceMode,
-            nativeOAuth.webOrigin,
-            rootDir,
-            nativeOAuth.dockerEnv,
-            nativeOAuth.permissionSets,
-        )
+    val localStack = configuredLocalStackEnvironment()
     workingDir = rootDir
     doFirst { with(this as JavaExec) { environment(localStack(environment.mapValues { it.value.toString() })) } }
 }
@@ -154,15 +160,7 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
 // daemon stays busy for as long as the AppView runs. JAVA_HOME is the toolchain's, the JDK `run` would use.
 tasks.register("localStackEnv") {
     description = "Writes the AppView's local-stack environment to build/local-stack/appview.env."
-    val localStack =
-        localStackEnvironment(
-            nativeOAuth.effectiveAppviewPublicUrl,
-            nativeOAuth.deviceMode,
-            nativeOAuth.webOrigin,
-            rootDir,
-            nativeOAuth.dockerEnv,
-            nativeOAuth.permissionSets,
-        )
+    val localStack = configuredLocalStackEnvironment()
     val javaHome = javaToolchains.launcherFor(java.toolchain).map { it.metadata.installationPath.asFile.path }
     val envFile = layout.buildDirectory.file("local-stack/appview.env")
     doNotTrackState("Reads the caller's environment and docker/.env")

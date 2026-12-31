@@ -30,7 +30,6 @@ class ImagePinsTest {
                     tasks.register<CheckSameImagePin>("checkPin") {
                         image.set("postgres")
                         files.from("compose.yaml", "backup.Dockerfile")
-                        marker.set(layout.buildDirectory.file("checkPin/ok"))
                     }
                     """
                         .trimIndent(),

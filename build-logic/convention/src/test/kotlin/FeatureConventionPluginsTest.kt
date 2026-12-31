@@ -31,13 +31,12 @@ class FeatureConventionPluginsTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            File(System.getProperty("activitytracker.versionCatalog")).copyTo(resolve("gradle/libs.versions.toml"))
+            addRepoVersionCatalog()
             addDetektConfig()
             addDetektRulesStub()
             resolve("config/compose").mkdirs()
             resolve("config/compose/stability.conf").writeText("")
-            resolve("local.properties").writeText("sdk.dir=${androidSdk()}")
+            addAndroidSdk()
             listOf(
                     APP_COMMON_API,
                     APP_COMMON_PRESENTER,
@@ -145,7 +144,4 @@ class FeatureConventionPluginsTest {
 
     private fun runner(vararg args: String): GradleRunner =
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*args, "--configuration-cache")
-
-    private fun androidSdk(): String =
-        System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "${System.getProperty("user.home")}/Library/Android/sdk"
 }

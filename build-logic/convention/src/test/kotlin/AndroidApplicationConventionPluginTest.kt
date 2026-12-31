@@ -17,11 +17,10 @@ class AndroidApplicationConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            File(System.getProperty("activitytracker.versionCatalog")).copyTo(resolve("gradle/libs.versions.toml"))
+            addRepoVersionCatalog()
             addDetektConfig()
             addDetektRulesStub()
-            resolve("local.properties").writeText("sdk.dir=${androidSdk()}")
+            addAndroidSdk()
             resolve("app").mkdirs()
             resolve("app/build.gradle.kts")
                 .writeText(
@@ -56,14 +55,11 @@ class AndroidApplicationConventionPluginTest {
 
     @Test
     fun `compileSdk takes the catalog's version, minor release included`() {
-        val catalog = File(System.getProperty("activitytracker.versionCatalog")).readText()
+        val catalog = repoVersionCatalog.readText()
         val compileSdk = Regex("""android-compileSdk = "([^"]+)"""").find(catalog)!!.groupValues[1]
 
         val result = GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(":app:help").build()
 
         assertContains(result.output, "compileSdk=$compileSdk\n")
     }
-
-    private fun androidSdk(): String =
-        System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "${System.getProperty("user.home")}/Library/Android/sdk"
 }

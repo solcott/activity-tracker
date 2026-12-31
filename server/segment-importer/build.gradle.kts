@@ -34,7 +34,7 @@ tasks.named<JavaExec>(ApplicationPlugin.TASK_RUN_NAME) {
             }
             if ("APPVIEW_URL" !in environment && "APPVIEW_DID" !in environment) {
                 appViewPublicUrl.orNull?.let { url ->
-                    environment("APPVIEW_DID", "did:web:" + url.substringAfter("://").substringBefore('/').replace(":", "%3A"))
+                    environment("APPVIEW_DID", "did:web:" + urlAuthority(url).replace(":", "%3A"))
                 }
             }
         }

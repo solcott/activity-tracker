@@ -1,7 +1,6 @@
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.IgnoreEmptyDirectories
@@ -76,14 +75,12 @@ internal fun Project.configureComposeStability() {
 
     val stabilityCheck =
         tasks.register<ComposeStabilityCheck>(COMPOSE_STABILITY_CHECK_TASK_NAME) {
-            group = JavaBasePlugin.VERIFICATION_GROUP
             description = "Fails on unstable classes or unstable restartable-composable params in the Compose compiler reports."
             reports.from(reportsDir.map { dir -> dir.asFileTree.matching { include("*-classes.txt", "*-composables.txt") } })
             // By name: a filtered KotlinCompilationTask collection would also match the wasm executable links, the metadata
             // compilations and the iosArm64 one, none of which check otherwise needs.
             dependsOn(reportTask.map { listOf(it) })
             strictClasses.set(extension.strictClasses)
-            marker.set(layout.buildDirectory.file("compose/stabilityCheck.txt"))
         }
     addToFullCheck(stabilityCheck)
     // fastCheck runs it where a JVM or Android compilation writes the reports, not for :webApp's wasm one or an iOS-only module's.

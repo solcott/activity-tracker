@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.sync.LtHash
 import java.util.Base64
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -16,10 +15,7 @@ class LtHashTest {
     @Test
     fun startsAsZeroBytesWhoseDigestIsTheEmptyRepos() {
         assertContentEquals(zeros, LtHash().state())
-        assertEquals(
-            "e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad",
-            LtHash().digest().joinToString("") { String.format(Locale.ROOT, "%02x", it) },
-        )
+        assertEquals("e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad", LtHash().digest().toHexString())
     }
 
     /** A repo with one record, its `data` as the Oct 29 alpha PDS reported it in `listRepoOps`. */

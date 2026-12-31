@@ -27,13 +27,11 @@ val generateLexiconDetektTypes =
 
 val checkGeneratedLexiconTypes =
     tasks.register<CheckCommittedCopy>("checkGeneratedLexiconTypes") {
-        group = "verification"
         description = "Fails when config/detekt/generated-lexicon.yml differs from the types the lexicon generator now writes."
         dependsOn(lexiconModels.task)
         generated.set(generatedDetektTypes)
         committed.from(committedDetektTypes)
         fix.set("./gradlew :core-lexicon:generateLexiconDetektTypes")
-        marker.set(layout.buildDirectory.file("checkGeneratedLexiconTypes/ok"))
     }
 
 addToCheck(checkGeneratedLexiconTypes)

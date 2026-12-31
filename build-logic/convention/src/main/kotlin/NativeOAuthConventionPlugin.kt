@@ -147,7 +147,7 @@ open class NativeOAuthExtension(
 
     /** Reverse-domain of the URL's host, the redirect scheme ATProto OAuth requires (matches the AppView's `OAUTH_REDIRECT_SCHEME`). */
     val redirectScheme: Provider<String> = appviewPublicUrl.map { url ->
-        url.substringAfter("://").substringBefore('/').substringBefore(':').split('.').reversed().joinToString(".")
+        urlHost(url).split('.').reversed().joinToString(".")
     }
 
     /**
@@ -155,7 +155,7 @@ open class NativeOAuthExtension(
      * Universal Links verify, or empty when that isn't HTTPS (the localhost default), and then only the app's own scheme opens it.
      */
     val linkHost: Provider<String> = appviewPublicUrl.map { url ->
-        if (url.startsWith("https://")) url.substringAfter("://").substringBefore('/').substringBefore(':') else ""
+        if (url.startsWith("https://")) urlHost(url) else ""
     }
 
     private companion object {
@@ -163,6 +163,12 @@ open class NativeOAuthExtension(
         const val LOCAL_GROUP_HOST_URL = "http://localhost:2600"
     }
 }
+
+/** [url]'s host and port (`http://localhost:8081/x` → `localhost:8081`), which a did:web names with the colon escaped. */
+fun urlAuthority(url: String): String = url.substringAfter("://").substringBefore('/')
+
+/** [url]'s host, without its port. */
+fun urlHost(url: String): String = urlAuthority(url).substringBefore(':')
 
 /**
  * The local stack's `docker/.env` (`KEY=value` lines). Read only when asked, so a task reads it at execution and the configuration cache

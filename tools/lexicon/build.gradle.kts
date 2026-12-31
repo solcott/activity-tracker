@@ -35,12 +35,10 @@ val checkUpstreamPins =
 // The local Postgres and the production backup job's pg_dump run one image, pinned in two files.
 val checkPostgresPin =
     tasks.register<CheckSameImagePin>("checkPostgresPin") {
-        group = "verification"
         description = "Fails when docker/compose.yaml and docker/appview-backup.Dockerfile pin different Postgres images."
         val repoRoot = isolated.rootProject.projectDirectory
         image.set("postgres")
         files.from(repoRoot.file("docker/compose.yaml"), repoRoot.file("docker/appview-backup.Dockerfile"))
-        marker.set(layout.buildDirectory.file("checkPostgresPin/ok"))
     }
 
 addToCheck(checkUpstreamPins, checkPostgresPin)

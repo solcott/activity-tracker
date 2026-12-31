@@ -19,15 +19,7 @@ class QualityConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            resolve("gradle/libs.versions.toml")
-                .writeText(
-                    """
-                    [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
-                    """
-                        .trimIndent(),
-                )
+            addVersionCatalog(composeRulesLibrary)
             addDetektConfig()
             addDetektRulesStub()
             // A generated dir registered as a source root, the way KSP adds its output to each source set.

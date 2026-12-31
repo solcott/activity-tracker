@@ -18,8 +18,7 @@ class KmpWebConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            File(System.getProperty("activitytracker.versionCatalog")).copyTo(resolve("gradle/libs.versions.toml"))
+            addRepoVersionCatalog()
             addDetektConfig()
             addDetektRulesStub()
             resolve("tools-lexicon").mkdirs()

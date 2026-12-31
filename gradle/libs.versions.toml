@@ -56,12 +56,12 @@ kotlinxDatetime = "0.8.0"
 #noinspection UnusedVersionCatalogEntry
 jsJodaTimezone = "2.22.0"
 kotlinxIo = "0.9.3"
+# kmp-zip, its kotlinx-io adapters and kmp-zlib, one project released together.
 kmpZip = "3.0.0"
 # Retry with backoff for the data export's reads (DataExporter.withRetries).
 kotlinRetry = "2.0.2"
 # Unicode normalization on every target, for stripping diacritics in search (data/text/Diacritics.kt).
 normalize = "1.4.0"
-kmpZlib = "3.0.0"
 maplibreCompose = "0.22.0"
 filekit = "0.17.1"
 # Drag to reorder in Compose lists and columns (Edit collection), on every Compose target.
@@ -160,7 +160,6 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
-kotlinx-serialization-json-io = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-io", version.ref = "kotlinxSerialization" }
 dbus-java-core = { module = "com.github.hypfvieh:dbus-java-core", version.ref = "dbusJava" }
 dbus-java-transport-native-unixsocket = { module = "com.github.hypfvieh:dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
@@ -241,7 +240,7 @@ kmp-zip = { module = "no.synth:kmp-zip", version.ref = "kmpZip" }
 kmp-zip-kotlinx = { module = "no.synth:kmp-zip-kotlinx", version.ref = "kmpZip" }
 kotlin-retry = { module = "com.michael-bull.kotlin-retry:kotlin-retry", version.ref = "kotlinRetry" }
 normalize = { module = "com.doist.x:normalize", version.ref = "normalize" }
-kmp-zlib = { module = "no.synth:kmp-zlib", version.ref = "kmpZlib" }
+kmp-zlib = { module = "no.synth:kmp-zlib", version.ref = "kmpZip" }
 xmlutil-core = { module = "io.github.pdvrieze.xmlutil:core", version.ref = "xmlutil" }
 spatialk-polyline-encoding = { module = "org.maplibre.spatialk:polyline-encoding", version.ref = "spatialk" }
 spatialk-turf = { module = "org.maplibre.spatialk:turf", version.ref = "spatialk" }

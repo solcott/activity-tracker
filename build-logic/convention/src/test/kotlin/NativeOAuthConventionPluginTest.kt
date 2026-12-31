@@ -172,6 +172,13 @@ class NativeOAuthConventionPluginTest {
     }
 
     @Test
+    fun `a URL's authority keeps the port and its host drops it`() {
+        assertEquals("localhost:8081", urlAuthority("http://localhost:8081/xrpc"))
+        assertEquals("localhost", urlHost("http://localhost:8081/xrpc"))
+        assertEquals("appview.example.com", urlAuthority("https://appview.example.com"))
+    }
+
+    @Test
     fun `group host defaults to the local stack and follows local properties`() {
         generate()
         assertContains(generated, """GROUP_HOST_URL = "http://localhost:2600"""")

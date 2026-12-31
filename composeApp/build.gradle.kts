@@ -25,20 +25,15 @@ kotlin {
             implementation(libs.circuitx.gesture.navigation)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
-            implementation(libs.compose.material.icons.core)
             implementation(libs.compose.material3.adaptive)
             implementation(libs.compose.material3.adaptive.layout)
             // The session's graph outlives an Android activity's recreation (App.kt).
             implementation(libs.compose.runtime.retain)
-            implementation(libs.filekit.dialogs.compose)
-            implementation(libs.vico.multiplatform)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.browser)
             implementation(libs.coil.network.httpengine)
-            // The map runtime ships inside the Android artifact (every graphics API; Vulkan by default).
-            implementation(libs.maplibre.compose)
         }
         wasmJsMain.dependencies { implementation(libs.kotlinx.browser) }
         jvmTest.dependencies {

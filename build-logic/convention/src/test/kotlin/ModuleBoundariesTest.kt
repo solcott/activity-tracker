@@ -281,15 +281,7 @@ class ModuleBoundariesTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            resolve("gradle/libs.versions.toml")
-                .writeText(
-                    """
-                    [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
-                    """
-                        .trimIndent(),
-                )
+            addVersionCatalog(composeRulesLibrary)
             addDetektConfig()
             addDetektRulesStub()
             module("feature-x-api", dependsOn = emptyList())

@@ -17,11 +17,10 @@ class AndroidTestConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            File(System.getProperty("activitytracker.versionCatalog")).copyTo(resolve("gradle/libs.versions.toml"))
+            addRepoVersionCatalog()
             addDetektConfig()
             addDetektRulesStub()
-            resolve("local.properties").writeText("sdk.dir=${androidSdk()}")
+            addAndroidSdk()
             resolve("app").mkdirs()
             resolve("app/build.gradle.kts")
                 .writeText(
@@ -59,7 +58,7 @@ class AndroidTestConventionPluginTest {
 
     @Test
     fun `a test module takes the app's SDK levels, the test runner and the quality checks`() {
-        val catalog = File(System.getProperty("activitytracker.versionCatalog")).readText()
+        val catalog = repoVersionCatalog.readText()
         fun catalogVersion(name: String) = Regex("""$name = "([^"]+)"""").find(catalog)!!.groupValues[1]
 
         val result = GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(":benchmark:help").build()
@@ -69,7 +68,4 @@ class AndroidTestConventionPluginTest {
         assertContains(result.output, "runner=androidx.test.runner.AndroidJUnitRunner\n")
         assertContains(result.output, "detektAll=true\n")
     }
-
-    private fun androidSdk(): String =
-        System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "${System.getProperty("user.home")}/Library/Android/sdk"
 }

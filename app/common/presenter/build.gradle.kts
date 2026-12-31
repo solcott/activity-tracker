@@ -33,7 +33,6 @@ kotlin {
             implementation(projects.appLinks)
             implementation(libs.circuitx.subcircuit)
         }
-        commonTest.dependencies { implementation(libs.circuit.test) }
         jvmTest.dependencies { implementation(libs.kermit) }
     }
 }

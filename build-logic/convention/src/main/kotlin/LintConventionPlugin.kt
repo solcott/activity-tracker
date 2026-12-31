@@ -3,6 +3,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.Properties
 import java.util.zip.GZIPInputStream
 import javax.inject.Inject
@@ -328,7 +329,7 @@ abstract class LintTools @Inject constructor(private val archives: ArchiveOperat
         try {
             val download = staging.resolve(url.substringAfterLast('/'))
             URI(url).toURL().openStream().use { input -> download.outputStream().use { input.copyTo(it) } }
-            val actual = MessageDigest.getInstance("SHA-256").digest(download.readBytes()).joinToString("") { "%02x".format(it) }
+            val actual = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(download.readBytes()))
             if (actual != sha256) throw GradleException("$url has SHA-256 $actual, not the $sha256 gradle/lint-tools.properties pins.")
             val unpacked = staging.resolve("unpacked")
             when {

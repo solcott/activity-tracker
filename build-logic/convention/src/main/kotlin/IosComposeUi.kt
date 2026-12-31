@@ -4,7 +4,6 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
-import org.gradle.api.plugins.JavaBasePlugin
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -111,7 +110,6 @@ private fun ResolvedComponentResult.label(): String =
 internal fun Project.registerIosDependencyCheck() {
     val check =
         tasks.register<CheckIosDependencies>(CHECK_IOS_DEPENDENCIES_TASK_NAME) {
-            group = JavaBasePlugin.VERIFICATION_GROUP
             description = "Fails when the iOS app would resolve Compose UI, Skia or a Compose-only UI library (ui/ios-native-shell)."
             configurations
                 .matching { it.name.startsWith("ios") && it.name.endsWith("CompileKlibraries") && !it.name.contains("Test") }
@@ -121,7 +119,6 @@ internal fun Project.registerIosDependencyCheck() {
                         configuration.incoming.resolutionResult.rootComponent.map { root -> forbiddenOnIos(root).map { "$name: $it" } },
                     )
                 }
-            marker.set(layout.buildDirectory.file("iosDependencies/check.txt"))
         }
     addToCheck(check)
 }

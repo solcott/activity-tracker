@@ -89,15 +89,7 @@ class ComposeStabilityCheckTest {
                         .trimIndent(),
                 )
             addDetektRulesStub()
-            resolve("gradle").mkdirs()
-            resolve("gradle/libs.versions.toml")
-                .writeText(
-                    """
-                    [libraries]
-                    compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version = "$composeRulesVersion" }
-                    """
-                        .trimIndent(),
-                )
+            addVersionCatalog(composeRulesLibrary)
             addDetektConfig()
             resolve("config/compose").mkdirs()
             resolve("config/compose/stability.conf").writeText("")

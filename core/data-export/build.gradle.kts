@@ -14,7 +14,6 @@ kotlin {
             implementation(libs.kmp.zip.kotlinx)
             implementation(libs.kotlin.retry)
             implementation(libs.kotlinx.io.core)
-            implementation(libs.kotlinx.serialization.json.io)
         }
     }
 }

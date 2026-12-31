@@ -19,11 +19,10 @@ class KmpLibraryConventionPluginTest {
                     """
                         .trimIndent(),
                 )
-            resolve("gradle").mkdirs()
-            File(System.getProperty("activitytracker.versionCatalog")).copyTo(resolve("gradle/libs.versions.toml"))
+            addRepoVersionCatalog()
             addDetektConfig()
             addDetektRulesStub()
-            resolve("local.properties").writeText("sdk.dir=${androidSdk()}")
+            addAndroidSdk()
             resolve("lib").mkdirs()
             resolve("lib/build.gradle.kts")
                 .writeText(
@@ -189,7 +188,4 @@ class KmpLibraryConventionPluginTest {
 
     private fun runner(vararg args: String): GradleRunner =
         GradleRunner.create().withProjectDir(projectDir).withPluginClasspath().withArguments(*args, "--configuration-cache")
-
-    private fun androidSdk(): String =
-        System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT") ?: "${System.getProperty("user.home")}/Library/Android/sdk"
 }
