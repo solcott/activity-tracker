@@ -29,6 +29,15 @@ Mockups (working material, not committed): `.impeccable/mocks/decision/goals-pag
 
 Club goals (club-goals design round, 2026-12-11): option A, "a goal like your own", locked over B (your share leads, as a two-tone bar) and C (the club's own sentence leads). A club goal draws as a Distance & time goal does: club avatar, name, club and sport, total with pace, the cumulative chart against the dashed pace line, then a tonal "You gave 214 km" tile. On the club page it is a row in This week under a rule, with Join (filled, the card's one action) or Joined. A Public club shows non-members a goal card with no riders, no joined count and no Join. Its page has a kicker, the chart card with three figures (You gave, Riders counted, Joined), Top riders with the viewer's row pinned, and a footer on what counts. The empty page's From your clubs uses outlined Join. Mockups (not committed): `.impeccable/mocks/decision/club-goals-a.html`, `club-goals-shared.html`.
 
+## Direction change, 2026-12-30 (OpenSpec change `bolder-goals`, planned, not built)
+
+C, the filling panel, replaces the weekly rows, the ink week strip and the longer goals' charts on the Goals page, over A (a big number) and B (the week climbing to its target line). Locked by the user: "Filling panel". The contract above holds for the rest of the page.
+
+- Each goal with a running total is a panel, edge to edge on a phone: name, 44sp figure, what's left, a pale violet fill as wide as the share done over a 6dp violet line at its foot, and ink notches at the top and foot for even pace.
+- Met: solid violet, white words, a check. Set aside: an empty panel, Undo on a skipped one.
+- Events and marks keep their rows. A goal's page opens on one taller panel, its chart under it.
+- Sketches: `.impeccable/mocks/decision/goals-options.html` (column C) and `goals-panel.html` (refined).
+
 ## Finish review
 
 VERDICT (2026-12-10): ship after fixes. Kept as built: the This week card (one sentence, the ink week strip, violet bars with an ink even-pace tick, history bars with skipped hatched and paused flat). Fixed after the review, on both platforms:
