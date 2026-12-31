@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.LeaderboardWeightClass
 import io.github.solcott.activitytracker.lexicon.app.MayorEntry
 import io.github.solcott.activitytracker.lexicon.app.SegmentBoard
 import io.github.solcott.activitytracker.lexicon.app.SegmentView
+import io.github.solcott.activitytracker.lexicon.app.currentName
 import kotlin.math.roundToInt
 
 /**
@@ -215,4 +216,8 @@ object StarredSegmentsTexts {
             segment.track != null -> AppText.named("starred_segment_best_lap")
             else -> AppText.named("starred_segment_best")
         }
+
+    /** What a star's button is read as: Unstar with its [segment]'s name, or "Unstar segment" for one that is gone. */
+    fun unstar(segment: SegmentView?): AppText =
+        segment?.let { AppText.named("segment_unstar_named", AppText.written(it.currentName)) } ?: AppText.named("segment_unstar")
 }

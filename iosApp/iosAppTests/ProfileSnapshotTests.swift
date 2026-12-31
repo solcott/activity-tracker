@@ -39,11 +39,12 @@ struct ProfileSnapshotTests {
             context.cgContext.fill(CGRect(x: 0, y: 560, width: 786, height: 90))
         }
         // Nuke keys a picture by the size it's asked for: a phone's width, the iPad pane's, and the band's two photos.
-        for side in [Snapshots.screen.width, 368, 160, 96] {
-            if let request = RemoteImages.request(
-                for: "https://example.test/alice.jpg", maxSize: CGSize(width: side, height: side), scale: 2)
-            {
-                ImagePipeline.shared.cache[request] = ImageContainer(image: photo)
+        // The organization's too, or its reference would show whatever another test in the process left there (AccessibilityLabelTests).
+        for url in ["https://example.test/alice.jpg", "https://example.test/slco.jpg"] {
+            for side in [Snapshots.screen.width, 368, 160, 96] {
+                if let request = RemoteImages.request(for: url, maxSize: CGSize(width: side, height: side), scale: 2) {
+                    ImagePipeline.shared.cache[request] = ImageContainer(image: photo)
+                }
             }
         }
     }

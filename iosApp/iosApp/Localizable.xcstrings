@@ -47224,6 +47224,17 @@
         }
       }
     },
+    "segment_unstar_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstar %1$@"
+          }
+        }
+      }
+    },
     "segment_your_efforts" : {
       "extractionState" : "manual",
       "localizations" : {

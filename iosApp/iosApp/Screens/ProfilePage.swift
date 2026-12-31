@@ -460,7 +460,7 @@ struct ProfileAvatar: View {
                 picture.blur(radius: 12).clipShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(ModerationTexts.shared.blur(reason: blur)))
+            .labelledShow(blur)
         } else {
             picture
         }

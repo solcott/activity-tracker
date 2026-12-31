@@ -67,6 +67,14 @@ private struct PortraitLetter: View {
     }
 }
 
+extension View {
+    /// Names a button that reveals a blurred photo: its label's name and Show, with Show alone enough for Voice Control.
+    func labelledShow(_ blur: BlurReason) -> some View {
+        let label = Text(ModerationTexts.shared.show(reason: blur))
+        return accessibilityLabel(label).accessibilityInputLabels([Text(.labelShow), label])
+    }
+}
+
 /// What a blurred photo says, with Show: tapping it reveals the photo in the header.
 private struct PortraitCover: View {
     let subject: PortraitSubject
@@ -88,7 +96,7 @@ private struct PortraitCover: View {
                 .background(HeaderColors.overPhoto, in: RoundedRectangle(cornerRadius: CGFloat(ProfilePortrait.shared.CORNER)))
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(Text(ModerationTexts.shared.blur(reason: blur)))
+            .labelledShow(blur)
         }
     }
 }
@@ -153,17 +161,25 @@ struct PortraitBehind: View {
     @Binding var failed: String?
 
     private static let topShade: CGFloat = 110
+    private static let topShadeEase: CGFloat = 64
+    /// The stack's bar, under the status bar in `topInset`.
+    private static let bar: CGFloat = 44
 
     var body: some View {
         let height = max(side, measure.row + topInset)
+        let status = max(0, topInset - Self.bar)
         GeometryReader { geometry in
             PortraitPicture(
                 subject: subject, letter: CGFloat(ProfilePortrait.shared.LETTER_SIZE),
                 maxSize: CGSize(width: geometry.size.width, height: geometry.size.width), failed: $failed
             )
             .overlay(alignment: .top) {
-                LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.topShade)
+                // Whole behind the status bar, whose text has no ground of its own, then easing out.
+                VStack(spacing: 0) {
+                    Color.black.opacity(0.55).frame(height: status)
+                    LinearGradient(colors: [.black.opacity(0.55), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: max(Self.topShade - status, Self.topShadeEase))
+                }
             }
             .overlay(alignment: .bottom) { PortraitShade(words: measure.words) }
             .frame(height: height + max(0, -header.scrolled))

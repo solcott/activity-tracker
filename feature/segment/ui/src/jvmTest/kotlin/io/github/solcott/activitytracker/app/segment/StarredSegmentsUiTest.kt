@@ -16,8 +16,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -54,7 +54,7 @@ class StarredSegmentsUiTest {
         val state = StarredSegmentsSamples.all.getValue(SampleKind.LOADED)
         setContent { AppPreview { StarredSegmentsUi(state.copy(eventSink = { events += it })) } }
         onNodeWithText("Flagstaff Climb").assertExists()
-        onAllNodesWithContentDescription("Unstar segment")[1].performClick()
+        onNodeWithContentDescription("Unstar Flagstaff Climb").performClick()
         assertEquals(StarredSegmentsEvent.Unstar(StarredSegmentsSamples.segments[1].uri), events.last())
         onNodeWithText("Flagstaff Climb").performClick()
         assertEquals(StarredSegmentsEvent.Open(StarredSegmentsSamples.segments[1].uri), events.last())
@@ -64,6 +64,7 @@ class StarredSegmentsUiTest {
     fun aGoneSegmentSaysSoAndStillUnstars() = runComposeUiTest {
         setContent { AppPreview { StarredSegmentsUi(StarredSegmentsSamples.variants.getValue("unavailable")) } }
         onNodeWithText("This segment is no longer available").assertExists()
+        onNodeWithContentDescription("Unstar segment").assertExists()
     }
 
     @Test
@@ -108,7 +109,7 @@ class StarredSegmentsUiTest {
         assertTrue(bounds("Ridge Trail").top >= tile[0].fetchSemanticsNode().boundsInRoot.bottom, "the words go under the tile")
         assertTrue(bounds("4:05").top >= bounds("1.60 km").bottom, "the time goes under the length")
         assertEquals(bounds("Ridge Trail").left, bounds("4:05").left)
-        val star = onAllNodesWithContentDescription("Unstar segment")[0].fetchSemanticsNode().boundsInRoot
+        val star = onNodeWithContentDescription("Unstar Ridge Trail").fetchSemanticsNode().boundsInRoot
         assertTrue(star.top < tile[0].fetchSemanticsNode().boundsInRoot.bottom, "the star stays level with the tile")
     }
 

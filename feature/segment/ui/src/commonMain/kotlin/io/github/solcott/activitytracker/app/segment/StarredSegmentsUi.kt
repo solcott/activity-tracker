@@ -18,8 +18,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppItemRow
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
+import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.segment_unstar
 import io.github.solcott.activitytracker.composeApp.resources.starred_segment_unavailable
 import io.github.solcott.activitytracker.composeApp.resources.starred_segments_empty
 import io.github.solcott.activitytracker.composeApp.resources.starred_segments_title
@@ -84,7 +84,7 @@ private fun StarredRow(
     val star: @Composable () -> Unit = {
         AppIconButton(
             AppIcon.Star,
-            stringResource(Res.string.segment_unstar),
+            StarredSegmentsTexts.unstar(starred.segment).string(),
             onClick = onUnstar,
             enabled = !removing,
             filled = true,

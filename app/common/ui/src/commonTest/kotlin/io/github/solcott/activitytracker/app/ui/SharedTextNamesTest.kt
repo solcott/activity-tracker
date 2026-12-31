@@ -824,6 +824,7 @@ class SharedTextNamesTest {
     fun everyLabelBadgeLockAndCardFigureNamesAString() {
         val labels =
             BlurReason.entries.map(ModerationTexts::blur) +
+                BlurReason.entries.map(ModerationTexts::show) +
                 WarnReason.entries.map(ModerationTexts::warn) +
                 BlurReason.entries.flatMap { ModerationTexts.notices(ModerationDecision.Blur(it), isOwn = true) }.map { it.text } +
                 ModerationTexts.notices(ModerationDecision.Takedown, isOwn = true).map { it.text }

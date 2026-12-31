@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -46,8 +47,9 @@ internal fun ZoneBlocks(zones: ImmutableList<Zone>, kind: ZoneKind, paceUnit: Pa
             ranges.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0,
             zones.maxOfOrNull { measurer.measure(it.label, number, maxLines = 1, softWrap = false).size.width } ?: 0,
         )
-    val widest = widest(range)
-    val widestSmall = widest(smallRange)
+    // The measurer is a new one when the density, text size or font does.
+    val widest = remember(measurer, ranges, zones, number, range) { widest(range) }
+    val widestSmall = remember(measurer, ranges, zones, number, smallRange) { widest(smallRange) }
     val name = ZoneTexts.heading(kind).string()
     val dark = LocalDarkTheme.current
     SubcomposeLayout(modifier.clearAndSetSemantics { contentDescription = name }) { constraints ->
