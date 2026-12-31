@@ -1,7 +1,7 @@
 package io.github.solcott.activitytracker.app.feed
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -53,10 +53,7 @@ fun ImportBatchPresenter(
     var month by rememberRetained { mutableStateOf<LocalDate?>(null) }
     val state = ImportBatchState(name, page.state, profiles.did.value, rememberRevealed(), error, pick, month, eventSink = {})
     val needsMore = ImportBatchTexts.needsMoreFor(state)
-    DisposableEffect(needsMore, page.state.items.size) {
-        if (needsMore) page.loadMore()
-        onDispose {}
-    }
+    SideEffect(needsMore, page.state.items.size) { if (needsMore) page.loadMore() }
     return state.copy(
         eventSink = { event ->
             when (event) {

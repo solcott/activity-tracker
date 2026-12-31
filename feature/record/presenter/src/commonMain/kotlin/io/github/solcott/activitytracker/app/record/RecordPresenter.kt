@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.record
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -149,14 +148,13 @@ fun RecordPresenter(
     // The sport the athlete recorded last leads and is chosen (record/record-screen-layout, Recent sport first), once.
     val recent by recentTypes.types.collectAsState(null)
     var recentChosen by rememberSaveable { mutableStateOf(false) }
-    DisposableEffect(recent) {
+    SideEffect(recent) {
         recent
             ?.firstOrNull { !SportCatalog.isIndoor(it) }
             ?.let { last ->
                 if (!recentChosen && recording.status == RecordingState.Status.Idle) type.select(last)
                 recentChosen = true
             }
-        onDispose {}
     }
 
     // The figure tiles chosen for this sport on this device, else its defaults.
