@@ -167,6 +167,10 @@ class PageHeadline {
 class TitlePlace {
     private var root: LayoutCoordinates? = null
 
+    /** Pixels from the item's top to the title's top; null until laid out. */
+    var top: Int? by mutableStateOf(null)
+        private set
+
     /** Pixels from the item's top to the title's bottom; null until laid out. */
     var bottom: Int? by mutableStateOf(null)
         private set
@@ -181,6 +185,8 @@ class TitlePlace {
 
     fun placed(title: LayoutCoordinates) {
         val item = root?.takeIf { it.isAttached } ?: return
-        bottom = (item.localPositionOf(title, Offset.Zero).y + title.size.height).roundToInt()
+        val y = item.localPositionOf(title, Offset.Zero).y
+        top = y.roundToInt()
+        bottom = (y + title.size.height).roundToInt()
     }
 }

@@ -49,12 +49,14 @@ internal fun OrganizationHeader(
     retry: () -> Unit,
     modifier: Modifier = Modifier,
     photoInSky: Boolean = false,
+    portrait: Boolean = false,
 ) {
     val profile = state.profile ?: return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
         state.error?.let { ErrorText(it) }
-        OrganizationIdentity(state, profile, org, photoInSky)
+        // Under a portrait, which says who it is, only the grant line is left to say.
+        if (portrait) org.grant?.let { Grant(it.string()) } else OrganizationIdentity(state, profile, org, photoInSky)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.organizationWaiting?.let { waiting ->
             AppBanner(
@@ -95,15 +97,13 @@ private fun OrganizationIdentity(state: ProfileState, profile: ProfileView, org:
                 org.domain?.let { DomainBadge(it, organizationClass = org.organizationClass) }
             },
         )
-        org.grant?.let {
-            Text(
-                it.string(),
-                Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        org.grant?.let { Grant(it.string(), Modifier.padding(top = 4.dp)) }
     }
+}
+
+@Composable
+private fun Grant(grant: String, modifier: Modifier = Modifier) {
+    Text(grant, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /**
