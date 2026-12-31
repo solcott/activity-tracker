@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.appview.db.Paths
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
 import io.github.solcott.activitytracker.appview.db.answersEvent
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.groupingIn
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.leftGroup
@@ -554,7 +555,7 @@ class ClubEventViews(
  */
 internal fun eventLinksShownTo(viewer: Did, event: String?): Query =
     linksWithAnswers().select(ClubEventActivities.activityUri).where {
-        linkShownTo(viewer) and (event?.let { ClubEventActivities.eventUri eq it } ?: Op.TRUE)
+        linkShownTo(viewer) and eqIfGiven(ClubEventActivities.eventUri, event)
     }
 
 /** Each event link joined to its event and its athlete's answer to it, which [linkShownTo] checks. */

@@ -14,6 +14,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetOwnVouches
 import io.github.solcott.activitytracker.lexicon.app.GetVouched
 import io.github.solcott.activitytracker.lexicon.app.OrganizationKind
 import io.github.solcott.activitytracker.lexicon.app.OwnVouch
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchVouchable
 import io.github.solcott.activitytracker.lexicon.app.VouchRefusal
 import io.github.solcott.activitytracker.lexicon.app.VouchRelation
@@ -125,8 +126,8 @@ class VouchViews(
      */
     suspend fun searchVouchable(viewer: Did, params: SearchVouchable.Params): SearchVouchable.Output = db.tx {
         val author = callerOf(viewer, params.`as`)
-        val q = params.q.trim().removePrefix("@").trim().take(SearchVouchable.MAX_Q_LENGTH).lowercase()
-        val limit = (params.limit ?: DEFAULT_SEARCH_LIMIT).coerceIn(1, SearchVouchable.MAX_LIMIT)
+        val q = withoutAt(params.q).take(SearchVouchable.MAX_Q_LENGTH).lowercase()
+        val limit = Paging.clamp(params.limit, max = SearchVouchable.MAX_LIMIT, default = DEFAULT_SEARCH_LIMIT)
         if (q.isEmpty()) return@tx SearchVouchable.Output(emptyList())
         val graph = vouchGraphBy(listOf(author)) ?: return@tx SearchVouchable.Output(emptyList())
         val judged = judgeVouches(graph, reservedNames())

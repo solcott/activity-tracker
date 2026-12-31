@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.segments
 
 import io.github.solcott.activitytracker.lexicon.app.SiteCondition
 import io.github.solcott.activitytracker.lexicon.app.SiteConditionGroup
+import io.github.solcott.activitytracker.location.medianOfLongs
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
@@ -69,7 +70,7 @@ internal fun summarizeSpot(reports: List<SpotReportFacts>, now: Long): SpotSumma
     val last = if (days.isEmpty()) newestFirst.firstOrNull { it.tags.isNotEmpty() || it.waterTemp != null } else null
     return SpotSummary(
         leads = leads,
-        waterTemp = median(temps),
+        waterTemp = medianOfLongs(temps.map { it.toLong() })?.toInt(),
         waterTempCount = temps.size,
         hazards = hazards,
         reporters = latestInDays.size,
@@ -87,12 +88,4 @@ private fun leadOf(group: SiteConditionGroup, latest: List<SpotReportFacts>): Sp
         counts.keys.maxWithOrNull(compareBy<String> { counts.getValue(it) }.thenBy { tag -> -latest.indexOfFirst { tag in it.tags } })
             ?: return null
     return SpotLead(group, lead, counts.getValue(lead))
-}
-
-/** The median of [values], halfway between the middle two rounded down; null for none. */
-private fun median(values: List<Int>): Int? {
-    if (values.isEmpty()) return null
-    val sorted = values.sorted()
-    val mid = sorted.size / 2
-    return if (sorted.size % 2 == 1) sorted[mid] else Math.floorDiv(sorted[mid - 1] + sorted[mid], 2)
 }

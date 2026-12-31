@@ -156,7 +156,8 @@ private data class StoredVerification(
         )
 }
 
-private fun nfc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
+/** [text] in Unicode NFC, as names are compared by verifications and vouches. */
+internal fun nfc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
 
 /**
  * Whether a verification of [recordHandle] and [recordName] describes a subject whose verified handle is [handle] and whose name is [name]:

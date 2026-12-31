@@ -1,6 +1,9 @@
 package io.github.solcott.activitytracker.appview.admin
 
+import io.github.solcott.activitytracker.appview.NANOS_PER_US
+import io.github.solcott.activitytracker.appview.US_PER_SECOND
 import io.github.solcott.activitytracker.appview.db.IngestFailures
+import io.github.solcott.activitytracker.appview.instantOfUs
 import io.github.solcott.activitytracker.appview.ops.RestartRefusal
 import io.github.solcott.activitytracker.appview.ops.WorkerKind
 import io.github.solcott.activitytracker.appview.ops.WorkerNames
@@ -491,8 +494,6 @@ data class JetstreamState(val lastEventUs: Long, val receivedAtMs: Long, val wor
 private const val PATH = "health"
 private const val OUTCOME_ID = "health-outcome"
 private const val HX_TRIGGER = "HX-Trigger"
-private const val US_PER_SECOND = 1_000_000L
-private const val NANOS_PER_US = 1_000
 
 /** A section that redraws from its fragment when an action triggers `health-<name>`, and on load when [load] is set. */
 private fun FlowContent.healthSection(name: String, heading: String, load: Boolean, body: FlowContent.() -> Unit) {
@@ -513,7 +514,5 @@ private fun refusedRestart(refusal: RestartRefusal, name: String) =
 
 private val WorkerStatus.restartable: Boolean
     get() = kind != WorkerKind.ONE_OFF && state !in setOf(WorkerState.DISABLED, WorkerState.STOPPED, WorkerState.FINISHED)
-
-private fun instantOfUs(us: Long) = Instant.fromEpochSeconds(us / US_PER_SECOND, (us % US_PER_SECOND) * NANOS_PER_US)
 
 private fun usOf(at: Instant) = at.epochSeconds * US_PER_SECOND + at.nanosecondsOfSecond / NANOS_PER_US

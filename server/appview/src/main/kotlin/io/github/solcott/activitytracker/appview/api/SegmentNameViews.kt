@@ -3,11 +3,10 @@ package io.github.solcott.activitytracker.appview.api
 import io.github.solcott.activitytracker.appview.db.SegmentNameProposals
 import io.github.solcott.activitytracker.appview.db.SegmentNameVotes
 import io.github.solcott.activitytracker.appview.segments.NAME_PROPOSALS
-import io.github.solcott.activitytracker.appview.segments.ProposalState
 import io.github.solcott.activitytracker.appview.segments.Tally
+import io.github.solcott.activitytracker.appview.segments.adoptedProposals
 import io.github.solcott.activitytracker.appview.segments.openProposalRows
 import io.github.solcott.activitytracker.appview.segments.tallies
-import io.github.solcott.activitytracker.appview.segments.unlabelledProposal
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Cid
 import io.github.solcott.activitytracker.lexicon.Did
@@ -34,16 +33,7 @@ private const val MAX_NAME_ROWS = 100
  * proposer isn't an account [accountShownTo] the viewer.
  */
 internal fun JdbcTransaction.nameHistory(viewer: Did?, segment: String, avatars: AvatarUrls): List<SegmentNameAdoption> {
-    val rows =
-        SegmentNameProposals.selectAll()
-            .where {
-                (SegmentNameProposals.segmentUri eq segment) and
-                    (SegmentNameProposals.state eq ProposalState.ADOPTED) and
-                    unlabelledProposal()
-            }
-            .orderBy(SegmentNameProposals.closedAt to SortOrder.DESC, SegmentNameProposals.uri to SortOrder.DESC)
-            .limit(MAX_NAME_ROWS)
-            .toList()
+    val rows = adoptedProposals(segment).limit(MAX_NAME_ROWS).toList()
     val shown =
         SegmentNameProposals.select(SegmentNameProposals.proposerDid)
             .where {

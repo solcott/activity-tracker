@@ -10,3 +10,8 @@ dependencies {
     api(libs.jts.core)
     api(libs.kotlinx.serialization.json)
 }
+
+// DatasetLicensesTest reads the fetch scripts' allow-list.
+tasks.test {
+    inputs.file(rootDir.resolve("scripts/lib/datasets.sh")).withPropertyName("datasetsScript").withPathSensitivity(PathSensitivity.RELATIVE)
+}

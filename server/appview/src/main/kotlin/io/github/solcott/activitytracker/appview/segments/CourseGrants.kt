@@ -13,7 +13,9 @@ import io.github.solcott.activitytracker.appview.db.CourseBoardHolds
 import io.github.solcott.activitytracker.appview.db.CourseGrantRequests
 import io.github.solcott.activitytracker.appview.db.CourseGrants
 import io.github.solcott.activitytracker.appview.db.OrgClasses
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.sha256Hex
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -207,8 +209,8 @@ internal fun JdbcTransaction.countingCourseGrants(
                 (CourseGrants.state eq CourseGrantState.APPROVED) and
                     (if (upcoming) Op.TRUE else CourseGrants.windowStart lessEq now) and
                     (CourseGrants.windowEnd greater now - COURSE_GRANT_GRACE.inWholeMilliseconds) and
-                    (if (events == null) Op.TRUE else CourseGrants.eventUri inList events.distinct()) and
-                    (if (club == null) Op.TRUE else CourseGrants.clubDid eq club)
+                    inListIfGiven(CourseGrants.eventUri, events?.distinct()) and
+                    eqIfGiven(CourseGrants.clubDid, club)
             }
             .toList()
     if (rows.isEmpty()) return emptyList()

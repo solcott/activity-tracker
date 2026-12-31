@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Handle
 import io.github.solcott.activitytracker.lexicon.app.ActorSuggestion
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.SearchActorsTypeahead
 import io.ktor.http.HttpStatusCode
 import org.jetbrains.exposed.v1.core.Case
@@ -33,7 +34,7 @@ class ActorTypeahead(private val db: Database, private val avatars: AvatarUrls) 
         if (q.length < MIN_Q || q.length > MAX_Q) {
             throw XrpcError(HttpStatusCode.BadRequest.value, "InvalidRequest", "q must be $MIN_Q to $MAX_Q characters")
         }
-        val limit = (params.limit ?: MAX_LIMIT).coerceIn(1, MAX_LIMIT)
+        val limit = Paging.clamp(params.limit, max = MAX_LIMIT)
         return db.tx {
             val did = Actors.did
             val handle = Actors.handle
@@ -59,9 +60,12 @@ class ActorTypeahead(private val db: Database, private val avatars: AvatarUrls) 
         const val MAX_LIMIT = 8
 
         /** Lower case (handles are stored lower case), without the `@` people type before a handle. */
-        fun normalize(q: String): String = q.trim().removePrefix("@").trim().lowercase()
+        fun normalize(q: String): String = withoutAt(q).lowercase()
     }
 }
+
+/** What someone typed to find an account, trimmed and without the `@` people type before a handle. */
+internal fun withoutAt(q: String): String = q.trim().removePrefix("@").trim()
 
 /**
  * The accounts an already lower-cased [q] finds by prefix alone, so the `varchar_pattern_ops` indexes serve even one character ([found]),

@@ -33,7 +33,9 @@ import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.core.times
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.Query
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 
 // Community names for segments (segments/segment-names): what the indexer, the naming pass in SegmentMatcher and SegmentViews share, so
@@ -297,20 +299,22 @@ internal fun JdbcTransaction.tallies(segment: String, proposals: Collection<Stri
     countedTallies(NAME_PROPOSALS, segment, proposals)
 
 /**
+ * [segment]'s adopted name proposals in effect ([unlabelledProposal]), newest first: the first names the segment, and `getSegment`'s
+ * history lists them in this order.
+ */
+internal fun adoptedProposals(segment: String): Query =
+    SegmentNameProposals.selectAll()
+        .where {
+            (SegmentNameProposals.segmentUri eq segment) and (SegmentNameProposals.state eq ProposalState.ADOPTED) and unlabelledProposal()
+        }
+        .orderBy(SegmentNameProposals.closedAt to SortOrder.DESC, SegmentNameProposals.uri to SortOrder.DESC)
+
+/**
  * Sets [segment]'s current name: its pinned name in effect ([namePinInEffect]), else its latest adopted proposal in effect
  * ([unlabelledProposal]), else its record's name.
  */
 internal fun JdbcTransaction.recomputeCurrentName(segment: String) {
-    val adopted =
-        SegmentNameProposals.select(SegmentNameProposals.name)
-            .where {
-                (SegmentNameProposals.segmentUri eq segment) and
-                    (SegmentNameProposals.state eq ProposalState.ADOPTED) and
-                    unlabelledProposal()
-            }
-            .orderBy(SegmentNameProposals.closedAt to SortOrder.DESC, SegmentNameProposals.uri to SortOrder.DESC)
-            .firstOrNull()
-            ?.get(SegmentNameProposals.name)
+    val adopted = adoptedProposals(segment).firstOrNull()?.get(SegmentNameProposals.name)
     if (isSiteUri(segment)) {
         val name = adopted ?: Sites.select(Sites.name).where { Sites.uri eq segment }.firstOrNull()?.get(Sites.name)
         if (name != null) Sites.update({ (Sites.uri eq segment) and not(Sites.currentName eq name) }) { it[currentName] = name }

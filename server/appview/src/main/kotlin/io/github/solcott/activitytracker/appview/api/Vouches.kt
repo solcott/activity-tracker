@@ -18,7 +18,6 @@ import io.github.solcott.activitytracker.lexicon.app.VouchStatus
 import io.github.solcott.activitytracker.lexicon.app.VouchedCount
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.pointE7
-import java.text.Normalizer
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.select
@@ -170,8 +169,6 @@ internal class VouchGraph(
         }
     }
 }
-
-private fun nfc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
 
 /**
  * The graph for the vouches about [subjects], or null when no trusted verifier's vouches count (so a view pays nothing), unless [always]

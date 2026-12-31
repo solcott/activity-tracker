@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
 import io.github.solcott.activitytracker.appview.db.AthleteStatTotalsBuilt
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
 import io.github.solcott.activitytracker.lexicon.app.maxSpeedMmPerS
@@ -110,7 +111,7 @@ internal fun JdbcTransaction.recomputeStatTotals(author: String, days: Set<Long>
                 Totals.ofActivity(it)
             }
             .mapValues { (_, totals) -> totals.sum() }
-    AthleteDayTotals.deleteWhere { (did eq author) and (if (days != null) day inList days else Op.TRUE) }
+    AthleteDayTotals.deleteWhere { (did eq author) and inListIfGiven(day, days) }
     AthleteDayTotals.batchInsert(dayRows.entries) { (key, totals) ->
         this[AthleteDayTotals.did] = author
         this[AthleteDayTotals.sport] = key.first
@@ -133,7 +134,7 @@ private fun JdbcTransaction.recomputeMonths(author: String, months: Set<Long>?) 
             .where { (AthleteDayTotals.did eq author) and inMonths }
             .groupBy({ it[AthleteDayTotals.sport] to monthOf(it[AthleteDayTotals.day]) }) { Totals.ofDayRow(it) }
             .mapValues { (_, totals) -> totals.sum() }
-    AthleteMonthTotals.deleteWhere { (did eq author) and (if (months != null) month inList months else Op.TRUE) }
+    AthleteMonthTotals.deleteWhere { (did eq author) and inListIfGiven(month, months) }
     AthleteMonthTotals.batchInsert(monthRows.entries) { (key, totals) ->
         this[AthleteMonthTotals.did] = author
         this[AthleteMonthTotals.sport] = key.first

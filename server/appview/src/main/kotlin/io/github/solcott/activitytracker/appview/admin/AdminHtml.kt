@@ -112,6 +112,16 @@ internal fun FlowContent.dataTable(headers: List<String>, numeric: Set<String> =
     }
 }
 
+/** A row of a list of facts: [name] in a header cell, [value] beside it. */
+internal fun TBODY.row(name: String, value: String) = row(name) { +value }
+
+internal fun TBODY.row(name: String, value: FlowContent.() -> Unit) {
+    tr {
+        th { +name }
+        td { value() }
+    }
+}
+
 /** A count or other number, aligned right in tabular figures. */
 internal fun TR.num(value: Any) {
     td("num") { +value.toString() }

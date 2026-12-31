@@ -29,7 +29,6 @@ import kotlinx.html.table
 import kotlinx.html.tbody
 import kotlinx.html.td
 import kotlinx.html.textInput
-import kotlinx.html.th
 import kotlinx.html.tr
 import org.jetbrains.exposed.v1.jdbc.Database
 
@@ -487,15 +486,6 @@ class SegmentsPage(
         label {
             +"$text "
             textInput(name = name) { this.value = value.orEmpty() }
-        }
-    }
-
-    private fun kotlinx.html.TBODY.row(name: String, value: String) = row(name) { +value }
-
-    private fun kotlinx.html.TBODY.row(name: String, value: FlowContent.() -> Unit) {
-        tr {
-            th { +name }
-            td { value() }
         }
     }
 

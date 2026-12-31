@@ -5,6 +5,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityBestEfforts
 import io.github.solcott.activitytracker.appview.db.ActivityHighlights
 import io.github.solcott.activitytracker.appview.db.SegmentEfforts
 import io.github.solcott.activitytracker.appview.db.Segments
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.segments.MarkedPass
 import io.github.solcott.activitytracker.appview.segments.RANK_MS_OF_EFFORT
 import io.github.solcott.activitytracker.appview.segments.plausibleEffort
@@ -15,7 +16,6 @@ import io.github.solcott.activitytracker.lexicon.app.Highlight
 import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.SegmentSportGroup
 import io.github.solcott.activitytracker.lexicon.app.isRanked
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -40,9 +40,7 @@ internal fun JdbcTransaction.markedPasses(author: String, segments: List<String>
             plausible,
         )
         .where {
-            (SegmentEfforts.authorDid eq author) and
-                (segments?.let { SegmentEfforts.segmentUri inList it } ?: Op.TRUE) and
-                countsForRecords()
+            (SegmentEfforts.authorDid eq author) and inListIfGiven(SegmentEfforts.segmentUri, segments) and countsForRecords()
         }
         .map {
             MarkedPass(

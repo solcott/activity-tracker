@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.StewardshipApplications
 import io.github.solcott.activitytracker.appview.db.StewardshipSubjects
 import io.github.solcott.activitytracker.appview.db.Stewardships
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.inChunks
 import io.github.solcott.activitytracker.appview.db.inChunksToSet
 import io.github.solcott.activitytracker.lexicon.AtUri
@@ -219,9 +220,7 @@ private fun JdbcTransaction.activeOf(row: ResultRow): ActiveSteward {
  */
 internal fun JdbcTransaction.activeStewards(now: Long, role: String? = null): List<ActiveSteward> {
     val rows =
-        Stewardships.select(GRANT_COLUMNS)
-            .where { stewardshipActive(now) and (if (role == null) Op.TRUE else Stewardships.role eq role) }
-            .map { activeOf(it) }
+        Stewardships.select(GRANT_COLUMNS).where { stewardshipActive(now) and eqIfGiven(Stewardships.role, role) }.map { activeOf(it) }
     val acting = actingClubsOf(rows.map { it.org })
     return rows.filter { acting[it.org] == it.club }
 }

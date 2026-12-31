@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.appview.db.ActivityHighlights
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
 import io.github.solcott.activitytracker.appview.db.inChunks
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.segments.DatedVisit
 import io.github.solcott.activitytracker.appview.segments.PersonalMarks
 import io.github.solcott.activitytracker.appview.segments.TimedRun
@@ -21,7 +22,6 @@ import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.PersonalMark
 import io.github.solcott.activitytracker.lexicon.app.Sport
 import org.jetbrains.exposed.v1.core.JoinType
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -83,7 +83,7 @@ private fun JdbcTransaction.distancePrs(author: String, distances: List<String>?
         .where {
             (ActivityBestEfforts.authorDid eq author) and
                 (Activities.sport eq Sport.RUN) and
-                (distances?.let { keys -> ActivityBestEfforts.distance inList keys.map(String::toInt) } ?: Op.TRUE) and
+                inListIfGiven(ActivityBestEfforts.distance, distances?.map(String::toInt)) and
                 countsForRecords()
         }
         .filter { it[ActivityBestEfforts.seconds] >= fastestRunSeconds(it[ActivityBestEfforts.distance]) }
@@ -108,7 +108,7 @@ private fun JdbcTransaction.firstVisits(author: String, sites: List<String>?): L
         .where {
             (SiteVisits.authorDid eq author) and
                 (Sites.kind inList REACHED_KINDS) and
-                (sites?.let { SiteVisits.siteUri inList it } ?: Op.TRUE) and
+                inListIfGiven(SiteVisits.siteUri, sites) and
                 countsForRecords()
         }
         .groupBy({ it[SiteVisits.siteUri] }) { DatedVisit(it[SiteVisits.activityUri], it[Activities.startedAt]) }

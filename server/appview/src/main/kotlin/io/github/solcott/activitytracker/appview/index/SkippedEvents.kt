@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.appview.index
 
 import io.github.solcott.activitytracker.appview.db.IngestFailures
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.instantOfUs
 import io.github.solcott.activitytracker.appview.ops.ErrorSummary
 import java.sql.SQLException
 import java.sql.SQLNonTransientConnectionException
@@ -105,8 +106,6 @@ class SkippedEvents(private val db: Database, private val clock: Clock = Clock.S
         private const val DID_LENGTH = 255
         private const val COLLECTION_LENGTH = 255
         private const val SUBJECT_LENGTH = 512
-        private const val US_PER_SECOND = 1_000_000L
-        private const val NANOS_PER_US = 1_000
 
         /**
          * Whether [e] means the database can't be reached or the failure is the database's passing state (a deadlock, a serialization
@@ -139,8 +138,6 @@ class SkippedEvents(private val db: Database, private val clock: Clock = Clock.S
                 is JetstreamEvent.Identity -> "identity"
                 is JetstreamEvent.Account -> "account"
             }
-
-        private fun instantOfUs(us: Long) = Instant.fromEpochSeconds(us / US_PER_SECOND, (us % US_PER_SECOND) * NANOS_PER_US)
 
         private const val MAX_CAUSES = 16
 

@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.appview.db.ClubPrefsStatsHidden
 import io.github.solcott.activitytracker.appview.db.ClubRules
 import io.github.solcott.activitytracker.appview.db.ClubSports
 import io.github.solcott.activitytracker.appview.db.Clubs
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.db.likeContains
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.decodeStringList
@@ -265,7 +266,7 @@ class ClubViews(
                     clubMembersShownTo(viewer, params.club.value) and
                         (ClubMembers.memberDid neq serviceDid.value) and
                         listedOnly(params.club.value, audience) and
-                        (if (actors != null) ClubMembers.memberDid inList actors else Op.TRUE) and
+                        inListIfGiven(ClubMembers.memberDid, actors) and
                         notBlocked(viewer, ClubMembers.memberDid),
                 )
                 .map { it[ClubMembers.memberDid] to rolesOf(it) }

@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.SegmentTracks
 import io.github.solcott.activitytracker.appview.db.SiteVisits
 import io.github.solcott.activitytracker.appview.db.Sites
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.db.excludedFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.hidesFromLeaderboards
 import io.github.solcott.activitytracker.appview.db.inChunks
@@ -562,7 +563,7 @@ class SiteViews(
         sport: String? = null,
     ): Op<Boolean> {
         return (SiteVisits.siteUri eq site) and
-            (sport?.let { Activities.sport eq it } ?: Op.TRUE) and
+            eqIfGiven(Activities.sport, sport) and
             visitsVisibleTo(viewer) and
             not(hidesFromLeaderboards(SiteVisits.authorDid)) and
             (SegmentTracks.uri.isNull() or not(excludedFromLeaderboards())) and
@@ -780,7 +781,7 @@ internal fun JdbcTransaction.siteVisitRows(
     visitsWithActivities()
         .selectAll()
         .keysetPage(
-            (SiteVisits.siteUri eq site) and (sport?.let { Activities.sport eq it } ?: Op.TRUE) and visitsVisibleTo(viewer),
+            (SiteVisits.siteUri eq site) and eqIfGiven(Activities.sport, sport) and visitsVisibleTo(viewer),
             Activities.startedAt,
             Activities.uri,
             cursor,

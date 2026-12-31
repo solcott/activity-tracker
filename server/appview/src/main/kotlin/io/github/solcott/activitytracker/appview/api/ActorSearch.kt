@@ -91,8 +91,7 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
                         (Actors.did inList asked) and
                             (Actors.hasProfile eq true) and
                             (Actors.did notInSubQuery followed) and
-                            accountShownTo(viewer, Actors.did) and
-                            notMuted(viewer, Actors.did)
+                            recordListedTo(viewer, Actors.did)
                     }
                     .map { it[Actors.did] }
                     .toSet()
@@ -137,6 +136,6 @@ class ActorSearch(private val db: Database, private val avatars: AvatarUrls) {
         const val RANK_ANYWHERE = 3
 
         /** Lower case (handles are stored lower case), without the `@` people type before a handle, and within the lexicon's maxLength. */
-        fun normalize(q: String): String = q.trim().removePrefix("@").trim().take(SearchActors.MAX_Q_LENGTH).lowercase()
+        fun normalize(q: String): String = withoutAt(q).take(SearchActors.MAX_Q_LENGTH).lowercase()
     }
 }

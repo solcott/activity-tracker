@@ -25,7 +25,6 @@ import kotlinx.html.table
 import kotlinx.html.tbody
 import kotlinx.html.td
 import kotlinx.html.textInput
-import kotlinx.html.th
 import kotlinx.html.tr
 
 // How the account page (admin/account-tools) draws what AccountsPage read: AccountSummary and reindex runs only.
@@ -252,15 +251,6 @@ private fun FlowContent.yesNo(value: Boolean) = badge(if (value) "yes" else "no"
 /** A list of facts, one per row: the name in a header cell, the value beside it. */
 private fun FlowContent.facts(body: TBODY.() -> Unit) {
     div("table-wrap") { table { tbody { body() } } }
-}
-
-private fun TBODY.row(name: String, value: String) = row(name) { +value }
-
-private fun TBODY.row(name: String, value: FlowContent.() -> Unit) {
-    tr {
-        th { +name }
-        td { value() }
-    }
 }
 
 /**

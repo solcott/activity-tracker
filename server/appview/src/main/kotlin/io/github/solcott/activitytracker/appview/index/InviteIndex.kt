@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityInvitePairs
 import io.github.solcott.activitytracker.appview.db.ActivityInvites
 import io.github.solcott.activitytracker.appview.db.eitherWay
+import io.github.solcott.activitytracker.appview.db.eqIfGiven
 import io.github.solcott.activitytracker.appview.segments.ActivityTiers
 import io.github.solcott.activitytracker.appview.segments.activityTiers
 import io.github.solcott.activitytracker.appview.segments.pairVisibility
@@ -15,7 +16,6 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityInviteRecord
 import io.github.solcott.activitytracker.lexicon.app.MAX
 import io.github.solcott.activitytracker.lexicon.app.rkey
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -154,7 +154,7 @@ internal fun JdbcTransaction.copyIndexed(copy: AtUri, author: Did, copyOf: Strin
 internal fun JdbcTransaction.pairWaitingCopies(original: String, inviteRkey: String? = null, now: Long) {
     val originalRow = Activities.selectAll().where { Activities.uri eq original }.firstOrNull() ?: return
     ActivityInvites.selectAll()
-        .where { (ActivityInvites.activityUri eq original) and (inviteRkey?.let { ActivityInvites.rkey eq it } ?: Op.TRUE) }
+        .where { (ActivityInvites.activityUri eq original) and eqIfGiven(ActivityInvites.rkey, inviteRkey) }
         .forEach { invite ->
             val copy =
                 Activities.selectAll()

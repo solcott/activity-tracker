@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.Actors
 import io.github.solcott.activitytracker.appview.db.AthleteDayTotals
 import io.github.solcott.activitytracker.appview.db.AthleteMonthTotals
+import io.github.solcott.activitytracker.appview.db.inListIfGiven
 import io.github.solcott.activitytracker.appview.db.inWindow
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.appview.index.STAT_SPORT_REQUIRED
@@ -29,7 +30,6 @@ import io.github.solcott.activitytracker.lexicon.app.rankings
 import java.time.LocalDate
 import kotlin.time.Clock
 import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
@@ -271,7 +271,7 @@ class ClubStatsViews(
         did.table
             .selectAll()
             .where {
-                (did inList members) and (only?.let { sport inList it } ?: Op.TRUE) and inWindow(day, window.since, window.until)
+                (did inList members) and inListIfGiven(sport, only) and inWindow(day, window.since, window.until)
             }
             .groupBy({ it[did] to it[sport] }, totals)
             .mapValues { (_, all) -> all.sum() }
@@ -301,7 +301,7 @@ class ClubStatsViews(
                 (Activities.authorDid inList members) and
                     countsInStats() and
                     labelled(Activities.uri, LabelValues.TAKEDOWN, Activities.cid) and
-                    (sports?.let { Activities.statSport inList it } ?: Op.TRUE) and
+                    inListIfGiven(Activities.statSport, sports) and
                     inWindow(Activities.startedOn, window.since, window.until)
             }
             .groupBy(key) { Totals.ofActivity(it) }
