@@ -37,7 +37,7 @@ struct StarredSegmentsView: View {
     }
 
     @ViewBuilder private func row(_ starred: StarredSegment) -> some View {
-        let unstar = AppIconButton(.star, label: .segmentUnstar, filled: true) {
+        let unstar = AppIconButton(.star, label: StarredSegmentsTexts.shared.unstar(segment: starred.segment), filled: true) {
             send(StarredSegmentsEvent.Unstar(uri: starred.uri))
         }
         .disabled(state.isRemoving(starred: starred))

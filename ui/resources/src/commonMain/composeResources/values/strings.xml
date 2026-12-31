@@ -4606,6 +4606,7 @@
     <string name="post_share_public_only_unsupported">Your server can't hold private data, so posts can only be public.</string>
     <string name="segment_name_invalid">Enter a new name of at most 100 characters.</string>
     <string name="segment_unstar">Unstar segment</string>
+    <string name="segment_unstar_named">Unstar %1$s</string>
     <string name="starred_segments_title">Starred segments</string>
     <string name="starred_segments_empty">Star a segment to keep it here</string>
     <string name="starred_segment_best">Your best</string>

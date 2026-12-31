@@ -47,6 +47,8 @@ class SegmentBoardTextNamesTest {
                 } +
                 StarredSegmentsTexts.bestLabel(SegmentSamples.segment)!! +
                 AppText.named("starred_segment_best") +
+                StarredSegmentsTexts.unstar(SegmentSamples.segment) +
+                StarredSegmentsTexts.unstar(null) +
                 StarredSegmentsTexts.summary(SegmentSamples.lift.content.data!!, UnitSystem.Metric)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
