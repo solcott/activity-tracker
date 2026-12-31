@@ -45,6 +45,17 @@ enum TrailRatingStyle {
         }
     }
 
+    /// Draws a run larger, on a starred row's tile (segments/segment-favorites): 3.5 points on a casing 1.25 points out on each side.
+    static func strokeTile(_ path: Path, in context: GraphicsContext, rating: TrailRating?) {
+        let width: CGFloat = 3.5
+        func style(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+        context.stroke(path, with: .color(casing(rating)), style: style(width + 2.5))
+        context.stroke(path, with: .color(line(rating)), style: style(width))
+        if isDouble(rating) {
+            context.stroke(path, with: .color(.white), style: style(width / 3))
+        }
+    }
+
     /// The same run on MapKit's map, through `coordinates`.
     @MapContentBuilder
     static func run(

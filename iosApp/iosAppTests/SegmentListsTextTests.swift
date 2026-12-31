@@ -27,6 +27,18 @@ struct SegmentListsTextTests {
         #expect(state.signInError == nil)
     }
 
+    @Test func aStarReadsTheAthletesOwnBestWhereEffortsAreRanked() throws {
+        func bests(_ sample: String) throws -> [String] {
+            let state = try #require(Samples.starredSegmentsVariants[sample])
+            return state.segments.items.compactMap { ($0 as? StarredSegment)?.segment }.map { segment in
+                [StarredSegmentsTexts.shared.best(segment: segment), StarredSegmentsTexts.shared.bestLabel(segment: segment)]
+                    .compactMap { $0.map(read) }.joined(separator: " ")
+            }
+        }
+        #expect(try bests("bests") == ["No time yet", "56.2 Your best lap", "", "19:47 Your best", "3:21 Your best"])
+        #expect(try bests("unavailable").last?.isEmpty == true, "a ski lift")
+    }
+
     @Test func aSessionThatMustSignInAgainSaysSo() throws {
         let state = try #require(Samples.starredSegmentsVariants["needsSignIn"])
         let error = try #require(state.signInError)

@@ -12,7 +12,7 @@ struct SegmentListsSnapshotTests {
     nonisolated private static let paged = [
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
-    nonisolated private static let starredVariants = ["unavailable", "unstarFailed", "needsSignIn"]
+    nonisolated private static let starredVariants = ["ratings", "bests", "unavailable", "unstarFailed", "needsSignIn"]
     nonisolated private static let leaderboardVariants = [
         "filtered", "firstPage", "ownRow", "bestLaps", "raced", "racedHidden", "two", "one", "tied", "viewerFirst", "longName",
     ]
@@ -23,6 +23,24 @@ struct SegmentListsSnapshotTests {
     func starredSegments(sample: String) throws {
         let state = try #require(Samples.starredSegments[sample] ?? Samples.starredSegmentsVariants[sample])
         assertAppSnapshot(of: NavigationStack { StarredSegmentsView(state: state) }, named: sample)
+    }
+
+    /// The largest text short of the accessibility sizes: a time goes under the length where it would break a word of the name.
+    @Test(arguments: ["ratings", "bests"])
+    func starredSegmentsAtTheLargestStandardSize(sample: String) throws {
+        let state = try #require(Samples.starredSegmentsVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { StarredSegmentsView(state: state) }.environment(\.dynamicTypeSize, .xxxLarge),
+            named: "xxxLarge-\(sample)")
+    }
+
+    /// The largest text: the words go under the tile, each time under its length, and names wrap between words.
+    @Test(arguments: ["ratings", "bests"])
+    func starredSegmentsAtAnAccessibilitySize(sample: String) throws {
+        let state = try #require(Samples.starredSegmentsVariants[sample])
+        assertAppSnapshot(
+            of: NavigationStack { StarredSegmentsView(state: state) }.environment(\.dynamicTypeSize, .accessibility5),
+            named: "accessibility5-\(sample)")
     }
 
     @Test(arguments: paged + leaderboardVariants)
