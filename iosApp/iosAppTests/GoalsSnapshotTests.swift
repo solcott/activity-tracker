@@ -13,10 +13,10 @@ struct GoalsSnapshotTests {
     nonisolated private static let goalsSamples = content + ["empty"]
     nonisolated private static let goalsVariants = [
         "skipped", "others", "othersEmpty", "weekMet", "skipFailed", "allPaused", "twoMarks", "oneClubGoal", "clubNotListed", "clubRemoved",
-        "fromYourClubs",
+        "fromYourClubs", "allMet", "nothingYet", "pausedUntil", "longAndLarge",
     ]
     nonisolated private static let detailVariants = [
-        "span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek", "sayWhenMet", "mark", "ftpMark",
+        "span", "others", "choosingPause", "confirmingEnd", "saveWaiting", "firstWeek", "sayWhenMet", "paused", "mark", "ftpMark",
     ]
     nonisolated private static let newGoalSamples = ["loading", "failed", "loaded", "invalid"]
     nonisolated private static let newGoalVariants = [
@@ -73,6 +73,21 @@ struct GoalsSnapshotTests {
     @Test func goalOnAnIPad() throws {
         let state = try #require(Samples.goalDetail["loaded"])
         assertAppSnapshot(of: page { GoalDetailView(state: state) }, size: pad, named: "loaded")
+    }
+
+    /// The panels at an accessibility size: what's left goes under the figure and each panel grows.
+    @Test(arguments: ["loaded", "skipped", "allMet"])
+    func goalsAtAnAccessibilitySize(sample: String) throws {
+        let state = try #require(Samples.goals[sample] ?? Samples.goalsVariants[sample])
+        assertAppSnapshot(of: page { GoalsView(state: state) }.environment(\.dynamicTypeSize, .accessibility3), named: sample)
+    }
+
+    /// Far enough down to reach a longer goal's panel, whose audience mark goes under its name at these sizes.
+    @Test func longerGoalsAtAnAccessibilitySize() throws {
+        let state = try #require(Samples.goals["loaded"])
+        assertAppSnapshot(
+            of: page { GoalsView(state: state) }.environment(\.dynamicTypeSize, .accessibility3),
+            size: CGSize(width: Snapshots.screen.width, height: 2600), named: "loaded")
     }
 
     @Test func everySampleHasASnapshot() {
