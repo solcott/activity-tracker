@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.profile
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -20,9 +18,7 @@ import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupAction
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.goal_all
@@ -62,11 +58,7 @@ internal fun ProfileGoalsCard(goals: GoalGlance, onAll: () -> Unit, onGoal: (Str
 private fun GoalRow(goals: GoalGlance, goal: GoalView, onClick: () -> Unit) {
     val spoken = goals.spoken(goal).string()
     Column(
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Row)
-            .clearAndSetSemantics { contentDescription = spoken },
+        Modifier.fillMaxWidth().rowLink(onClick = onClick).clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

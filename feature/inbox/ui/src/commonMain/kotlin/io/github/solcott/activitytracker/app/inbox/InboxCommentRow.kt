@@ -27,8 +27,8 @@ import io.github.solcott.activitytracker.app.ui.ModerationNotice
 import io.github.solcott.activitytracker.app.ui.adaptive.AppUnreadDot
 import io.github.solcott.activitytracker.app.ui.adaptive.FirstLineBox
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.withSemibold
 import io.github.solcott.activitytracker.lexicon.app.NotificationItem
@@ -50,10 +50,9 @@ internal fun InboxCommentRow(state: InboxState, item: NotificationItem) {
     Row(
         Modifier.fillMaxWidth()
             .then(
-                if (opens) Modifier.highlight(placement = HighlightPlacement.Row).clickable(role = Role.Button, onClick = open)
-                else Modifier,
+                if (opens) Modifier.rowLink(onClick = open)
+                else Modifier.highlightInset(clickable = false, placement = HighlightPlacement.Row),
             )
-            .highlightInset(placement = HighlightPlacement.Row)
             .clearAndSetSemantics {
                 contentDescription = spoken
                 if (opens) role = Role.Button

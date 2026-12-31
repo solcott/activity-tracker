@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.club
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -31,10 +29,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroupRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import kotlinx.datetime.LocalDate
@@ -97,10 +93,7 @@ private fun ThisWeek(state: ClubState) {
 private fun GoalRow(state: ClubState, goal: ClubGoalView, today: LocalDate) {
     val joined = state.isJoined(goal)
     Row(
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }
-            .highlightInset(placement = HighlightPlacement.Row),
+        Modifier.fillMaxWidth().rowLink { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -130,10 +123,7 @@ internal fun LazyListScope.visitorGoals(state: ClubState) {
         val today = state.today ?: return@itemsIndexed
         AppGroupRow(first = index == 0, if (index == 0) Modifier.padding(top = PageRhythm.HeadingGap) else Modifier) {
             Column(
-                Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Row)
-                    .clickable(role = Role.Button) { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) }
-                    .highlightInset(placement = HighlightPlacement.Row),
+                Modifier.fillMaxWidth().rowLink { state.eventSink(ClubEvent.OpenGoal(goal.uri.value)) },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 GoalKicker(ClubPageTexts.visitorKicker(goal))

@@ -69,6 +69,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableMaxWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.club_stats_list_me
 import io.github.solcott.activitytracker.composeApp.resources.leaderboard_your_place
@@ -160,7 +161,7 @@ fun RankRow(
                 Text(
                     value,
                     Modifier.testTag(RankRowValueTag),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.titleMedium.tabular(),
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -170,7 +171,7 @@ fun RankRow(
                     Text(
                         it.short.string(),
                         Modifier.semantics { contentDescription = spoken },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false,
@@ -191,7 +192,7 @@ private fun RankMark(rank: String, accented: Boolean, modifier: Modifier = Modif
         val number: @Composable (Color) -> Unit = {
             Text(
                 rank,
-                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.titleMedium.tabular(),
                 fontWeight = FontWeight.Bold,
                 color = it,
                 textAlign = TextAlign.Center,

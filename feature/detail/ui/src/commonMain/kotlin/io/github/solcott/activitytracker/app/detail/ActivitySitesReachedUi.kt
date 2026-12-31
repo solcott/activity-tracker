@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
@@ -9,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.browse.BrowseMark
 import io.github.solcott.activitytracker.app.text.AppText
@@ -18,9 +16,7 @@ import io.github.solcott.activitytracker.app.ui.PlaceRow
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 
 /** The keys of the items [sitesReached] adds, in order, so a page's keys follow its list. */
@@ -61,9 +57,7 @@ internal fun SitesReachedCard(state: ActivityDetailPage, modifier: Modifier = Mo
         PlaceRow(
             row.name,
             row.line,
-            Modifier.highlight(placement = HighlightPlacement.Row)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                .highlightInset(placement = HighlightPlacement.Row),
+            Modifier.rowLink { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) },
             mark = BrowseMark.Summit(pass = row.pass),
             value = row.elevation,
             note = row.note,
@@ -153,9 +147,7 @@ private fun SiteReachedCard(
         PlaceRow(
             row.name,
             row.line,
-            Modifier.highlight(placement = HighlightPlacement.Row)
-                .clickable(role = Role.Button) { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) }
-                .highlightInset(placement = HighlightPlacement.Row),
+            Modifier.rowLink { state.eventSink(ActivityDetailEvent.OpenSite(row.uri)) },
             mark = mark,
             value = row.elevation,
         )

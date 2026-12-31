@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.segment
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,11 +17,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.path_photos_title
@@ -63,10 +60,7 @@ private fun ConditionsCardBody(card: PathConditionsCard, send: (PathEvent) -> Un
         card.segments.forEachIndexed { index, row ->
             if (index > 0) AppStripDivider()
             Row(
-                Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Row)
-                    .clickable { send(PathEvent.Open(AtUri(row.uri))) }
-                    .highlightInset(placement = HighlightPlacement.Row),
+                Modifier.fillMaxWidth().rowLink { send(PathEvent.Open(AtUri(row.uri))) },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

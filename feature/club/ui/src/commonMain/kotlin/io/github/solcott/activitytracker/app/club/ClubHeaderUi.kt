@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -45,11 +45,13 @@ import io.github.solcott.activitytracker.app.ui.DomainBadge
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
 import io.github.solcott.activitytracker.app.ui.adaptive.HeaderColors
+import io.github.solcott.activitytracker.app.ui.adaptive.LARGER_TEXT_SCALE
 import io.github.solcott.activitytracker.app.ui.adaptive.LightPageColors
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
+import io.github.solcott.activitytracker.app.ui.underBar
 import io.github.solcott.activitytracker.data.layout.ClubRidge
 import io.github.solcott.activitytracker.lexicon.app.ClubViewBasic
 
@@ -122,7 +124,13 @@ internal fun ClubHeader(
                 )
             else ->
                 Column(band) {
-                    ClubCover(cover, club, look, Modifier.underBar(edges.coveredTop), shade = edges.coveredTop > 0.dp)
+                    ClubCover(
+                        cover,
+                        club,
+                        look,
+                        Modifier.fillMaxWidth().underBar(edges.coveredTop).requiredHeight(CLUB_COVER_HEIGHT),
+                        shade = edges.coveredTop > 0.dp,
+                    )
                     Words(state, club, menuBeside = false, leave, onTitleLayout, inset.padding(top = 18.dp, bottom = 20.dp))
                 }
         }
@@ -136,15 +144,6 @@ private fun ridgeHeight(edges: HeaderEdges): Dp =
         edges.short || LocalDensity.current.largeText -> 64.dp
         edges.beside -> 120.dp
         else -> 156.dp
-    }
-
-/** Drawn from the window's top though the page's bar covers [top] of it, which its place in the page leaves out. */
-private fun Modifier.underBar(top: Dp): Modifier =
-    fillMaxWidth().layout { measurable, constraints ->
-        val height = CLUB_COVER_HEIGHT.roundToPx()
-        val under = top.roundToPx()
-        val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-        layout(placeable.width, (height - under).coerceAtLeast(0)) { placeable.place(0, -under) }
     }
 
 /**
@@ -302,4 +301,4 @@ private const val OPAQUE = 0xFF shl 24
 
 /** Text set at 150% or more, where words need the header's whole width. */
 private val Density.largeText: Boolean
-    get() = fontScale >= 1.5f
+    get() = fontScale >= LARGER_TEXT_SCALE

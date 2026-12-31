@@ -53,13 +53,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.steward_change_status
@@ -90,11 +88,7 @@ fun ConditionsCard(
     // The heading keeps some of the gap in its own touch height.
     AppGroup(modifier.testTag(CONDITIONS_CARD_TAG), top = (top - HEADING_INSET).coerceAtLeast(0.dp), inset = 0.dp) {
         Row(
-            if (card.opensReports)
-                Modifier.fillMaxWidth()
-                    .highlight(placement = HighlightPlacement.Row)
-                    .clickable(role = Role.Button) { send(ReportEvent.OpenReports) }
-                    .highlightInset(placement = HighlightPlacement.Row)
+            if (card.opensReports) Modifier.fillMaxWidth().rowLink { send(ReportEvent.OpenReports) }
             else Modifier.fillMaxWidth().padding(vertical = HEADING_INSET),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

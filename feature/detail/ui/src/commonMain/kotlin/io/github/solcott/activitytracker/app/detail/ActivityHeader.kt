@@ -49,6 +49,7 @@ import io.github.solcott.activitytracker.app.ui.VenueSwatch
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.HeaderColors
+import io.github.solcott.activitytracker.app.ui.adaptive.LARGER_TEXT_SCALE
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
@@ -236,7 +237,7 @@ private fun Description(state: ActivityDetailPage) {
  */
 @Composable
 private fun HeaderFigures(figures: ImmutableList<Figure>, modifier: Modifier = Modifier) {
-    val largeText = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val largeText = LocalDensity.current.fontScale >= LARGER_TEXT_SCALE
     BoxWithConstraints(modifier.fillMaxWidth().testTag(HeaderTags.FIGURES)) {
         val fitting =
             if (figures.size == FOUR && maxWidth >= FOUR_ACROSS) FOUR
@@ -323,9 +324,6 @@ private val HEADING_GAP = 8.dp
 /** From this width the words take more room and a larger title; wider than [WORDS_MAX] they would be too long to read. */
 private val ROOMY = 440.dp
 private val WORDS_MAX = LayoutSizes.HEADER_WORDS_MAX_WIDTH.dp
-
-/** From this font scale the figures drop to two columns, so a label wraps rather than a value. */
-private const val LARGE_FONT_SCALE = 1.5f
 
 /** Whether the page's heading holds the activity's title and sport, on the line of its actions: in the web shell (ui/web-shell). */
 @Composable @ReadOnlyComposable internal fun headingHoldsTitle(): Boolean = LocalWebChrome.current != null

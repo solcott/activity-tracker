@@ -47,6 +47,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.quietLink
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 
 /**
  * A page's group of amenities (places/amenities; DESIGN.md "Place row"): its heading with the count ("Along the way · 8"), a place row per
@@ -104,11 +105,7 @@ private fun ShowAll(list: AmenityList, modifier: Modifier = Modifier) {
     val label = list.showAll ?: return
     Text(
         label.string(),
-        modifier
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(role = Role.Button) { list.eventSink(list.showAllEvent) }
-            .highlightInset(placement = HighlightPlacement.Row)
-            .wrapContentHeight(Alignment.CenterVertically),
+        modifier.rowLink { list.eventSink(list.showAllEvent) }.wrapContentHeight(Alignment.CenterVertically),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
     )

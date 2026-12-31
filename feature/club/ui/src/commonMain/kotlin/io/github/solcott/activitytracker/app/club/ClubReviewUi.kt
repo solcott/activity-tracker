@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
@@ -284,10 +285,7 @@ private fun Reasons(detail: ReviewDetail) {
 @Composable
 private fun StripRow(text: String, onClick: () -> Unit, preview: String? = null) {
     Row(
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Row),
+        Modifier.fillMaxWidth().rowLink(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -56,7 +56,7 @@ fun AppHeartStatus(state: HeartGlyph, modifier: Modifier = Modifier, rate: Strin
             HeartGlyph.Connected ->
                 if (rate != null) {
                     // As wide as three digits whatever the rate, so the pill keeps its width from 99 to 100.
-                    val style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold)
+                    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold).tabular()
                     Box(contentAlignment = Alignment.CenterEnd) {
                         Text(THREE_DIGITS, Modifier.alpha(0f), style = style)
                         Text(rate, style = style, color = ink)

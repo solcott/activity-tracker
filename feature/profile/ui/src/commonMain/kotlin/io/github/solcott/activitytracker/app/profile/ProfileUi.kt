@@ -40,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
@@ -76,6 +75,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
@@ -194,7 +194,7 @@ private fun ColumnProfile(
     val onWeb = LocalWebChrome.current != null
     val title = remember { TitlePlace() }
     val coveredTop = contentPadding.calculateTopPadding()
-    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
+    val largeText = isLargeText()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val layout = ProfilePortrait.layout(maxWidth.value.toDouble(), maxHeight.value.toDouble(), largeText)
         // A window a pane would fit in, but not this page, takes the band.
@@ -507,6 +507,3 @@ private const val BRING_IN_ALL_KEY = "bringInAll"
 private val LIST_MAX_WIDTH = 720.dp
 
 private val MEDIUM_BAND_SIDE = 160.dp
-
-/** The text scale from which a portrait's band keeps the small photo, leaving the words their room. */
-private const val LARGE_TEXT = 1.3f

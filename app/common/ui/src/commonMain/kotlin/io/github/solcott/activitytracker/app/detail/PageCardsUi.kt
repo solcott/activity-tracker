@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -43,6 +42,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.adaptive.stripToggle
 import io.github.solcott.activitytracker.app.ui.chart.LineChartUi
 import io.github.solcott.activitytracker.app.ui.string
@@ -220,9 +220,7 @@ private fun Rows(rows: ImmutableList<Figure>, onOpenGear: ((String) -> Unit)? = 
             if (gear != null && onOpenGear != null) {
                 FigureRow(
                     figure,
-                    Modifier.highlight(placement = HighlightPlacement.Row)
-                        .clickable { onOpenGear(gear) }
-                        .highlightInset(compact = true, placement = HighlightPlacement.Row),
+                    Modifier.rowLink(compact = true) { onOpenGear(gear) },
                 )
             } else {
                 FigureRow(figure, Modifier.padding(vertical = AppHighlight.CompactVertical))

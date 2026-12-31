@@ -39,7 +39,7 @@ fun AppStat(
             Text(
                 value,
                 Modifier.alignByBaseline(),
-                style = valueStyle.merge(TextStyle(fontFeatureSettings = TABULAR_FIGURES)),
+                style = valueStyle.tabular(),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
@@ -78,7 +78,7 @@ fun AppStat(
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = horizontalAlignment) {
         Text(
             value,
-            style = valueStyle.merge(TextStyle(fontFeatureSettings = TABULAR_FIGURES)),
+            style = valueStyle.tabular(),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -92,6 +92,4 @@ fun AppStat(
     }
 }
 
-/** OpenType's tabular figures: every digit as wide as the others. */
-private const val TABULAR_FIGURES = "tnum"
 private val UNIT_GAP = 2.dp

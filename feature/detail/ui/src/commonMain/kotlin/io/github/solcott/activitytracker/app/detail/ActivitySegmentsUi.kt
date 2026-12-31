@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.detail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,9 +34,7 @@ import io.github.solcott.activitytracker.app.segment.EffortTexts
 import io.github.solcott.activitytracker.app.segment.SegmentKindIcon
 import io.github.solcott.activitytracker.app.ui.TrackSwatch
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.detail_section_lifts
@@ -78,10 +75,7 @@ internal fun LiftRides(state: ActivityDetailPage) {
 fun LiftRidesCard(lifts: ImmutableList<LiftRides>, onOpen: (LiftRides) -> Unit, modifier: Modifier = Modifier) {
     AppRowGroup(lifts, modifier, title = stringResource(Res.string.detail_section_lifts), inset = 0.dp) { _, lift ->
         Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Row)
-                .clickable { onOpen(lift) }
-                .highlightInset(placement = HighlightPlacement.Row),
+            Modifier.fillMaxWidth().rowLink { onOpen(lift) },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -116,10 +110,7 @@ internal const val TRACKS_KEY = "tracks"
 fun TrackSessionsCard(tracks: ImmutableList<TrackSession>, onOpen: (TrackSession) -> Unit, modifier: Modifier = Modifier) {
     AppRowGroup(tracks, modifier, title = ActivityPageTexts.tracksHeading.string(), inset = 0.dp) { _, track ->
         Row(
-            Modifier.fillMaxWidth()
-                .highlight(placement = HighlightPlacement.Row)
-                .clickable { onOpen(track) }
-                .highlightInset(placement = HighlightPlacement.Row),
+            Modifier.fillMaxWidth().rowLink { onOpen(track) },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

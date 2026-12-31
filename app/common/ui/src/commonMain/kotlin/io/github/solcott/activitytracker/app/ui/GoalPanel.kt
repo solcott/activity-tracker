@@ -46,6 +46,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.adaptive.pageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.app.ui.theme.GoalPanelColors
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
 
@@ -144,7 +145,7 @@ private fun GoalPanelColorScheme(met: Boolean, content: @Composable () -> Unit) 
 @Composable
 private fun Figures(figure: String, trailing: String?, setAside: Boolean, modifier: Modifier = Modifier) {
     val color = if (setAside) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
-    val figureStyle = MaterialTheme.typography.displaySmall.copy(fontSize = FIGURE, lineHeight = FIGURE_LINE, fontFeatureSettings = "tnum")
+    val figureStyle = MaterialTheme.typography.displaySmall.copy(fontSize = FIGURE, lineHeight = FIGURE_LINE).tabular()
     // A figure too long for the panel shrinks to stay on one line.
     val figureSize = TextAutoSize.StepBased(minFontSize = FIGURE_MIN, maxFontSize = FIGURE)
     val words: @Composable (Modifier) -> Unit = { wordsModifier ->

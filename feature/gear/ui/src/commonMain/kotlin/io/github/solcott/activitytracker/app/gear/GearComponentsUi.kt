@@ -48,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
 import io.github.solcott.activitytracker.app.ui.pickedDate
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
@@ -230,10 +231,7 @@ private fun ComponentRow(
     actions: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Row),
+        Modifier.fillMaxWidth().rowLink(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

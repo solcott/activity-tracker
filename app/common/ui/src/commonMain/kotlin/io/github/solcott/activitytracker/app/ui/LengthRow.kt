@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +48,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.adaptive.stripToggle
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 
 /**
  * One length or rest of the sheet (feed/length-editor): its number, stroke, time and strokes in columns, read out as one. A length opens to
@@ -102,14 +102,14 @@ internal fun LengthRow(line: LengthLine, sheet: LengthsSheet, send: (LengthsEven
 private fun RowScope.Figures(line: LengthLine) {
     val colors = MaterialTheme.colorScheme
     val body = MaterialTheme.typography.bodyLarge
-    val figure = body.merge(TextStyle(fontFeatureSettings = "tnum", textAlign = TextAlign.End))
+    val figure = body.tabular().copy(textAlign = TextAlign.End)
     val color = if (line.number == null) colors.onSurfaceVariant else colors.onSurface
     // As wide as three digits whatever the text's size, so a rest, with no number, lines up too.
     val numbers = with(LocalDensity.current) { 28.sp.toDp() }
     Text(
         line.numberText.string(),
         Modifier.silent().widthIn(min = numbers),
-        style = body.copy(fontFeatureSettings = "tnum"),
+        style = body.tabular(),
         color = colors.onSurfaceVariant,
     )
     // Beside each other, large figures leave a stroke's name no room, so they go under it.

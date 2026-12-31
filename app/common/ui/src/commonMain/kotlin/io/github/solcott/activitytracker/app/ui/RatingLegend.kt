@@ -46,12 +46,12 @@ fun RatingSwatch(rating: TrailRating?, modifier: Modifier = Modifier, showUnrate
 
 /** A line from [start] to [end] as a map draws [rating]'s run: casing, line, and for Extreme a thin centre line. */
 internal fun DrawScope.ratedLine(rating: TrailRating?, colors: TrailRatingColors, start: Offset, end: Offset, width: Dp = LINE_WIDTH) {
-    val level = rating?.ordinal
-    drawLine(colors.casing(level), start, end, strokeWidth = (width + CASING_EXTRA).toPx(), cap = StrokeCap.Round)
-    drawLine(colors.line(level), start, end, strokeWidth = width.toPx(), cap = StrokeCap.Round)
-    if (rating == TrailRating.EXTREME) {
-        drawLine(TrailRatingColors.EXTREME_CENTRE, start, end, strokeWidth = (width / EXTREME_CENTRE_SHARE).toPx(), cap = StrokeCap.Round)
-    }
+    val path =
+        Path().apply {
+            moveTo(start.x, start.y)
+            lineTo(end.x, end.y)
+        }
+    ratedPath(path, rating, colors, width, casing = CASING_EXTRA)
 }
 
 /** [path] as a map draws [rating]'s run, larger, for a segment's line on a tile of its own (segments/segment-favorites). */

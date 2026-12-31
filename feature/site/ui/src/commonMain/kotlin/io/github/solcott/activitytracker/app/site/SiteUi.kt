@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,6 +94,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.outdent
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.app.ui.mapSheetLead
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
@@ -527,7 +527,7 @@ private fun MonthRow(row: DiveSiteMonthRow, header: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium
     val color = if (header) muted else Color.Unspecified
-    val figures = style.merge(TextStyle(fontFeatureSettings = "tnum"))
+    val figures = style.tabular()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(row.month.string(), Modifier.weight(1f), style = style, color = color)
         Text(row.water.string(), Modifier.weight(1f), style = figures, color = color, textAlign = TextAlign.End)

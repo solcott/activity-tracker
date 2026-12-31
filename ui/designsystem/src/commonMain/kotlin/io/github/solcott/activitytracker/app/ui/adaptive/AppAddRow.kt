@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.app.ui.adaptive
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
 /**
@@ -21,11 +19,7 @@ import androidx.compose.ui.unit.dp
 fun AppAddRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, help: String? = null, enabled: Boolean = true) {
     val color = MaterialTheme.colorScheme.primary
     Row(
-        modifier
-            .fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .highlightInset(placement = HighlightPlacement.Row),
+        modifier.fillMaxWidth().rowLink(enabled, onClick = onClick),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         // The plus stays beside its label, the help wrapping under it.
         verticalAlignment = if (help == null) Alignment.CenterVertically else Alignment.Top,

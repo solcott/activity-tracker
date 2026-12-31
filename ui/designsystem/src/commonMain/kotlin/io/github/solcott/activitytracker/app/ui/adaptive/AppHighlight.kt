@@ -129,6 +129,16 @@ fun Modifier.quietLink(compact: Boolean = true, onClick: () -> Unit): Modifier =
     highlight(placement = HighlightPlacement.Bleed).clickable(role = Role.Button, onClick = onClick).highlightInset(compact = compact)
 
 /**
+ * A row that opens something on [onClick], read as a button: its highlight drawn past its edges with 12dp above and below its content
+ * ([HighlightPlacement.Row]). Not [enabled], it keeps its place and opens nothing. [compact] pads it as a line of text ([highlightInset]).
+ */
+@Composable
+fun Modifier.rowLink(enabled: Boolean = true, compact: Boolean = false, onClick: () -> Unit): Modifier =
+    highlight(placement = HighlightPlacement.Row)
+        .clickable(enabled, role = Role.Button, onClick = onClick)
+        .highlightInset(compact, clickable = enabled, placement = HighlightPlacement.Row)
+
+/**
  * Widens an element by [by] on each side and draws it that far past the space its parent gives it, so its content stays where it would be
  * without it. Its parent lays it out at its own size.
  */

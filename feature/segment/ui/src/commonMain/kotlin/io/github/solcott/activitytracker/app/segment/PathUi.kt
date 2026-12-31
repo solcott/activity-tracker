@@ -60,6 +60,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.app.ui.amenityCardItems
 import io.github.solcott.activitytracker.app.ui.amenityItemKeys
 import io.github.solcott.activitytracker.app.ui.amenityRowKey
@@ -331,7 +332,7 @@ private fun LeaderColumn(leader: GetPath.SegmentLeader) {
     Column(Modifier.widthIn(max = LEADER_WIDTH).testTag(TestTags.PATH_LEADER), horizontalAlignment = Alignment.End) {
         Text(
             PathTexts.leaderTime(leader).string(),
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold).tabular(),
         )
         Text(
             PathTexts.leaderName(leader).string(),

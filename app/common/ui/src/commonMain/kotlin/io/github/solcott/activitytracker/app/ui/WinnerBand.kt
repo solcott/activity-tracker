@@ -42,6 +42,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PodiumGold
 import io.github.solcott.activitytracker.app.ui.adaptive.handCursor
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
 import io.github.solcott.activitytracker.app.ui.adaptive.pageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 
 /**
  * The winner's band (segments/segment-leaderboards, DESIGN.md "Winner's band"), in the first entry's place on a full board: the app's dusk
@@ -167,7 +168,7 @@ private fun Figure(leader: BoardLeader, modifier: Modifier = Modifier) {
         Text(
             leader.figure.string(),
             Modifier.weight(1f, fill = false).alignByBaseline().testTag(WinnerBandFigureTag),
-            style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum", lineHeight = FIGURE_LINE),
+            style = MaterialTheme.typography.displayLarge.copy(lineHeight = FIGURE_LINE).tabular(),
             fontWeight = FontWeight.Bold,
             color = PodiumGold,
             maxLines = 1,

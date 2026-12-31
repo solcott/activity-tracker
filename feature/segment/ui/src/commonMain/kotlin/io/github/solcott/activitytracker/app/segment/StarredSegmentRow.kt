@@ -1,7 +1,6 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -29,10 +27,9 @@ import androidx.compose.ui.unit.sp
 import io.github.solcott.activitytracker.app.RouteShape
 import io.github.solcott.activitytracker.app.ui.LocalUnitSystem
 import io.github.solcott.activitytracker.app.ui.TestTags
-import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
-import io.github.solcott.activitytracker.app.ui.adaptive.highlight
-import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.adaptive.isLargeText
+import io.github.solcott.activitytracker.app.ui.adaptive.rowLink
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.app.ui.map.TrailRatingColors
 import io.github.solcott.activitytracker.app.ui.ratedPath
 import io.github.solcott.activitytracker.app.ui.string
@@ -52,11 +49,7 @@ internal fun StarredSegmentRow(
     enabled: Boolean,
     star: @Composable () -> Unit,
 ) {
-    val row =
-        Modifier.fillMaxWidth()
-            .highlight(placement = HighlightPlacement.Row)
-            .clickable(role = Role.Button, enabled = enabled, onClick = onOpen)
-            .highlightInset(clickable = enabled, placement = HighlightPlacement.Row)
+    val row = Modifier.fillMaxWidth().rowLink(enabled, onClick = onOpen)
     if (isLargeText()) StackedRow(segment, shapes, row, star) else BesideRow(segment, shapes, row, star)
 }
 
@@ -131,7 +124,7 @@ private fun Words(segment: SegmentView) {
         Text(StarredSegmentsTexts.line(segment).string(), style = style, color = muted)
         Text(
             StarredSegmentsTexts.length(segment, LocalUnitSystem.current).string(),
-            style = style.copy(fontFeatureSettings = "tnum"),
+            style = style.tabular(),
             color = muted,
         )
     }
@@ -143,7 +136,7 @@ private fun BestTime(segment: SegmentView) {
     val time = StarredSegmentsTexts.best(segment) ?: return
     Text(
         time.string(),
-        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, fontFeatureSettings = "tnum"),
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp).tabular(),
         fontWeight = FontWeight.Bold,
         maxLines = 1,
     )

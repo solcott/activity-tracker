@@ -18,6 +18,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.solcott.activitytracker.app.ui.adaptive.tabular
 import io.github.solcott.activitytracker.app.ui.chart.zoneColor
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.theme.LocalDarkTheme
@@ -88,8 +89,6 @@ internal fun ZoneBlocks(zones: ImmutableList<Zone>, kind: ZoneKind, paceUnit: Pa
         }
     }
 }
-
-private fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /** The text on a zone's colour in both themes, but for light's purple (DESIGN.md "Zone blocks"). */
 internal val ZONE_INK = Color(0xFF1C1C1C)
