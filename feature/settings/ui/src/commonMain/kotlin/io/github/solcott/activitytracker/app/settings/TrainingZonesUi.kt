@@ -1,14 +1,19 @@
 package io.github.solcott.activitytracker.app.settings
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
@@ -35,9 +41,18 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppStripDivider
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPageBleed
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalPaneHeader
+import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
+import io.github.solcott.activitytracker.app.ui.adaptive.PaneHeader
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableScrollColumn
+import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
+import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
+import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
+import io.github.solcott.activitytracker.app.ui.adaptive.outdent
+import io.github.solcott.activitytracker.app.ui.adaptive.scrollbarCover
 import io.github.solcott.activitytracker.app.ui.sportLabel
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
@@ -67,13 +82,31 @@ fun TrainingZonesUi(state: TrainingZonesState, modifier: Modifier = Modifier) {
     TopBarScreen(stringResource(Res.string.zones_title), { state.eventSink(TrainingZonesEvent.Back) }, modifier) { padding ->
         val retry = { state.eventSink(TrainingZonesEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) { zones ->
-            ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                RefreshStatus(state.content, UiError.Kind.LoadProfile, retry)
-                if (state.saveWaiting) SaveWaitingNote()
-                state.error?.let { ErrorText(it) }
-                if (zones != null) Zones(state, zones)
+            WithZoneBleed {
+                val scroll = rememberScrollState()
+                val covered = scrollbarCover(scroll)
+                ReadableScrollColumn(padding, verticalArrangement = Arrangement.spacedBy(16.dp), state = scroll) {
+                    RefreshStatus(state.content, UiError.Kind.LoadProfile, retry)
+                    if (state.saveWaiting) SaveWaitingNote()
+                    state.error?.let { ErrorText(it) }
+                    if (zones != null) Zones(state, zones, covered)
+                }
             }
         }
+    }
+}
+
+/**
+ * Lets the zones' blocks run edge to edge where the page fills a phone's width ([pageBleed]); in a pane beside Settings' list, or from
+ * 600dp, they are as wide as their group.
+ */
+@Composable
+private fun WithZoneBleed(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val inPane = LocalPaneHeader.current != PaneHeader.None
+    val given = LocalPageBleed.current
+    WithWindowWidth(modifier) { width ->
+        val bleed = given ?: if (width == WindowWidth.Compact && !inPane) PageRhythm.Gutter else 0.dp
+        CompositionLocalProvider(LocalPageBleed provides bleed, content = content)
     }
 }
 
@@ -82,7 +115,12 @@ fun TrainingZonesUi(state: TrainingZonesState, modifier: Modifier = Modifier) {
  * One strip is open at a time.
  */
 @Composable
-private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Modifier = Modifier) {
+private fun Zones(
+    state: TrainingZonesState,
+    zones: TrainingZones,
+    covered: Dp,
+    modifier: Modifier = Modifier,
+) {
     // The open strip: a sport's token, DEFAULTS, VISIBILITY, or none; kept across a rotation.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val toggle = { key: String -> open = if (open == key) null else key }
@@ -126,16 +164,23 @@ private fun Zones(state: TrainingZonesState, zones: TrainingZones, modifier: Mod
             SetStrip(
                 zones.defaults,
                 open == DEFAULTS,
+                covered,
                 { toggle(DEFAULTS) },
                 onEdit = { state.eventSink(TrainingZonesEvent.EditDefaults) },
             )
-            zones.sports.forEach { summary ->
-                val sport = summary.sport ?: return@forEach
-                AppStripDivider()
-                SetStrip(summary, open == sport, { toggle(sport) }, onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) })
+            zones.sports.forEachIndexed { index, summary ->
+                val sport = summary.sport ?: return@forEachIndexed
+                SetBoundary(zones.sports.getOrNull(index - 1) ?: zones.defaults, open)
+                SetStrip(
+                    summary,
+                    open == sport,
+                    covered,
+                    { toggle(sport) },
+                    onEdit = { state.eventSink(TrainingZonesEvent.EditSport(sport)) },
+                )
             }
             if (zones.addableSports.isNotEmpty()) {
-                AppStripDivider()
+                SetBoundary(zones.sports.lastOrNull() ?: zones.defaults, open)
                 AddSportRow(zones.addableSports, onAdd = { state.eventSink(TrainingZonesEvent.EditSport(it)) })
             }
         }
@@ -156,17 +201,26 @@ private const val VISIBILITY = "visibility"
 private const val DEFAULTS = "defaults"
 
 /**
- * One set of zones as a strip: its name over its thresholds in brief. Open, every threshold it uses (a sport's own, or marked as the
- * default's), each kind of zone it offers with its bar and rows, then Edit.
+ * One set of zones as a strip: its name over its thresholds in brief, over its zones as colour blocks while closed, or what it needs to
+ * have them. Open, every threshold it uses (a sport's own, or marked as the default's), each kind of zone it offers with its bar and rows,
+ * then Edit.
  */
 @Composable
-private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+private fun SetStrip(
+    summary: ZoneSummary,
+    isOpen: Boolean,
+    covered: Dp,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AppSummaryStrip(
         title = TrainingZonesTexts.heading(summary).string(),
         summary = TrainingZonesTexts.summary(summary).string(),
         isOpen = isOpen,
         onToggle = onToggle,
         modifier = modifier,
+        whileClosed = { ClosedZones(summary, covered) },
     ) {
         Text(
             TrainingZonesTexts.help(summary).string(),
@@ -179,6 +233,39 @@ private fun SetStrip(summary: ZoneSummary, isOpen: Boolean, onToggle: () -> Unit
         if (summary.offers(ZoneKind.Power)) ZoneKindBlock(summary, ZoneKind.Power, summary.powerModel, summary.powerZones)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             AppTextButton(onClick = onEdit, Modifier.flushEnd()) { Text(stringResource(Res.string.action_edit)) }
+        }
+    }
+}
+
+/**
+ * What stands between the set [above] and what follows it: the strips' hairline, or, after a closed set's blocks, space alone, so the next
+ * name reads with its own blocks.
+ */
+@Composable
+private fun SetBoundary(above: ZoneSummary, open: String?, modifier: Modifier = Modifier) {
+    // Grows and shrinks with the strips, so what follows doesn't jump as the set above opens.
+    Box(modifier.fillMaxWidth().animateContentSize(StripMotion.size)) {
+        if (above.bandKind == null || open == (above.sport ?: DEFAULTS)) AppStripDivider() else Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** What a closed set shows under its name: its zones of one kind as blocks, or, with none worked out, the threshold to enter. */
+@Composable
+private fun ClosedZones(summary: ZoneSummary, covered: Dp, modifier: Modifier = Modifier) {
+    val kind = summary.bandKind
+    val zones = kind?.let(summary::zones)
+    if (kind != null && zones != null) {
+        // Edge to edge, but up to the page's scrollbar rather than under it.
+        val bleed = LocalPageBleed.current ?: 0.dp
+        ZoneBlocks(zones, kind, summary.paceUnit, modifier.outdent(bleed, (bleed - covered).coerceAtLeast(0.dp)))
+    } else {
+        TrainingZonesTexts.bandMissing(summary)?.let {
+            Text(
+                it.string(),
+                modifier.padding(bottom = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

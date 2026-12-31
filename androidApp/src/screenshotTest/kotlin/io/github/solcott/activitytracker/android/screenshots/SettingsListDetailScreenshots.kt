@@ -24,6 +24,9 @@ import io.github.solcott.activitytracker.app.settings.PrivacyZonesSamples
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesUi
 import io.github.solcott.activitytracker.app.settings.SettingsSamples
 import io.github.solcott.activitytracker.app.settings.SettingsUi
+import io.github.solcott.activitytracker.app.settings.TrainingZonesSamples
+import io.github.solcott.activitytracker.app.settings.TrainingZonesScreen
+import io.github.solcott.activitytracker.app.settings.TrainingZonesUi
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChromeTitle
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
@@ -68,6 +71,21 @@ private fun SettingsListDetailAccount() {
             list = { SettingsUi(SettingsSamples.default) },
             page = { AccountUi(AccountSamples.default) },
             shownPage = AccountScreen,
+        )
+    }
+}
+
+/** Training zones beside the list: its blocks are as wide as their group in the pane, never to the pane's edges. */
+@PreviewTest
+@Preview(name = "desktop", widthDp = 1200, heightDp = 1000, device = SCREENSHOT_DEVICE)
+@Preview(name = "expanded", widthDp = 900, heightDp = 1000, device = SCREENSHOT_DEVICE)
+@Composable
+private fun SettingsListDetailTrainingZones() {
+    ScreenPreview {
+        SettingsListDetailPreview(
+            list = { SettingsUi(SettingsSamples.default) },
+            page = { TrainingZonesUi(TrainingZonesSamples.variants.getValue("runAndRide")) },
+            shownPage = TrainingZonesScreen,
         )
     }
 }
