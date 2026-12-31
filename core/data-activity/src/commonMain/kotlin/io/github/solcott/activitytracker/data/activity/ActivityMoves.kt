@@ -158,24 +158,19 @@ class ActivityMoves(
         payloads.pending.map { moves -> moves.associate { AtUri(it.uri) to PendingMove(it.to, it.tiers) } }
 
     /**
-     * Queues moving [activity] to [choice], with [gear] in place of its gear when given, and its recordings and combined members with it,
-     * keeping their categories. Refuses, queueing nothing, what the session can't write: a non-public visibility without spaces, a narrower
-     * category without details, zones it would have to hide without the grant. The athlete's views show the change at once. With
-     * [recording], [figures] are typed into a recording (feed/figure-corrections) rather than a manual entry's own.
+     * Queues moving [activity] to [choice], with the edit's other [changes], and its recordings and combined members with it, keeping their
+     * categories. Refuses, queueing nothing, what the session can't write: a non-public visibility without spaces, a narrower category
+     * without details, zones it would have to hide without the grant. The athlete's views show the change at once.
      */
     @Suppress("CyclomaticComplexMethod") // One optional change per field the edit places.
     suspend fun queue(
         activity: ActivityView,
         choice: VisibilityChoice,
-        gear: List<AtUri>? = null,
+        changes: ActivityChanges = ActivityChanges(),
         widenCoreCharts: Boolean = true,
-        crag: CragChange? = null,
-        ticks: TicksChange? = null,
-        venue: VenueChange? = null,
-        sets: SetsChange? = null,
-        figures: FiguresChange? = null,
-        recording: RecordingCharts? = null,
     ) {
+        val figures = changes.figures
+        val recording = changes.recording
         val capped = choice.capped()
         val to = Visibility.known(capped.activity)
         // One save may have rewritten the record just before (its text, say): [activity] is as it was then, and what's shown mustn't be.
@@ -189,15 +184,15 @@ class ActivityMoves(
         val corrected = changed?.takeIf { corrects }?.let { shown.corrected(it, hasTrack = false, recording?.streams?.data) }
         val full =
             (corrected?.record ?: shown.withFigures(changed))
-                .withGear(gear)
-                .withCrag(crag)
-                .withTicks(ticks)
-                .withVenue(venue)
-                .withSetsChange(sets)
+                .withGear(changes.gear)
+                .withCrag(changes.crag)
+                .withTicks(changes.ticks)
+                .withVenue(changes.venue)
+                .withSetsChange(changes.sets)
         requireCanWrite(full, capped.tiers, to)
         // An athlete shown no ticks chose no tier for them: ones still waiting for a route, or that [activity] is too old to have, keep
         // the tier they were saved with.
-        val showedTicks = ticks != null || full.ticks != null || activity.ticks != null
+        val showedTicks = changes.ticks != null || full.ticks != null || activity.ticks != null
         val tiers = if (showedTicks) capped.tiers else capped.tiers - DetailCategory.TICKS
         val followers = (activity.recordings.orEmpty().map { it.uri } + activity.record.combined?.members.orEmpty()).distinct()
         enqueue(
@@ -205,12 +200,12 @@ class ActivityMoves(
                 activity.uri.value,
                 to,
                 tiers,
-                gear?.map { it.value },
+                changes.gear?.map { it.value },
                 widenCoreCharts,
-                crag,
-                ticks,
-                venue,
-                sets,
+                changes.crag,
+                changes.ticks,
+                changes.venue,
+                changes.sets,
                 figures,
                 corrects = figures != null && recording != null,
                 edited = figures?.let { EditedEntry(full, activity.combinedInto) },
@@ -228,7 +223,7 @@ class ActivityMoves(
         val details = Visibility.all.mapNotNull { tier -> saved[tier]?.details?.let { DetailsView(tier, record = it) } }.ifEmpty { null }
         if (record != null) feed.rewrites.set(activity.uri, record)
         feed.rewrites.setDetails(activity.uri, details, started = figures != null)
-        val shownTicks = ticks?.let { shownTicks(activity, it) }
+        val shownTicks = changes.ticks?.let { shownTicks(activity, it) }
         if (shownTicks != null) feed.rewrites.setTicks(activity.uri, shownTicks)
         for (uri in followers + activity.uri) feed.rewrites.setVisibility(uri, to)
         feed.updateCached(activity.uri) { view ->
@@ -238,8 +233,21 @@ class ActivityMoves(
         for (uri in followers) feed.updateCached(uri) { it.copy(visibility = to) }
         val read = recording?.streams
         val charts = corrected?.takeIf { it.changesCharts }?.data?.let { read?.copy(data = it) }
-        if (sets != null) showSets(activity, if (charts == null) sets else sets.copy(shown = charts), to, capped.tiers)
-        else if (charts != null) showStreams(activity.uri, charts, charts.data, to, capped.tiers)
+        showCharts(activity, changes.sets, charts, to, capped.tiers)
+    }
+
+    /**
+     * Shows [activity]'s charts as an edit leaves them: with its [sets] changed, its figures' corrected [charts], both, or as they were.
+     */
+    private fun showCharts(
+        activity: ActivityView,
+        sets: SetsChange?,
+        charts: GetActivityStreams.Output?,
+        to: String,
+        tiers: Map<String, String>,
+    ) {
+        if (sets != null) showSets(activity, if (charts == null) sets else sets.copy(shown = charts), to, tiers)
+        else if (charts != null) showStreams(activity.uri, charts, charts.data, to, tiers)
     }
 
     /** Refuses a session that can't write [record] at [to] with each category at [tiers]. */

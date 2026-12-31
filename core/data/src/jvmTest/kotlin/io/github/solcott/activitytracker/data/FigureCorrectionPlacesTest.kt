@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -101,7 +102,7 @@ class FigureCorrectionPlacesTest {
         uri: AtUri,
         change: FiguresChange,
         choice: VisibilityChoice = VisibilityChoice.PUBLIC,
-    ) = manager.setVisibility(view(uri), choice, figures = change, recording = RecordingCharts(null))
+    ) = manager.setVisibility(view(uri), choice, ActivityChanges(figures = change, recording = RecordingCharts(null)))
 
     private fun meters(value: Long?) = FiguresChange(distance = FigureEdit(value))
 
@@ -228,7 +229,11 @@ class FigureCorrectionPlacesTest {
         val uri = s.saved()
         val before = view(uri)
         val read = s.feed.streams(uri)
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = meters(8_400), recording = RecordingCharts(read))
+        s.manager.setVisibility(
+            before,
+            VisibilityChoice.PUBLIC,
+            ActivityChanges(figures = meters(8_400), recording = RecordingCharts(read)),
+        )
         val shown = s.feed.state.rewrites.applyTo(before).effectiveRecord()
         val drawn = s.feed.state.localStreams.applyTo(uri, read)?.data
         s.outbox.drain()
@@ -253,9 +258,7 @@ class FigureCorrectionPlacesTest {
         s.manager.setVisibility(
             entry,
             VisibilityChoice.PUBLIC,
-            figures = meters(8_500),
-            rebuild = rebuild,
-            recording = RecordingCharts(null),
+            ActivityChanges(figures = meters(8_500), rebuild = rebuild, recording = RecordingCharts(null)),
         )
         s.outbox.drain()
         assertEquals(8_500, record(warmUp)?.distance)

@@ -204,29 +204,19 @@ class ActivityManager(
     /**
      * Shows [activity] and each of its detail categories to [choice]'s viewers, each category capped at the activity, through the outbox
      * ([ActivityMoves]): its other recordings and combined members move with it, keeping their categories unless now wider. Returns once
-     * it's queued, the athlete's views showing the change at once; throws, queueing nothing, what the session can't write. [gear], when
-     * given, replaces [activity]'s gear, placed by its Gear category like any other summary field, and [crag], when given, its crag pick,
-     * placed by its Map category (sites/crags), and [ticks], when given, its ticks, placed by its Ticks category (climbing/route-ticks),
-     * and [venue], when given, its venue pick, placed by its Map category (sites/venues), and [sets], when given, its sets, placed by its
-     * Sets category (feed/set-editor), and [figures], when given, those of a manual entry, each placed by its own category
-     * (record/manual-entry), or, with [recording], those typed into a recording (feed/figure-corrections), with the combined activity it's
-     * in rebuilt from [rebuild] ([readForRebuild]). Without [widenCoreCharts] (the athlete couldn't be asked, [coreChartsWiden]), core
-     * charts stored narrower than the activity stay where they are rather than widen.
+     * it's queued, the athlete's views showing the change at once; throws, queueing nothing, what the session can't write. [changes] are
+     * what the edit changed besides, a combined activity rebuilt from [ActivityChanges.rebuild]. Without [widenCoreCharts] (the athlete
+     * couldn't be asked, [coreChartsWiden]), core charts stored narrower than the activity stay where they are rather than widen.
      */
     suspend fun setVisibility(
         activity: ActivityView,
         choice: VisibilityChoice,
-        gear: List<AtUri>? = null,
+        changes: ActivityChanges = ActivityChanges(),
         widenCoreCharts: Boolean = true,
-        crag: CragChange? = null,
-        ticks: TicksChange? = null,
-        venue: VenueChange? = null,
-        sets: SetsChange? = null,
-        figures: FiguresChange? = null,
-        rebuild: CombinedRebuild? = null,
-        recording: RecordingCharts? = null,
     ) {
-        val queue = suspend { moves.queue(activity, choice, gear, widenCoreCharts, crag, ticks, venue, sets, figures, recording) }
+        val queue = suspend { moves.queue(activity, choice, changes, widenCoreCharts) }
+        val figures = changes.figures
+        val rebuild = changes.rebuild
         if (figures == null || rebuild == null) return queue()
         val shown = feed.rewrites.current(activity.uri)
         val members =
@@ -237,10 +227,11 @@ class ActivityManager(
                 val typed =
                     stored.copy(sport = shown?.sport ?: stored.sport, subSport = if (shown != null) shown.subSport else stored.subSport)
                 val corrected =
-                    if (recording == null) null else typed.corrected(figures, hasTrack = data.member.track != null, data.member.streams)
-                val record = (corrected?.record ?: typed.withFigures(figures)).withGear(gear).withSetsChange(sets)
+                    if (changes.recording == null) null
+                    else typed.corrected(figures, hasTrack = data.member.track != null, data.member.streams)
+                val record = (corrected?.record ?: typed.withFigures(figures)).withGear(changes.gear).withSetsChange(changes.sets)
                 val charts = if (corrected != null) corrected.data else data.member.streams
-                val streams = if (sets == null) charts else sets.over(charts, combined = false)
+                val streams = if (changes.sets == null) charts else changes.sets.over(charts, combined = false)
                 // Its track, read on the clock it had, goes with its start (feed/time-correction).
                 val moved = record.startedAt - stored.startedAt
                 val track = data.member.track?.map { if (moved == Duration.ZERO) it else it.copy(time = it.time + moved) }

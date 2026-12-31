@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.activityfile.GarminJavaFitDecoder
 import io.github.solcott.activitytracker.activityfile.ImportedFile
 import io.github.solcott.activitytracker.activityfile.SourceFile
 import io.github.solcott.activitytracker.activityfile.readGpxTrack
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -112,7 +113,7 @@ class RecordingMoveTest {
         uri: AtUri,
         change: FiguresChange,
         choice: VisibilityChoice = VisibilityChoice.PUBLIC,
-    ) = manager.setVisibility(view(uri), choice, figures = change, recording = RecordingCharts(null))
+    ) = manager.setVisibility(view(uri), choice, ActivityChanges(figures = change, recording = RecordingCharts(null)))
 
     private suspend fun FakeAthletePds.Session.move(uri: AtUri, change: FiguresChange) {
         queue(uri, change)
@@ -384,7 +385,11 @@ class RecordingMoveTest {
     private suspend fun FakeAthletePds.Session.moveMember(member: AtUri, combined: AtUri, change: FiguresChange) {
         val entry = view(member, combinedInto = combined)
         val rebuild = assertNotNull(manager.readForRebuild(entry))
-        manager.setVisibility(entry, VisibilityChoice.PUBLIC, figures = change, rebuild = rebuild, recording = RecordingCharts(null))
+        manager.setVisibility(
+            entry,
+            VisibilityChoice.PUBLIC,
+            ActivityChanges(figures = change, rebuild = rebuild, recording = RecordingCharts(null)),
+        )
         outbox.drain()
     }
 

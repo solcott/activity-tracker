@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityMoves
@@ -101,13 +102,13 @@ class SetPlacesTest {
         s.outbox.drain()
         assertNull(data(repo, uri))
 
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(squats + row))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats + row)))
         s.outbox.drain()
         assertEquals(squats + row, data(repo, uri)?.sets)
         assertEquals(3, count(repo, Nsid.FEED_ACTIVITY, uri))
         assertEquals("1520000", record(repo, Nsid.FEED_ACTIVITY, uri)!!.getValue("setVolume").jsonPrimitive.content)
 
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(emptyList()))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(emptyList())))
         s.outbox.drain()
         assertNull(data(repo, uri))
         assertFalse("setPreview" in record(repo, Nsid.FEED_ACTIVITY, uri)!!)
@@ -121,7 +122,7 @@ class SetPlacesTest {
         s.outbox.drain()
 
         val corrected = recorded.toMutableList().also { it[2] = it[2].copy(reps = 12, weight = 70_000) }
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(corrected))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(corrected)))
         s.outbox.drain()
         assertEquals(charts.copy(sets = corrected), data(repo, uri))
     }
@@ -131,7 +132,7 @@ class SetPlacesTest {
         val s = pds.session()
         val uri = s.activities.publish(workout())
         s.outbox.drain()
-        s.manager.setVisibility(view(uri), setsAt(Visibility.FOLLOWERS), sets = SetsChange(squats))
+        s.manager.setVisibility(view(uri), setsAt(Visibility.FOLLOWERS), ActivityChanges(sets = SetsChange(squats)))
         s.outbox.drain()
         assertNull(data(repo, uri))
         assertNull(count(repo, Nsid.FEED_ACTIVITY, uri))
@@ -157,7 +158,7 @@ class SetPlacesTest {
         s.outbox.drain()
         // The repo record's rewrite fails after the followers' copies were written.
         pds.failPutsOf = Nsid.FEED_ACTIVITY
-        s.manager.setVisibility(view(uri), setsAt(Visibility.FOLLOWERS), sets = SetsChange(squats))
+        s.manager.setVisibility(view(uri), setsAt(Visibility.FOLLOWERS), ActivityChanges(sets = SetsChange(squats)))
         assertEquals(1, s.outbox.drain())
         assertEquals(squats, data(Visibility.FOLLOWERS, uri)?.sets)
         assertEquals(listOf(row), data(repo, uri)?.sets, "what was public already, not yet taken away")
@@ -177,8 +178,8 @@ class SetPlacesTest {
         val before = view(uri)
         pds.offline = true
         assertNull(s.manager.queuedSets(uri))
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, sets = SetsChange(squats))
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, sets = SetsChange(squats + row))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats)))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats + row)))
         assertEquals(squats + row, s.manager.queuedSets(uri), "the editor opens on the last")
         // A change of who sees it, and then of its title: neither knows of the sets.
         s.manager.setVisibility(before, setsAt(Visibility.FOLLOWERS))
@@ -200,7 +201,7 @@ class SetPlacesTest {
         val uri = s.activities.publish(workout())
         s.outbox.drain()
         val before = view(uri)
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, sets = SetsChange(squats))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats)))
         s.manager.edit(before, ActivityEdit("Heavy day", description = "", diveSite = null, media = emptyList()))
         s.outbox.drain()
         assertEquals(2, count(repo, Nsid.FEED_ACTIVITY, uri))
@@ -214,7 +215,7 @@ class SetPlacesTest {
         s.outbox.drain()
         val before = view(uri)
         pds.failPutsOf = Nsid.FEED_ACTIVITY
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, sets = SetsChange(squats))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats)))
         assertEquals(2, s.feed.state.rewrites.applyTo(before).record.setCount)
         assertEquals(squats, s.feed.localStreams.applyTo(uri, null)?.data?.sets)
 
@@ -235,11 +236,11 @@ class SetPlacesTest {
         val served = GetActivityStreams.Output(uri, visibility = Visibility.PUBLIC, channels = listOf("heartRate", "sets"), data = charts)
         val unread = SetsChange(squats + row, streamsRead = false)
 
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = unread)
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = unread))
         assertEquals(charts, s.feed.localStreams.applyTo(uri, served)?.data, "nothing to lay the sets over")
 
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(squats, shown = served))
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = unread)
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(squats, shown = served)))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = unread))
         assertEquals(charts.copy(sets = squats + row), s.feed.localStreams.applyTo(uri, served)?.data)
     }
 
@@ -278,7 +279,7 @@ class SetPlacesTest {
         assertNull(data(repo, uri)?.setsEdited)
 
         val edited = listOf(row, recorded[0].copy(start = 7200, reps = 12))
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(edited))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(edited)))
         s.outbox.drain()
         assertEquals(true, data(repo, uri)?.setsEdited)
 
@@ -295,7 +296,7 @@ class SetPlacesTest {
     fun aCombinedActivityWithEverySetRemovedStaysWithout() = runTest {
         val s = pds.session()
         val uri = s.combined()
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(emptyList()))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(emptyList())))
         s.outbox.drain()
         val later = s.activities.publish(workout("2026-12-12T13:00:00Z", ActivityStreamData(time = emptyList(), sets = listOf(row))))
         s.outbox.drain()
@@ -310,7 +311,7 @@ class SetPlacesTest {
     fun aCombinedActivitysEditedSetsStayWhenItsSourcesChange() = runTest {
         val s = pds.session()
         val uri = s.combined()
-        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, sets = SetsChange(listOf(row)))
+        s.manager.setVisibility(view(uri), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(listOf(row))))
         s.outbox.drain()
         s.manager.setSources(view(uri), DataKind.HeartRate, SourceChoice.Exclude)
         assertEquals(listOf(row), data(repo, uri)?.sets)
@@ -358,7 +359,7 @@ class SetPlacesTest {
         val plain = s.activities.publish(workout("2026-12-12T09:00:00Z"))
         val other = s.activities.publish(workout("2026-12-12T13:00:00Z"))
         val withSets = s.activities.publish(workout("2026-12-12T11:00:00Z"))
-        s.manager.setVisibility(view(withSets), setsAt(Visibility.FOLLOWERS), sets = SetsChange(squats))
+        s.manager.setVisibility(view(withSets), setsAt(Visibility.FOLLOWERS), ActivityChanges(sets = SetsChange(squats)))
         s.outbox.drain()
         val uri = s.manager.combine(view(plain), view(other)).also { s.outbox.drain() }
         // Built with no sets, so it has no tier of its own for them: the member's holds.

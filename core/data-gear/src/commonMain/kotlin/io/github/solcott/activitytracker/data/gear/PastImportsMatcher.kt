@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.gear
 
 import dev.zacsweers.metro.Inject
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDevicesStore
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -62,7 +63,11 @@ class PastImportsMatcher(
                 val streams = feed.streams(import.activity)
                 val visibility = view.visibilityOrPublic
                 val choice = VisibilityChoice(visibility, DetailCategory.currentTiers(visibility, view, streams))
-                manager.setVisibility(view, choice, gear = (full.gear.orEmpty() + target.gear).take(ActivityRecord.MAX_GEAR))
+                manager.setVisibility(
+                    view,
+                    choice,
+                    ActivityChanges(gear = (full.gear.orEmpty() + target.gear).take(ActivityRecord.MAX_GEAR)),
+                )
                 changed++
             }
             onProgress(index + 1)

@@ -49,21 +49,18 @@ import io.github.solcott.activitytracker.app.site.CreateRouteScreen
 import io.github.solcott.activitytracker.app.site.RoutePicks
 import io.github.solcott.activitytracker.app.trim.TrimScreen
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDefaults
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityManager
 import io.github.solcott.activitytracker.data.activity.BlueskyPosting
 import io.github.solcott.activitytracker.data.activity.CombineRules
-import io.github.solcott.activitytracker.data.activity.CombinedRebuild
-import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.FigureCorrections
 import io.github.solcott.activitytracker.data.activity.FiguresChange
 import io.github.solcott.activitytracker.data.activity.ManualEntryRule
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.RecordingCharts
 import io.github.solcott.activitytracker.data.activity.SetsChange
-import io.github.solcott.activitytracker.data.activity.TicksChange
-import io.github.solcott.activitytracker.data.activity.VenueChange
 import io.github.solcott.activitytracker.data.activity.withFigures
 import io.github.solcott.activitytracker.data.auth.AuthRepository
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -355,7 +352,7 @@ fun EditActivityPresenter(
                 manager,
                 current,
                 visibility,
-                PlacedEdits(
+                ActivityChanges(
                     gearEdit,
                     crag.change,
                     ticks.change,
@@ -512,42 +509,16 @@ private fun ActivityView.withEntry(figures: FiguresChange?, recording: SavedReco
 private val RECORD_PARTS = setOf(EditPart.Sport, EditPart.Title, EditPart.Photos, EditPart.DiveSite)
 
 /**
- * The edits to fields placed by their category, each null when unchanged: the gear, the crag pick, the ticks, the venue pick, the sets and
- * the figures typed, with what rebuilding the combined activity it's in needs and, for a [recording], its charts.
- */
-@Suppress("LongParameterList") // One per field a category places.
-private class PlacedEdits(
-    val gear: List<AtUri>?,
-    val crag: CragChange?,
-    val ticks: TicksChange?,
-    val venue: VenueChange?,
-    val sets: SetsChange?,
-    val figures: FiguresChange?,
-    val rebuild: CombinedRebuild?,
-    val recording: RecordingCharts?,
-) {
-    val any: Boolean
-        get() = gear != null || crag != null || ticks != null || venue != null || sets != null || figures != null
-}
-
-/**
  * Saves who sees [activity] when the athlete changed it, or its gear, crag pick, ticks, venue pick sets or figures ([edits]) changed: each
  * moves with its category, so a change to any rewrites every place the activity is stored.
  */
-private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, edits: PlacedEdits) {
+private suspend fun saveVisibility(manager: ActivityManager, activity: ActivityView, visibility: EditVisibility, edits: ActivityChanges) {
     val choice = visibility.changed ?: visibility.current?.takeIf { edits.any } ?: return
     manager.setVisibility(
         activity,
         choice,
-        gear = edits.gear,
+        edits,
         widenCoreCharts = visibility.mayWidenCoreCharts,
-        crag = edits.crag,
-        ticks = edits.ticks,
-        venue = edits.venue,
-        sets = edits.sets,
-        figures = edits.figures,
-        rebuild = edits.rebuild,
-        recording = edits.recording,
     )
 }
 

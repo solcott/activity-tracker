@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.atproto.identity.IdentityResolver
 import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSessionManager
 import io.github.solcott.activitytracker.atproto.xrpc.createHttpClient
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityMatcher
 import io.github.solcott.activitytracker.data.activity.FigureEdit
@@ -199,7 +200,11 @@ class FigureCorrectionsLiveTest {
         suspend fun change(view: ActivityView, figures: FiguresChange, choice: VisibilityChoice) {
             val streams = clients.appView.query(GetActivityStreams.method, GetActivityStreams.Params(view.uri))
             val rebuild = session.manager.readForRebuild(view)
-            session.manager.setVisibility(view, choice, figures = figures, rebuild = rebuild, recording = RecordingCharts(streams))
+            session.manager.setVisibility(
+                view,
+                choice,
+                ActivityChanges(figures = figures, rebuild = rebuild, recording = RecordingCharts(streams)),
+            )
             assertEquals(0, session.outbox.drain())
         }
 

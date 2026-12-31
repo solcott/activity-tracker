@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.data
 
 import io.github.solcott.activitytracker.atproto.xrpc.XrpcException
 import io.github.solcott.activitytracker.data.FakeAthletePds.Session
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityStreams
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
@@ -169,14 +170,14 @@ class DetailPlacesTest {
         val tarmac = AtUri("at://${did.value}/${Nsid.GEAR_ITEM}/3tarmac")
         val uri = s.activities.publish(splitRun(VisibilityChoice.PUBLIC).copy(gear = listOf(tarmac)))
         val rkey = uri.rkey!!
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, gear = emptyList())
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(gear = emptyList()))
         s.outbox.drain()
         assertFalse("gear" in record(repo, Nsid.FEED_ACTIVITY, rkey))
         assertEquals(emptySet(), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey), "the self details record held only the gear")
 
         // Adding it back with Gear at Followers puts it in the followers tier only.
         val followers = VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.GEAR to Visibility.FOLLOWERS))
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), followers, gear = listOf(tarmac))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), followers, ActivityChanges(gear = listOf(tarmac)))
         s.outbox.drain()
         assertEquals(setOf(Visibility.FOLLOWERS), placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
         assertFalse("gear" in record(repo, Nsid.FEED_ACTIVITY, rkey))

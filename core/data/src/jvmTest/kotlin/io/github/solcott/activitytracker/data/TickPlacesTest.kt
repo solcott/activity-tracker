@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -109,7 +110,7 @@ class TickPlacesTest {
     fun ticksAtTheActivitysTierGoOnTheRecord() = runTest {
         val s = pds.session()
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(ticks)))
         s.outbox.drain()
         assertEquals(ticks, ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
         assertEquals(emptySet(), pds.placesOf(Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
@@ -120,7 +121,7 @@ class TickPlacesTest {
         val s = pds.session()
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
         val rkey = uri.rkey!!
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.FOLLOWERS), ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.FOLLOWERS), ActivityChanges(ticks = TicksChange(ticks)))
         s.outbox.drain()
         assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, rkey), "the public record holds no ticks")
         assertEquals(setOf(Visibility.FOLLOWERS), pds.placesOf(Nsid.FEED_ACTIVITY_DETAILS, rkey))
@@ -155,7 +156,7 @@ class TickPlacesTest {
                 snyder.uri.value to routeView(snyder, "Return of Chris Snyder", "5.11c"),
             )
         val before = view(uri, Visibility.PUBLIC)
-        s.manager.setVisibility(before, ticksAt(Visibility.FOLLOWERS), ticks = TicksChange(ticks, routes = routes))
+        s.manager.setVisibility(before, ticksAt(Visibility.FOLLOWERS), ActivityChanges(ticks = TicksChange(ticks, routes = routes)))
 
         // Before anything is sent, the athlete's own view shows the ticks and the summary the feed card reads.
         val shown = s.feed.state.rewrites.applyTo(before)
@@ -180,9 +181,9 @@ class TickPlacesTest {
     fun removingEveryTickLeavesNone() = runTest {
         val s = pds.session()
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(ticks)))
         s.outbox.drain()
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(emptyList()))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(emptyList())))
         s.outbox.drain()
         assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!))
     }
@@ -193,7 +194,7 @@ class TickPlacesTest {
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
         s.outbox.drain()
         pds.offline = true
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.FOLLOWERS), ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), ticksAt(Visibility.FOLLOWERS), ActivityChanges(ticks = TicksChange(ticks)))
         pds.offline = false
         assertEquals(0, s.outbox.drain())
         assertEquals(ticks, ticksIn(Visibility.FOLLOWERS, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
@@ -214,7 +215,7 @@ class TickPlacesTest {
 
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
         val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(listOf(tick)))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(listOf(tick))))
         pds.offline = false
         assertEquals(0, s.outbox.drain())
 
@@ -237,7 +238,7 @@ class TickPlacesTest {
         pds.offline = true
         val added = routes.publish(leftFlank, Cid("bafycrag"), "Crack Attack", ClimbingStyle.TRAD, "5.9", GradeSystem.YDS, 30)
         val tick = Tick(route = added.ref, result = TickResult.ONSIGHT)
-        s.manager.setVisibility(published, VisibilityChoice.PUBLIC, ticks = TicksChange(listOf(tick)))
+        s.manager.setVisibility(published, VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(listOf(tick))))
         pds.offline = false
         assertEquals(0, s.outbox.drain())
 
@@ -259,7 +260,7 @@ class TickPlacesTest {
                 snyder.uri.value to routeView(snyder, "Return of Chris Snyder", "5.11c"),
             )
         val before = view(uri, Visibility.PUBLIC)
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ticks = TicksChange(ticks, routes = routes))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(ticks, routes = routes)))
         val shown = s.feed.state.rewrites.applyTo(before)
 
         // The AppView counts both ticks, but serves a view only of the one whose route it has indexed.
@@ -277,7 +278,7 @@ class TickPlacesTest {
         // The tick edit can't be sent yet, but the PDS still answers reads.
         pds.failPutsOf = Nsid.FEED_ACTIVITY
         pds.failPutsStatus = HttpStatusCode.ServiceUnavailable
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(ticks)))
         s.manager.edit(
             view(uri, Visibility.PUBLIC),
             ActivityEdit(title = "Left Flank, again", description = "", diveSite = null, media = emptyList()),
@@ -293,7 +294,7 @@ class TickPlacesTest {
     fun aTitleEditAfterAQueuedNarrowingNeverPutsTheTicksBackOnTheRecord() = runTest {
         val s = pds.session()
         val uri = s.activities.publish(climb.withVisibility(VisibilityChoice.PUBLIC))
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(ticks))
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ActivityChanges(ticks = TicksChange(ticks)))
         s.outbox.drain()
         pds.failPutsOf = Nsid.FEED_ACTIVITY
         pds.failPutsStatus = HttpStatusCode.ServiceUnavailable
@@ -412,7 +413,7 @@ class TickPlacesTest {
         val s = pds.session()
         val (uri, tick) = waitingClimb(s, Visibility.SELF)
         // Edit shows no ticks, so its choice fills Ticks in at the activity's tier.
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC.capped(), gear = emptyList())
+        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC.capped(), ActivityChanges(gear = emptyList()))
         val stored = sendRoute(s, tick)
         assertFalse("ticks" in record(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "the public record never gets the hidden ticks")
         assertEquals(listOf(stored), ticksIn(Visibility.SELF, Nsid.FEED_ACTIVITY_DETAILS, uri.rkey!!))
@@ -478,7 +479,11 @@ class TickPlacesTest {
         val added = routes.publish(leftFlank, Cid("bafycrag"), "Crack Attack", ClimbingStyle.TRAD, "5.9", GradeSystem.YDS, 30)
         val kept = Tick(route = bathtub, result = TickResult.ONSIGHT)
         val lost = Tick(route = added.ref, result = TickResult.FLASH)
-        s.manager.setVisibility(view(uri, Visibility.PUBLIC), VisibilityChoice.PUBLIC, ticks = TicksChange(listOf(kept, lost)))
+        s.manager.setVisibility(
+            view(uri, Visibility.PUBLIC),
+            VisibilityChoice.PUBLIC,
+            ActivityChanges(ticks = TicksChange(listOf(kept, lost))),
+        )
         s.outbox.drain()
         assertEquals(null, ticksIn(repo, Nsid.FEED_ACTIVITY, uri.rkey!!), "held while the route's write is still queued")
 

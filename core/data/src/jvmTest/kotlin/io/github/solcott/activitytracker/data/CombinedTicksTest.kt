@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.CragChange
 import io.github.solcott.activitytracker.data.activity.TicksChange
@@ -93,16 +94,13 @@ class CombinedTicksTest {
         s.manager.setVisibility(
             view(afternoon),
             VisibilityChoice.PUBLIC,
-            ticks = TicksChange(listOf(tick(3))),
-            crag = CragChange(crag.value),
-            venue = VenueChange(gym.value),
+            ActivityChanges(ticks = TicksChange(listOf(tick(3))), crag = CragChange(crag.value), venue = VenueChange(gym.value)),
         )
         // The morning's ticks are for followers only, so the combined activity's are too.
         s.manager.setVisibility(
             view(morning),
             VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.TICKS to Visibility.FOLLOWERS)),
-            ticks = TicksChange(listOf(tick(1), tick(2))),
-            crag = CragChange(otherCrag.value),
+            ActivityChanges(ticks = TicksChange(listOf(tick(1), tick(2))), crag = CragChange(otherCrag.value)),
         )
         s.outbox.drain()
 
@@ -124,9 +122,7 @@ class CombinedTicksTest {
         s.manager.setVisibility(
             view(combined),
             VisibilityChoice.PUBLIC,
-            ticks = TicksChange(listOf(tick(7))),
-            crag = CragChange(crag.value),
-            venue = VenueChange(gym.value),
+            ActivityChanges(ticks = TicksChange(listOf(tick(7))), crag = CragChange(crag.value), venue = VenueChange(gym.value)),
         )
         s.outbox.drain()
 

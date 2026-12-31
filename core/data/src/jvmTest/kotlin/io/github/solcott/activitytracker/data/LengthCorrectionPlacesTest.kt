@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data
 
 import co.touchlab.kermit.Logger
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
@@ -107,7 +108,12 @@ class LengthCorrectionPlacesTest {
         uri: AtUri,
         change: LengthsChange,
         choice: VisibilityChoice = VisibilityChoice.PUBLIC,
-    ) = manager.setVisibility(view(uri), choice, figures = FiguresChange(lengths = change), recording = RecordingCharts(feed.streams(uri)))
+    ) =
+        manager.setVisibility(
+            view(uri),
+            choice,
+            ActivityChanges(figures = FiguresChange(lengths = change), recording = RecordingCharts(feed.streams(uri))),
+        )
 
     private fun split(at: Int = 3, pool: Int = 2_500) = LengthsChange(LengthEdits.split(lengths, at, 2), pool, lengths)
 
@@ -227,7 +233,7 @@ class LengthCorrectionPlacesTest {
         val before = view(uri)
         val held = view(uri)
         val change = FiguresChange(lengths = split(), calories = FigureEdit(300))
-        s.manager.setVisibility(before, choice, figures = change, recording = RecordingCharts(s.feed.streams(uri)))
+        s.manager.setVisibility(before, choice, ActivityChanges(figures = change, recording = RecordingCharts(s.feed.streams(uri))))
         val other = pds.session()
         other.manager.trim(other.manager.loadForTrim(held), KeptSpan(0, 480))
         other.outbox.drain()
@@ -260,9 +266,11 @@ class LengthCorrectionPlacesTest {
         s.manager.setVisibility(
             entry,
             VisibilityChoice.PUBLIC,
-            figures = FiguresChange(lengths = split()),
-            rebuild = rebuild,
-            recording = RecordingCharts(s.feed.streams(first)),
+            ActivityChanges(
+                figures = FiguresChange(lengths = split()),
+                rebuild = rebuild,
+                recording = RecordingCharts(s.feed.streams(first)),
+            ),
         )
         s.outbox.drain()
         assertEquals(listOf(525L, 21L), record(first)?.run { listOf(distance, lengthCount?.toLong()) })
@@ -299,8 +307,7 @@ class LengthCorrectionPlacesTest {
         s.manager.setVisibility(
             view(uri, visibility = Visibility.SELF),
             VisibilityChoice(Visibility.SELF),
-            figures = FiguresChange(lengths = split()),
-            recording = RecordingCharts(s.feed.streams(uri)),
+            ActivityChanges(figures = FiguresChange(lengths = split()), recording = RecordingCharts(s.feed.streams(uri))),
         )
         s.outbox.drain()
         assertEquals(listOf("lengths"), record(uri, Visibility.SELF)?.typedFigures)

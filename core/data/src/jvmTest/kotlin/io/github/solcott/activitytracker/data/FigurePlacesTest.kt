@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.ActivityMoves
@@ -148,7 +149,7 @@ class FigurePlacesTest {
         for ((category, change, expected) in cases) {
             val s = pds.session()
             val uri = s.saved()
-            s.manager.setVisibility(view(uri), only(category, Visibility.SELF), figures = change)
+            s.manager.setVisibility(view(uri), only(category, Visibility.SELF), ActivityChanges(figures = change))
             s.outbox.drain()
             fun of(hr: Int?, max: Int?, power: Int?, kcal: Int?, speed: Long?) =
                 when (category) {
@@ -169,7 +170,11 @@ class FigurePlacesTest {
         val s = pds.session()
         val uri = s.saved()
         val moved = Instant.parse("2026-12-07T14:10:00Z")
-        s.manager.setVisibility(view(uri), only(DetailCategory.START_TIME, Visibility.SELF), figures = FiguresChange(startedAt = moved))
+        s.manager.setVisibility(
+            view(uri),
+            only(DetailCategory.START_TIME, Visibility.SELF),
+            ActivityChanges(figures = FiguresChange(startedAt = moved)),
+        )
         s.outbox.drain()
         assertEquals(Instant.parse("2026-12-07T07:00:00Z"), record(uri)?.startedAt, "midnight on its own clock")
         assertEquals(moved, details(uri, Visibility.SELF)?.startedAt)
@@ -183,7 +188,7 @@ class FigurePlacesTest {
         val s = pds.session()
         val uri = s.saved()
         val before = view(uri)
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = FiguresChange(distance = FigureEdit(1020)))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(figures = FiguresChange(distance = FigureEdit(1020))))
         s.manager.edit(before, title("Hills"))
         s.outbox.drain()
         assertEquals(1020, record(uri)?.distance)
@@ -198,8 +203,16 @@ class FigurePlacesTest {
         val before = view(uri)
         pds.offline = true
         val hidden = only(DetailCategory.HEART_RATE, Visibility.SELF)
-        s.manager.setVisibility(before, hidden, figures = FiguresChange(distance = FigureEdit(1020), avgHeartRate = FigureEdit(150)))
-        s.manager.setVisibility(before, hidden, figures = FiguresChange(distance = FigureEdit(1030), calories = FigureEdit(90)))
+        s.manager.setVisibility(
+            before,
+            hidden,
+            ActivityChanges(figures = FiguresChange(distance = FigureEdit(1020), avgHeartRate = FigureEdit(150))),
+        )
+        s.manager.setVisibility(
+            before,
+            hidden,
+            ActivityChanges(figures = FiguresChange(distance = FigureEdit(1030), calories = FigureEdit(90))),
+        )
         assertEquals(
             FiguresChange(distance = FigureEdit(1030), avgHeartRate = FigureEdit(150), calories = FigureEdit(90)),
             s.manager.queuedFigures(uri),
@@ -221,7 +234,7 @@ class FigurePlacesTest {
         val met = view(uri).copy(goalsMet = listOf(GoalMet(kind = "volume", measure = "distance", every = "week")))
         s.manager.edit(met, title("Hills"))
         assertEquals(met.goalsMet, s.feed.state.rewrites.applyTo(met).goalsMet, "a title changes nothing a goal counts")
-        s.manager.setVisibility(met, VisibilityChoice.PUBLIC, figures = FiguresChange(distance = FigureEdit(1020)))
+        s.manager.setVisibility(met, VisibilityChoice.PUBLIC, ActivityChanges(figures = FiguresChange(distance = FigureEdit(1020))))
         assertNull(s.feed.state.rewrites.applyTo(met).goalsMet)
     }
 
@@ -244,7 +257,7 @@ class FigurePlacesTest {
                 // Only the figures can be changed offline: a site's edit reads the record first.
                 suspend fun figures() {
                     pds.offline = cut
-                    s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(max = 3020))
+                    s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(figures = depths(max = 3020)))
                     pds.offline = false
                 }
                 if (!siteFirst) figures()
@@ -262,8 +275,8 @@ class FigurePlacesTest {
         val uri = s.saved(dive)
         val before = view(uri)
         pds.offline = true
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(max = 3020))
-        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, figures = depths(avg = 1450))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(figures = depths(max = 3020)))
+        s.manager.setVisibility(before, VisibilityChoice.PUBLIC, ActivityChanges(figures = depths(avg = 1450)))
         pds.offline = false
         s.outbox.drain()
         assertEquals(ActivityDive(maxDepth = 3020, avgDepth = 1450, site = "Blue Hole"), record(uri)?.dive)
@@ -276,7 +289,11 @@ class FigurePlacesTest {
         val before = view(uri)
         pds.failPutsOf = Nsid.FEED_ACTIVITY
         val choice = only(DetailCategory.CALORIES, Visibility.SELF)
-        s.manager.setVisibility(before, choice, figures = FiguresChange(distance = FigureEdit(1), calories = FigureEdit(90)))
+        s.manager.setVisibility(
+            before,
+            choice,
+            ActivityChanges(figures = FiguresChange(distance = FigureEdit(1), calories = FigureEdit(90))),
+        )
         s.outbox.drain()
         s.rejected.discard(s.rejected.changes.first().single())
         assertEquals(before.record, s.feed.state.rewrites.applyTo(before).effectiveRecord())
@@ -304,7 +321,11 @@ class FigurePlacesTest {
         // A track in `self` alone, as when the map is hidden: nothing on the record shows it.
         val hidden = VisibilityChoice(Visibility.PUBLIC, mapOf(DetailCategory.MAP to Visibility.SELF))
         val uri = s.saved(entry().copy(route = route, gpx = "<gpx/>".encodeToByteArray()).withVisibility(hidden))
-        s.manager.setVisibility(view(uri), only(DetailCategory.CALORIES, Visibility.SELF), figures = FiguresChange(elapsedTime = 60))
+        s.manager.setVisibility(
+            view(uri),
+            only(DetailCategory.CALORIES, Visibility.SELF),
+            ActivityChanges(figures = FiguresChange(elapsedTime = 60)),
+        )
         s.outbox.drain()
         assertEquals(3000, record(uri)?.elapsedTime)
         assertEquals(0, s.db.outbox().pending(pds.did.value).size, "the rest of the move was applied")
@@ -332,7 +353,7 @@ class FigurePlacesTest {
         val entry = view(warmUp, combinedInto = both)
         val rebuild = assertNotNull(s.manager.readForRebuild(entry))
         val change = FiguresChange(startedAt = start - 10.minutes, distance = FigureEdit(3_000))
-        s.manager.setVisibility(entry, VisibilityChoice.PUBLIC, figures = change, rebuild = rebuild)
+        s.manager.setVisibility(entry, VisibilityChoice.PUBLIC, ActivityChanges(figures = change, rebuild = rebuild))
         s.outbox.drain()
 
         assertEquals(3_000, record(warmUp)?.distance)
@@ -349,13 +370,17 @@ class FigurePlacesTest {
         val s = pds.session()
         val (warmUp, both) = s.combined()
         val sets = listOf(WorkoutSet(category = "squat", reps = 10))
-        s.manager.setVisibility(view(both), VisibilityChoice.PUBLIC, sets = SetsChange(sets))
+        s.manager.setVisibility(view(both), VisibilityChoice.PUBLIC, ActivityChanges(sets = SetsChange(sets)))
         s.outbox.drain()
         val sources = record(both)?.combined?.sources
 
         val entry = view(warmUp, combinedInto = both)
         val rebuild = s.manager.readForRebuild(entry)
-        s.manager.setVisibility(entry, VisibilityChoice.PUBLIC, figures = FiguresChange(distance = FigureEdit(3_000)), rebuild = rebuild)
+        s.manager.setVisibility(
+            entry,
+            VisibilityChoice.PUBLIC,
+            ActivityChanges(figures = FiguresChange(distance = FigureEdit(3_000)), rebuild = rebuild),
+        )
         s.outbox.drain()
         assertEquals(1, record(both)?.setCount)
         assertEquals(sources, record(both)?.combined?.sources)

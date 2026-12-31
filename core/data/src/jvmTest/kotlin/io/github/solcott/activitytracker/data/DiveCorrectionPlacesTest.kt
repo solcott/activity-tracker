@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityChanges
 import io.github.solcott.activitytracker.data.activity.ActivityDraft
 import io.github.solcott.activitytracker.data.activity.ActivityEdit
 import io.github.solcott.activitytracker.data.activity.DiveChange
@@ -89,7 +90,7 @@ class DiveCorrectionPlacesTest {
         send(of, change, RecordingCharts(feed.streams(uri)))
 
     private suspend fun FakeAthletePds.Session.send(of: ActivityView, change: DiveChange, charts: RecordingCharts) =
-        manager.setVisibility(of, VisibilityChoice.PUBLIC, figures = FiguresChange(dive = change), recording = charts)
+        manager.setVisibility(of, VisibilityChoice.PUBLIC, ActivityChanges(figures = FiguresChange(dive = change), recording = charts))
 
     private val number = DiveChange(diveNumber = FigureEdit(212))
     private val sight = DiveChange(visibility = FigureEdit(2500))
@@ -223,9 +224,7 @@ class DiveCorrectionPlacesTest {
         s.manager.setVisibility(
             entry,
             VisibilityChoice.PUBLIC,
-            figures = change,
-            rebuild = rebuild,
-            recording = RecordingCharts(s.feed.streams(used)),
+            ActivityChanges(figures = change, rebuild = rebuild, recording = RecordingCharts(s.feed.streams(used))),
         )
         s.outbox.drain()
         val member = assertNotNull(record(used)?.dive)
