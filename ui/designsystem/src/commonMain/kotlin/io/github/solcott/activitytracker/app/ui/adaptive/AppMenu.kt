@@ -105,10 +105,12 @@ fun AppMoreMenu(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     tint: Color = Color.Unspecified,
+    /** Behind the button, for one over a photo ([OverPhoto]). */
+    container: Color = Color.Unspecified,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
-        AppIconButton(AppIcon.More, label, onClick = { open = true }, enabled = enabled, tint = tint)
+        AppIconButton(AppIcon.More, label, onClick = { open = true }, enabled = enabled, tint = tint, container = container)
         AppMenu(expanded = open, onDismiss = { open = false }, items = items)
     }
 }

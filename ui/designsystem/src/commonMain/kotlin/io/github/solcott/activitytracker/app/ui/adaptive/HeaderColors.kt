@@ -92,8 +92,23 @@ val PodiumGold: Color = Color(0xFFF5B83D)
 /** A medallion's number and the "You" tag's words on [PodiumGold]. */
 val OnPodiumGold: Color = Color(0xFF271900)
 
+/** The header's black-violet, for what darkens a photo. */
+private val BlackViolet = Color(red = 0.09f, green = 0.06f, blue = 0.16f)
+
 /** Behind a button over a photo ([PageHeader.UnderPhoto]): black-violet, dark enough for its white label over a white picture. */
-val OverPhoto: Color = Color(red = 0.09f, green = 0.06f, blue = 0.16f, alpha = 0.66f)
+val OverPhoto: Color = BlackViolet.copy(alpha = 0.66f)
+
+/**
+ * Behind a profile portrait's words, from their top down, easing to nothing above them (DESIGN.md "Profile portrait"): over a white photo
+ * the name stays above 9:1 and the muted handle above 5:1.
+ */
+val PortraitShade: Color = BlackViolet.copy(alpha = 0.8f)
+
+/** A badge's chip on a portrait: white enough to show over any photo's shade, with white on it (above 4.5:1). */
+val PortraitBadge: Color = Color.White.copy(alpha = 0.16f)
+
+/** The initial standing on dusk where a portrait has no photo: a lifted dusk, decoration only. */
+val PortraitLetter: Color = Color(0xFF4A3A78)
 
 /** The page's own colours, read outside a header ([pageColors]) for what keeps them inside it. */
 @Immutable

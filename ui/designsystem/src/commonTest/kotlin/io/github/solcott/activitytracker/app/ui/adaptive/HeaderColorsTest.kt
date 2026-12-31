@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.ui.adaptive
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeDark
 import io.github.solcott.activitytracker.app.ui.theme.WebChromeLight
@@ -65,11 +66,33 @@ class HeaderColorsTest {
         assertTrue(failed.isEmpty(), failed.joinToString())
     }
 
+    @Test
+    fun aPortraitsWordsReadOverAnyPhoto() {
+        val photos = listOf("white" to Color.White, "black" to Color.Black, "mid-grey" to Color.Gray)
+        val muted = Color.White.copy(alpha = 0.8f)
+        val failed = photos.flatMap { (name, photo) ->
+            val shaded = PortraitShade.compositeOver(photo)
+            val chip = PortraitBadge.compositeOver(shaded)
+            val button = OverPhoto.compositeOver(photo)
+            listOf(
+                    Triple("the name", contrast(Color.White, shaded), NAME),
+                    Triple("the handle", contrast(muted.compositeOver(shaded), shaded), HANDLE),
+                    Triple("a badge", contrast(Color.White, chip), TEXT),
+                    Triple("a bar button", contrast(Color.White, button), TEXT),
+                )
+                .filter { it.second < it.third }
+                .map { "${it.first} over $name: ${it.second} < ${it.third}" }
+        }
+        assertTrue(failed.isEmpty(), failed.joinToString("\n"))
+    }
+
     private fun contrast(a: Color, b: Color): Float =
         (max(a.luminance(), b.luminance()) + 0.05f) / (min(a.luminance(), b.luminance()) + 0.05f)
 
     private companion object {
         const val TEXT = 4.5f
         const val BOUNDARY = 3f
+        const val NAME = 9f
+        const val HANDLE = 5f
     }
 }

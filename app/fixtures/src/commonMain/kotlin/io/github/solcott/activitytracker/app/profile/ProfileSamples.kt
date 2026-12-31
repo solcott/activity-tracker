@@ -294,6 +294,22 @@ object ProfileSamples {
         get() {
             fun withViewer(viewer: ProfileViewerState) = profile.copy(viewer = viewer)
             return mapOf(
+                // The portrait (profile/profile-page): with a photo, one that can't be loaded, a long name with no photo, and every badge.
+                "photo" to state(ContentStates.loaded(profile.copy(avatar = "https://example.test/alice.jpg"))),
+                "photoFailed" to state(ContentStates.loaded(profile.copy(avatar = "https://example.test/missing.jpg"))),
+                "longName" to
+                    state(ContentStates.loaded(profile.copy(displayName = "Erin Castellanos-Whitfield", handle = Handle("erin.test")))),
+                "allBadges" to
+                    state(
+                        ContentStates.loaded(
+                            profile.copy(
+                                avatar = "https://example.test/alice.jpg",
+                                viewer = ProfileViewerState(followedBy = follow),
+                                followPolicy = FollowPolicy.APPROVE,
+                                verifiedBy = listOf(VerificationFakes.bluesky),
+                            ),
+                        ),
+                    ),
                 // A bio that mentions a person and a trail, both links (feed/mentions).
                 "mentions" to
                     MentionSamples.text("Rides Wiggly Woods most weekends, usually with @winnie.test.", MentionSamples.winnie).let {
