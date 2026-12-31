@@ -95,7 +95,7 @@ Screens one tap under the tabs that read flat beside the feed, club, activity an
 | G1 | `bolder-leaderboards` | planned in full | One shared row behind seven boards, and amber is already the podium's colour, so it gains the most for the least new design. |
 | G2 | `bolder-goals` | planned in full | Replaces the locked rule that keeps the week strip in ink. Its week strip is shared with the club page. |
 | G3 | `bolder-profiles` | planned in full | Makes a profile the third page to open on a band of colour, which changes a named rule in DESIGN.md. |
-| G4 | `zone-bars-in-training-zones` | planned in full | Small: the zones are already in the page's state. |
+| G4 | `zone-bars-in-training-zones` | archived | Small: the zones are already in the page's state. |
 | G5 | `richer-starred-segments` | planned in full | Small: the line and the viewer's best time are already served with each star. Fixes which session is the best on a ranked lap track. |
 
 ## Suggested next starts
