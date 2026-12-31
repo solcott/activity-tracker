@@ -29,7 +29,7 @@ On a phone it is as tall as the window is wide, at most 400dp and at most 55% of
 | 840dp and wider | heads the 400dp pane, square, 12dp corners, under the page's own bar |
 
 ### D2. The words and the shade
-Name at 40sp bold, 32sp when it takes more than one line, the handle and badges under it, 16dp in from the sides and foot. The shade is the header's black-violet at 80% from the words' top down, easing to nothing over the 96dp above. Over a white photo that keeps the name above 9:1 and the muted handle above 5:1. It is measured from the words, so it grows with them. The bar's buttons take `OverPhoto`.
+Name at 40sp bold, 32sp when it takes more than one line, the handle and badges under it, 16dp in from the sides and foot. The shade is the header's black-violet at 80% from the words' top down, easing to nothing over the 96dp above. Over a white photo that keeps the name above 9:1 and the muted handle above 5:1. It is measured from the words, so it grows with them. The bar's buttons take `OverPhoto`. Where the photo runs under the status bar, a second black shade, 55% at the top and gone 110dp down, keeps the status bar and those buttons clear of a very white photo.
 
 ### D3. No photo
 Dusk, with the first letter of the name at about 420dp, cropped by the trailing edge, in a lifted dusk `#4A3A78`. The letter is the one the avatar's placeholder uses. A blurred, blocked or withheld photo follows what `Avatar` does today, drawn at the header's size.
