@@ -126,9 +126,15 @@ private fun Head(state: GoalDetailState, detail: GoalHistory) {
     }
 }
 
-/** This period: its figure large, how it stands, and its bar. */
+/** This period, as the taller panel; an event or a mark has its figure, how it stands and no panel. */
 @Composable
 private fun ThisPeriod(state: GoalDetailState, detail: GoalHistory) {
+    val panel = state.panel(detail)
+    if (panel != null) {
+        // The head keeps the rest of the gap.
+        AppGroup(top = PageRhythm.GroupGap, inset = 0.dp) { GoalContentPanel(panel, tall = true) }
+        return
+    }
     val progress = state.progress(detail) ?: return
     GoalFigureGroup(
         progress.string(),

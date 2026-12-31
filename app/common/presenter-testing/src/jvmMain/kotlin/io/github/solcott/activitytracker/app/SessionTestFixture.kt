@@ -504,6 +504,9 @@ class SessionTestFixture {
     /** The `getGoals` requests the AppView answered, by actor. */
     val goalRequests = mutableListOf<String>()
 
+    /** The goals `getGoal` was asked for, by URI. */
+    val goalReads = mutableListOf<String>()
+
     /** The athlete's `gear.autoAssign` record in `self`, as JSON; null for none. */
     var gearAutoAssign: String? = null
 
@@ -774,6 +777,7 @@ class SessionTestFixture {
 
                     "/xrpc/${Nsid.GOAL_GET_GOAL}" -> {
                         val uri = request.url.parameters["uri"].orEmpty()
+                        goalReads += uri
                         val output =
                             goalHistories[uri]
                                 ?: servedGoals.firstOrNull { it.uri.value == uri }?.let { GetGoal.Output(it, periods = emptyList()) }

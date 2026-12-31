@@ -83,9 +83,7 @@ class GoalTextsTest {
     }
 
     @Test
-    fun aLongerGoalSaysHowItStandsAgainstEvenPace() {
-        assertEquals("248 km · 3 days ahead", GoalTexts.spanLine(december(248_000), today, metric).read())
-        assertEquals("100 km · 5 days behind", GoalTexts.spanLine(december(100_000), today, metric).read())
+    fun aLongerGoalsChartSaysHowItStandsAgainstEvenPace() {
         assertEquals("December: 248 of 600 km, 3 days ahead", GoalTexts.paceChart(december(248_000), today, metric).read())
     }
 

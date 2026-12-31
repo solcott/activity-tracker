@@ -1,9 +1,8 @@
 import SwiftUI
 
 /// The athlete's Goals page (goals/goals-page), drawn from the states `GoalsPresenter` publishes as the shared `GoalsUi` lays it out: This
-/// week (the kicker and sentence, the week strip, a row per weekly goal over its bar, a skipped one dimmed with Undo, and the last weeks as
-/// bars), then a section per kind of longer goal (a span with its running total against even pace, or its bar; an event with its date
-/// block), and the paused goals folded into one strip. With no goals it offers a goal of each kind. New goal and Pause goals are the bar's.
+/// week (the kicker and sentence, a panel per weekly goal, and the last weeks as bars), then a section per kind of longer goal (a panel per
+/// goal with a running total or club goal; an event with its date block), and the paused goals folded into one strip. With no goals it offers a goal of each kind. New goal and Pause goals are the bar's.
 /// Every word, figure and chart is Kotlin's (`GoalsState`, `GoalTexts`, `GoalCharts`).
 struct GoalsView: View {
     let state: GoalsState
@@ -34,8 +33,8 @@ struct GoalsView: View {
                             switch card.kind {
                             case .Events: eventRow(goal)
                             case .Marks: markRow(goal)
-                            case .Club: clubRow(goal)
-                            default: longerRow(page, goal)
+                            case .Club: clubRow(goal, first: goal.uri.value == firstURI(card))
+                            default: longerRow(goal, first: goal.uri.value == firstURI(card))
                             }
                         }
                     } heading: {
@@ -69,169 +68,114 @@ struct GoalsView: View {
         .pullToRefresh(refreshing: refreshing(state.content, .LoadGoals)) { send(GoalsEvent.Refresh.shared) }
     }
 
-    /// This week: the kicker, the sentence, the week strip (own page only), a row per weekly goal and the last weeks as bars.
+    /// This week: the kicker, the sentence, a panel per weekly goal and the last weeks as bars.
     private func weekGroup(_ page: GoalsPage, _ week: GoalWeek) -> some View {
-        OpenGroup(top: 12) {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    GoalKicker(text: state.weekKicker(week: week))
-                    Text(state.weekSentence(week: week)).font(.title3.weight(.semibold))
-                }
-                if state.showsWeekStrip {
-                    WeekStrip(
-                        days: state.weekDays(week: week).elements(as: WeekDay.self),
-                        spoken: AppStrings.string(state.weekStripSpoken(week: week)), onDay: { _ in })
-                }
+        let goals = week.goals.elements(as: GoalView.self)
+        return OpenGroup(top: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                GoalKicker(text: state.weekKicker(week: week))
+                Text(state.weekSentence(week: week)).font(.title3.weight(.semibold))
             }
-            .openRow(bottom: 6)
-            ForEach(week.goals.elements(as: GoalView.self), id: \.uri.value) { goal in weekRow(goal) }
+            .openRow(bottom: 14)
+            ForEach(goals, id: \.uri.value) { goal in weekRow(goal, first: goal.uri.value == goals.first?.uri.value) }
             if let bars = state.recentBars(page: page) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(bars.spoken).font(.caption).foregroundStyle(.secondary)
                     PeriodBars(chart: bars, height: 56, labelled: false)
                 }
-                // The last 8 weeks on the tile tone, set apart from this week's rows above.
+                // The last 8 weeks on the tile tone, set apart from this week's panels above.
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .openRow(top: 8)
+                .openRow(top: 16)
             }
         }
     }
 
-    /// A weekly goal: its name and figure (with a check once met) over its bar, opening its page; skipped, it's dimmed with Skipped this
-    /// week and Undo.
-    private func weekRow(_ goal: GoalView) -> some View {
-        let skipped = state.isSetAside(goal: goal)
-        return VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(state.name(goal: goal)).frame(maxWidth: .infinity, alignment: .leading).opacity(skipped ? 0.55 : 1)
-                    if let badge = state.setAsideBadge(goal: goal) {
-                        Text(badge).font(.caption).foregroundStyle(.secondary)
-                    } else {
-                        if let progress = state.progress(goal: goal) {
-                            Text(progress).font(.subheadline.weight(.semibold))
-                        }
-                        if state.isMet(goal: goal) {
-                            Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)
-                        }
-                    }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(state.spoken(goal: goal)))
-                if state.offersUndoSkip(goal: goal) {
-                    AppTextButton(.goalUndo) { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) }
-                }
-            }
-            GoalBar(
-                share: state.share(goal: goal), pace: skipped ? nil : state.paceShare(goal: goal), dimmed: skipped)
-            if let saidSo = state.saidSo(goal: goal), let by = state.markedBy(goal: goal) {
-                // The activity showing the mark, to its athlete alone; it opens that activity, not the goal (goals/goal-met-marks).
-                Button {
-                    send(GoalsEvent.OpenActivity(uri: by.uri.value))
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Image(AppIcon.goalMet)
-                            Text(saidSo).font(.subheadline.weight(.medium))
-                        }
-                        if let line = state.markLine(goal: goal) {
-                            Text(line).font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }
-                    // A button's label centres its lines; these read as a paragraph.
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .tint(Color(.label))
-            }
+    /// A weekly goal's panel, opening its page, and under it the activity that showed its mark.
+    @ViewBuilder private func weekRow(_ goal: GoalView, first: Bool) -> some View {
+        if let panel = state.panel(goal: goal) {
+            GoalPanel(content: panel, open: { open(goal) }, undo: { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) })
+                .openRow(top: first ? 0 : Self.panelGap, picture: true)
         }
-        // A weekly goal shows only in this card, so its row is the way to its page; Undo keeps its own tap.
-        .contentShape(Rectangle())
-        .onTapGesture { open(goal) }
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { open(goal) }
-        .buttonStyle(.borderless)
-    }
-
-    /// A longer goal's running total on the page.
-    private static let paceHeight: CGFloat = 96
-
-    /// A longer goal: its name, its line ("248 km · 3 days ahead"), and its chart once its running total loads, else its bar.
-    private func longerRow(_ page: GoalsPage, _ goal: GoalView) -> some View {
-        let dimmed = state.isPaused(goal: goal)
-        return Button {
-            open(goal)
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(state.name(goal: goal)).foregroundStyle(Color(.label)).frame(maxWidth: .infinity, alignment: .leading)
-                    if state.isOwn { GoalAudience(visibility: goal.visibility) }
-                }
-                if let line = state.line(goal: goal) {
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
-                }
-                if let chart = state.paceChart(page: page, goal: goal) {
-                    LineChartView(chart: chart, height: Self.paceHeight, interactive: false).chartPanel()
-                } else if state.chartsTotal(page: page, goal: goal) {
-                    // A chart still loading keeps its height, so the card doesn't jump when it arrives.
-                    GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
-                        .frame(maxWidth: .infinity, minHeight: Self.paceHeight + 2 * ChartPanelStyle.padding, alignment: .bottomLeading)
-                } else if goal.current != nil {
-                    GoalBar(share: state.share(goal: goal), pace: state.paceShare(goal: goal), dimmed: dimmed)
-                }
-            }
-            .foregroundStyle(Color(.label))
-            .opacity(dimmed ? 0.55 : 1)
-            .padding(.vertical, 4)
-        }
-    }
-
-    /// A joined club goal (goals/club-goals), as a Distance & time goal is drawn: the club's avatar, the name, the club and sport, the club's
-    /// total against pace and its chart, and the athlete's share or the not-listed line with List me; one whose club goal is gone says why,
-    /// with Delete.
-    private func clubRow(_ goal: GoalView) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        if let saidSo = state.saidSo(goal: goal), let by = state.markedBy(goal: goal) {
+            // The activity showing the mark, to its athlete alone; it opens that activity, not the goal (goals/goal-met-marks).
             Button {
-                if let clubGoal = goal.clubGoal { send(GoalsEvent.OpenClubGoal(uri: clubGoal.uri.value)) }
+                send(GoalsEvent.OpenActivity(uri: by.uri.value))
             } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 12) {
-                        if let club = goal.clubGoal?.club { ClubAvatar(club: club, size: 36) }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(state.name(goal: goal)).foregroundStyle(Color(.label))
-                            if let line = state.clubLine(goal: goal) {
-                                // The label's own colour: `.secondary` in a borderless button is a shade of its tint.
-                                Text(line).font(.subheadline).foregroundStyle(Color(.secondaryLabel))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Image(AppIcon.goalMet)
+                        Text(saidSo).font(.subheadline.weight(.medium))
                     }
-                    if let total = state.clubTotal(goal: goal) {
-                        Text(total).font(.subheadline).foregroundStyle(Color(.label))
-                    }
-                    if let chart = state.clubChart(goal: goal) {
-                        LineChartView(chart: chart, height: Self.paceHeight, interactive: false).chartPanel()
-                    }
-                    if let gave = state.clubGave(goal: goal) {
-                        Text(gave).font(.subheadline.weight(.semibold)).foregroundStyle(Color(.label))
+                    if let line = state.markLine(goal: goal) {
+                        Text(line).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
+                // A button's label centres its lines; these read as a paragraph.
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.borderless)
-            // A goal whose club goal is gone has no page to open, so only Delete answers a tap.
-            .disabled(goal.clubGoal == nil)
-            if state.offersDeleteGone(goal: goal) {
-                AppDestructiveButton(.clubGoalDelete, small: true) { send(GoalsEvent.DeleteGone(uri: goal.uri.value)) }
-            }
-            if state.isNotListed(goal: goal) {
-                NotListedRow(
-                    text: ClubGoalTexts.shared.notListed,
-                    onListMe: state.canListMe(goal: goal) ? { send(GoalsEvent.ListMe(uri: goal.uri.value)) } : nil)
-            }
+            .tint(Color(.label))
+            .openRow(top: 8, bottom: 4)
         }
-        .padding(.vertical, 4)
+    }
+
+    /// Between the panels of a group.
+    private static let panelGap: CGFloat = 4
+
+    private func firstURI(_ card: GoalCard) -> String? {
+        card.goals.elements(as: GoalView.self).first?.uri.value
+    }
+
+    /// A longer goal's panel, saying its pace and, on the athlete's own page, who sees it; its chart is on its own page.
+    @ViewBuilder private func longerRow(_ goal: GoalView, first: Bool) -> some View {
+        if let panel = state.panel(goal: goal) {
+            GoalPanel(content: panel, open: { open(goal) }, undo: { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) })
+                .openRow(top: first ? 0 : Self.panelGap, picture: true)
+        }
+    }
+
+    /// A joined club goal (goals/club-goals), as a Distance & time goal is drawn: a panel under the club's avatar, the name and the club and
+    /// sport, with the club's total against pace, then the athlete's share or the not-listed line with List me. One whose club goal is gone
+    /// has no panel: it says why, with Delete.
+    @ViewBuilder private func clubRow(_ goal: GoalView, first: Bool) -> some View {
+        if let panel = state.panel(goal: goal), let clubGoal = goal.clubGoal {
+            GoalPanel(content: panel, open: { send(GoalsEvent.OpenClubGoal(uri: clubGoal.uri.value)) }) { muted in
+                HStack(spacing: 12) {
+                    ClubAvatar(club: clubGoal.club, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(panel.name).font(.callout)
+                        if let line = state.clubLine(goal: goal) {
+                            Text(line).font(.subheadline).foregroundStyle(muted)
+                        }
+                    }
+                }
+            }
+            .openRow(top: first ? 0 : Self.panelGap, picture: true)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(state.name(goal: goal))
+                if let line = state.clubLine(goal: goal) {
+                    Text(line).font(.subheadline).foregroundStyle(.secondary)
+                }
+                if state.offersDeleteGone(goal: goal) {
+                    AppDestructiveButton(.clubGoalDelete, small: true) { send(GoalsEvent.DeleteGone(uri: goal.uri.value)) }
+                }
+            }
+            .openInsets()
+        }
+        if let gave = state.clubGave(goal: goal) {
+            Text(gave).font(.subheadline.weight(.semibold)).openRow(top: 8, bottom: 4)
+        }
+        if state.isNotListed(goal: goal) {
+            NotListedRow(
+                text: ClubGoalTexts.shared.notListed,
+                onListMe: state.canListMe(goal: goal) ? { send(GoalsEvent.ListMe(uri: goal.uri.value)) } : nil
+            )
+            .openRow(top: 8, bottom: 4)
+        }
     }
 
     /// An event's or a mark's name over its line, filling the row's width up to what trails it; at the largest text who sees it goes under

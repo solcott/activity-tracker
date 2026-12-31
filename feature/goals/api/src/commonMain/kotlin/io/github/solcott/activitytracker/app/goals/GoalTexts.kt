@@ -296,13 +296,6 @@ object GoalTexts {
         return (start.daysUntil(today) + 1).toDouble() / (start.daysUntil(end) + 1)
     }
 
-    /** A one-span goal's line on its card: "248 km · 3 days ahead". */
-    fun spanLine(goal: GoalView, today: LocalDate, units: UnitSystem): AppText? {
-        val period = goal.current ?: return null
-        val figure = value(goal.record, period.value.toLong(), units)
-        return pace(period, today)?.let { AppText.dotted(figure, it) } ?: figure
-    }
-
     /** An event's line: its target time and distance, and the weeks to go ("3:30:00 · 42.2 km · 21 weeks to go"). */
     @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
     fun eventLine(record: GoalRecord, today: LocalDate, units: UnitSystem): AppText? {

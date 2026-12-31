@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.GoalKicker
+import io.github.solcott.activitytracker.app.ui.GoalPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
@@ -30,6 +31,9 @@ import io.github.solcott.activitytracker.app.ui.adaptive.highlight
 import io.github.solcott.activitytracker.app.ui.adaptive.highlightInset
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
+import io.github.solcott.activitytracker.composeApp.resources.Res
+import io.github.solcott.activitytracker.composeApp.resources.goal_undo
+import org.jetbrains.compose.resources.stringResource
 
 /** Who may see the goal, as the athlete's own pages mark it ("Only me"). */
 @Composable
@@ -40,6 +44,35 @@ fun GoalAudience(visibility: String?, modifier: Modifier = Modifier) {
         VisibilityTexts.markDescription(shown).string(),
         VisibilityTexts.markIcon(shown),
         modifier,
+    )
+}
+
+/** [content] as a [GoalPanel] under [title] (its goal's name unless the page says more), with who sees it and Undo where it has them. */
+@Composable
+fun GoalContentPanel(
+    content: GoalPanelContent,
+    modifier: Modifier = Modifier,
+    tall: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onUndo: (() -> Unit)? = null,
+    title: @Composable () -> Unit = { Text(content.name.string(), style = MaterialTheme.typography.bodyLarge) },
+) {
+    val audience = content.audience
+    GoalPanel(
+        figure = content.figure.string(),
+        trailing = content.trailing?.string(),
+        share = content.share,
+        pace = content.pace,
+        spoken = content.spoken.string(),
+        title = title,
+        modifier = modifier,
+        met = content.met,
+        setAside = content.setAside,
+        tall = tall,
+        onClick = onClick,
+        undoLabel = stringResource(Res.string.goal_undo).takeIf { content.offersUndo },
+        onUndo = onUndo,
+        mark = audience?.let { { GoalAudience(it) } },
     )
 }
 

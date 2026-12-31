@@ -35,7 +35,7 @@ internal const val RECENT_WEEKS = 8
 /**
  * An athlete's Goals page (goals/goals-page), read again on Retry or Refresh and after every change to the athlete's own goals this session
  * ([GoalRepository.changes]), which lays queued changes over what the AppView serves. This week's chart reads its goal's last 8 weeks once
- * the page knows which goal that is, and each one-span goal's card its running total.
+ * the page knows which goal that is. No goal's running total is read here: each goal's own page charts it.
  */
 @Suppress("CyclomaticComplexMethod") // One event handler for the page's own goals, marks and club goals.
 @CircuitInject(GoalsScreen::class, SessionScope::class)
@@ -66,14 +66,6 @@ fun GoalsPresenter(
             val uri = chartGoal ?: return@produceState
             value = runSuspendCatching { goals.goal(uri, RECENT_WEEKS).periods.reversed() }.getOrDefault(value)
         }
-    val charted = content.data?.chartedGoals?.map { it.uri }.orEmpty()
-    val series by
-        produceState(emptyList<GoalSeries>(), charted, changes, reload.key) {
-            value = charted.mapNotNull { uri ->
-                runSuspendCatching { goals.goal(uri, limit = 1).series }.getOrNull()?.let { GoalSeries(uri.value, it.toImmutableList()) }
-                    ?: value.firstOrNull { it.uri == uri.value }
-            }
-        }
     val emptyOwn = isOwn && content.data?.isEmpty == true
     val fromClubs by
         produceState(emptyList<ClubGoalView>(), emptyOwn, changes, reload.key) {
@@ -86,9 +78,8 @@ fun GoalsPresenter(
         content.copy(
             data =
                 content.data?.let { page ->
-                    val withSeries =
-                        page.copy(series = series.toImmutableList(), fromClubs = fromClubs.takeIf { emptyOwn }.orEmpty().toImmutableList())
-                    withSeries.week?.let { withSeries.copy(week = it.copy(recent = recent.toImmutableList())) } ?: withSeries
+                    val withClubs = page.copy(fromClubs = fromClubs.takeIf { emptyOwn }.orEmpty().toImmutableList())
+                    withClubs.week?.let { withClubs.copy(week = it.copy(recent = recent.toImmutableList())) } ?: withClubs
                 },
         )
 

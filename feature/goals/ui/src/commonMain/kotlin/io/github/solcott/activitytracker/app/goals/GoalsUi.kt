@@ -4,11 +4,9 @@ package io.github.solcott.activitytracker.app.goals
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,23 +19,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.ui.ClubAvatar
-import io.github.solcott.activitytracker.app.ui.GoalBar
 import io.github.solcott.activitytracker.app.ui.GoalKicker
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.NotListedRow
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.WeekStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
@@ -46,15 +38,11 @@ import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppStripRows
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSummaryStrip
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTileDefaults
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.flushEnd
-import io.github.solcott.activitytracker.app.ui.chart.PaceChart
 import io.github.solcott.activitytracker.app.ui.chart.PeriodBars
 import io.github.solcott.activitytracker.app.ui.errorItem
 import io.github.solcott.activitytracker.app.ui.string
@@ -67,7 +55,6 @@ import io.github.solcott.activitytracker.composeApp.resources.goal_more
 import io.github.solcott.activitytracker.composeApp.resources.goal_new
 import io.github.solcott.activitytracker.composeApp.resources.goal_paused_strip
 import io.github.solcott.activitytracker.composeApp.resources.goal_pauses_title
-import io.github.solcott.activitytracker.composeApp.resources.goal_undo
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import kotlinx.collections.immutable.persistentListOf
@@ -119,20 +106,23 @@ private fun LazyListScope.pageItems(state: GoalsState, page: GoalsPage) {
     page.week?.let { week -> item(key = "week") { WeekGroup(state, page, week) } }
     page.cards.forEach { card ->
         item(key = "card-${card.kind}") {
-            AppRowGroup(card.goals, title = state.cardTitle(card).string(), inset = 0.dp) { _, goal ->
-                when (card.kind) {
-                    GoalCardKind.Events -> EventRow(state, goal)
-                    GoalCardKind.Marks -> MarkRow(state, goal)
-                    GoalCardKind.Club -> ClubGoalRow(state, goal)
-                    else -> LongerGoalRow(state, page, goal)
-                }
+            val title = state.cardTitle(card).string()
+            when (card.kind) {
+                GoalCardKind.Events -> AppRowGroup(card.goals, title = title, inset = 0.dp) { _, goal -> EventRow(state, goal) }
+                GoalCardKind.Marks -> AppRowGroup(card.goals, title = title, inset = 0.dp) { _, goal -> MarkRow(state, goal) }
+                else ->
+                    AppGroup(title = title, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(PANEL_GAP)) {
+                        card.goals.forEach { goal ->
+                            if (card.kind == GoalCardKind.Club) ClubGoalPanel(state, goal) else LongerGoalPanel(state, goal)
+                        }
+                    }
             }
         }
     }
     if (page.paused.isNotEmpty()) item(key = "paused") { PausedStrip(state, page) }
 }
 
-/** This week: the kicker, the sentence, the week strip, a row per weekly goal and the last 8 weeks. */
+/** This week: the kicker, the sentence, a panel per weekly goal and the last 8 weeks. */
 @Composable
 private fun WeekGroup(state: GoalsState, page: GoalsPage, week: GoalWeek) {
     AppGroup(top = 0.dp, inset = 0.dp, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -140,10 +130,9 @@ private fun WeekGroup(state: GoalsState, page: GoalsPage, week: GoalWeek) {
             GoalKicker(state.weekKicker(week))
             Text(state.weekSentence(week).string(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         }
-        if (state.showsWeekStrip) WeekStrip(state.weekDays(week), state.weekStripSpoken(week).string(), onDay = {})
-        Column { AppStripRows(week.goals) { _, goal -> WeekGoalRow(state, goal) } }
+        Column(verticalArrangement = Arrangement.spacedBy(PANEL_GAP)) { week.goals.forEach { WeekGoalPanel(state, it) } }
         state.recentBars(page)?.let { bars ->
-            // The last 8 weeks on the tile tone, set apart from this week's rows above.
+            // The last 8 weeks on the tile tone, set apart from this week's panels above.
             Column(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(AppTileDefaults.color).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -159,49 +148,13 @@ private fun WeekGroup(state: GoalsState, page: GoalsPage, week: GoalWeek) {
     }
 }
 
-/** A weekly goal: its name and figure (with a check once met) over its bar; skipped, it's dimmed with Skipped this week and Undo. */
+/** A weekly goal's panel, and under it the activity that met it. A weekly goal shows only here, so its panel is the way to its page. */
 @Composable
-private fun WeekGoalRow(state: GoalsState, goal: GoalView) {
-    val send = state.eventSink
-    val skipped = state.isSetAside(goal)
-    val spoken = state.spoken(goal).string()
-    // A weekly goal shows only here, so its row is the way to its page.
-    GoalRow(onClick = { send(GoalsEvent.Open(goal.uri.value)) }, placement = HighlightPlacement.Row) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        state.name(goal).string(),
-                        Modifier.weight(1f).alpha(if (skipped) DIMMED else 1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    val badge = state.setAsideBadge(goal)
-                    if (badge != null) {
-                        Text(
-                            badge.string(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        state.progress(goal)?.let {
-                            Text(it.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        }
-                        if (state.isMet(goal)) PlatformIcon(AppIcon.Check, contentDescription = null, Modifier.size(18.dp))
-                    }
-                }
-                if (state.offersUndoSkip(goal)) {
-                    AppTextButton(onClick = { send(GoalsEvent.Skip(goal.uri.value, undo = true)) }, Modifier.flushEnd()) {
-                        Text(stringResource(Res.string.goal_undo))
-                    }
-                }
-            }
-            GoalBar(state.share(goal), state.paceShare(goal).takeUnless { skipped }, dimmed = skipped)
-            MarkedBy(state, goal)
-        }
+private fun WeekGoalPanel(state: GoalsState, goal: GoalView) {
+    val content = state.panel(goal) ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(PANEL_GAP)) {
+        LongerGoalPanel(state, goal, content)
+        MarkedBy(state, goal)
     }
 }
 
@@ -227,31 +180,15 @@ private fun MarkedBy(state: GoalsState, goal: GoalView) {
     }
 }
 
-/** A longer goal: name, its line ("248 km · 3 days ahead"), and its chart once its running total loads, else its bar. */
+/** A goal with a running total, as a panel that opens its page. */
 @Composable
-private fun LongerGoalRow(state: GoalsState, page: GoalsPage, goal: GoalView) {
-    val dimmed = goal.isPaused
-    GoalRow(onClick = { state.eventSink(GoalsEvent.Open(goal.uri.value)) }) {
-        Column(Modifier.alpha(if (dimmed) DIMMED else 1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(state.name(goal).string(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                if (state.isOwn) GoalAudience(goal.visibility)
-            }
-            state.line(goal)?.let {
-                Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            val chart = state.paceChart(page, goal)
-            when {
-                chart != null -> AppChartPanel { PaceChart(chart, height = PACE_HEIGHT) }
-                // A chart still loading keeps its panel's height, so the page doesn't jump when it arrives.
-                state.chartsTotal(page, goal) ->
-                    Box(Modifier.fillMaxWidth().height(PACE_PANEL_HEIGHT), contentAlignment = Alignment.BottomStart) {
-                        GoalBar(state.share(goal), state.paceShare(goal), dimmed = dimmed)
-                    }
-                goal.current != null -> GoalBar(state.share(goal), state.paceShare(goal), dimmed = dimmed)
-            }
-        }
-    }
+private fun LongerGoalPanel(state: GoalsState, goal: GoalView, content: GoalPanelContent? = state.panel(goal)) {
+    if (content == null) return
+    GoalContentPanel(
+        content,
+        onClick = { state.eventSink(GoalsEvent.Open(goal.uri.value)) },
+        onUndo = { state.eventSink(GoalsEvent.Skip(goal.uri.value, undo = true)) },
+    )
 }
 
 /** An event: its date block, name and line ("Under 3:30 · 21 weeks to go"). */
@@ -280,40 +217,51 @@ private fun MarkRow(state: GoalsState, goal: GoalView) {
 }
 
 /**
- * A joined club goal (goals/club-goals), drawn as a Distance & time goal is: the club's avatar, the name, the club and sport under it, the
- * club's total against pace and its chart, and the athlete's share or the not-listed line with List me. A goal whose club goal is gone says
- * why, with Delete.
+ * A joined club goal (goals/club-goals), as a panel under the club's avatar, the name, and the club and sport, with the athlete's share or
+ * the not-listed line with List me under it. A goal whose club goal is gone says why, with Delete.
  */
 @Composable
-private fun ClubGoalRow(state: GoalsState, goal: GoalView) {
+private fun ClubGoalPanel(state: GoalsState, goal: GoalView) {
     val clubGoal = goal.clubGoal
-    // A goal whose club goal is gone has no page to open: its row isn't a control, so only Delete answers a tap.
-    GoalRow(onClick = { clubGoal?.let { state.eventSink(GoalsEvent.OpenClubGoal(it.uri.value)) } }, enabled = clubGoal != null) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                clubGoal?.let { ClubAvatar(it.club, size = 36.dp) }
+    val content = state.panel(goal)
+    if (clubGoal == null || content == null) return GoneClubGoalRow(state, goal)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GoalContentPanel(content, onClick = { state.eventSink(GoalsEvent.OpenClubGoal(clubGoal.uri.value)) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClubAvatar(clubGoal.club, size = 36.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
+                    Text(content.name.string(), style = MaterialTheme.typography.bodyLarge)
                     state.clubLine(goal)?.let {
                         Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                if (state.offersDeleteGone(goal)) {
-                    AppDestructiveButton(onClick = { state.eventSink(GoalsEvent.DeleteGone(goal.uri.value)) }) {
-                        Text(stringResource(Res.string.club_goal_delete))
-                    }
+            }
+        }
+        state.clubGave(goal)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+        if (state.isNotListed(goal)) {
+            NotListedRow(
+                ClubGoalTexts.notListed.string(),
+                onListMe = { state.eventSink(GoalsEvent.ListMe(goal.uri.value)) }.takeIf { state.canListMe(goal) },
+            )
+        }
+    }
+}
+
+/** A goal whose club goal is gone: no page to open, so only Delete answers a tap. */
+@Composable
+private fun GoneClubGoalRow(state: GoalsState, goal: GoalView) {
+    GoalRow(onClick = {}, enabled = false) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(state.name(goal).string(), style = MaterialTheme.typography.bodyLarge)
+                state.clubLine(goal)?.let {
+                    Text(it.string(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            state.clubTotal(goal)?.let { Text(it.string(), style = MaterialTheme.typography.bodyMedium) }
-            state.clubChart(goal)?.let { AppChartPanel { PaceChart(it, height = PACE_HEIGHT) } }
-            state.clubGave(goal)?.let {
-                Text(it.string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            }
-            if (state.isNotListed(goal)) {
-                NotListedRow(
-                    ClubGoalTexts.notListed.string(),
-                    onListMe = { state.eventSink(GoalsEvent.ListMe(goal.uri.value)) }.takeIf { state.canListMe(goal) },
-                )
+            if (state.offersDeleteGone(goal)) {
+                AppDestructiveButton(onClick = { state.eventSink(GoalsEvent.DeleteGone(goal.uri.value)) }) {
+                    Text(stringResource(Res.string.club_goal_delete))
+                }
             }
         }
     }
@@ -408,10 +356,5 @@ private fun FromYourClubs(state: GoalsState, page: GoalsPage) {
     }
 }
 
-private const val DIMMED = 0.55f
-
-/** A longer goal's running total on the Goals page. */
-private val PACE_HEIGHT = 96.dp
-
-/** That chart with its panel's 12dp above and below. */
-private val PACE_PANEL_HEIGHT = PACE_HEIGHT + 24.dp
+/** The page between two panels. */
+private val PANEL_GAP = 4.dp

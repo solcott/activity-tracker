@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalViewerState
+import io.github.solcott.activitytracker.lexicon.app.GetGoal
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.uistate.hasLoaded
@@ -55,6 +56,20 @@ class GoalsPresenterTest {
         }
     }
 
+    /** Only This week's chart reads a goal; a longer goal is its panel, charted on its own page. */
+    @Test
+    fun noLongerGoalsRunningTotalIsRead() = runTest {
+        val weekly = TestGoals.weekly()
+        fixture.servedGoals += listOf(weekly, TestGoals.monthly())
+        // A period to show, so the test can wait for the chart's own read.
+        fixture.goalHistories[weekly.uri.value] = GetGoal.Output(weekly, periods = listOf(weekly.current!!))
+        test(GoalsScreen(fixture.did.value)) {
+            awaitUntil { it.content.data?.week?.recent?.isNotEmpty() == true }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(setOf(TestGoals.weekly().uri.value), fixture.goalReads.toSet())
+    }
+
     @Test
     fun anotherAthletesPageOffersNoChanges() = runTest {
         fixture.servedGoals += TestGoals.weekly(owner = "did:plc:bob")
@@ -62,7 +77,6 @@ class GoalsPresenterTest {
             val state = awaitUntil { it.content.hasLoaded }
             assertFalse(state.isOwn)
             assertFalse(state.offersNew)
-            assertFalse(state.offersSkip(state.content.data!!.week!!.goals.single()))
             cancelAndIgnoreRemainingEvents()
         }
     }

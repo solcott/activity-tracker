@@ -5,9 +5,6 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.UiError
-import io.github.solcott.activitytracker.app.calendar.WeekDay
-import io.github.solcott.activitytracker.app.calendar.WeekStrip
-import io.github.solcott.activitytracker.app.chart.LineChart
 import io.github.solcott.activitytracker.app.chart.PeriodBarChart
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
@@ -18,7 +15,6 @@ import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalStatus
 import io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 import io.github.solcott.activitytracker.lexicon.app.ClubStatSport
-import io.github.solcott.activitytracker.lexicon.app.GoalDayValue
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalMetBy
@@ -65,12 +61,7 @@ data class GoalWeek(
     val goals: ImmutableList<GoalView>,
     /** The first counting goal's last 8 weeks, this one last; empty until they load. */
     val recent: ImmutableList<GoalPeriodView> = persistentListOf(),
-    /** The days of the week with an activity that counted toward any of [goals]. */
-    val countedDays: ImmutableList<LocalDate> = persistentListOf(),
 )
-
-/** A one-span goal's running total by day, which its card charts. */
-@Immutable data class GoalSeries(val uri: String, val days: ImmutableList<GoalDayValue>)
 
 /** The page's goals, sorted into This week, a card per kind and the Paused strip. */
 @Immutable
@@ -79,15 +70,9 @@ data class GoalsPage(
     val cards: ImmutableList<GoalCard>,
     /** Goals paused with no end date, folded at the foot. */
     val paused: ImmutableList<GoalView>,
-    /** The cards' one-span goals' running totals, as they load. */
-    val series: ImmutableList<GoalSeries> = persistentListOf(),
     /** On the athlete's own empty page, their clubs' goals in progress they haven't joined: From your clubs (goals/club-goals). */
     val fromClubs: ImmutableList<ClubGoalView> = persistentListOf(),
 ) {
-    /** The goals whose cards chart a running total: one-span, not events. */
-    val chartedGoals: List<GoalView>
-        get() = cards.flatMap { it.goals }.filter { it.cardKind == GoalCardKind.Volume && !it.record.repeats && !it.isPaused }
-
     /** No goals at all: the page shows Set your first goal. */
     val isEmpty: Boolean
         get() = week == null && cards.isEmpty() && paused.isEmpty()
@@ -112,17 +97,7 @@ data class GoalsPage(
                     .takeIf { it.isNotEmpty() }
                     ?.let {
                         val start = goalPeriodStart(GoalEvery.WEEK, today)
-                        GoalWeek(
-                            start = start,
-                            end = goalPeriodEnd(GoalEvery.WEEK, start),
-                            goals = it.toImmutableList(),
-                            countedDays =
-                                it.flatMap { goal -> goal.current?.countedDays.orEmpty() }
-                                    .mapNotNull(::goalDate)
-                                    .distinct()
-                                    .sorted()
-                                    .toImmutableList(),
-                        )
+                        GoalWeek(start = start, end = goalPeriodEnd(GoalEvery.WEEK, start), goals = it.toImmutableList())
                     }
             val cards =
                 GoalCardKind.entries.mapNotNull { kind ->
@@ -186,51 +161,29 @@ data class GoalsState(
     /** Whether the menu offers Pause goals: own, with something to pause. */
     fun offersPauseSeveral(page: GoalsPage): Boolean = isOwn && (page.week != null || page.cards.isNotEmpty())
 
-    /** Whether a goal's row offers Skip or its Undo: own weekly goals. */
-    fun offersSkip(goal: GoalView): Boolean = isOwn && goal.record.repeats
-
     /** This week's sentence, so the card always opens on one: what's left, or why nothing counts ("Paused until Dec 24"). */
     fun weekSentence(week: GoalWeek): AppText =
         GoalTexts.weekSentence(week.goals.filter { it.counts }, today, week.end, units) ?: GoalTexts.weekSetAside(week.goals)
 
-    /** Whether [goal]'s card draws a running total, so its row keeps the chart's height while it loads. */
-    fun chartsTotal(page: GoalsPage, goal: GoalView): Boolean = goal in page.chartedGoals
-
     fun weekKicker(week: GoalWeek): AppText = GoalTexts.weekKicker(week.start, week.end)
-
-    /** A weekly row's figure, "22 of 40 km". */
-    fun progress(goal: GoalView): AppText? = goal.current?.let { GoalTexts.progress(goal.record, it, units) }
 
     fun name(goal: GoalView): AppText = GoalTexts.name(goal.record, units)
 
-    /** A longer goal's line: "248 km · 3 days ahead", an event's weeks to go, "Starts Jan 4", or "Paused until Jan 4". */
+    /**
+     * An event's or mark's line: weeks to go, "Best 4:05 · 5 s to go", "Starts Jan 4" or "Paused until Jan 4"; null for a goal with a
+     * panel.
+     */
     fun line(goal: GoalView): AppText? =
         when {
             goal.state == GoalState.PAUSED -> GoalTexts.paused(goal.pausedUntil)
             goal.state == GoalState.UPCOMING -> GoalTexts.starts(goal.record)
             goal.cardKind == GoalCardKind.Events -> GoalTexts.eventLine(goal.record, today, units)
             goal.cardKind == GoalCardKind.Marks -> MarkTexts.line(goal)
-            else -> GoalTexts.spanLine(goal, today, units)
+            else -> null
         }
 
-    /**
-     * Whether This week shows its week strip: only on the athlete's own page, since the AppView serves the days that counted to them alone,
-     * and an unmarked strip would tell anyone else nothing was done.
-     */
-    val showsWeekStrip: Boolean
-        get() = isOwn
-
-    /** The days of This week, those that counted ringed. */
-    fun weekDays(week: GoalWeek): ImmutableList<WeekDay> =
-        WeekStrip.days(today, week.countedDays.associateWith { AppText.named("goal_day_counted") })
-
-    /** What a screen reader reads for the week strip: "Counted on 3 days". */
-    fun weekStripSpoken(week: GoalWeek): AppText = AppText.count("goal_days_counted", week.countedDays.size)
-
-    /** A weekly row's bar: its value as a share of the target, and even pace's. */
-    fun share(goal: GoalView): Double = GoalTexts.share(goal)
-
-    fun paceShare(goal: GoalView): Double? = GoalTexts.paceShare(goal, today)
+    /** [goal]'s panel; null for an event, a mark or a club goal that's gone, which keep their rows. */
+    fun panel(goal: GoalView): GoalPanelContent? = GoalPanels.of(goal, today, units, isOwn)
 
     /** A mark's trailing figure on its card: its best, or a dash with none (goals/goal-marks). */
     fun markFigure(goal: GoalView): AppText = MarkTexts.figure(goal)
@@ -266,41 +219,11 @@ data class GoalsState(
     private fun markSport(by: GoalMetBy): AppText =
         AppText.named("goal_mark_sport_${by.sport?.takeIf { it in ClubStatSport.all } ?: ClubStatSport.OTHER}")
 
-    /** Whether [goal]'s current period is skipped: its row dims and offers Undo. Swift reads it here, not as the extension. */
-    fun isSkipped(goal: GoalView): Boolean = goal.isSkipped
-
-    /** Whether [goal] is paused: its card row dims. */
-    fun isPaused(goal: GoalView): Boolean = goal.isPaused
-
-    /** Whether a weekly row is dimmed: skipped or paused, so it leaves the sentence. */
-    fun isSetAside(goal: GoalView): Boolean = goal.isSkipped || goal.isPaused
-
-    /**
-     * A dimmed weekly row's badge: "Paused until Dec 24" once paused, which outranks a skip of the same week, else "Skipped this week";
-     * null while it counts.
-     */
-    fun setAsideBadge(goal: GoalView): AppText? =
-        when {
-            goal.state == GoalState.PAUSED -> GoalTexts.paused(goal.pausedUntil)
-            goal.isSkipped -> GoalTexts.skipped(goal.record.every)
-            else -> null
-        }
-
-    /** Whether a weekly row offers Undo: its week is skipped and not paused over, since Undo takes back only the skip. */
-    fun offersUndoSkip(goal: GoalView): Boolean = offersSkip(goal) && goal.isSkipped && goal.state != GoalState.PAUSED
-
-    /** What a screen reader reads for a weekly row or a tile. */
-    fun spoken(goal: GoalView): AppText = GoalTexts.barDescription(goal, units)
-
     /** The last 8 weeks tile's bars. */
     fun recentBars(page: GoalsPage): PeriodBarChart? {
         val goal = page.weekChartGoal ?: return null
         return GoalCharts.bars(goal.record, page.week?.recent.orEmpty(), units, today)
     }
-
-    /** A one-span goal's chart once its running total loads. */
-    fun paceChart(page: GoalsPage, goal: GoalView): LineChart? =
-        page.series.firstOrNull { it.uri == goal.uri.value }?.let { GoalCharts.pace(goal, it.days, today, units) }
 
     /** An event's date block: "MAY" over "3". */
     fun eventMonth(goal: GoalView): AppText? = goalDate(goal.record.event?.date)?.let { AppText.named("month_short_${it.month.number}") }
@@ -313,12 +236,6 @@ data class GoalsState(
     /** A joined club goal's club and sport ("Wasatch Riders · Ride"), or why its club goal can't be shown. */
     fun clubLine(goal: GoalView): AppText? =
         ClubGoalTexts.state(goal.clubGoalState) ?: goal.clubGoal?.let { ClubGoalTexts.clubLine(it.club.displayName, it.record) }
-
-    /** A joined club goal's total and how it stands ("3,920 km · 1 day ahead"), while its club goal is shown. */
-    fun clubTotal(goal: GoalView): AppText? = goal.clubGoal?.let { ClubGoalTexts.line(it, today, units) }
-
-    /** A joined club goal's running total against even pace. */
-    fun clubChart(goal: GoalView): LineChart? = goal.clubGoal?.let { GoalCharts.clubPace(it, today, units) }
 
     /** "You gave 214 km", once the AppView names the athlete's share. */
     fun clubGave(goal: GoalView): AppText? =

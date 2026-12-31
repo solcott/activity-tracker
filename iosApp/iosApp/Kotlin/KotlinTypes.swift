@@ -207,6 +207,7 @@ typealias GoalsPage = GoalsPackage.GoalsPage
 typealias GoalWeek = GoalsPackage.GoalWeek
 typealias GoalCard = GoalsPackage.GoalCard
 typealias GoalCardKind = GoalsPackage.GoalCardKind
+typealias GoalPanelContent = GoalsPackage.GoalPanelContent
 typealias GoalDetailScreen = GoalsPackage.GoalDetailScreen
 typealias GoalDetailState = GoalsPackage.GoalDetailState
 typealias GoalDetailEvent = GoalsPackage.GoalDetailEvent

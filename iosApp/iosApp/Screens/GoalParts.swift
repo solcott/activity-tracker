@@ -29,9 +29,10 @@ struct GoalDateBlock: View {
 /// Who may see a goal, as the athlete's own pages mark it ("Only me"); a goal with no stored audience is Only me.
 struct GoalAudience: View {
     let visibility: String?
+    var color: Color?
 
     var body: some View {
-        AudienceMark(visibility: visibility ?? "self", columned: false)
+        AudienceMark(visibility: visibility ?? "self", columned: false, color: color)
     }
 }
 
