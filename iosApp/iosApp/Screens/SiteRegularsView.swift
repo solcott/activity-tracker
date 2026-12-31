@@ -20,9 +20,9 @@ struct SiteRegularsView: View {
                 BoardMenu(state.periodChoice) { if let period = $0 { send(SiteRegularsEvent.PeriodChanged(period: period)) } }
             }
         } row: { entry in
-            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
-                WinnerBand(leader: leader) { send(SiteRegularsEvent.OpenAthlete(did: entry.athlete.did)) }
-            } else {
+            BoardEntryRow(leader: state.leader, athlete: entry.athlete) {
+                send(SiteRegularsEvent.OpenAthlete(did: entry.athlete.did))
+            } row: {
                 row(entry)
             }
         } empty: {

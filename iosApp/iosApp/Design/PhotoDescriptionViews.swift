@@ -80,7 +80,7 @@ struct PhotoDescriptionSheet<Picture: View>: View {
                 Section {
                     picture(index)
                         .frame(maxWidth: .infinity, maxHeight: 240)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .tileShape()
                         .accessibilityHidden(true)
                 }
                 .listRowBackground(Color.clear)

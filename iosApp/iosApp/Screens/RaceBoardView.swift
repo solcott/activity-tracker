@@ -18,9 +18,9 @@ struct RaceBoardView: View {
         ) {
             notice
         } row: { entry in
-            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
-                WinnerBand(leader: leader) { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) }
-            } else {
+            BoardEntryRow(leader: state.leader, athlete: entry.athlete) {
+                send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity))
+            } row: {
                 RankRow(
                     rank: state.rank(entry: entry), accented: state.accents(entry: entry), athlete: entry.athlete,
                     detail: state.rowDay(entry: entry), value: AppStrings.string(state.time(entry: entry)),
@@ -86,9 +86,9 @@ struct RaceBoardMenus: View {
             BoardMenu(type) { if let board = $0 { fields.eventSink(BoardFilterEvent.BoardChanged(board: board)) } }
         }
         BoardMenu(fields.scopeChoice) { if let scope = $0 { fields.eventSink(BoardFilterEvent.ScopeChanged(scope: scope)) } }
-        BoardMenu(fields.ageGroupChoice) { fields.eventSink(BoardFilterEvent.AgeGroupChanged(ageGroup: $0)) }
-        BoardMenu(fields.weightClassChoice(units: units)) { fields.eventSink(BoardFilterEvent.WeightClassChanged(weightClass: $0)) }
-        BoardMenu(fields.genderChoice) { fields.eventSink(BoardFilterEvent.GenderChanged(gender: $0)) }
+        BracketMenus(
+            ageGroup: fields.ageGroupChoice, weightClass: fields.weightClassChoice(units: units), gender: fields.genderChoice,
+            send: fields.eventSink)
     }
 }
 

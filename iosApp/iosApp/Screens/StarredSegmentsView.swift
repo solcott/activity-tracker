@@ -191,7 +191,7 @@ private struct SegmentTile: View {
             if self.line != line {
                 self.line = line
                 let shape = RouteShape.Companion.shared.ofSegment(line: line, width: side, height: side, pad: pad)
-                path = (shape?.pieces.elements(as: RoutePiece.self) ?? []).reduce(into: Path()) { $0.addPath(Path(polyline: $1.cgPoints)) }
+                path = Path(pieces: shape?.pieces.elements(as: RoutePiece.self) ?? [])
             }
             return path
         }

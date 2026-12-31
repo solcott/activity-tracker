@@ -53,6 +53,12 @@ extension Path {
         move(to: first)
         for point in points.dropFirst() { addLine(to: point) }
     }
+
+    /// A route's `pieces`, each a line of its own; empty with none.
+    init(pieces: [RoutePiece]) {
+        self.init()
+        for piece in pieces { addPath(Path(polyline: piece.cgPoints)) }
+    }
 }
 
 extension KotlinActivityType {

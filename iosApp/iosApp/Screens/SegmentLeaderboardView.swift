@@ -18,9 +18,9 @@ struct SegmentLeaderboardView: View {
         ) {
             EmptyView()
         } row: { entry in
-            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
-                WinnerBand(leader: leader) { send(SegmentLeaderboardEvent.OpenActivity(uri: entry.effort.activity)) }
-            } else {
+            BoardEntryRow(leader: state.leader, athlete: entry.athlete) {
+                send(SegmentLeaderboardEvent.OpenActivity(uri: entry.effort.activity))
+            } row: {
                 row(entry, gap: state.rowGap(entry: entry))
             }
         } empty: {

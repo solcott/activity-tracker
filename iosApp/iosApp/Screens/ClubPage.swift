@@ -402,7 +402,7 @@ struct ClubPage: View {
             if let area = state.homeArea {
                 OpenGroup(top: state.about == nil && rules.isEmpty ? first : PageRhythm.sectionGap) {
                     RouteMapView(map: area, height: 200, area: true)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .tileShape()
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(
                             state.view?.basic.homeLocation.map { Text(verbatim: $0.name) } ?? Text(ClubPageTexts.shared.homeAreaHeading)

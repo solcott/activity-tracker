@@ -24,6 +24,15 @@ extension View {
         }
     }
 
+    /// Tells [placed] where this view ends on screen, whenever it moves: a page's headline or header, for `ListHeadline`.
+    func reportsBottom(_ placed: @escaping (CGFloat) -> Void) -> some View {
+        onGeometryChange(for: CGFloat.self) {
+            $0.frame(in: .global).maxY
+        } action: {
+            placed($0)
+        }
+    }
+
     /// On a list whose headline is in a row: keeps [gone] true while the headline is scrolled out of view, as `headlineTitle` does,
     /// from where [headline] says it ends in the content.
     func listHeadlineTitle(_ gone: Binding<Bool>, _ headline: ListHeadline) -> some View {

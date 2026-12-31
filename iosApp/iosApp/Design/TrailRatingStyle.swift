@@ -28,32 +28,33 @@ enum TrailRatingStyle {
     /// Whether the run's black line is drawn double, with a thin white line down its middle.
     static func isDouble(_ rating: TrailRating?) -> Bool { rating == .EXTREME }
 
-    static let lineStroke = StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
-    static let outlineStroke = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
-    static let casingStroke = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
-    static let centre = StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round)
+    static let lineStroke = round(3)
+    static let outlineStroke = round(2)
+    static let casingStroke = round(4)
+    static let centre = round(1)
+
+    private static func round(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
 
     /// Draws a run on a canvas (a swatch, a map's stand-in): its casing, its line and Extreme's white centre. A line that isn't a trail (a
     /// dive site's outline) has no casing, and is thin and muted until `chosen` (DESIGN.md "Map lines": trail runs sit on a casing).
-    static func stroke(_ path: Path, in context: GraphicsContext, rating: TrailRating?, trail: Bool = true, chosen: Bool = false) {
+    /// The line is `width` points on a casing of `casingWidth`, its centre a third of it.
+    static func stroke(
+        _ path: Path, in context: GraphicsContext, rating: TrailRating?, trail: Bool = true, chosen: Bool = false,
+        width: CGFloat = lineStroke.lineWidth, casingWidth: CGFloat = casingStroke.lineWidth
+    ) {
         if trail {
-            context.stroke(path, with: .color(casing(rating)), style: casingStroke)
+            context.stroke(path, with: .color(casing(rating)), style: round(casingWidth))
         }
-        context.stroke(path, with: .color(line(rating, trail: trail, chosen: chosen)), style: trail || chosen ? lineStroke : outlineStroke)
+        context.stroke(
+            path, with: .color(line(rating, trail: trail, chosen: chosen)), style: trail || chosen ? round(width) : outlineStroke)
         if trail && isDouble(rating) {
-            context.stroke(path, with: .color(.white), style: centre)
+            context.stroke(path, with: .color(.white), style: round(width / 3))
         }
     }
 
     /// Draws a run larger, on a starred row's tile (segments/segment-favorites): 3.5 points on a casing 1.25 points out on each side.
     static func strokeTile(_ path: Path, in context: GraphicsContext, rating: TrailRating?) {
-        let width: CGFloat = 3.5
-        func style(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
-        context.stroke(path, with: .color(casing(rating)), style: style(width + 2.5))
-        context.stroke(path, with: .color(line(rating)), style: style(width))
-        if isDouble(rating) {
-            context.stroke(path, with: .color(.white), style: style(width / 3))
-        }
+        stroke(path, in: context, rating: rating, width: 3.5, casingWidth: 6)
     }
 
     /// The same run on MapKit's map, through `coordinates`.

@@ -32,7 +32,7 @@ struct ClubHeaderView<Action: View>: View {
                     BesidePicture(leading: edges.leading, trailing: edges.trailing, paned: paned, framed: true) {
                         words.padding(.vertical, BesidePicture.edge)
                         ClubCover(url: cover, colors: colors, maxSize: CGSize(width: 500, height: 360), failed: $coverFailed)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .tileShape()
                             .modifier(CoverRead(name: club.displayName))
                     }
                     .background(colors.ground)
@@ -51,11 +51,7 @@ struct ClubHeaderView<Action: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onHeader(ground: colors.ground)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.frame(in: .global).maxY
-        } action: {
-            placed($0)
-        }
+        .reportsBottom(placed)
     }
 
     private var inset: some View {
@@ -84,11 +80,7 @@ struct ClubHeaderView<Action: View>: View {
             ClubAvatar(club: club, size: 64).offHeader(.light)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: club.displayName).font(.title.bold()).accessibilityAddTraits(.isHeader).selectable()
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.frame(in: .global).maxY
-                    } action: {
-                        titlePlaced($0)
-                    }
+                    .reportsBottom(titlePlaced)
                 if let line = ClubPageTexts.shared.headerLine(state: state) {
                     Text(line).font(.subheadline).foregroundStyle(.muted)
                 }

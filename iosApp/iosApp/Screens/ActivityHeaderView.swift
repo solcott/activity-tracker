@@ -48,11 +48,7 @@ struct ActivityHeaderView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onHeader()
         .background(HeaderColors.ground)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.frame(in: .global).maxY
-        } action: {
-            placed($0)
-        }
+        .reportsBottom(placed)
     }
 
     private var words: some View {
@@ -194,11 +190,7 @@ private struct HeaderWords: View {
                 }
             Text(logbook.title).font(font).accessibilityAddTraits(.isHeader).selectable()
         }
-        .onGeometryChange(for: CGFloat.self) {
-            $0.frame(in: .global).maxY
-        } action: {
-            titlePlaced($0)
-        }
+        .reportsBottom(titlePlaced)
     }
 }
 

@@ -25,15 +25,9 @@ struct RouteSketch: View {
     }
 
     private func draw(_ shape: RouteShape, in context: inout GraphicsContext) {
-        var line = Path()
-        for piece in shape.pieces.elements(as: RoutePiece.self) {
-            line.addPath(Path(polyline: piece.cgPoints))
-        }
+        let line = Path(pieces: shape.pieces.elements(as: RoutePiece.self))
         // A second route: dashed in ink under the first, which gets a white casing.
-        var second = Path()
-        for piece in shape.second.elements(as: RoutePiece.self) {
-            second.addPath(Path(polyline: piece.cgPoints))
-        }
+        let second = Path(pieces: shape.second.elements(as: RoutePiece.self))
         if !second.isEmpty {
             context.stroke(second, with: .color(.primary), style: RouteMarkerStyle.secondLine)
             context.stroke(line, with: .color(.white), style: RouteMarkerStyle.casing)

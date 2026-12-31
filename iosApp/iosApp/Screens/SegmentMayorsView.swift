@@ -19,9 +19,9 @@ struct SegmentMayorsView: View {
             // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
             Text(SegmentBoardTexts.shared.mayorsExplained).font(.footnote).foregroundStyle(.secondary).listStatusRow()
         } row: { entry in
-            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
-                WinnerBand(leader: leader) { send(SegmentMayorsEvent.OpenAthlete(did: entry.athlete.did)) }
-            } else {
+            BoardEntryRow(leader: state.leader, athlete: entry.athlete) {
+                send(SegmentMayorsEvent.OpenAthlete(did: entry.athlete.did))
+            } row: {
                 row(entry)
             }
         } empty: {

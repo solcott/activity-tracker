@@ -82,9 +82,9 @@ struct SegmentBoardMenus: View {
         if let type = fields.typeChoice {
             BoardMenu(type) { if let board = $0 { fields.eventSink(BoardFilterEvent.BoardChanged(board: board)) } }
         }
-        BoardMenu(fields.ageGroupChoice) { fields.eventSink(BoardFilterEvent.AgeGroupChanged(ageGroup: $0)) }
-        BoardMenu(fields.weightClassChoice(units: units)) { fields.eventSink(BoardFilterEvent.WeightClassChanged(weightClass: $0)) }
-        BoardMenu(fields.genderChoice) { fields.eventSink(BoardFilterEvent.GenderChanged(gender: $0)) }
+        BracketMenus(
+            ageGroup: fields.ageGroupChoice, weightClass: fields.weightClassChoice(units: units), gender: fields.genderChoice,
+            send: fields.eventSink)
         if !lead { raceEffortsMenu }
     }
 
@@ -93,6 +93,20 @@ struct SegmentBoardMenus: View {
         if let raceEfforts = fields.raceEffortsChoice {
             BoardMenu(raceEfforts) { fields.eventSink(fields.raceEffortsEvent(value: $0)) }
         }
+    }
+}
+
+/// A board's brackets as menus in the caller's row: age group, weight class and gender, each sent to the fields' sink.
+struct BracketMenus: View {
+    let ageGroup: BoardChoice
+    let weightClass: BoardChoice
+    let gender: BoardChoice
+    let send: (any BoardFilterEvent) -> Void
+
+    var body: some View {
+        BoardMenu(ageGroup) { send(BoardFilterEvent.AgeGroupChanged(ageGroup: $0)) }
+        BoardMenu(weightClass) { send(BoardFilterEvent.WeightClassChanged(weightClass: $0)) }
+        BoardMenu(gender) { send(BoardFilterEvent.GenderChanged(gender: $0)) }
     }
 }
 
@@ -255,6 +269,22 @@ struct WinnerBand: View {
         .foregroundStyle(HeaderColors.gold)
         .lineLimit(1)
         .minimumScaleFactor(0.4)
+    }
+}
+
+/// An entry of a ranked board: the winner's band when it is the board's `leader`, else its `row`. The band `opens` what the row would.
+struct BoardEntryRow<Row: View>: View {
+    let leader: BoardLeader?
+    let athlete: ProfileViewBasic
+    let opens: () -> Void
+    @ViewBuilder let row: Row
+
+    var body: some View {
+        if let leader, leader.athlete.did.value == athlete.did.value {
+            WinnerBand(leader: leader, opens: opens)
+        } else {
+            row
+        }
     }
 }
 
