@@ -2,9 +2,9 @@
 
 A suggested order for the open changes in `openspec/changes/`. Update it when a change is archived, added or reordered.
 
-The changes fall into six tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
+The changes fall into seven tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** nothing. No change is open.
+**In progress:** nothing is being built. Track G's five changes are planned in full.
 
 ## Track A: shells and the week
 
@@ -86,6 +86,18 @@ What an athlete can type and correct, on entries made by hand (F1 to F4) and on 
 | F7 | `correct-pool-lengths` | archived | Missed turns, wrong strokes and a wrong pool length on a recorded swim. Points out likely miscounts. |
 | F8 | `complete-recorded-dives` | archived | Adds what a dive computer doesn't log, with F3's Dive strip, and corrects its gas, tank size and dive number. |
 
+## Track G: bolder screens
+
+Screens one tap under the tabs that read flat beside the feed, club, activity and place pages. Picked on Dec 30, 2026 from the Android screenshots of 74 screens. None changes a lexicon or a permission, and only G5 touches the AppView (one query's order). They touch different screens, so they can be built in any order. All five design rounds are settled. Two can run at once if they share little code: G4 goes beside any other, and G2 beside G3 or G5. G1 shares the header colours with G3, `SegmentBoardTexts.kt` with G5 and the club goals page with G2, so it goes first or alone with G4.
+
+| # | Change | Needs | Why here |
+|---|---|---|---|
+| G1 | `bolder-leaderboards` | planned in full | One shared row behind seven boards, and amber is already the podium's colour, so it gains the most for the least new design. |
+| G2 | `bolder-goals` | planned in full | Replaces the locked rule that keeps the week strip in ink. Its week strip is shared with the club page. |
+| G3 | `bolder-profiles` | planned in full | Makes a profile the third page to open on a band of colour, which changes a named rule in DESIGN.md. |
+| G4 | `zone-bars-in-training-zones` | planned in full | Small: the zones are already in the page's state. |
+| G5 | `richer-starred-segments` | planned in full | Small: the line and the viewer's best time are already served with each star. Fixes which session is the best on a ranked lap track. |
+
 ## Suggested next starts
 
-None: every change listed here is archived.
+`bolder-leaderboards` is ready to build (the winner's band, in dusk and gold). `bolder-goals` is ready too (the filling panel). `bolder-profiles` is ready too (the portrait). `zone-bars-in-training-zones` is ready too (colour blocks with whole ranges). `richer-starred-segments` is ready too (rows with the line).
