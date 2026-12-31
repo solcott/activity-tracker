@@ -34,6 +34,10 @@ Signature interaction: tapping a chip in the badge row opens a short sheet sayin
 
 Mockups (working material, not committed): `.impeccable/mocks/decision/add-outside-verifications-details.html`.
 
+## Direction change, 2026-12-30 (OpenSpec change `bolder-profiles`, planned, not built)
+
+A, the portrait, locked by the user ("The portrait") over B (a very large name on dusk) and C (a colour taken from the photo). Everywhere but the You tab, the athlete's photo fills the header, edge to edge on a phone and at the head of the pane when wide, with the name, handle and badges in white over a shade at its foot. With no photo, a very large initial on dusk. Follow, counts and the rest stay on the page under it. Sketch: `.impeccable/mocks/decision/profiles-options.html`, column A.
+
 ## Finish review (Dec 12, 2026)
 
 Verdict: ship with fixes (impeccable-finish-reviewer, against this contract, DESIGN.md and the details decision mock; Compose captures from the screenshot suite, iOS from the 26.0 snapshots; no wide-window renders, which the wrapping badge row makes immaterial). The material fixes, applied once and recaptured:
