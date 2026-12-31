@@ -26489,17 +26489,6 @@
         }
       }
     },
-    "goal_day_counted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "counted toward your goals"
-          }
-        }
-      }
-    },
     "goal_days_ahead" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26557,39 +26546,6 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%2$@ days behind"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "goal_days_counted" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "Activities counted on %2$@ day this week"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "Activities counted on %2$@ days this week"
                     }
                   }
                 }
@@ -28392,6 +28348,17 @@
         }
       }
     },
+    "goal_of_target" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %1$@"
+          }
+        }
+      }
+    },
     "goal_on_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28421,6 +28388,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skipped"
+          }
+        }
+      }
+    },
+    "goal_panel_period" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
           }
         }
       }

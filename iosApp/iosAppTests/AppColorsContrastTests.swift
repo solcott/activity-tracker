@@ -107,6 +107,22 @@ struct AppColorsContrastTests {
         #expect(warning >= 4.5, "ErrorColor on the panel: \(warning)")
     }
 
+    /// A goal panel's words read on its ground, its fill and the met violet, and the line carrying the fill's edge shows on the ground.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func aGoalPanelReads(style: UIUserInterfaceStyle) {
+        for name in ["GoalPanelColor", "GoalFillColor"] {
+            let ground = named(name, style)
+            let words = contrast(system(.label, style), ground)
+            #expect(words >= 4.5, "label on \(name): \(words)")
+            let muted = contrast(over(system(.label, style).withAlphaComponent(ChartPanelStyle.mutedOpacity), ground), ground)
+            #expect(muted >= 4.5, "muted label on \(name): \(muted)")
+        }
+        let met = contrast(.white, named("GoalMetColor", style))
+        #expect(met >= 4.5, "white on GoalMetColor: \(met)")
+        let line = contrast(named("AccentColor", style), named("GoalPanelColor", style))
+        #expect(line >= 3, "the line on the panel: \(line)")
+    }
+
     /// `color`, with its opacity, over an opaque `ground`.
     private func over(_ color: UIColor, _ ground: UIColor) -> UIColor {
         var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)

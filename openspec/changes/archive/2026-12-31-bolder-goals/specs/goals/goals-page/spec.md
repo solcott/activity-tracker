@@ -76,8 +76,8 @@ Then its average per period, its best period and when it started, then strips fo
 
 ### Requirement: The Club card
 After the Marks card the Goals page SHALL show a Club card while the athlete has a club goal that isn't ended. Each club goal SHALL be drawn as a Distance & time goal is:
-- the club's avatar, the goal's name, and the club and sport under it;
-- a panel with the club's total and how it stands against even pace ("3,920 km", "1 day ahead");
+- a panel headed, inside its top, by the club's avatar, the goal's name, and the club and sport under it;
+- in that panel, the club's total and how it stands against even pace ("3,920 km", "1 day ahead");
 - a "You gave 214 km" tile, or the not-listed line with List me.
 
 Each goal SHALL open the club goal's page (`goals/club-goals`).

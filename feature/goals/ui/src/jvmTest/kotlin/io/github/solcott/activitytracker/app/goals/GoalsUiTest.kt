@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,12 +34,15 @@ import kotlin.test.assertEquals
 /** The Goals page, a goal's page, the form and Pause goals (goals/goals-page, goals/goal-pauses). */
 @OptIn(ExperimentalTestApi::class)
 class GoalsUiTest {
+    /** A goal's panel, read as one: its name, value and target. */
+    private fun panel(name: String) = hasContentDescription(name, substring = true)
+
     @Test
     fun thePageShowsThisWeekAndTheLongerGoals() = runComposeUiTest {
         setContent { AppPreview { GoalsUi(GoalsSamples.loaded) } }
-        onAllNodesWithText("Run 40 km a week")[0].assertExists()
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ride 600 km in December"))
-        onNodeWithText("Ride 600 km in December").assertExists()
+        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km").assertExists()
+        onNode(hasScrollToNodeAction()).performScrollToNode(panel("Ride 600 km in December"))
+        onNode(panel("Ride 600 km in December")).assertExists()
     }
 
     @Test
@@ -57,9 +61,7 @@ class GoalsUiTest {
         setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("oneClubGoal")) } }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("You gave 214 km"))
         onNodeWithText("Club").assertExists()
-        onNodeWithText("10,000 km in December").assertExists()
-        onNodeWithText("Lone Peak Riders · Ride").assertExists()
-        onNodeWithText("3,920 km · ", substring = true).assertExists()
+        onNode(panel("10,000 km in December")).assertExists()
     }
 
     @Test
@@ -94,16 +96,6 @@ class GoalsUiTest {
         setContent { AppPreview { GoalsUi(GoalsSamples.variants.getValue("clubNotListed").copy(statsHiddenEverywhere = true)) } }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("You're not listed in this club's stats"))
         onNodeWithText("List me").assertDoesNotExist()
-    }
-
-    @Test
-    fun onlyTheAthletesOwnPageShowsTheWeekStrip() = runComposeUiTest {
-        var own by mutableStateOf(true)
-        setContent { AppPreview { GoalsUi(if (own) GoalsSamples.loaded else GoalsSamples.variants.getValue("others")) } }
-        onNode(hasContentDescription("Activities counted on 2 days this week")).assertExists()
-        own = false
-        onNode(hasContentDescription("Activities counted on 2 days this week")).assertDoesNotExist()
-        onAllNodesWithText("Run 40 km a week")[0].assertExists()
     }
 
     @Test
@@ -183,9 +175,24 @@ class GoalsUiTest {
     fun aGoalOpensItsPage() = runComposeUiTest {
         val events = mutableListOf<GoalsEvent>()
         setContent { AppPreview { GoalsUi(GoalsSamples.loaded.copy(eventSink = { events += it })) } }
-        onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Ride 600 km in December"))
-        onNodeWithText("Ride 600 km in December").performClick()
+        onNode(hasScrollToNodeAction()).performScrollToNode(panel("Ride 600 km in December"))
+        onNode(panel("Ride 600 km in December")).performClick()
         assertEquals(GoalsEvent.Open(GoalFixtures.december.uri.value), events.single())
+    }
+
+    @Test
+    fun aMetPanelReadsItsTotalAsMetAndOpensItsGoal() = runComposeUiTest {
+        val events = mutableListOf<GoalsEvent>()
+        val met = GoalsSamples.variants.getValue("allMet")
+        setContent { AppPreview { GoalsUi(met.copy(eventSink = { events += it })) } }
+        onNodeWithContentDescription("Run 40 km a week: 41 of 40 km · Met").performClick()
+        assertEquals(GoalsEvent.Open(GoalFixtures.runDistance.uri.value), events.single())
+    }
+
+    @Test
+    fun aGoalsOwnPageLeadsWithThisPeriodsPanel() = runComposeUiTest {
+        setContent { AppPreview { GoalDetailUi(GoalDetailSamples.loaded) } }
+        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km · This week, 3 days left").assertExists()
     }
 
     @Test

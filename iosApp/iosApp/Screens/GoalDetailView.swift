@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A goal's page (goals/goals-page), drawn from the states `GoalDetailPresenter` publishes as the shared `GoalDetailUi` lays it out: the
-/// kicker and title (with who sees it on the athlete's own), this period (its figure, how it stands and its bar), its history (bars
+/// kicker and title (with who sees it on the athlete's own), this period (a taller panel; an event's or mark's figure and how it
+/// stands), its history (bars
 /// against the target with their legend for a repeating goal, the running total against even pace for a span) and figures, then for its
 /// owner the Who sees it and Pause or skip strips, Change the goal, and End this goal, which asks first. Every word, figure and chart is
 /// Kotlin's (`GoalDetailState`, `GoalTexts`, `GoalCharts`).
@@ -61,9 +62,13 @@ struct GoalDetailView: View {
         .pullToRefresh(refreshing: refreshing(state.content, .LoadGoal)) { send(GoalDetailEvent.Refresh.shared) }
     }
 
-    /// This period: its figure large, how it stands, and its bar.
+    /// This period: one taller panel for a goal with a running total, else (an event, a mark) its figure large and how it stands.
     @ViewBuilder private func thisPeriod(_ detail: GoalHistory) -> some View {
-        if let progress = state.progress(detail: detail) {
+        if let panel = state.panel(detail: detail) {
+            OpenGroup(top: 16) {
+                GoalPanel(content: panel, tall: true).openRow(picture: true)
+            }
+        } else if let progress = state.progress(detail: detail) {
             OpenGroup {
                 GoalFigureCard(figure: progress, line: state.periodLine(detail: detail)) {
                     if state.showsBar(detail: detail) {

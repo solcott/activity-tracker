@@ -4965,11 +4965,6 @@
     </plurals>
     <string name="goal_pause_until">Until %1$s</string>
     <string name="goal_pause_until_resumed">Until you resume them</string>
-    <string name="goal_day_counted">counted toward your goals</string>
-    <plurals name="goal_days_counted">
-        <item quantity="one">Activities counted on %1$d day this week</item>
-        <item quantity="other">Activities counted on %1$d days this week</item>
-    </plurals>
     <string name="goal_legend_met">Met</string>
     <string name="goal_legend_missed">Missed</string>
     <string name="goal_legend_skipped">Skipped</string>
@@ -4981,6 +4976,10 @@
     <string name="goal_paused_strip">Paused</string>
     <string name="goal_your_goals">Your goals</string>
     <string name="goal_to_go">%1$s to go</string>
+    <!-- Under a met goal's total: "of 40 km". -->
+    <string name="goal_of_target">of %1$s</string>
+    <!-- A goal page's panel: "This week, 3 days left". -->
+    <string name="goal_panel_period">%1$s, %2$s</string>
     <string name="goal_profile_week">This week: %1$s</string>
     <string name="goal_all">All goals</string>
     <string name="goal_who_sees">Who sees it</string>

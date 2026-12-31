@@ -50,7 +50,7 @@ A panel per longer goal replaces its pace chart here, so the Goals page no longe
 An event is a day to reach and a mark's best is not a share of its target, so a fill would mislead. They keep their rows, and the panels above them carry the weight.
 
 ### D7. What sits in and under a panel
-The panel is one button. Undo is a separate control in its top trailing corner, at least 48dp to touch. A longer goal has who sees it there. The line naming the activity that met a goal stays under its panel as its own button, and a club goal's "You gave 214 km" stays under its panel.
+The panel is one button. Undo is a separate control in its top trailing corner, at least 48dp to touch. A longer goal has who sees it there. The line naming the activity that met a goal stays under its panel as its own button, and a club goal's "You gave 214 km" stays under its panel. A club goal's avatar, name and club line are inside the top of its panel, where the name of any other goal is.
 
 ## Risks / Trade-offs
 

@@ -130,6 +130,9 @@ object GoalFixtures {
             current = week(2, 3, days = listOf("2026-12-07", "2026-12-09")),
         )
 
+    /** [runSessions] with its third run. */
+    val runSessionsMet = runSessions.copy(current = week(3, 3, outcome = GoalOutcome.MET, days = listOf("2026-12-07", "2026-12-09")))
+
     /** "Ride 600 km in December", 248 km in on the 10th. */
     val december =
         GoalView(
@@ -192,6 +195,22 @@ object GoalFixtures {
                 ),
             state = GoalState.PAUSED,
             visibility = Visibility.SELF,
+        )
+
+    /** A weekly goal under a name of its athlete's own, too long for one line of a phone. */
+    val longName = runDistance.copy(record = runDistance.record.copy(name = "Base miles before the spring half marathon in Ogden"))
+
+    /** "Ride 20,000 km in 2026", 18,420 km in. */
+    val bigYear =
+        december.copy(
+            uri = uri("3kgoalyear"),
+            cid = Cid("bafygoalyear"),
+            record =
+                december.record.copy(
+                    start = "2026-01-01",
+                    targets = listOf(GoalTarget(from = "2026-01-01", value = 20_000_000)),
+                ),
+            current = december.current?.copy(start = "2026-01-01", target = 20_000_000, value = 18_420_000),
         )
 
     /** Carol's Ridge Trail, which [ridgeMark] times. */
@@ -329,6 +348,11 @@ object GoalFixtures {
             .toImmutableList()
 }
 
+private fun GoalView.withValue(value: Int) = copy(current = current?.copy(value = value, countedDays = emptyList()))
+
+private fun GoalView.pausedUntil(until: String) =
+    copy(state = GoalState.PAUSED, pausedUntil = until, current = current?.copy(outcome = GoalOutcome.PAUSED))
+
 /**
  * Lone Peak Riders' December distance goal for rides (goals/club-goals), at 3,920 of 10,000 km on Dec 10, and the goal Alice joined it
  * with.
@@ -454,13 +478,7 @@ object GoalsSamples {
                 ),
                 GoalFixtures.today,
             )
-            .let {
-                it.copy(
-                    week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList()),
-                    // December's running total has loaded, so its card draws the pace chart.
-                    series = persistentListOf(GoalSeries(GoalFixtures.december.uri.value, GoalFixtures.decemberSeries)),
-                )
-            }
+            .let { it.copy(week = it.week?.copy(recent = GoalFixtures.recentWeeks.toImmutableList())) }
 
     /** [page] with [GoalFixtures.ridgeMark] and [GoalFixtures.ftpMark] in a Marks card after Events. */
     val withMarks: GoalsPage
@@ -480,6 +498,8 @@ object GoalsSamples {
     /** A page of [goal] alone in a Club card, so the card is on screen in a screenshot, not under the other cards. */
     private fun withClub(goal: GoalView): GoalsPage =
         GoalsPage(week = null, cards = persistentListOf(GoalCard(GoalCardKind.Club, persistentListOf(goal))), paused = persistentListOf())
+
+    private fun withWeek(vararg goals: GoalView): GoalsPage = page.copy(week = page.week?.copy(goals = goals.toList().toImmutableList()))
 
     private fun state(content: ContentState<GoalsPage?>, isOwn: Boolean = true) =
         GoalsState(content = content, isOwn = isOwn, units = UnitSystem.Metric, today = GoalFixtures.today)
@@ -529,6 +549,29 @@ object GoalsSamples {
                                     fromClubs =
                                         persistentListOf(ClubGoalFixtures.december.copy(viewer = ClubGoalViewerState(listed = true))),
                                 ),
+                        ),
+                    ),
+                // Both weekly goals met.
+                "allMet" to state(ContentStates.loaded(withWeek(GoalFixtures.runDistanceMet, GoalFixtures.runSessionsMet))),
+                // A week that has started with nothing counted.
+                "nothingYet" to
+                    state(
+                        ContentStates.loaded(
+                            withWeek(GoalFixtures.runDistance.withValue(0), GoalFixtures.runSessions.withValue(0)),
+                        ),
+                    ),
+                // A goal paused until a date keeps its empty panel in its card (goals/goal-pauses).
+                "pausedUntil" to
+                    state(
+                        ContentStates.loaded(
+                            GoalsPage.of(listOf(GoalFixtures.december.pausedUntil("2027-01-04")), GoalFixtures.today),
+                        ),
+                    ),
+                // A name too long for one line, and a five-digit total.
+                "longAndLarge" to
+                    state(
+                        ContentStates.loaded(
+                            GoalsPage.of(listOf(GoalFixtures.longName, GoalFixtures.bigYear), GoalFixtures.today),
                         ),
                     ),
                 // Two marks after Events (goals/goal-marks).
@@ -638,6 +681,8 @@ object GoalDetailSamples {
                 "saveWaiting" to state(ContentStates.loaded(weekly.copy(saveWaiting = true))),
                 // Say when it's met on (goals/goal-met-marks).
                 "sayWhenMet" to state(ContentStates.loaded(weekly.copy(goal = GoalFixtures.runDistanceMet))),
+                // Paused until a date: its panel is empty.
+                "paused" to state(ContentStates.loaded(weekly.copy(goal = GoalFixtures.runDistance.pausedUntil("2027-01-04")))),
                 // A mark's attempts, the fifth beating 4:00 (goals/goal-marks).
                 "mark" to state(ContentStates.loaded(GoalHistory(GoalFixtures.ridgeMarkMet))),
                 // An FTP mark: no Say when it's met.

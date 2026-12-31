@@ -95,6 +95,9 @@ data class GoalDetailState(
 
     fun progress(detail: GoalHistory): AppText? = detail.goal.current?.let { GoalTexts.progress(detail.goal.record, it, units) }
 
+    /** This period as the page's one taller panel; null for an event or a mark, which keep their figure card. */
+    fun panel(detail: GoalHistory): GoalPanelContent? = GoalPanels.ofPeriod(detail.goal, today, units)
+
     /** Whether this period's bar is dimmed: the goal is paused or this period skipped. */
     fun isDimmed(detail: GoalHistory): Boolean = detail.goal.isPaused || detail.goal.isSkipped
 

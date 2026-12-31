@@ -10,6 +10,8 @@ struct AudienceMark: View {
     let description: (any AppText)?
     let icon: AudienceIcon
     var columned = true
+    /// Its colour where the muted one wouldn't read, as on a goal's panel; nil for the muted one.
+    var color: Color?
 
     var body: some View {
         HStack(spacing: 3) {
@@ -29,7 +31,7 @@ struct AudienceMark: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(description.map { Text($0) } ?? Text(audience))
@@ -38,11 +40,11 @@ struct AudienceMark: View {
 
 extension AudienceMark {
     /// The mark of a stored [visibility] ("public", "followers"…), its word, description and icon as `VisibilityTexts` gives them.
-    init(visibility: String, columned: Bool = true) {
+    init(visibility: String, columned: Bool = true, color: Color? = nil) {
         let texts = VisibilityTexts.shared
         self.init(
             audience: texts.mark(visibility: visibility), description: texts.markDescription(visibility: visibility),
-            icon: texts.markIcon(visibility: visibility), columned: columned)
+            icon: texts.markIcon(visibility: visibility), columned: columned, color: color)
     }
 }
 
