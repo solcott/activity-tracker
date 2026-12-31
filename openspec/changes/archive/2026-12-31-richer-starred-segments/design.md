@@ -19,7 +19,7 @@ On Dec 30, 2026 the user chose A, "Rows with the line", over full-width panels (
 ## Decisions
 
 ### D1. The row
-An 88dp tile (12dp corners; `#EEEEEE` light, `#201F23` dark, iOS the quaternary fill) with 8dp kept clear round the line; then the name (17sp semibold) over the muted type and the muted length; then the time (24sp bold, tabular figures) over its muted label; then the star. Hairlines between rows, no cards. When the text scale would leave the name less than about 120dp, the time goes under the length.
+An 88dp tile (12dp corners; `#EEEEEE` light, `#201F23` dark, iOS the quaternary fill) with 8dp kept clear round the line; then the name (17sp semibold) over the muted type and the muted length; then the time (24sp bold, tabular figures) over its muted label; then the star. Hairlines between rows, no cards. When the time would leave the name less than about 100dp, or less than its longest word, the time goes under the length (100, not 120, so a time over an hour still fits beside a name at the default size). At accessibility sizes (in Compose from the app's large-text step, 1.3) the words go under the tile, across the row: beside it, "Flagstaff" broke apart at the largest size.
 
 ### D2. Drawing the line
 The line is 3.5dp on a casing 2.5dp wider, both from `TrailRatingColors`, with an Extreme's white centre. White and black lines read on both themes because of the casing. No start or end markers: at this size they hide the shape.

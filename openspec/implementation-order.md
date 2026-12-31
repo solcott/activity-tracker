@@ -4,7 +4,7 @@ A suggested order for the open changes in `openspec/changes/`. Update it when a 
 
 The changes fall into seven tracks that touch different parts of the code, so one change from each track can be in progress at once. Within a track, go in order: each change either needs the one before it or edits the same screens.
 
-**In progress:** `richer-starred-segments`, the only open change.
+**In progress:** nothing. Every change is archived.
 
 ## Track A: shells and the week
 
@@ -88,7 +88,7 @@ What an athlete can type and correct, on entries made by hand (F1 to F4) and on 
 
 ## Track G: bolder screens
 
-Screens one tap under the tabs that read flat beside the feed, club, activity and place pages. Picked on Dec 30, 2026 from the Android screenshots of 74 screens. None changes a lexicon or a permission, and only G5 touches the AppView (one query's order). They touch different screens, so they can be built in any order. All five design rounds are settled. G1 to G4 are built.
+Screens one tap under the tabs that read flat beside the feed, club, activity and place pages. Picked on Dec 30, 2026 from the Android screenshots of 74 screens. None changes a lexicon or a permission, and only G5 touches the AppView (one query's order). All five are built and archived.
 
 | # | Change | Needs | Why here |
 |---|---|---|---|
@@ -96,8 +96,8 @@ Screens one tap under the tabs that read flat beside the feed, club, activity an
 | G2 | `bolder-goals` | archived | Replaces the locked rule that keeps the week strip in ink. Its week strip is shared with the club page. |
 | G3 | `bolder-profiles` | archived | Makes a profile the third page to open on a band of colour, which changes a named rule in DESIGN.md. |
 | G4 | `zone-bars-in-training-zones` | archived | Small: the zones are already in the page's state. |
-| G5 | `richer-starred-segments` | in progress | Small: the line and the viewer's best time are already served with each star. Fixes which session is the best on a ranked lap track. |
+| G5 | `richer-starred-segments` | archived | Small: the line and the viewer's best time are already served with each star. Fixes which session is the best on a ranked lap track. |
 
 ## Suggested next starts
 
-Nothing is waiting: `richer-starred-segments` is the last open change.
+Nothing is waiting: there are no open changes.

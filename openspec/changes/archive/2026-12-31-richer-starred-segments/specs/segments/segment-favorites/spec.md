@@ -29,11 +29,11 @@ A starred row SHALL show the athlete's own fastest time on the segment over "You
 - **THEN** its row shows no time and doesn't read "No time yet"
 
 ### Requirement: Starred rows hold at large text
-When the text is too large for the name and the time side by side, the time SHALL move under the length, with the star staying at the row's trailing edge. The name SHALL wrap and never be cut off.
+When the text is too large for the name and the time side by side, the time SHALL move under the length, with the star staying at the row's trailing edge. At large text (the system's accessibility sizes on iPhone, 1.3 times and up elsewhere) the words SHALL go under the tile, across the row. The name SHALL wrap between words and never be cut off.
 
 #### Scenario: Largest text
 - **WHEN** the text is at its largest size on a phone
-- **THEN** each row reads its name, type, length and time in one column beside its tile
+- **THEN** each row reads its name, type, length and time in one column under its tile, with the star level with the tile, and no word in "Flagstaff Climb" is broken
 
 ## MODIFIED Requirements
 
