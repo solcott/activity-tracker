@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.data.activity.SegmentedPolyline
 import io.github.solcott.activitytracker.location.GeoPoint
 import io.github.solcott.activitytracker.location.RouteCurve
+import io.github.solcott.activitytracker.location.SegmentGeometry
 import io.github.solcott.activitytracker.location.TrackMath
 import kotlin.math.PI
 import kotlin.math.cos
@@ -92,6 +93,17 @@ data class RouteShape(
                         .zipWithNext { before, after -> RouteBreak(fit.place(before.last()), fit.place(after.first())) }
                         .toImmutableList(),
             )
+        }
+
+        /**
+         * A segment's [line] (`feed.segment#line`, encoded at precision 6, not a route's 5) as one unbroken piece with no end markers, on a
+         * tile [width] by [height] with [pad] kept clear on every side; null when it decodes to fewer than two points.
+         */
+        fun ofSegment(line: String, width: Double, height: Double, pad: Double): RouteShape? {
+            val points = SegmentGeometry.decodePolyline(line).orEmpty()
+            val fit = points.takeIf { it.size >= 2 }?.let { TileFit.of(it, width, height, pad) } ?: return null
+            val piece = RoutePiece(RouteCurve.smooth(points).map(fit::place).toImmutableList())
+            return RouteShape(persistentListOf(piece), start = null, end = null, breaks = persistentListOf())
         }
     }
 }

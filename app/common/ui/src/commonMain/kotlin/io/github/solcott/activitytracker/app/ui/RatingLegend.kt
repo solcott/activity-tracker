@@ -14,8 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +52,15 @@ internal fun DrawScope.ratedLine(rating: TrailRating?, colors: TrailRatingColors
     if (rating == TrailRating.EXTREME) {
         drawLine(TrailRatingColors.EXTREME_CENTRE, start, end, strokeWidth = (width / EXTREME_CENTRE_SHARE).toPx(), cap = StrokeCap.Round)
     }
+}
+
+/** [path] as a map draws [rating]'s run, larger, for a segment's line on a tile of its own (segments/segment-favorites). */
+fun DrawScope.ratedPath(path: Path, rating: TrailRating?, colors: TrailRatingColors, width: Dp, casing: Dp) {
+    val level = rating?.ordinal
+    fun stroke(across: Dp) = Stroke(across.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawPath(path, colors.casing(level), style = stroke(width + casing))
+    drawPath(path, colors.line(level), style = stroke(width))
+    if (rating == TrailRating.EXTREME) drawPath(path, TrailRatingColors.EXTREME_CENTRE, style = stroke(width / EXTREME_CENTRE_SHARE))
 }
 
 /**
