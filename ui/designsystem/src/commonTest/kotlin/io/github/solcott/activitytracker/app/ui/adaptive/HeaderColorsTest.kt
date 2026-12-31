@@ -53,6 +53,18 @@ class HeaderColorsTest {
         assertTrue(failed.isEmpty(), failed.joinToString("\n"))
     }
 
+    @Test
+    fun thePodiumsGoldReadsOnDuskAndUnderItsInk() {
+        val pairs =
+            listOf(
+                "gold on light dusk" to contrast(PodiumGold, ShellColors.Light.dusk),
+                "gold on dark dusk" to contrast(PodiumGold, ShellColors.Dark.dusk),
+                "ink on gold" to contrast(OnPodiumGold, PodiumGold),
+            )
+        val failed = pairs.filter { it.second < TEXT }
+        assertTrue(failed.isEmpty(), failed.joinToString())
+    }
+
     private fun contrast(a: Color, b: Color): Float =
         (max(a.luminance(), b.luminance()) + 0.05f) / (min(a.luminance(), b.luminance()) + 0.05f)
 

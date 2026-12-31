@@ -1,6 +1,8 @@
 package io.github.solcott.activitytracker.app.segment
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.ui.TestTags
+import io.github.solcott.activitytracker.app.ui.WinnerBandTag
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
@@ -75,8 +78,8 @@ class LapTrackUiTest {
     fun theBoardOfBestLapsShowsEachBestLapOverItsLaps() = runComposeUiTest {
         setContent { AppPreview { SegmentLeaderboardUi(LapTrackSamples.bestLaps) } }
         onNodeWithText("Best laps").assertExists()
-        onNodeWithText("5:01.8").assertExists()
-        onNodeWithText("of 12 laps").assertExists()
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("5:01.8", substring = true))
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("· 12 laps", substring = true))
         onNodeWithText("8.1 s behind 1st").assertExists()
     }
 }

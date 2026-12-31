@@ -1,5 +1,7 @@
 package io.github.solcott.activitytracker.app.segment
 
+import io.github.solcott.activitytracker.app.boards.RowGap
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -57,6 +59,58 @@ class SegmentBoardStatesTest {
     }
 
     @Test
+    fun aListedRowSaysHowFarBehindTheBoardsFirstItIs() {
+        val first = time(1, BOB, 230)
+        fun gap(elapsed: Long) = BoardGapTexts.row(time(2, ALICE, elapsed), first)
+        assertEquals(RowGap(written("board_gap", "0:15"), BoardGapTexts.behindFirst(15)), gap(245))
+        assertEquals(written("board_gap", "1:05"), gap(295)?.short)
+        assertEquals(written("board_gap", "1:02:05"), gap(230 + 3_725)?.short)
+        assertNull(gap(230), "level with first")
+        val state = SegmentLeaderboardState("Ridge", entries = loaded(listOf(first, time(2, ALICE, 245)), null))
+        assertNull(state.rowGap(first))
+        assertEquals(gap(245), state.rowGap(state.entries.items.last()))
+        assertNull(SegmentLeaderboardState("Ridge").rowGap(first), "nothing to be behind")
+    }
+
+    @Test
+    fun aBestLapBoardsGapsAreToTheTenthAndItsLapsFollowTheDay() {
+        val first = lap(1, BOB, 52_800, laps = 18)
+        val second = lap(2, ALICE, 56_290, laps = 1)
+        assertEquals(RowGap(written("board_gap", "3.4"), LapTimeFormat.behindFirst(3_400)), BoardGapTexts.row(second, first))
+        assertNull(BoardGapTexts.row(lap(2, ALICE, 52_890, laps = 3), first), "level to the tenth")
+        assertEquals(AppText.dotted(SegmentBoardTexts.effortDay(first), TrackTexts.laps(18)), SegmentBoardTexts.day(first))
+        assertEquals(AppText.dotted(SegmentBoardTexts.effortDay(second), TrackTexts.laps(1)), SegmentBoardTexts.day(second))
+        assertEquals(SegmentBoardTexts.effortDay(time(1, BOB, 230)), SegmentBoardTexts.day(time(1, BOB, 230)))
+    }
+
+    @Test
+    fun theBandHoldsTheFirstEntryTheBoardLists() {
+        assertNull(SegmentLeaderboardState("Ridge").leader)
+        assertNull(SegmentLeaderboardState("Ridge", entries = loaded(emptyList(), null)).leader)
+        val bob = time(1, BOB, 230)
+        val tied = time(1, CAROL, 230)
+        val state = SegmentLeaderboardState("Ridge", entries = loaded(listOf(bob, tied), null))
+        val leader = state.leader!!
+        assertEquals(bob.athlete, leader.athlete)
+        assertEquals(SegmentBoardTexts.time(bob), leader.figure)
+        assertEquals(SegmentBoardTexts.day(bob), leader.day)
+        assertNull(leader.unit)
+        assertFalse(leader.own)
+        assertNull(state.rowGap(tied), "tied for first")
+        assertTrue(SegmentLeaderboardState("Ridge", entries = loaded(listOf(bob), bob)).leader!!.own)
+    }
+
+    @Test
+    fun theMayorsBandCountsEffortsUnderACrown() {
+        val bob = count(1, BOB, 14)
+        val leader = SegmentMayorsState("Ridge", entries = loaded(listOf(bob, count(2, ALICE, 9)), null)).leader!!
+        assertTrue(leader.crowned)
+        assertEquals(AppText.whole(14), leader.figure)
+        assertEquals(SegmentBoardTexts.effortsUnit(14), leader.unit)
+        assertEquals(SegmentBoardTexts.reached(bob), leader.day)
+    }
+
+    @Test
     fun beingMayorTakesTheLeadersCountLessTheViewersPlusOne() {
         val viewer = count(4, ALICE, 6)
         val state = SegmentMayorsState("Ridge", entries = loaded(listOf(count(1, BOB, 13)), viewer), viewerEntry = viewer)
@@ -96,6 +150,11 @@ class SegmentBoardStatesTest {
                     startedOn = "2026-05-31",
                 ),
         )
+
+    private fun written(name: String, text: String) = AppText.named(name, AppText.written(text))
+
+    private fun lap(rank: Int, did: Did, millis: Int, laps: Int) =
+        time(rank, did, 900).let { it.copy(effort = it.effort.copy(bestLapMs = millis, lapCount = laps)) }
 
     private fun count(rank: Int, did: Did, efforts: Int) =
         MayorEntry(rank, athlete = athlete(did), efforts = efforts, reachedOn = "2026-05-20")

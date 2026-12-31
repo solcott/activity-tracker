@@ -3739,10 +3739,6 @@
         <item quantity="one">%1$d lap</item>
         <item quantity="other">%1$d laps</item>
     </plurals>
-    <plurals name="track_of_laps">
-        <item quantity="one">of %1$d lap</item>
-        <item quantity="other">of %1$d laps</item>
-    </plurals>
     <string name="track_on_track_time">%1$s on track</string>
     <string name="track_best_lap">best lap</string>
     <string name="track_on_track">on track</string>
@@ -3791,6 +3787,20 @@
     <string name="leaderboard_behind_first">%1$s behind 1st</string>
     <string name="leaderboard_behind_first_lap_seconds">%1$s s behind 1st</string>
     <string name="rank_board_you">You</string>
+    <string name="board_rank_spoken">Rank %1$s</string>
+    <string name="board_gap">+%1$s</string>
+    <plurals name="mayor_efforts_unit">
+        <item quantity="one">effort</item>
+        <item quantity="other">efforts</item>
+    </plurals>
+    <plurals name="dive_site_visits_unit">
+        <item quantity="one">dive</item>
+        <item quantity="other">dives</item>
+    </plurals>
+    <plurals name="site_visits_unit">
+        <item quantity="one">visit</item>
+        <item quantity="other">visits</item>
+    </plurals>
     <string name="segment_mayor_title">Mayor · last 90 days</string>
     <string name="segment_mayor_none">No Mayor yet. Whoever has the most efforts here in 90 days becomes the Mayor.</string>
     <plurals name="segment_mayor_yours">
@@ -5324,8 +5334,7 @@
     <string name="race_results_open">Results open when the race starts</string>
     <string name="race_all_results">All results</string>
     <string name="race_none">No races yet</string>
-    <string name="race_gap">+%1$s</string>
-    <string name="race_you">You</string>
+        <string name="race_you">You</string>
     <string name="race_board_empty">No one is on the results yet</string>
     <plurals name="race_course_segments">
         <item quantity="one">%1$d segment</item>

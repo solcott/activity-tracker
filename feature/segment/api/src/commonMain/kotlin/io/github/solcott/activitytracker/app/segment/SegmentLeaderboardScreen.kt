@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.boards.BoardLeader
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RankBoards
+import io.github.solcott.activitytracker.app.boards.RowGap
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.segments.BoardMeta
@@ -61,8 +63,25 @@ data class SegmentLeaderboardState(
     val title: AppText
         get() = if (bestLaps) TrackTexts.bestLaps else AppText.written(name)
 
-    /** "of 18 laps" under [entry]'s best lap on a best-lap board; null on any other. */
-    fun laps(entry: LeaderboardEntry): AppText? = SegmentBoardTexts.laps(entry)
+    /** [entry]'s day line, with its laps on a best-lap board. */
+    fun day(entry: LeaderboardEntry): AppText = SegmentBoardTexts.day(entry)
+
+    /** How far [entry] is behind the board's first, under its time; null when it is level with it. */
+    fun rowGap(entry: LeaderboardEntry): RowGap? = entries.items.firstOrNull()?.let { BoardGapTexts.row(entry, it) }
+
+    /** The winner's band, the board's first entry; null while it lists none. */
+    val leader: BoardLeader?
+        get() {
+            val first = entries.items.firstOrNull() ?: return null
+            return BoardLeader.of(
+                first.rank,
+                first.athlete,
+                day(first),
+                SegmentBoardTexts.time(first),
+                isOwn(first),
+                mark = SegmentBoardTexts.raceMark(first),
+            )
+        }
 }
 
 sealed interface SegmentLeaderboardEvent {

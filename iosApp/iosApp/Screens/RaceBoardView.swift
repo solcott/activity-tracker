@@ -18,10 +18,15 @@ struct RaceBoardView: View {
         ) {
             notice
         } row: { entry in
-            RankRow(
-                rank: state.rank(entry: entry), accented: state.accents(entry: entry), athlete: entry.athlete,
-                detail: state.rowDay(entry: entry), value: AppStrings.string(state.time(entry: entry)), own: state.isOwn(entry: entry),
-                opens: { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) })
+            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
+                WinnerBand(leader: leader) { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) }
+            } else {
+                RankRow(
+                    rank: state.rank(entry: entry), accented: state.accents(entry: entry), athlete: entry.athlete,
+                    detail: state.rowDay(entry: entry), value: AppStrings.string(state.time(entry: entry)),
+                    gap: state.rowGap(entry: entry), own: state.isOwn(entry: entry),
+                    opens: { send(RaceBoardEvent.OpenActivity(uri: entry.finish.activity)) })
+            }
         } after: {
             Text(RaceTexts.shared.footnote).font(.footnote).foregroundStyle(.secondary).openRow(top: 16, bottom: 16)
         } empty: {

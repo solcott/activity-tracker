@@ -7,8 +7,10 @@ import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.boards.BoardChoice
+import io.github.solcott.activitytracker.app.boards.BoardLeader
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RankBoards
+import io.github.solcott.activitytracker.app.boards.RowGap
 import io.github.solcott.activitytracker.app.segment.BoardFilterEvent
 import io.github.solcott.activitytracker.app.segment.LeaderboardBracketTexts
 import io.github.solcott.activitytracker.app.segment.SegmentBoardTexts
@@ -135,6 +137,16 @@ data class RaceBoardState(
 
     /** The day [finish] started. */
     fun day(finish: RaceFinish): AppText = RaceTexts.day(finish)
+
+    /** How far [entry] is behind the board's first, under its time; null when it is level with it. */
+    fun rowGap(entry: RaceEntry): RowGap? = entries.items.firstOrNull()?.let { RaceTexts.rowGap(entry.finish, it.finish) }
+
+    /** The winner's band, the board's first finish; null while it lists none. */
+    val leader: BoardLeader?
+        get() {
+            val first = entries.items.firstOrNull() ?: return null
+            return BoardLeader.of(first.rank, first.athlete, rowDay(first), time(first), isOwn(first))
+        }
 
     /**
      * The viewer's own place, pinned under the list while it isn't among the rows loaded: their rank and finish, with its gap to first;

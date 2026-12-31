@@ -74,7 +74,7 @@ class LapTrackTextsTest {
         assertEquals(TrackTexts.bestLaps, board.title)
         val first = board.entries.items.first()
         assertEquals(AppText.written("5:01.8"), SegmentBoardTexts.time(first))
-        assertEquals(TrackTexts.ofLaps(12), board.laps(first))
+        assertEquals(AppText.dotted(SegmentBoardTexts.effortDay(first), TrackTexts.laps(12)), board.day(first))
         assertEquals(LapTimeFormat.behindFirst(8_100), board.gap)
         assertFalse(SegmentLeaderboardState("Ridge").bestLaps)
     }

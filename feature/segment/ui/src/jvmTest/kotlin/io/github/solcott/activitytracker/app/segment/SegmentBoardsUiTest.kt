@@ -11,12 +11,12 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,8 +27,11 @@ import androidx.compose.ui.unit.Density
 import io.github.solcott.activitytracker.app.fixtures.PagedStates
 import io.github.solcott.activitytracker.app.ui.BoardChipRowTag
 import io.github.solcott.activitytracker.app.ui.OwnPlaceBarTag
-import io.github.solcott.activitytracker.app.ui.RankRowCrownTag
+import io.github.solcott.activitytracker.app.ui.RankRowMedallionTag
 import io.github.solcott.activitytracker.app.ui.RankRowValueTag
+import io.github.solcott.activitytracker.app.ui.WinnerBandCrownTag
+import io.github.solcott.activitytracker.app.ui.WinnerBandFigureTag
+import io.github.solcott.activitytracker.app.ui.WinnerBandTag
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.segments.BoardMeta
 import io.github.solcott.activitytracker.lexicon.app.LeaderboardPeriod
@@ -106,7 +109,8 @@ class SegmentBoardsUiTest {
         val events = mutableListOf<BoardFilterEvent>()
         val state = SegmentLeaderboardSamples.variants.getValue("raced")
         setContent { AppPreview { SegmentLeaderboardUi(state.copy(filters = state.filters.copy(eventSink = { events += it }))) } }
-        // Marked: Bob's and Dave's race efforts, after their dates, naming no race.
+        // Marked: Bob's race effort in the band and Dave's in his row, after their dates, naming no race.
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription(", Race", substring = true))
         onAllNodesWithText("Race", useUnmergedTree = true).assertCountEquals(2)
         onNodeWithTag(BoardChipRowTag).performScrollToNode(hasText("Race efforts shown"))
         onNodeWithText("Race efforts shown").performClick()
@@ -171,31 +175,87 @@ class SegmentBoardsUiTest {
     }
 
     @Test
-    fun theMayorIsCrownedAndNoOneElse() = runComposeUiTest {
+    fun theMayorIsCrownedInTheBandAndNoOneElse() = runComposeUiTest {
         setContent { AppPreview { SegmentMayorsUi(SegmentMayorsSamples.variants.getValue("ownRow")) } }
-        onAllNodesWithTag(RankRowCrownTag, useUnmergedTree = true).assertCountEquals(1)
-        onNodeWithContentDescription("Mayor", useUnmergedTree = true).assertExists()
-        onNode(hasText("Bob", substring = true) and hasText("Mayor · Reached", substring = true)).assertExists()
+        onAllNodesWithTag(WinnerBandCrownTag, useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("Bob", substring = true))
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("Mayor · Reached", substring = true))
         onNodeWithText("1").assertDoesNotExist()
         onNodeWithText("2").assertExists()
+        onAllNodesWithTag(RankRowMedallionTag, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
-    fun aMayorViewerIsCrownedAndMarkedAsTheirs() = runComposeUiTest {
+    fun aMayorViewerIsMarkedInTheBandAndNotPinned() = runComposeUiTest {
         val entries = SegmentMayorsSamples.entries
         setContent {
             AppPreview { SegmentMayorsUi(SegmentMayorsState("Ridge", entries = PagedStates.end(entries, BoardMeta(entries[0])))) }
         }
-        onNode(you).assert(hasText("Bob", substring = true))
-        onAllNodesWithTag(RankRowCrownTag, useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("Bob, You", substring = true))
         onNodeWithTag(OwnPlaceBarTag).assertDoesNotExist()
     }
 
     @Test
-    fun theLeaderboardsFirstIsNotCrowned() = runComposeUiTest {
-        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("ownRow")) } }
-        onAllNodesWithTag(RankRowCrownTag, useUnmergedTree = true).assertCountEquals(0)
-        onNodeWithText("1").assertExists()
+    fun theBandStandsInTheFirstRowsPlaceAndTheOthersFollowWithTheirGaps() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("two")) } }
+        val band = onNodeWithTag(WinnerBandTag)
+        band.assert(hasContentDescription("Rank 1, Bob", substring = true))
+        onAllNodesWithTag(RankRowValueTag, useUnmergedTree = true).assertCountEquals(1)
+        onNodeWithText("1").assertDoesNotExist()
+        onNodeWithText("+0:15", useUnmergedTree = true).assertExists()
+        assertTrue(band.getBoundsInRoot().bottom <= onNodeWithText("Alice").getBoundsInRoot().top)
+    }
+
+    @Test
+    fun aTieForFirstKeepsItsMedallionUnderTheBandWithNoGap() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("tied")) } }
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("Bob", substring = true))
+        onNodeWithText("1", useUnmergedTree = true).assertExists()
+        onAllNodesWithTag(RankRowMedallionTag, useUnmergedTree = true).assertCountEquals(2)
+        onAllNodesWithText("+0:00", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aBoardOfOneIsItsBandAlone() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("one")) } }
+        onNodeWithTag(WinnerBandTag).assertExists()
+        onAllNodesWithTag(RankRowValueTag, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun anEmptyBoardHasNoBand() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.all.getValue("empty")) } }
+        onNodeWithTag(WinnerBandTag).assertDoesNotExist()
+        onNodeWithText("No one is on this leaderboard yet").assertExists()
+    }
+
+    @Test
+    fun theViewerWhoLeadsIsTaggedInTheBand() = runComposeUiTest {
+        setContent { AppPreview { SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("viewerFirst")) } }
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("Alice, You", substring = true))
+        onNodeWithTag(OwnPlaceBarTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingTheBandOpensTheFirstEntrysActivity() = runComposeUiTest {
+        val events = mutableListOf<SegmentLeaderboardEvent>()
+        val state = SegmentLeaderboardSamples.variants.getValue("two")
+        setContent { AppPreview { SegmentLeaderboardUi(state.copy(eventSink = { events += it })) } }
+        onNodeWithTag(WinnerBandTag).performClick()
+        assertEquals(SegmentLeaderboardEvent.OpenActivity(state.entries.items.first().effort.activity), events.single())
+    }
+
+    @Test
+    fun theBandsTimeStaysOnOneLineAtTwiceTheTextSize() = runComposeUiTest {
+        setContent {
+            AppPreview {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                    SegmentLeaderboardUi(SegmentLeaderboardSamples.variants.getValue("longName"))
+                }
+            }
+        }
+        assertEquals(1, onNodeWithTag(WinnerBandFigureTag, useUnmergedTree = true).lineCount())
     }
 
     private fun SemanticsNodeInteraction.lineCount(): Int {

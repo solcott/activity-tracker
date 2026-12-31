@@ -38,6 +38,8 @@ fun SiteRegularsUi(state: SiteRegularsState, modifier: Modifier = Modifier) {
         onLoadMore = { state.eventSink(SiteRegularsEvent.LoadMore) },
         onRetry = { state.eventSink(SiteRegularsEvent.Retry) },
         key = { it.athlete.did.value },
+        leader = state.leader,
+        onOpen = { state.eventSink(SiteRegularsEvent.OpenAthlete(it.athlete.did)) },
         ownPlace =
             state.viewerEntry?.let { own ->
                 { RegularRow(state, own, onClick = { state.eventSink(SiteRegularsEvent.OpenAthlete(own.athlete.did)) }) }

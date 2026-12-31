@@ -184,7 +184,7 @@ class RaceTextsTest {
     fun theGapToFirstReadsAsAClockTime() {
         val first = RaceFinish(AtUri("at://did:plc:bob/${Nsid.FEED_ACTIVITY}/1"), startedAt = opens, elapsedSeconds = 6_138)
         val own = first.copy(elapsedSeconds = 6_138 + 972)
-        assertEquals(AppText.named("race_gap", AppText.written("16:12")), RaceTexts.gap(own, first))
+        assertEquals(AppText.named("board_gap", AppText.written("16:12")), RaceTexts.gap(own, first))
     }
 
     @Test

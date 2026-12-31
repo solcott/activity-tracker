@@ -4,7 +4,8 @@ import SwiftUI
 /// value, and, when tapping it opens something, the system's disclosure mark. A control at its trailing end (Unblock) stays outside
 /// the row's own button and takes its own taps. It goes in the system's `List`; `AppListRow` is for settings' rows. A `figure` (a Trail
 /// row's leader) stands at the end of the title's first line, its value over its caption; with one, a small `leading` mark (a rating
-/// swatch) sits on the title's first line too, so a wrapped title and the lines under it start under the title.
+/// swatch) sits on the title's first line too, so a wrapped title and the lines under it start under the title. At accessibility text
+/// sizes the summary, figure or control goes under the texts, at the trailing edge, so a short name never breaks apart beside it.
 struct AppItemRow<Leading: View, Trailing: View>: View {
     private let title: Text
     private let lines: [Text]
@@ -36,8 +37,14 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 12) {
+        // The control goes under the row at accessibility sizes, as a person row's action does.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             if let opens {
                 // Plain, so it is this button alone that takes the taps on it: a list row's buttons in the default style would all fire.
                 Button(action: opens) { content.contentShape(Rectangle()) }
@@ -60,28 +67,46 @@ struct AppItemRow<Leading: View, Trailing: View>: View {
                     leading.alignmentGuide(.firstTextBaseline) { [raise = Self.markRaise] in
                         $0[VerticalAlignment.center] + raise
                     }
-                    texts
-                    figure?.view
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            texts
+                            figure?.view(maxWidth: .infinity)
+                        }
+                    } else {
+                        texts
+                        figure?.view(maxWidth: 112)
+                    }
                 }
                 disclosureMark
             } else {
                 leading
-                texts
-                HStack(spacing: 6) {
-                    if let summaryNote {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
-                            summaryNote.font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
-                    } else {
-                        summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        texts
+                        summaries
                     }
                     disclosureMark
+                } else {
+                    texts
+                    HStack(spacing: 6) {
+                        summaries
+                        disclosureMark
+                    }
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var summaries: some View {
+        if let summaryNote {
+            VStack(alignment: .trailing, spacing: 2) {
+                summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                summaryNote.font(.footnote).foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            }
+        } else {
+            summary?.foregroundStyle(.secondary).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        }
     }
 
     /// How far above the title's baseline a first-line mark is centred: half the body text's capital height, at the reader's text size.
@@ -176,8 +201,8 @@ struct AppItemFigure {
     let value: Text
     let caption: Text?
 
-    fileprivate var view: some View {
-        CappedWidth(max: 112) {
+    fileprivate func view(maxWidth: CGFloat) -> some View {
+        CappedWidth(max: maxWidth) {
             VStack(alignment: .trailing, spacing: 2) {
                 value.font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(.primary).lineLimit(1)
                 caption?.font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)

@@ -6,6 +6,10 @@ nonisolated enum HeaderColors {
     /// The light dusk everywhere, since the bar on it is drawn dark and would take the dark one.
     @MainActor static let ground = Color(UIColor(resource: .shellDusk).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
     static let ink = Color.white
+    /// The podium's gold on dusk (DESIGN.md "Winner's band"): the winner's figure, crown and "You" tag, and every medallion's fill, the
+    /// same in light and dark; `onGold` is what is written on it.
+    @MainActor static let gold = Color(.podiumGold)
+    @MainActor static let onGold = Color(.onPodiumGold)
     static let mutedOpacity = 0.8
     static let badgeOpacity = 0.16
     static let muted = Color.white.opacity(mutedOpacity)

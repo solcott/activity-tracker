@@ -59,6 +59,20 @@ fun HeaderColors(active: Boolean = true, ground: Color? = null, content: @Compos
     }
 }
 
+/**
+ * Draws [content] on the app's dusk as a header's is drawn, on every platform, the web included (whose headers are its sky): the winner's
+ * band (DESIGN.md "Winner's band"). White text and dusk as the surface, the same in light and dark, with the keyboard focus ring in the
+ * dusk's own light violet. The caller paints the ground (`colorScheme.surface` inside).
+ */
+@Composable
+fun DuskColors(content: @Composable () -> Unit) {
+    val dusk = shellColors().dusk
+    val scheme = remember(dusk) { headerScheme(dusk) }
+    PageColors(scheme, dark = true).Provide {
+        CompositionLocalProvider(LocalIndication provides FocusRing.indication(), content = content)
+    }
+}
+
 /** The page's colours inside a header on a ground of its own ([HeaderColors]), for what opens over the page; null elsewhere. */
 private val LocalColorsOver = staticCompositionLocalOf<PageColors?> { null }
 
@@ -68,6 +82,15 @@ internal fun ColorsOverPage(content: @Composable () -> Unit) {
     val page = LocalColorsOver.current
     if (page == null) content() else page.Provide { CompositionLocalProvider(LocalColorsOver provides null, content = content) }
 }
+
+/**
+ * The podium's gold on dusk (DESIGN.md "Winner's band"): the winner's figure, crown and "You" tag, and every medallion's fill. Blaze
+ * Amber's dark step, the same in light and dark, since it is the only one that reads on dusk.
+ */
+val PodiumGold: Color = Color(0xFFF5B83D)
+
+/** A medallion's number and the "You" tag's words on [PodiumGold]. */
+val OnPodiumGold: Color = Color(0xFF271900)
 
 /** Behind a button over a photo ([PageHeader.UnderPhoto]): black-violet, dark enough for its white label over a white picture. */
 val OverPhoto: Color = Color(red = 0.09f, green = 0.06f, blue = 0.16f, alpha = 0.66f)

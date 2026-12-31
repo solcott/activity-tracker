@@ -830,19 +830,45 @@ object SegmentLeaderboardSamples {
                     fakeLeaderboardEntry(3, fakeProfileBasic(ERIN, displayName = "Erin"), elapsed = 262),
                     fakeLeaderboardEntry(4, fakeProfileBasic(DAVE, displayName = "Dave"), elapsed = 275),
                 )
-            return mapOf(
-                "raced" to raced,
-                "racedHidden" to
-                    raced.copy(
-                        filters = raced.filters.copy(raceEffortsHidden = true),
-                        entries = PagedStates.end(hiddenEntries, BoardMeta<LeaderboardEntry>(null, raced = true)),
-                    ),
-                "bestLaps" to LapTrackSamples.bestLaps,
-                "filtered" to filtered,
-                "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),
-                "ownRow" to ownRow,
-            )
+            return leads() +
+                mapOf(
+                    "raced" to raced,
+                    "racedHidden" to
+                        raced.copy(
+                            filters = raced.filters.copy(raceEffortsHidden = true),
+                            entries = PagedStates.end(hiddenEntries, BoardMeta<LeaderboardEntry>(null, raced = true)),
+                        ),
+                    "bestLaps" to LapTrackSamples.bestLaps,
+                    "filtered" to filtered,
+                    "firstPage" to filtered.copy(entries = PagedStates.loading(), viewerEntry = null),
+                    "ownRow" to ownRow,
+                )
         }
+
+    /**
+     * What the winner's band holds beyond [all]'s (segments/segment-leaderboards): two entries (`two`), one (`one`), a tie for first
+     * (`tied`), the viewer first (`viewerFirst`), and a long name whose time and the gap under it run past an hour (`longName`).
+     */
+    @Suppress("MagicNumber") // Made-up times.
+    private fun leads(): Map<String, SegmentLeaderboardState> {
+        val bob = fakeProfileBasic(Fixed.BOB)
+        val alice = fakeProfileBasic(Fixed.ALICE)
+        fun board(vararg entries: LeaderboardEntry, viewer: LeaderboardEntry? = null) =
+            SegmentLeaderboardState(name, entries = PagedStates.end(entries.toList(), BoardMeta(viewer)))
+        val first = fakeLeaderboardEntry(1, alice, elapsed = 230)
+        return mapOf(
+            "two" to board(entries[0], entries[1]),
+            "one" to board(entries[0]),
+            "tied" to board(entries[0], fakeLeaderboardEntry(1, fakeProfileBasic(Fixed.CAROL), elapsed = 230), entries[1]),
+            "viewerFirst" to board(first, fakeLeaderboardEntry(2, bob, elapsed = 245), viewer = first),
+            "longName" to
+                board(
+                    fakeLeaderboardEntry(1, fakeProfileBasic(ERIN, displayName = "Erin Castellanos-Whitfield"), elapsed = 6_138),
+                    fakeLeaderboardEntry(2, bob, elapsed = 6_402),
+                    fakeLeaderboardEntry(3, alice, elapsed = 9_863),
+                ),
+        )
+    }
 }
 
 object SegmentMayorsSamples {

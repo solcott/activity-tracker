@@ -34,6 +34,8 @@ import io.github.solcott.activitytracker.lexicon.app.RaceEntry
 @Composable
 fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
     val pad = Modifier.padding(vertical = 6.dp)
+    // More under a notice, clear of the winner's band.
+    val notice = Modifier.padding(top = 6.dp, bottom = 14.dp)
     RankBoardScreen(
         title = state.title.string(),
         entries = state.entries,
@@ -43,6 +45,8 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
         onLoadMore = { state.eventSink(RaceBoardEvent.LoadMore) },
         onRetry = { state.eventSink(RaceBoardEvent.Retry) },
         key = { it.athlete.did.value },
+        leader = state.leader,
+        onOpen = { state.eventSink(RaceBoardEvent.OpenActivity(it.finish.activity)) },
         ownPlace =
             state.ownPlace?.let { own ->
                 val finish = own.finish ?: return@let null
@@ -61,11 +65,11 @@ fun RaceBoardUi(state: RaceBoardState, modifier: Modifier = Modifier) {
                 }
             }
             state.noticeLine?.let { line ->
-                item(key = "not-shown") { NotShownNotice(state, line.string(), Modifier.padding(vertical = 6.dp)) }
+                item(key = "not-shown") { NotShownNotice(state, line.string(), notice) }
             }
             if (state.showsMoved) {
                 item(key = "moved") {
-                    AppNotice(RaceTexts.moved.string(), RaceTexts.movedLine.string(), Modifier.padding(vertical = 6.dp))
+                    AppNotice(RaceTexts.moved.string(), RaceTexts.movedLine.string(), notice)
                 }
             }
             errorItem(state.error, key = "choice-error")
@@ -123,5 +127,6 @@ private fun EntryRow(state: RaceBoardState, entry: RaceEntry) {
         value = state.time(entry).string(),
         onClick = { state.eventSink(RaceBoardEvent.OpenActivity(entry.finish.activity)) },
         own = state.isOwn(entry),
+        gap = state.rowGap(entry),
     )
 }

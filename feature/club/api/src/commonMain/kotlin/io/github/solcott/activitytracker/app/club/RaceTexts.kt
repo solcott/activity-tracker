@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.club
 
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.RouteMap
+import io.github.solcott.activitytracker.app.boards.RowGap
+import io.github.solcott.activitytracker.app.segment.BoardGapTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
@@ -188,7 +190,13 @@ object RaceTexts {
 
     /** How far [own] is behind [first], "+16:12". */
     fun gap(own: RaceFinish, first: RaceFinish): AppText =
-        AppText.named("race_gap", AppText.written(StatText.duration((own.elapsedSeconds - first.elapsedSeconds).toLong().coerceAtLeast(0))))
+        AppText.named(
+            "board_gap",
+            AppText.written(StatText.duration((own.elapsedSeconds - first.elapsedSeconds).toLong().coerceAtLeast(0))),
+        )
+
+    /** A listed row's gap to [first], under its time; null for a finish level with it. */
+    fun rowGap(entry: RaceFinish, first: RaceFinish): RowGap? = BoardGapTexts.row((entry.elapsedSeconds - first.elapsedSeconds).toLong())
 
     /**
      * The board's notice line for a racer with [finish] who isn't shown: "You finished in 1:58:30. Only racers who choose to be shown are

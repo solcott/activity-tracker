@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
+import io.github.solcott.activitytracker.app.boards.BoardLeader
 import io.github.solcott.activitytracker.app.boards.RankBoards
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -44,6 +45,22 @@ data class SegmentMayorsState(
 
     /** Whether [entry] is the viewer's own, marked as theirs wherever it shows. */
     fun isOwn(entry: MayorEntry): Boolean = RankBoards.isOwn(entries.meta?.viewer?.athlete, viewerEntry?.athlete, entry.athlete)
+
+    /** The winner's band, the Mayor; null while the board lists no one. */
+    val leader: BoardLeader?
+        get() {
+            val first = entries.items.firstOrNull() ?: return null
+            return BoardLeader.of(
+                first.rank,
+                first.athlete,
+                SegmentBoardTexts.reached(first),
+                SegmentBoardTexts.efforts(first),
+                isOwn(first),
+                figure = AppText.whole(first.efforts),
+                unit = SegmentBoardTexts.effortsUnit(first.efforts),
+                crowned = crowned(first),
+            )
+        }
 
     /**
      * What the pinned [viewerEntry] needs to be Mayor ("8 more efforts to be Mayor"): the first entry's count less theirs, plus one, since
