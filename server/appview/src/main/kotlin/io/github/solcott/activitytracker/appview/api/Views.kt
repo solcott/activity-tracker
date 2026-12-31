@@ -54,6 +54,7 @@ import io.github.solcott.activitytracker.lexicon.app.GetTimeline
 import io.github.solcott.activitytracker.lexicon.app.HighlightKind
 import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.ProfileView
+import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import io.github.solcott.activitytracker.lexicon.app.RecordingView
 import io.github.solcott.activitytracker.lexicon.app.RepostedPostView
 import io.github.solcott.activitytracker.lexicon.app.SharedCore
@@ -64,6 +65,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import org.jetbrains.exposed.v1.core.Coalesce
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.ColumnSet
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -482,20 +484,10 @@ class Views(
     suspend fun likes(viewer: Did?, params: GetLikes.Params): GetLikes.Output = db.tx {
         // A subject the viewer may not see answers as if it didn't exist, revealing none of its likes.
         val on = requireInteractable(params.uri, viewer)
-        val pageSize = Paging.clamp(params.limit)
-        val latest = Likes.indexedAt.max()
-        val rows =
-            admittedLikes(on.subject)
-                .select(Likes.authorDid, latest)
-                .where { (Likes.subjectUri inList on.uris) and (on.subject.uri inList on.uris) and likesShownTo(viewer, on.subject) }
-                .groupBy(Likes.authorDid)
-                .having { havingBefore(latest, Likes.authorDid, params.cursor) }
-                .orderBy(latest to SortOrder.DESC, Likes.authorDid to SortOrder.DESC)
-                .limit(pageSize)
-                .toList()
-        val next = nextCursor(rows, pageSize) { cursorOf(it[latest], it[Likes.authorDid]) }
-        val profiles = basicProfiles(rows.map { it[Likes.authorDid] }, avatars)
-        GetLikes.Output(params.uri, likes = rows.mapNotNull { profiles[it[Likes.authorDid]] }, cursor = next)
+        val listed = (Likes.subjectUri inList on.uris) and (on.subject.uri inList on.uris) and likesShownTo(viewer, on.subject)
+        val (likers, next) =
+            latestAuthorsPage(admittedLikes(on.subject), Likes.authorDid, Likes.indexedAt, listed, params.limit, params.cursor)
+        GetLikes.Output(params.uri, likes = likers, cursor = next)
     }
 
     /**
@@ -505,20 +497,40 @@ class Views(
     suspend fun reposts(viewer: Did?, params: GetReposts.Params): GetReposts.Output = db.tx {
         if (Subject.of(params.uri) != Subject.POST) throw postNotFound()
         requireVisiblePost(params.uri.value, viewer)
-        val pageSize = Paging.clamp(params.limit)
-        val latest = Reposts.indexedAt.max()
-        val rows =
-            admittedReposts()
-                .select(Reposts.authorDid, latest)
-                .where { (Reposts.subjectUri eq params.uri.value) and repostsShownTo(viewer) }
-                .groupBy(Reposts.authorDid)
-                .having { havingBefore(latest, Reposts.authorDid, params.cursor) }
-                .orderBy(latest to SortOrder.DESC, Reposts.authorDid to SortOrder.DESC)
+        val listed = (Reposts.subjectUri eq params.uri.value) and repostsShownTo(viewer)
+        val (reposters, next) =
+            latestAuthorsPage(admittedReposts(), Reposts.authorDid, Reposts.indexedAt, listed, params.limit, params.cursor)
+        GetReposts.Output(params.uri, reposts = reposters, cursor = next)
+    }
+
+    /**
+     * A page of the [author]s of the rows of [rows] that [listed] admits, each once, by their latest [indexedAt], newest first. Keyset on
+     * (latest indexed_at, author_did) descending; the cursor is `"<indexedAt>::<authorDid>"`. [listed] is the whole privacy rule: the
+     * caller's.
+     */
+    @Suppress("LongParameterList") // The table's two columns, the caller's rule and the page.
+    private fun JdbcTransaction.latestAuthorsPage(
+        rows: ColumnSet,
+        author: Column<String>,
+        indexedAt: Column<Long>,
+        listed: Op<Boolean>,
+        limit: Int?,
+        cursor: String?,
+    ): Pair<List<ProfileViewBasic>, String?> {
+        val pageSize = Paging.clamp(limit)
+        val latest = indexedAt.max()
+        val page =
+            rows
+                .select(author, latest)
+                .where { listed }
+                .groupBy(author)
+                .having { havingBefore(latest, author, cursor) }
+                .orderBy(latest to SortOrder.DESC, author to SortOrder.DESC)
                 .limit(pageSize)
                 .toList()
-        val next = nextCursor(rows, pageSize) { cursorOf(it[latest], it[Reposts.authorDid]) }
-        val profiles = basicProfiles(rows.map { it[Reposts.authorDid] }, avatars)
-        GetReposts.Output(params.uri, reposts = rows.mapNotNull { profiles[it[Reposts.authorDid]] }, cursor = next)
+        val next = nextCursor(page, pageSize) { cursorOf(it[latest], it[author]) }
+        val profiles = basicProfiles(page.map { it[author] }, avatars)
+        return page.mapNotNull { profiles[it[author]] } to next
     }
 
     /**
@@ -559,7 +571,7 @@ class Views(
             activitiesCount =
                 Activities.selectAll()
                     .where {
-                        (Activities.authorDid eq did) and listedActivityRows(viewer) and not(isMember())
+                        (Activities.authorDid eq did) and countedActivityRows(viewer)
                     }
                     .count(),
             followersCount = Follows.selectAll().where { (Follows.subjectDid eq did) and followShownTo(viewer, Follows.authorDid) }.count(),
@@ -776,6 +788,12 @@ internal fun listedActivityRows(
     viewerSets: Boolean = false,
     visible: Op<Boolean> = visibleTo(viewer, viewerSets = viewerSets),
 ): Op<Boolean> = visible and unhidden(viewer, Activities.authorDid, Activities.uri)
+
+/**
+ * The activity rows a total counts for [viewer]: those a list may show them ([listedActivityRows]), less the members of a combined activity
+ * ([isMember]), which count as that one. A profile's `activitiesCount` and a gear item's usage count by it.
+ */
+internal fun countedActivityRows(viewer: Did?): Op<Boolean> = listedActivityRows(viewer) and not(isMember())
 
 /**
  * Leaves out a member of a combined activity ([isMember]): the feed shows the combined activity, listing its members. Leaves out another

@@ -425,6 +425,23 @@ class ActivityInvitesTest : SegmentTestBase() {
     }
 
     @Test
+    fun aHiddenCopyIsListedToItsInviteeAloneNotEvenToTheInviter() = testApplication {
+        application { appView(config, db, verifier) }
+        follow(bob, alice)
+        activity("3ka", sport = "ride")
+        invite("3ka", bob)
+        copy("3kb", bob, activityUri("3ka"))
+        assertEquals(listOf(activityUri("3kb", bob)), client.partners("3ka", alice, alice))
+
+        applyTestLabel(db, labeler, activityUri("3kb", bob), "!hide")
+
+        assertEquals(emptyList(), client.partners("3ka", alice, alice), "the pair's own inviter")
+        assertEquals(emptyList(), client.partners("3ka", alice, carol))
+        assertEquals(listOf(activityUri("3kb", bob)), client.partners("3ka", alice, bob), "bob still sees his own")
+        assertEquals(listOf(activityUri("3ka")), client.partners("3kb", bob, bob))
+    }
+
+    @Test
     fun anOnlyMeCopyIsHiddenFromOthersButNotTheInviter() = testApplication {
         application { appView(config, db, verifier) }
         follow(bob, alice)

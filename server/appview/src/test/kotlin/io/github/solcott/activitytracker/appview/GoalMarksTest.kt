@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.db.GoalMetMarks
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -14,6 +15,7 @@ import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,6 +26,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 class GoalMarksTest : SegmentTestBase() {
     private val goal = "3kmark"
     private val goalUri = "at://$alice/${Nsid.GOAL_GOAL}/$goal"
+
+    @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
     private fun ApplicationTestBuilder.start() = application { appView(config, db, verifier) }
 
@@ -186,6 +190,28 @@ class GoalMarksTest : SegmentTestBase() {
         // The mark goes with the activity to whoever sees it, so a best effort only an Only me details record lists marks nothing.
         assertEquals(emptyMap(), marks())
         assertTrue(client.current(bob).attempts.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun aHiddenRunsBestEffortCountsForItsAthleteAlone() = testApplication {
+        start()
+        follow(bob, alice)
+        activity("3kr", startedAt = "2026-10-07T07:00:00Z", utcOffset = 0)
+        put(
+            alice,
+            Nsid.FEED_ACTIVITY_DETAILS,
+            "3kr",
+            """{"activity":"${activityUri("3kr")}","bestEfforts":[{"distance":5000,"seconds":1290}],"createdAt":"2026-10-07T08:00:00Z"}""",
+            Visibility.FOLLOWERS,
+        )
+        markGoal("""{"subject":"distanceTime","distance":5000}""", target = 1300)
+        // Labels come after a request, so the app has started and can't reset the trusted labelers.
+        assertEquals(listOf(1290), client.current(bob).attempts.orEmpty().map { it.value })
+
+        applyTestLabel(db, "did:plc:labeler", activityUri("3kr"), "!hide")
+
+        assertTrue(client.current(bob).attempts.orEmpty().isEmpty())
+        assertEquals(1290, client.current(alice).value)
     }
 
     @Test

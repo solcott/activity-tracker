@@ -33,6 +33,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.MarkSubject
+import io.github.solcott.activitytracker.lexicon.app.Paging
 import io.github.solcott.activitytracker.lexicon.app.clubGoal
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
@@ -112,7 +113,7 @@ class GoalViews(
         GetGoal.Output(
             goal = goalView(row, record, progress, owner, metBy, viewer),
             periods =
-                progress.past.take((params.limit ?: DEFAULT_PERIODS).coerceIn(1, GetGoal.MAX_LIMIT)).map {
+                progress.past.take(Paging.clamp(params.limit, max = GetGoal.MAX_LIMIT, default = DEFAULT_PERIODS)).map {
                     it.withMetBy(row[Goals.uri], metBy).servedTo(owner)
                 },
             summary = progress.summary,
@@ -125,7 +126,7 @@ class GoalViews(
         if (params.kind != GoalKind.VOLUME && params.kind != GoalKind.SESSIONS) invalidRequest("Unknown kind: ${params.kind}")
         if (params.every !in GoalEvery.all) invalidRequest("Unknown period: ${params.every}")
         if (params.kind == GoalKind.VOLUME && params.measure !in GoalMeasure.all) invalidRequest("Unknown measure: ${params.measure}")
-        val count = (params.periods ?: DEFAULT_PREVIEW).coerceIn(1, GetGoalHistoryPreview.MAX_PERIODS)
+        val count = Paging.clamp(params.periods, max = GetGoalHistoryPreview.MAX_PERIODS, default = DEFAULT_PREVIEW)
         val today = clock.viewerToday(params.today).toKotlinLocalDate()
         var since = goalPeriodStart(params.every, today)
         repeat(count) { since = goalPeriodStart(params.every, since.minus(DatePeriod(days = 1))) }
@@ -298,11 +299,12 @@ class GoalViews(
 }
 
 /**
- * What counts toward [author]'s goals for [viewer] (goals/goal-progress): activities they may see, never taken down, recordings or valid
- * members of a combined activity. Met marks count with the athlete as the viewer (`index/GoalMarks.kt`).
+ * What counts toward [author]'s goals for [viewer] (goals/goal-progress): activities a list may show them ([listedActivityRows]: those they
+ * may see, and none a `!hide` label hides from them, their own excepted), never taken down, recordings or valid members of a combined
+ * activity. Met marks count with the athlete as the viewer (`index/GoalMarks.kt`), so no `!hide` leaves anything out of them.
  */
 internal fun goalCounted(author: String, viewer: Did): Op<Boolean> =
-    (Activities.authorDid eq author) and visibleTo(viewer) and countsForRecords()
+    (Activities.authorDid eq author) and listedActivityRows(viewer) and countsForRecords()
 
 /**
  * The goals each of [activities] met whose athletes chose to say so (goals/goal-met-marks), one per distinct kind, measure and period: the

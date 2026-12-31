@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.appview.db.GoalPauseNotes
 import io.github.solcott.activitytracker.appview.db.Goals
@@ -24,6 +25,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,6 +45,8 @@ class GoalsTest : GearTestBase() {
         }
     private val weekly = "3kweekly"
     private val weeklyUri = "at://$alice/${Nsid.GOAL_GOAL}/$weekly"
+
+    @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
     private fun ApplicationTestBuilder.start() {
         application { appView(config.copy(signingKey = TEST_SIGNING_KEY), db, verifier, PdsLookup { "http://pds.test" }, clock = clock) }
@@ -261,6 +265,21 @@ class GoalsTest : GearTestBase() {
             """{"note":"Knee","from":"2026-12-10","createdAt":"2026-12-10T12:00:00Z"}""",
         )
         assertEquals(2, runBlocking { db.tx { GoalPauseNotes.selectAll().count() } })
+    }
+
+    @Test
+    fun aHiddenActivityCountsForItsAthleteAlone() = testApplication {
+        start()
+        runWeekly(Visibility.PUBLIC)
+        run("3r1", "2026-12-07", 12_000)
+        run("3r2", "2026-12-09", 10_000)
+        // Labels come after a request, so the app has started and can't reset the trusted labelers.
+        assertEquals(22_000, client.goals(dave).single().current!!.value)
+
+        applyTestLabel(db, "did:plc:labeler", activityUri("3r2"), "!hide")
+
+        assertEquals(12_000, client.goals(dave).single().current!!.value)
+        assertEquals(22_000, client.goals(alice).single().current!!.value)
     }
 
     @Test

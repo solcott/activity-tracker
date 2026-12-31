@@ -38,9 +38,10 @@ internal const val MAX_PARTNERS = 20
  * The partners of each of [activities] that [viewer] may see, most recently paired first, at most [MAX_PARTNERS] each. A partner shows only
  * while the pair rule still holds ([pairRuleHolds]: follows, blocks and choices change without a rematch), the viewer may see the partner's
  * activity at its partner tier (the pair row's side: the narrowest of its visibility and its Start time and Map categories'), neither the
- * viewer nor the partner blocks the other, and the viewer doesn't mute the partner. Pairs from accepted invites (feed/activity-invites) are
- * listed the same way, under their own rule ([invitePairRuleHolds]) instead of the grouping choices, except that the pair's own two
- * athletes see each other whatever its tiers.
+ * viewer nor the partner blocks the other, the viewer doesn't mute the partner, and no `!hide` label is on the partner's account or
+ * activity (their own excepted). Pairs from accepted invites (feed/activity-invites) are listed the same way, under their own rule
+ * ([invitePairRuleHolds]) instead of the grouping choices, except that the pair's own two athletes see each other whatever its tiers. Only
+ * the tiers: blocks, mutes and labels still apply to them.
  */
 internal fun JdbcTransaction.partnersOf(
     activities: Collection<String>,
@@ -66,7 +67,8 @@ internal fun JdbcTransaction.partnersOf(
             .select(mine, theirs, theirAuthor, at)
             .where {
                 val seen = visibleTo(viewer, visibility = theirTier)
-                (mine inList activities) and rule and (alsoSeen?.let { it or seen } ?: seen) and recordListedTo(viewer, theirAuthor)
+                val listed = recordListedTo(viewer, theirAuthor, theirs, Activities.cid)
+                (mine inList activities) and rule and (alsoSeen?.let { it or seen } ?: seen) and listed
             }
             .orderBy(at to SortOrder.DESC)
             .map { Triple(it[mine], it[theirs] to it[theirAuthor], it[at]) }

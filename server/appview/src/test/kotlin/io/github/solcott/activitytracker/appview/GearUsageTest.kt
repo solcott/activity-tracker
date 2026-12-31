@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.appview
 
+import io.github.solcott.activitytracker.appview.api.LabelSources
 import io.github.solcott.activitytracker.appview.api.PdsLookup
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -20,6 +21,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodeURLParameter
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,6 +31,8 @@ import kotlin.time.Instant
 /** How an item's usage is totalled and what each viewer's totals count (`gear/gear-usage`). */
 class GearUsageTest : GearTestBase() {
     private val tarmac = gearUri("3tarmac")
+
+    @AfterTest fun forgetLabelers() = run { LabelSources.trusted = emptyList() }
 
     private fun ApplicationTestBuilder.start() {
         application { appView(config.copy(signingKey = TEST_SIGNING_KEY), db, verifier, PdsLookup { "http://pds.test" }) }
@@ -171,6 +175,28 @@ class GearUsageTest : GearTestBase() {
 
         activity("3a", stats = """"distance":50000,""")
         assertEquals(30_000, client.totals().distance)
+    }
+
+    @Test
+    fun aHiddenActivityLeavesOthersTotalsAndListButNotItsAthletes() = testApplication {
+        start()
+        item("3tarmac", Visibility.PUBLIC, "Tarmac")
+        activity("3a", stats = """"distance":40000,""", gear = listOf(tarmac))
+        activity("3b", start = "2026-10-06T07:00:00Z", stats = """"distance":30000,""", gear = listOf(tarmac))
+        // Labels come after a request, so the app has started and can't reset the trusted labelers.
+        assertEquals(70_000, client.totals(viewer = carol).distance)
+
+        applyTestLabel(db, "did:plc:labeler", activityUri("3a"), "!hide")
+
+        assertEquals(30_000, client.totals(viewer = carol).distance)
+        assertEquals(30_000, client.totals(viewer = null).distance)
+        assertEquals(listOf(activityUri("3b")), client.activities(viewer = carol).activities.map { it.uri.value })
+        assertEquals(70_000, client.totals().distance)
+        assertEquals(2, client.activities().activities.size)
+
+        applyTestLabel(db, "did:plc:labeler", alice, "!hide", seq = 2)
+        assertEquals(GearTotals.ZERO, client.totals(viewer = carol))
+        assertEquals(70_000, client.totals().distance)
     }
 
     @Test

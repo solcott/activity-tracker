@@ -44,7 +44,6 @@ import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.longLiteral
-import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.sum
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -197,22 +196,20 @@ private fun aliasVisibleTo(viewer: Did?, item: Alias<GearItems>) =
     visibleTo(viewer, item[GearItems.visibility], item[GearItems.authorDid], item[GearItems.uri], item[GearItems.cid])
 
 /**
- * The activities counted in usage of the items [items] picks, for [viewer], joined to their references ([refs]): each one they may see that
- * lists an item in a record they may see, or an item it was mounted on, except a recording combined into another activity, which counts
- * only through that one (`countedFor` in the design). The totals, breakdowns and `getGearActivities` all read it, so the numbers match the
- * list.
+ * The activities that may count in usage of the items [items] picks, for [viewer], joined to their references ([refs]): each one that lists
+ * an item in a record they may see, or an item it was mounted on. Its caller keeps the rows [countedActivityRows] admits: an activity
+ * [viewer] may see and no label hides from them, except a recording combined into another activity, which counts only through that one
+ * (`countedFor` in the design). The totals, breakdowns and `getGearActivities` all do, so the numbers match the list.
  */
 private fun counted(viewer: Did?, items: (Column<String>) -> Op<Boolean>): Pair<QueryAlias, Join> {
     val refs = visibleRefs(viewer, items)
     return refs to Activities.join(refs, JoinType.INNER, Activities.uri, refs[ActivityGear.activityUri])
 }
 
-private fun countedWhere(viewer: Did?): Op<Boolean> = visibleTo(viewer) and not(isMember())
-
 /** The activities counted in [gear]'s usage for [viewer], newest first by start: `getGearActivities`'s page after [cursor]. */
 internal fun countedActivities(viewer: Did?, gear: String, cursor: String?, pageSize: Int): Query {
     val (_, join) = counted(viewer) { it eq gear }
-    return join.select(Activities.columns).keysetPage(countedWhere(viewer), Activities.startedAt, Activities.uri, cursor, pageSize)
+    return join.select(Activities.columns).keysetPage(countedActivityRows(viewer), Activities.startedAt, Activities.uri, cursor, pageSize)
 }
 
 private val isDive = Activities.sport eq Sport.DIVE
@@ -252,7 +249,7 @@ private fun JdbcTransaction.grouped(
     val keys: List<Expression<*>> = listOf(gear) + by
     // Each groupBy adds its columns to the query's.
     return keys
-        .fold(join.select(keys + aggregates).where { countedWhere(viewer) }) { query, key -> query.groupBy(key) }
+        .fold(join.select(keys + aggregates).where { countedActivityRows(viewer) }) { query, key -> query.groupBy(key) }
         .map { it[gear] to it }
 }
 

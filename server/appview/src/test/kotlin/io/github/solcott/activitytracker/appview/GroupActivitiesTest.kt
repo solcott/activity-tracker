@@ -391,6 +391,25 @@ class GroupActivitiesTest : SegmentTestBase() {
     }
 
     @Test
+    fun aHiddenPartnerActivityIsListedOnlyToItsAthlete() = testApplication {
+        application { appView(config, db, verifier) }
+        for (did in listOf(alice, bob)) grouping(GroupMode.ANYONE, did)
+        ride("3ka", alice)
+        ride("3kb", bob, east = 20.0)
+        match()
+        assertEquals(listOf(activityUri("3kb", bob)), client.partners("3ka", alice, carol))
+
+        try {
+            applyTestLabel(db, "did:plc:labeler", activityUri("3kb", bob), LabelValues.HIDE)
+            assertEquals(emptyList(), client.partners("3ka", alice, carol), "bob's ride carries !hide")
+            assertEquals(emptyList(), client.partners("3ka", alice, alice), "the other athlete of the pair too")
+            assertEquals(listOf(activityUri("3kb", bob)), client.partners("3ka", alice, bob), "bob still sees his own")
+        } finally {
+            LabelSources.trusted = emptyList()
+        }
+    }
+
+    @Test
     fun aMapNarrowerThanTheActivityHidesThePartner() = testApplication {
         application { appView(config, db, verifier) }
         grouping(GroupMode.ANYONE, alice)
