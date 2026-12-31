@@ -29,6 +29,9 @@ object ModerationTexts {
             },
         )
 
+    /** What the button over a blurred photo says and is read as: the label's name, then Show. */
+    fun show(reason: BlurReason): AppText = AppText.dotted(blur(reason), AppText.named("label_show"))
+
     /** A warning label's name. */
     fun warn(reason: WarnReason): AppText =
         AppText.named(

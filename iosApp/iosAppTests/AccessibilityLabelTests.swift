@@ -11,10 +11,10 @@ import UIKit
 @MainActor
 @Suite(.serialized)
 struct AccessibilityLabelTests {
-    @Test func anOrganizationsLabelledAvatarSaysWhyItIsBlurred() async throws {
+    @Test func anOrganizationsLabelledAvatarSaysWhyItIsBlurredAndShow() async throws {
         let state = try #require(Samples.profileVariants["organizationLabeled"])
         let blur = try #require(state.avatarBlur)
-        let why = AppStrings.string(ModerationTexts.shared.blur(reason: blur))
+        let why = AppStrings.string(ModerationTexts.shared.show(reason: blur))
         // The portrait drops Show over a photo that can't load, and the sample's URL can't: a drawn one stands for it.
         seedPhoto(at: try #require(state.profile?.avatar))
         let read = try await labels(of: ProfilePage(state: state).environment(\.clock, Samples.clock), until: why)

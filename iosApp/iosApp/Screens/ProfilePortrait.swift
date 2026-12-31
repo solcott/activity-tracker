@@ -67,6 +67,14 @@ private struct PortraitLetter: View {
     }
 }
 
+extension View {
+    /// Names a button that reveals a blurred photo: its label's name and Show, with Show alone enough for Voice Control.
+    func labelledShow(_ blur: BlurReason) -> some View {
+        let label = Text(ModerationTexts.shared.show(reason: blur))
+        return accessibilityLabel(label).accessibilityInputLabels([Text(.labelShow), label])
+    }
+}
+
 /// What a blurred photo says, with Show: tapping it reveals the photo in the header.
 private struct PortraitCover: View {
     let subject: PortraitSubject
@@ -88,7 +96,7 @@ private struct PortraitCover: View {
                 .background(HeaderColors.overPhoto, in: RoundedRectangle(cornerRadius: CGFloat(ProfilePortrait.shared.CORNER)))
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(Text(ModerationTexts.shared.blur(reason: blur)))
+            .labelledShow(blur)
         }
     }
 }

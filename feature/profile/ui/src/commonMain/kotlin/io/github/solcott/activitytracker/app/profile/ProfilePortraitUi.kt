@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -259,9 +260,14 @@ private fun PortraitInitial(initial: String, size: Dp) {
 /** What a blurred photo says, with Show. */
 @Composable
 private fun ShowButton(reason: BlurReason, onReveal: () -> Unit, small: Boolean = false) {
-    val label = ModerationTexts.blur(reason).string()
+    val label = ModerationTexts.show(reason).string()
     AppSecondaryButton(onClick = onReveal, container = OverPhoto) {
-        Text(if (small) stringResource(Res.string.label_show) else "$label · ${stringResource(Res.string.label_show)}")
+        // The small one still says why to a screen reader.
+        if (small) {
+            Text(stringResource(Res.string.label_show), Modifier.semantics { contentDescription = label })
+        } else {
+            Text(label)
+        }
     }
 }
 
