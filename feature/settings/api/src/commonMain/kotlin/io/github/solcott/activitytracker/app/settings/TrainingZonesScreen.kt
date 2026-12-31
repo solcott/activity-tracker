@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.training.SportZones
 import io.github.solcott.activitytracker.data.training.Zone
 import io.github.solcott.activitytracker.data.training.ZoneKind
 import io.github.solcott.activitytracker.data.training.ZoneModel
+import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.SportTraining
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.uistate.ContentState
@@ -84,6 +85,40 @@ data class ZoneSummary(
 ) {
     /** Whether [kind]'s section shows. */
     fun offers(kind: ZoneKind): Boolean = kinds.any { it.kind == kind }
+
+    /** [kind]'s zones, or null while they can't be worked out. */
+    fun zones(kind: ZoneKind): ImmutableList<Zone>? =
+        when (kind) {
+            ZoneKind.HeartRate -> heartRateZones
+            ZoneKind.Power -> powerZones
+            ZoneKind.Speed -> speedZones
+        }
+
+    /** The model [kind]'s zones come from. */
+    fun model(kind: ZoneKind): ZoneModel =
+        when (kind) {
+            ZoneKind.HeartRate -> heartRateModel
+            ZoneKind.Power -> powerModel
+            ZoneKind.Speed -> speedModel
+        }
+
+    /** The kind the sport is trained by: pace for running and swimming, power for riding and rowing, else heart rate. */
+    val trainedBy: ZoneKind
+        get() =
+            when (sport) {
+                Sport.RUN,
+                Sport.SWIM -> ZoneKind.Speed
+                Sport.RIDE,
+                Sport.ROW -> ZoneKind.Power
+                else -> ZoneKind.HeartRate
+            }
+
+    /**
+     * The kind whose zones the closed set shows as blocks ([ZoneBand]): [trainedBy], or when that has no zones, the first of heart rate,
+     * power and pace that the set offers and can work out. Null when none can be.
+     */
+    val bandKind: ZoneKind?
+        get() = listOf(trainedBy, ZoneKind.HeartRate, ZoneKind.Power, ZoneKind.Speed).firstOrNull { offers(it) && zones(it) != null }
 }
 
 /**

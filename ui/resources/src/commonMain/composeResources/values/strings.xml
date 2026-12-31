@@ -1136,6 +1136,7 @@
     <string name="zones_sports_help">Give a sport its own thresholds and zones, like pace zones for running or swimming. Sports without their own use your default zones.</string>
     <string name="zones_add_sport">Add a sport</string>
     <string name="zones_speed_heading">Pace zones</string>
+    <string name="zones_band_pace_faster">&lt;%1$s</string>
     <string name="zones_pace_range">%1$s–%2$s %3$s</string>
     <string name="zones_pace_slower">Slower than %1$s %2$s</string>
     <string name="zones_pace_faster">%1$s %2$s or faster</string>
@@ -1170,7 +1171,7 @@
     <string name="zones_short_needs_ftp">Needs threshold power</string>
     <string name="zones_short_needs_threshold_pace">Needs threshold pace</string>
     <string name="zones_sets_heading">Zones</string>
-    <string name="zones_sets_help">Your defaults, and each sport with its own. Open one to see its zones.</string>
+    <string name="zones_sets_help">Your defaults, and each sport with its own. Open one for every kind of zone, or to edit it.</string>
     <string name="zones_visibility_strip_help">Your defaults and every sport's</string>
     <string name="zones_history">Threshold history</string>
     <string name="zones_history_help">Each value your thresholds have had, by sport. Removing the current value puts back the one before it.</string>

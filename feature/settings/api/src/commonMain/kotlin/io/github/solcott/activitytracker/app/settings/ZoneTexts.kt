@@ -47,6 +47,20 @@ object ZoneTexts {
         }
     }
 
+    /**
+     * A zone's whole range as its block holds it ([ZoneBand]), without the unit the set's line of thresholds has: "117–142", "0–116",
+     * "180+", and for speed the paces, "5:48–5:08", "5:48+" for the slowest and "<4:27" for the fastest.
+     */
+    fun bandRange(zone: Zone, kind: ZoneKind, paceUnit: PaceUnit): AppText {
+        if (kind != ZoneKind.Speed) return bounds(zone)
+        val high = zone.high
+        return when {
+            zone.low == 0 && high != null -> AppText.named("zones_range_open", pace(high + 1L, paceUnit))
+            high == null -> AppText.named("zones_band_pace_faster", pace(zone.low.toLong(), paceUnit))
+            else -> AppText.named("zones_range", pace(zone.low.toLong(), paceUnit), pace(high + 1L, paceUnit))
+        }
+    }
+
     /** What a pace is per: "/km", "/mi", "/100 m", "/100 yd". */
     fun paceUnit(unit: PaceUnit): AppText =
         AppText.named(

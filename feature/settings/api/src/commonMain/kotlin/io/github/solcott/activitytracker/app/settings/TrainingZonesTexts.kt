@@ -83,6 +83,16 @@ object TrainingZonesTexts {
         return values.let(AppText::dotted) ?: AppText.named(if (isSport) "zones_strip_uses_default" else "zones_strip_none")
     }
 
+    /**
+     * What a closed set with no zones yet shows in place of its blocks: the threshold to enter for the kind its sport is trained by. Null
+     * once [ZoneSummary.bandKind] has zones to show.
+     */
+    fun bandMissing(summary: ZoneSummary): AppText? {
+        if (summary.bandKind != null) return null
+        val kind = summary.trainedBy.takeIf(summary::offers) ?: ZoneKind.HeartRate
+        return ZoneTexts.missing(summary.model(kind).basis)
+    }
+
     private fun bpm(value: Long?): AppText? = value?.let { AppText.named("zones_summary_value_bpm", AppText.written(it.toString())) }
 
     /** "Not set" without a value, and "170 bpm (default)" for one taken from the defaults. */

@@ -76,6 +76,34 @@ class ZonesPagesTextsTest {
     }
 
     @Test
+    fun blockRangesHaveNoUnitAndSayBothOpenEnds() {
+        val km = PaceUnit.PerKilometer
+        val lowest = Zone("1", ZoneName.Recovery, low = 0, high = 115)
+        val middle = Zone("2", ZoneName.Aerobic, low = 116, high = 142)
+        val last = Zone("5", ZoneName.Vo2Max, low = 180, high = null)
+        for (kind in listOf(ZoneKind.HeartRate, ZoneKind.Power)) {
+            assertEquals(AppText.named("zones_range", written("0"), written("115")), ZoneTexts.bandRange(lowest, kind, km))
+            assertEquals(AppText.named("zones_range", written("116"), written("142")), ZoneTexts.bandRange(middle, kind, km))
+            assertEquals(AppText.named("zones_range_open", written("180")), ZoneTexts.bandRange(last, kind, km))
+        }
+        for (unit in PaceUnit.entries) {
+            fun pace(mmPerSecond: Long) = written(PaceText.format(mmPerSecond, unit))
+            assertEquals(
+                AppText.named("zones_range_open", pace(3_001)),
+                ZoneTexts.bandRange(Zone("1", ZoneName.Recovery, low = 0, high = 3_000), ZoneKind.Speed, unit),
+            )
+            assertEquals(
+                AppText.named("zones_range", pace(3_001), pace(3_501)),
+                ZoneTexts.bandRange(Zone("2", ZoneName.Aerobic, low = 3_001, high = 3_500), ZoneKind.Speed, unit),
+            )
+            assertEquals(
+                AppText.named("zones_band_pace_faster", pace(4_000)),
+                ZoneTexts.bandRange(Zone("7", ZoneName.Maximum, low = 4_000, high = null), ZoneKind.Speed, unit),
+            )
+        }
+    }
+
+    @Test
     fun aZoneIsNamedAndItsKindAndModelHeaded() {
         assertEquals(AppText.named("zone_name_tempo"), ZoneTexts.name(Zone("3", ZoneName.Tempo, 143, 161)))
         assertEquals(AppText.named("zones_speed_heading"), ZoneTexts.heading(ZoneKind.Speed))
