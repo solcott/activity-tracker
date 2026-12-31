@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -42,7 +43,13 @@ import kotlinx.coroutines.delay
  * row first, then [more].
  */
 @Composable
-fun ShareLinkAction(link: String?, modifier: Modifier = Modifier, more: ImmutableList<AppMenuItem> = persistentListOf()) {
+fun ShareLinkAction(
+    link: String?,
+    modifier: Modifier = Modifier,
+    more: ImmutableList<AppMenuItem> = persistentListOf(),
+    /** Behind the button, for one over a photo. */
+    container: Color = Color.Unspecified,
+) {
     if (link == null) return
     val sharer = rememberLinkSharer()
     // Counts copies, so a second copy while the note shows keeps it up for its full time.
@@ -53,11 +60,11 @@ fun ShareLinkAction(link: String?, modifier: Modifier = Modifier, more: Immutabl
         if (sharer.copies) copies++
     }
     if (more.isEmpty()) {
-        AppIconButton(AppIcon.Share, contentDescription = label, onClick = share, modifier = modifier)
+        AppIconButton(AppIcon.Share, contentDescription = label, onClick = share, modifier = modifier, container = container)
     } else {
         var open by remember { mutableStateOf(false) }
         Box(modifier) {
-            AppIconButton(AppIcon.Share, contentDescription = ShareTexts.menuLabel.string(), onClick = { open = true })
+            AppIconButton(AppIcon.Share, ShareTexts.menuLabel.string(), { open = true }, container = container)
             val items = remember(more, label) { (listOf(AppMenuItem(label) { share() }) + more).toImmutableList() }
             AppMenu(expanded = open, onDismiss = { open = false }, items = items)
         }

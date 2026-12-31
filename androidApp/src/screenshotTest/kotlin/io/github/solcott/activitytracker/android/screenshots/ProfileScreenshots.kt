@@ -102,6 +102,29 @@ class ProfileIdentityVariants :
         },
     )
 
+/** The portrait that heads a profile (profile/profile-page): with a photo, a long name with no photo, every badge and a blurred photo. */
+@PreviewTest
+@Preview(name = "phone", widthDp = 400, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ProfilePortraits(@PreviewParameter(ProfilePortraitVariants::class) state: ProfileState) {
+    ScreenPreview { ProfileUi(state) }
+}
+
+class ProfilePortraitVariants :
+    OtherSamples<ProfileState>(ProfileSamples.variants.filterKeys { it in setOf("photo", "longName", "allBadges", "labeled") })
+
+/** A portrait with a photo at the widths where it changes form: the dusk band, a side pane and a phone on its side. */
+@PreviewTest
+@Preview(name = "610x900", widthDp = 610, heightDp = 900, device = SCREENSHOT_DEVICE)
+@Preview(name = "840x900", widthDp = 840, heightDp = 900, device = SCREENSHOT_DEVICE)
+@Preview(name = "1200x800", widthDp = 1200, heightDp = 800, device = SCREENSHOT_DEVICE)
+@Preview(name = "800x360", widthDp = 800, heightDp = 360, device = SCREENSHOT_DEVICE)
+@Preview(name = "phoneDark", widthDp = 400, heightDp = 800, uiMode = UI_MODE_NIGHT_YES, device = SCREENSHOT_DEVICE)
+@Composable
+private fun ProfilePortraitForms() {
+    ScreenPreview { ProfileUi(ProfileSamples.variants.getValue("photo")) }
+}
+
 /**
  * A follower's view of the Climbing card after the Goals card (climbing/route-ticks): hardest route and boulder, the mini-pyramid, 47
  * sends.

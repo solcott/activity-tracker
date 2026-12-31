@@ -83,15 +83,22 @@ internal fun Bio(bio: MentionText, onEvent: (ProfileEvent) -> Unit) {
 /**
  * The profile's header: who the athlete is (avatar, name, handle and what's between you), the labels' notices, their bio and sports, the
  * counts, one row of actions, and the details this viewer may see in the About card; an organization's page draws [OrganizationHeader].
- * With [photoInSky] the photo is the sky's ([ProfileMark]), not beside the name.
+ * With [photoInSky] the photo is the sky's ([ProfileMark]), not beside the name; under a [portrait], which says who the athlete is, neither
+ * is drawn here.
  */
 @Composable
-internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Modifier = Modifier, photoInSky: Boolean = false) {
+internal fun ProfileHeader(
+    state: ProfileState,
+    retry: () -> Unit,
+    modifier: Modifier = Modifier,
+    photoInSky: Boolean = false,
+    portrait: Boolean = false,
+) {
     val profile = state.profile ?: return
     // An organization's page has a header of its own (clubs/organization-accounts).
     state.organization?.let { org ->
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            OrganizationHeader(state, org, retry, photoInSky = photoInSky)
+            OrganizationHeader(state, org, retry, photoInSky = photoInSky, portrait = portrait)
             SignedOutProfileCard(state)
         }
         return
@@ -100,13 +107,14 @@ internal fun ProfileHeader(state: ProfileState, retry: () -> Unit, modifier: Mod
         // The activities show their own refresh below; the header's shows here only when they don't.
         RefreshStatus(state.content, UiError.Kind.LoadProfile, retry, showProgress = state.blocking)
         state.error?.let { ErrorText(it) }
-        Identity(state, profile, photoInSky)
+        if (!portrait) Identity(state, profile, photoInSky)
         ModerationNotice(ModerationDecision.of(profile.labels, null, state.isSelf), state.isSelf)
         state.bio?.let { Bio(it, state.eventSink) }
         Sports(state.sports.toImmutableList(), onAdd = { state.eventSink(ProfileEvent.EditProfile) }.takeIf { state.offersAddSports })
         Counts(state.counts.toImmutableList(), state.eventSink)
-        // Follow sits by the counts it changes; the athlete's own list of entries comes after what the page shows.
-        val own = state.actions == ProfileActions.Own
+        // Follow sits by the counts it changes, and under a portrait so do the athlete's own entries, in its place; on the You tab they
+        // come after what the page shows.
+        val own = state.actions == ProfileActions.Own && !portrait
         if (!own) ProfileActionsRow(state)
         if (state.goals.showsAny) {
             ProfileGoalsCard(

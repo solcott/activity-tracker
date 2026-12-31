@@ -36,12 +36,23 @@ object EditProfileLimits {
     val detail: Int
         get() = DETAIL_MAX_LENGTH
 
-    /** Avatars are shown small, so 512 px JPEGs stay well under the lexicon's 1 MB limit. */
+    /**
+     * A profile's portrait draws the photo as wide as a phone, so it is kept at up to 1,080 pixels on its long edge
+     * (profile/private-details). Lists ask the image route for their own size.
+     */
     val avatarPixels: Int
         get() = AVATAR_PIXELS
 
     val avatarQuality: Int
         get() = AVATAR_QUALITY
+
+    /** The lexicon's limit for the record's `avatar` blob. */
+    val avatarBytes: Int
+        get() = AVATAR_BYTES
+
+    /** What to try after [avatarQuality], in order, while a photo is over [avatarBytes]. */
+    val avatarLowerQualities: List<Int>
+        get() = LOWER_QUALITIES
 }
 
 /** A profile form's field texts: the length counter under a name or bio. */
@@ -60,7 +71,9 @@ object ProfileFieldTexts {
         get() = AppText.named("edit_profile_photo_edit")
 }
 
-private const val AVATAR_PIXELS = 512
+private const val AVATAR_PIXELS = 1_080
 private const val AVATAR_QUALITY = 85
+private const val AVATAR_BYTES = 1_000_000
+private val LOWER_QUALITIES = listOf(75, 65, 55, 40)
 private const val COUNTER_NEAR_NUMERATOR = 9
 private const val COUNTER_NEAR_DENOMINATOR = 10

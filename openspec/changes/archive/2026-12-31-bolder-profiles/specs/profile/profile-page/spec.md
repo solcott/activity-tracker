@@ -9,6 +9,10 @@ Everywhere but the You tab, a profile SHALL open on a header filled by the athle
 - **WHEN** alice opens bob's profile on a phone
 - **THEN** his photo fills the top of the screen with "Bob Tanaka", "@bob.test" and "Follows you" over its foot, and Follow is under it
 
+#### Scenario: An organization that manages trails
+- **WHEN** alice opens a land manager's profile on a phone
+- **THEN** its "Manages trails in…" line is below the portrait, with the bio
+
 #### Scenario: Scrolling
 - **WHEN** the header has scrolled away
 - **THEN** the bar is the page's own and holds the athlete's name

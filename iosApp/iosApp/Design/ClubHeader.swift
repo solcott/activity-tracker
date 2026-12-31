@@ -10,7 +10,7 @@ struct ClubColors {
     let sun: Color
 
     /// Behind a white label over a cover photo: black-violet, dark enough for it over a white one.
-    static let overPhoto = Color(red: 0.09, green: 0.06, blue: 0.16).opacity(0.66)
+    static let overPhoto = HeaderColors.overPhoto
 
     init(did: String, dark: Bool) {
         let palette = ClubHeaderLook.shared.paletteOf(did: did, dark: dark)

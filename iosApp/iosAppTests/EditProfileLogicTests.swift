@@ -54,7 +54,7 @@ struct AvatarPickTests {
         let jpeg = try #require(sent.first).data
         #expect(jpeg.starts(with: [0xFF, 0xD8]))
         let image = try #require(UIImage(data: jpeg))
-        #expect(image.size == CGSize(width: 512, height: 384))
+        #expect(image.size == CGSize(width: 1_080, height: 810))
     }
 
     @Test func bytesThatArentAPictureSendNothing() async {

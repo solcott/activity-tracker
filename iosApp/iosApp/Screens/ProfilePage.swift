@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// An athlete's profile (graph/follow-requests, graph/blocks, graph/mutes), drawn from the states `ProfilePresenter` publishes: who they
-/// are (avatar, name over handle, Follows you and Approves followers), the labels' notices, bio and sports, the counts with their figures
+/// are, headed by their portrait (`ProfilePortrait.swift`: photo, name, handle, Follows you and Approves followers), or on the You tab's
+/// first page the avatar on the sky's edge, then the labels' notices, bio and sports, the counts with their figures
 /// leading (followers and following open their lists), one row of actions (the athlete's own entries, Follow, Unblock or the Bluesky
 /// note), the About card of the details the viewer may see (on the athlete's own profile, each non-public one marked with who may), and
 /// their activities as native cards, loaded on their own below, all on the open page (`openPage`). Once a side pane fits (`SidePane`) the header sits in a 400-point pane
@@ -20,6 +21,32 @@ struct ProfilePage: View {
     /// The name under the sky, whose place the bar's title takes once it has scrolled away.
     @State private var headline = ListHeadline()
     @State private var wide = false
+    /// The window's size, the bar's height over the page, and the portrait's measures (`ProfilePortrait.swift`).
+    @State private var window = CGSize.zero
+    @State private var topInset: CGFloat = 0
+    @State private var portrait = PortraitMeasure()
+    /// The portrait's row, whose place the bar's title takes once it has scrolled away.
+    @State private var portraitFoot = ListHeadline()
+    @State private var portraitGone = false
+    /// Where the portrait's words start: once they reach the bar it is no longer clear.
+    @State private var portraitWords = ListHeadline()
+    @State private var wordsAtBar = false
+    @State private var photoFailed: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Everywhere but the You tab's first page, a profile opens on the athlete's portrait.
+    private var opensOnPortrait: Bool { !inSky && state.profile != nil }
+
+    private var layout: PortraitLayout {
+        ProfilePortrait.shared.layout(
+            width: Double(window.width), height: Double(window.height), largeText: typeSize >= .xxxLarge)
+    }
+
+    /// Whether the portrait runs under the status bar and the bar, from edge to edge.
+    private var fullPortrait: Bool { opensOnPortrait && !wide && layout.form == .Full }
+
+    /// Whether a portrait's header is still under the bar: the bar is its colour, or clear over its photo.
+    private var underBar: Bool { opensOnPortrait && !wide && !portraitGone }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,14 +59,30 @@ struct ProfilePage: View {
             }
         }
         .tabSky(sky, shows: inSky, ground: Color(.systemBackground))
-        // In the sky the page names itself under the photo, so the bar's title waits until that has scrolled away.
+        .modifier(PortraitBar(applies: opensOnPortrait, shows: underBar, clear: fullPortrait && !wordsAtBar))
+        // In the sky and under a portrait the page names itself, so the bar's title waits until that has scrolled away.
         .pageTitle(
-            Text(ProfileTexts.shared.title(profile: state.profile)), titleShown: !inSky || sky.titleGone, onSky: inSky
+            Text(ProfileTexts.shared.title(profile: state.profile)),
+            titleShown: inSky
+                ? sky.titleGone : state.profile == nil || wide || portraitGone || wordsAtBar,
+            // Never the glass over a photo, which turns light over a bright one under white icons: each button has its own backing.
+            onSky: inSky || (underBar && fullPortrait)
         ) { barActions }
         .onGeometryChange(for: Bool.self) {
             SidePane.fits($0.size)
         } action: {
             wide = $0
+        }
+        .onGeometryChange(for: CGSize.self) {
+            let insets = $0.safeAreaInsets
+            return CGSize(width: $0.size.width + insets.leading + insets.trailing, height: $0.size.height + insets.top + insets.bottom)
+        } action: {
+            window = $0
+        }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.safeAreaInsets.top
+        } action: {
+            topInset = $0
         }
         .alert(
             Text(ProfileTexts.shared.blockConfirmTitle(name: blockName)),
@@ -72,14 +115,59 @@ struct ProfilePage: View {
                 }
             } else {
                 List {
-                    if inSky { skyRow(profile) }
+                    if inSky {
+                        skyRow(profile)
+                    } else {
+                        portraitSection(profile)
+                    }
                     header(profile)
                     lists()
                 }
                 .openPage()
                 .listHeadlineTitle($sky.titleGone, headline)
+                .listHeadlineTitle($portraitGone, portraitFoot)
+                .listHeadlineTitle($wordsAtBar, portraitWords)
+                .modifier(
+                    PortraitGround(shows: !inSky && !portraitGone, header: portraitFoot) {
+                        if fullPortrait {
+                            PortraitBehind(
+                                subject: subject(profile), side: CGFloat(layout.side), topInset: topInset, measure: portrait,
+                                header: portraitFoot, failed: $photoFailed)
+                        }
+                    })
             }
         }
+    }
+
+    private func subject(_ profile: ProfileView) -> PortraitSubject {
+        PortraitSubject(
+            url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)),
+            // The handle repeats the name when there's no display name; it then says nothing new.
+            handle: profile.displayName == nil
+                ? nil : LabelText.shared.handleLine(handle: profile.handle.value).map { AppStrings.string($0) },
+            blur: state.avatarBlur, reveal: { state.revealed.eventSink(profile.did.value) })
+    }
+
+    /// The portrait heading a phone's page, from edge to edge upright and a band on its side.
+    @ViewBuilder private func portraitSection(_ profile: ProfileView) -> some View {
+        Section {
+            if layout.form == .Full {
+                PortraitRow(
+                    subject: subject(profile), side: CGFloat(layout.side), topInset: topInset, measure: $portrait, failed: photoFailed,
+                    wordsPlaced: portraitWords.placed(maxY:), placed: portraitFoot.placed(maxY:)
+                ) {
+                    PortraitBadges(state: state)
+                }
+            } else {
+                // A window a pane would fit in, but not the page's own size, takes the band too.
+                PortraitBand(
+                    subject: subject(profile), side: layout.form == .Band ? CGFloat(layout.side) : 160, placed: portraitFoot.placed(maxY:)
+                ) {
+                    PortraitBadges(state: state)
+                }
+            }
+        }
+        .listSectionSeparator(.hidden)
     }
 
     private var plainSky: some View {
@@ -110,16 +198,23 @@ struct ProfilePage: View {
         RefreshStatusView(state: state.content, errorKind: .LoadProfile, showsProgress: state.blocking, retry: retry)
             .listStatusRow()
         ListErrorRow(state.error)
+        if wide && !inSky {
+            OpenGroup(top: headerTop) {
+                PortraitCard(subject: subject(profile)) { PortraitBadges(state: state) }.openQuiet()
+            }
+        }
         if let organization = state.organization {
             // An organization's page has a header of its own (clubs/organization-accounts).
             OpenGroup(top: headerTop) {
-                OrganizationHeader(state: state, profile: profile, organization: organization, photoInSky: inSky && !wide)
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.frame(in: .global).minY + 40
-                    } action: {
-                        headline.placed(maxY: $0)
-                    }
-                    .openQuiet()
+                OrganizationHeader(
+                    state: state, profile: profile, organization: organization, photoInSky: inSky && !wide, portrait: !inSky
+                )
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY + 40
+                } action: {
+                    headline.placed(maxY: $0)
+                }
+                .openQuiet()
                 ProfileCounts(state: state, send: send)
             }
             OrganizationSections(state: state, organization: organization)
@@ -132,7 +227,7 @@ struct ProfilePage: View {
     /// An athlete's header: who they are, the counts, Follow on anyone else's, their goals and climbing, the athlete's own entries and the About card.
     @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
         OpenGroup(top: headerTop) {
-            ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide)
+            ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide, portrait: !inSky)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.frame(in: .global).minY + 40
                 } action: {
@@ -141,8 +236,9 @@ struct ProfilePage: View {
                 .openQuiet()
             ProfileCounts(state: state, send: send)
         }
-        // Follow sits by the counts it changes; the athlete's own entries come after what the page shows.
-        let own = state.actions == .Own
+        // Follow sits by the counts it changes, and under a portrait so do the athlete's own entries, in its place; on the You tab they come
+        // after what the page shows.
+        let own = state.actions == .Own && inSky
         if !own { actions }
         if state.goals.showsAny {
             ProfileGoalsCard(
@@ -220,10 +316,12 @@ struct ProfilePage: View {
     /// Share on every profile (ui/share-link), then Find athletes and Settings on the athlete's own, the More menu on anyone else's, and nothing more
     /// on a profile shared with someone who isn't signed in (profile/signed-out-profile).
     @ViewBuilder private var barActions: some View {
-        ShareLinkButton(link: state.shareLink)
+        ShareLinkButton(link: state.shareLink).overPortrait(underBar && fullPortrait)
         if state.isSelf {
             AppIconButton(.findPeople, label: ProfileTexts.shared.findAthletes) { send(ProfileEvent.OpenFindAthletes.shared) }
+                .overPortrait(underBar && fullPortrait)
             AppIconButton(.settings, label: .profileSettings) { send(ProfileEvent.OpenSettings.shared) }
+                .overPortrait(underBar && fullPortrait)
         } else if state.profile != nil && state.offersMoreMenu {
             Menu {
                 Button {
@@ -259,6 +357,7 @@ struct ProfilePage: View {
                 AppIconLabel(.more)
             }
             .accessibilityLabel(Text(ProfileTexts.shared.more))
+            .overPortrait(underBar && fullPortrait)
         }
     }
 
@@ -392,6 +491,60 @@ struct ProfileMarkBadges: View {
     }
 }
 
+/// The badges under the name, an athlete's or an organization's: the organization's kind and verified domain, its verifications, whether
+/// it follows the viewer, and whether the athlete approves followers.
+struct PortraitBadges: View {
+    let state: ProfileState
+
+    var body: some View {
+        let organization = state.organization
+        if organization != nil || state.followsYou || state.approvesFollowers || state.identityMarks.showsAny {
+            FlowRow(spacing: 6, lineSpacing: 6) {
+                if let organization {
+                    MarkBadge(text: organization.kind)
+                    if let domain = organization.domain {
+                        DomainBadge(domain: domain, organizationClass: organization.organizationClass)
+                    }
+                }
+                ProfileMarkBadges(state: state)
+                if organization == nil && state.approvesFollowers {
+                    MarkBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// A bar's button over a portrait's photo: white on its own black-violet disc.
+    @ViewBuilder fileprivate func overPortrait(_ over: Bool) -> some View {
+        if over { self.tint(HeaderColors.ink).background(HeaderColors.overPhoto, in: Circle()) } else { self }
+    }
+}
+
+/// The bar over a portrait: the portrait's dusk, or clear over its photo, while it is under the bar, and the system's own after. Nothing
+/// at all on a page with no portrait, so the You tab's sky keeps its own.
+private struct PortraitBar: ViewModifier {
+    let applies: Bool
+    let shows: Bool
+    let clear: Bool
+
+    func body(content: Content) -> some View {
+        if applies { content.headerBar(shows: shows, clear: clear) } else { content }
+    }
+}
+
+/// What is behind a phone's list: the portrait's dusk behind a pull, and its photo from the screen's top.
+private struct PortraitGround<Picture: View>: ViewModifier {
+    let shows: Bool
+    let header: ListHeadline
+    @ViewBuilder let picture: () -> Picture
+
+    func body(content: Content) -> some View {
+        content.headerBehind(header, shows: shows, picture: picture)
+    }
+}
+
 /// A profile's header: the avatar beside the athlete's name over their handle and the badges saying what's between you, the labels'
 /// notices, the bio and the sports they list.
 struct ProfileHeader: View {
@@ -399,13 +552,17 @@ struct ProfileHeader: View {
     let profile: ProfileView
     /// Whether the photo stands on the sky's edge over this card rather than beside the name.
     var photoInSky = false
+    /// Whether a portrait over this says who the athlete is.
+    var portrait = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ProfileIdentity(profile: profile) {
-                if !photoInSky { ProfileAvatar(state: state, profile: profile) }
-            } details: {
-                badges.padding(.top, 4)
+            if !portrait {
+                ProfileIdentity(profile: profile) {
+                    if !photoInSky { ProfileAvatar(state: state, profile: profile) }
+                } details: {
+                    badges.padding(.top, 4)
+                }
             }
             notices
             if let bio = state.bio {
@@ -416,16 +573,7 @@ struct ProfileHeader: View {
         .padding(.vertical, 6)
     }
 
-    @ViewBuilder private var badges: some View {
-        if state.followsYou || state.approvesFollowers || state.identityMarks.showsAny {
-            FlowRow(spacing: 6, lineSpacing: 6) {
-                ProfileMarkBadges(state: state)
-                if state.approvesFollowers {
-                    MarkBadge(text: ProfileTexts.shared.approvesFollowers, icon: .lock)
-                }
-            }
-        }
-    }
+    private var badges: some View { PortraitBadges(state: state) }
 
     @ViewBuilder private var notices: some View {
         let notices = state.notices()

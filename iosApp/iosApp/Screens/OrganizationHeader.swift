@@ -11,22 +11,23 @@ struct OrganizationHeader: View {
     let organization: ProfileOrganization
     /// Whether the photo stands on the sky's edge over this card rather than beside the name.
     var photoInSky = false
+    /// Whether a portrait over this says who it is.
+    var portrait = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ProfileIdentity(profile: profile, alignment: .top) {
-                if !photoInSky { ProfileAvatar(state: state, profile: profile) }
-            } details: {
-                FlowRow(spacing: 6, lineSpacing: 6) {
-                    MarkBadge(text: organization.kind)
-                    if let domain = organization.domain {
-                        DomainBadge(domain: domain, organizationClass: organization.organizationClass)
-                    }
-                    ProfileMarkBadges(state: state)
-                }
-                .padding(.top, 4)
+            if portrait {
                 if let grant = organization.grant {
-                    Text(grant).font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
+                    Text(grant).font(.subheadline).foregroundStyle(.secondary)
+                }
+            } else {
+                ProfileIdentity(profile: profile, alignment: .top) {
+                    if !photoInSky { ProfileAvatar(state: state, profile: profile) }
+                } details: {
+                    PortraitBadges(state: state).padding(.top, 4)
+                    if let grant = organization.grant {
+                        Text(grant).font(.subheadline).foregroundStyle(.secondary).padding(.top, 4)
+                    }
                 }
             }
             NoticeChips(notices: state.notices())

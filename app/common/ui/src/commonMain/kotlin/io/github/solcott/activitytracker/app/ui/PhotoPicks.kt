@@ -88,9 +88,9 @@ fun rememberPhotoPicker(onPick: (PickedPhoto) -> Unit): () -> Unit {
 private const val MAX_PICK = 50
 
 /**
- * Picks one image from the library and hands it to [onPick] as a JPEG no larger than [maxPixels] on its longer side ([compressAvatar]): a
- * club's or a profile's photo. Nothing is handed on when the athlete cancels or the image can't be read. Call the result to open the
- * picker.
+ * Picks one image from the library and hands it to [onPick] as a JPEG no larger than [maxPixels] on its longer side
+ * ([compressAvatarWithin]): a club's or a profile's photo. Nothing is handed on when the athlete cancels or the image can't be read. Call
+ * the result to open the picker.
  */
 @Composable
 fun rememberAvatarPicker(maxPixels: Int, quality: Int, onPick: (ByteString) -> Unit): () -> Unit {
@@ -99,7 +99,9 @@ fun rememberAvatarPicker(maxPixels: Int, quality: Int, onPick: (ByteString) -> U
     val pick =
         rememberFilePickerLauncher(type = FileKitType.Image) { file ->
             file ?: return@rememberFilePickerLauncher
-            scope.launch { runSuspendCatching { compressAvatar(file.readBytes(), maxPixels, quality) }.onSuccess { sink(ByteString(it)) } }
+            scope.launch {
+                runSuspendCatching { compressAvatarWithin(file.readBytes(), maxPixels, quality) }.onSuccess { sink(ByteString(it)) }
+            }
         }
     return remember(pick) { { pick.launch() } }
 }

@@ -75,21 +75,21 @@ object IosApp {
 
     /**
      * A profile photo the native edit profile picked, ready to attach: [image] (any format the platform decodes, a HEIC included) as a JPEG
-     * scaled and re-encoded by FileKit at [EditProfileLimits]' size and quality, the call the shared UI's `compressAvatar` makes on Android
-     * and desktop, so the photo saved is the same on every platform. Null when [image] can't be read as a picture. Swift awaits it and
-     * sends the result in `EditProfileEvent.AvatarPicked`.
+     * scaled and re-encoded by FileKit at [EditProfileLimits]' size and quality, lower while it is over the byte limit, the call and steps
+     * the shared UI's `compressAvatarWithin` makes on Android and desktop, so the photo saved is the same on every platform. Null when
+     * [image] can't be read as a picture. Swift awaits it and sends the result in `EditProfileEvent.AvatarPicked`.
      */
     suspend fun compressAvatar(image: ByteString): ByteString? = runSuspendCatching {
         val pixels = EditProfileLimits.avatarPixels
-        ByteString(
-            FileKit.compressImage(
-                image.toByteArray(),
-                imageFormat = ImageFormat.JPEG,
-                quality = EditProfileLimits.avatarQuality,
-                maxWidth = pixels,
-                maxHeight = pixels,
-            ),
-        )
+        val source = image.toByteArray()
+        suspend fun jpeg(quality: Int) =
+            FileKit.compressImage(source, imageFormat = ImageFormat.JPEG, quality = quality, maxWidth = pixels, maxHeight = pixels)
+        var photo = jpeg(EditProfileLimits.avatarQuality)
+        for (quality in EditProfileLimits.avatarLowerQualities) {
+            if (photo.size <= EditProfileLimits.avatarBytes) break
+            photo = jpeg(quality)
+        }
+        ByteString(photo)
     }
         .getOrNull()
 

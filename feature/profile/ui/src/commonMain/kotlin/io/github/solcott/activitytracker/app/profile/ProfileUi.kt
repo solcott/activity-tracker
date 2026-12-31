@@ -9,10 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -38,100 +40,88 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
 import io.github.solcott.activitytracker.app.activitylist.ActivityListEvent
 import io.github.solcott.activitytracker.app.posts.PostCard
-import io.github.solcott.activitytracker.app.posts.QuoteSheetHost
-import io.github.solcott.activitytracker.app.report.BlockConfirmDialog
-import io.github.solcott.activitytracker.app.report.ReportingHost
-import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.ui.ActivityListCard
 import io.github.solcott.activitytracker.app.ui.ContentStateLayout
 import io.github.solcott.activitytracker.app.ui.HeaderAndContentPanes
 import io.github.solcott.activitytracker.app.ui.HiddenCard
+import io.github.solcott.activitytracker.app.ui.PageHeadline
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
-import io.github.solcott.activitytracker.app.ui.ShareLinkAction
+import io.github.solcott.activitytracker.app.ui.TitlePlace
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBanner
 import io.github.solcott.activitytracker.app.ui.adaptive.AppBannerTone
 import io.github.solcott.activitytracker.app.ui.adaptive.AppButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppIcon
-import io.github.solcott.activitytracker.app.ui.adaptive.AppIconButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppListRow
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
-import io.github.solcott.activitytracker.app.ui.adaptive.AppMoreMenu
 import io.github.solcott.activitytracker.app.ui.adaptive.AppProgressIndicator
 import io.github.solcott.activitytracker.app.ui.adaptive.AppRowGroup
 import io.github.solcott.activitytracker.app.ui.adaptive.AppScaffold
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSecondaryButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTabs
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTopBar
 import io.github.solcott.activitytracker.app.ui.adaptive.AppVerticalScrollbar
 import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.adaptive.LocalDesktopChrome
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalIsNavRoot
+import io.github.solcott.activitytracker.app.ui.adaptive.LocalWebChrome
 import io.github.solcott.activitytracker.app.ui.adaptive.PageRhythm
 import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.adaptive.ReadableList
 import io.github.solcott.activitytracker.app.ui.adaptive.SidePaneWidth
-import io.github.solcott.activitytracker.app.ui.adaptive.TabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.WindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.WithWindowWidth
 import io.github.solcott.activitytracker.app.ui.adaptive.outdent
 import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppTopBarScrollBehavior
+import io.github.solcott.activitytracker.app.ui.adaptive.rememberHeadlineGone
 import io.github.solcott.activitytracker.app.ui.adaptive.showsTabSky
 import io.github.solcott.activitytracker.app.ui.adaptive.showsWebFooter
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.pagedRefreshStatus
 import io.github.solcott.activitytracker.app.ui.reducesMotion
-import io.github.solcott.activitytracker.app.ui.skyWeekOf
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.vouchedOrganizations
 import io.github.solcott.activitytracker.app.ui.webFooterItem
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_report
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.uistate.errorOrNull
 import io.github.solcott.uistate.isLoading
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.stringResource
 
 @CircuitInject(ProfileScreen::class, SessionScope::class)
 @Composable
 fun ProfileUi(state: ProfileState, modifier: Modifier = Modifier) {
     val profile = state.profile
-    val scrollBehavior = rememberAppTopBarScrollBehavior(tabSky = true)
     // The You tab's photo stands on its sky's edge over the one column (ui/phone-sky); beside the paned header it stays with the name.
     var paned by remember { mutableStateOf(false) }
     val inSky = showsTabSky() && !paned
+    // Everywhere but the You tab the athlete's photo heads the page (profile/profile-page).
+    val portrait = profile != null && !(state.isSelf && LocalIsNavRoot.current)
+    val headline = remember { PageHeadline() }
+    // A portrait is never under the tab sky, though someone signed out opens it as a tab's first page.
+    val scrollBehavior = rememberAppTopBarScrollBehavior(tabSky = !portrait)
+    val desktop = LocalDesktopChrome.current != null
     // On desktop the header beside or under it names the athlete, so the toolbar takes the name only once the header's has gone.
     var nameGone by remember { mutableStateOf(false) }
-    val nameShown = LocalDesktopChrome.current != null && profile != null && !nameGone
+    val nameShown = desktop && profile != null && !nameGone
     AppScaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            AppTopBar(
-                title = ProfileTexts.title(profile).string(),
-                onBack = { state.eventSink(ProfileEvent.Back) },
-                scrollBehavior = scrollBehavior,
-                titleShown = !nameShown,
-                // The athlete's own weeks in the web sky (ui/web-shell): the state carries a week only on their own profile.
-                skyWeek = skyWeekOf(state.week, expects = state.isSelf),
-                tabSky = TabSky(mark = if (inSky && profile != null) ({ ProfileMark(state, profile) }) else null),
-                actions = { ProfileBarActions(state) },
-            )
-        },
+        topBar = { ProfileTopBar(state, scrollBehavior, headline.takeIf { portrait }, paned, inSky, nameShown) },
     ) { padding ->
         val retry = { state.eventSink(ProfileEvent.Retry) }
         ContentStateLayout(state.content, UiError.Kind.LoadProfile, retry, contentPadding = padding) {
             WithWindowWidth(Modifier.fillMaxSize()) { width ->
                 val wide = width == WindowWidth.Expanded
                 SideEffect { paned = wide }
-                ProfileLayouts(state, wide, padding, retry, onNameGoneChange = { nameGone = it })
+                ProfileLayouts(state, wide, padding, retry, headline.takeIf { portrait }, onNameGoneChange = { nameGone = it })
             }
         }
     }
+    ProfileSheets(state)
 }
 
 /**
@@ -145,6 +135,8 @@ private fun ProfileLayouts(
     paned: Boolean,
     contentPadding: PaddingValues,
     retry: () -> Unit,
+    /** Told what the bar shows of a portrait; null on a page without one. */
+    headline: PageHeadline?,
     onNameGoneChange: (Boolean) -> Unit,
 ) {
     val lists = remember { ProfileListPositions() }
@@ -173,13 +165,13 @@ private fun ProfileLayouts(
                     val pane = rememberLazyListState()
                     val paneList = rememberSaveable(saver = LazyListState.Saver) { lists.intoPane() }
                     lists.paneList = paneList
-                    ReportNameGone(pane, onNameGoneChange)
-                    PanedProfile(state, contentPadding, retry, pane, paneList, motion)
+                    if (headline == null) ReportNameGone(pane, onNameGoneChange)
+                    PanedProfile(state, contentPadding, retry, headline, pane, paneList, motion)
                 } else {
                     val column = rememberSaveable(saver = LazyListState.Saver) { lists.intoColumn() }
                     lists.column = column
-                    ReportNameGone(column, onNameGoneChange)
-                    ColumnProfile(state, contentPadding, retry, column, motion)
+                    if (headline == null) ReportNameGone(column, onNameGoneChange)
+                    ColumnProfile(state, contentPadding, retry, headline, column, motion)
                 }
             }
         }
@@ -192,23 +184,63 @@ private fun ColumnProfile(
     state: ProfileState,
     contentPadding: PaddingValues,
     retry: () -> Unit,
+    headline: PageHeadline?,
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
     LoadMoreOfTab(listState, state)
     val footer = showsWebFooter()
     val inSky = showsTabSky()
-    ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = listState,
-            // On the web the site footer closes the page, so no gap under it (ui/web-shell).
-            contentPadding = listPadding + PaddingValues(top = 16.dp, bottom = if (footer) 0.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
-        ) {
-            item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true), photoInSky = inSky) }
-            profileLists(state, retry, motion)
-            if (footer) webFooterItem(listState, 4.dp, listPadding)
+    val onWeb = LocalWebChrome.current != null
+    val title = remember { TitlePlace() }
+    val coveredTop = contentPadding.calculateTopPadding()
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val layout = ProfilePortrait.layout(maxWidth.value.toDouble(), maxHeight.value.toDouble(), largeText)
+        // A window a pane would fit in, but not this page, takes the band.
+        val form = if (layout.form == PortraitForm.Pane) PortraitForm.Band else layout.form
+        val side = if (layout.form == PortraitForm.Pane) MEDIUM_BAND_SIDE else layout.side.dp
+        if (headline != null) FollowPortrait(headline, listState, title, coveredTop)
+        ReadableList(listState, Modifier.fillMaxSize(), contentPadding) { listPadding ->
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                // A portrait starts at the page's top. On the web the site footer closes the page, so no gap under it (ui/web-shell).
+                contentPadding =
+                    listPadding + PaddingValues(top = if (headline == null) 16.dp else 0.dp, bottom = if (footer) 0.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
+            ) {
+                item(key = HEADER_KEY) {
+                    val modifier = motion.modifierFor(MotionKeys.HEADER, above = true)
+                    if (headline == null) {
+                        ProfileHeader(state, retry, modifier, photoInSky = inSky)
+                    } else {
+                        val direction = LocalLayoutDirection.current
+                        val start = listPadding.calculateStartPadding(direction)
+                        val end = listPadding.calculateEndPadding(direction)
+                        Column(modifier.then(title.item), verticalArrangement = Arrangement.spacedBy(LIST_SPACING)) {
+                            val full = form == PortraitForm.Full
+                            ProfilePortraitHeader(
+                                state,
+                                PortraitPlace(
+                                    form,
+                                    side,
+                                    // The words on the page's own edges; a phone's run from the window's.
+                                    start = if (full) 0.dp else start,
+                                    end = if (full) 0.dp else end,
+                                    coveredTop = coveredTop,
+                                ),
+                                title,
+                                Modifier.outdent(start, end).then(title.header),
+                                actions = portraitActions(state, onWeb),
+                            )
+                            ProfileHeader(state, retry, portrait = true)
+                        }
+                    }
+                }
+                profileLists(state, retry, motion)
+                if (footer) webFooterItem(listState, 4.dp, listPadding)
+            }
         }
     }
 }
@@ -223,16 +255,38 @@ private fun PanedProfile(
     state: ProfileState,
     contentPadding: PaddingValues,
     retry: () -> Unit,
+    headline: PageHeadline?,
     paneState: LazyListState,
     listState: LazyListState,
     motion: ProfileLayoutMotion?,
 ) {
     LoadMoreOfTab(listState, state)
     val padding = contentPadding + PaddingValues(16.dp)
+    val onWeb = LocalWebChrome.current != null
+    val title = remember { TitlePlace() }
+    if (headline != null) {
+        val named = rememberHeadlineGone(paneState, 0, title.bottom, 0)
+        SideEffect { headline.follow(named, named) }
+    }
     HeaderAndContentPanes(paneState, listState, LIST_MAX_WIDTH) {
         Box(Modifier.width(SidePaneWidth).fillMaxHeight()) {
             LazyColumn(Modifier.fillMaxSize(), state = paneState, contentPadding = padding) {
-                item(key = HEADER_KEY) { ProfileHeader(state, retry, motion.modifierFor(MotionKeys.HEADER, above = true)) }
+                item(key = HEADER_KEY) {
+                    Column(
+                        motion.modifierFor(MotionKeys.HEADER, above = true).then(title.item),
+                        verticalArrangement = Arrangement.spacedBy(LIST_SPACING),
+                    ) {
+                        if (headline != null) {
+                            ProfilePortraitHeader(
+                                state,
+                                PortraitPlace(PortraitForm.Pane, SidePaneWidth),
+                                title,
+                                actions = portraitActions(state, onWeb),
+                            )
+                        }
+                        ProfileHeader(state, retry, portrait = headline != null)
+                    }
+                }
             }
             AppVerticalScrollbar(paneState, Modifier.align(Alignment.CenterEnd).padding(contentPadding).fillMaxHeight())
         }
@@ -370,35 +424,6 @@ private fun LazyListScope.postsSection(state: ProfileState, motion: ProfileLayou
     }
 }
 
-/**
- * The top bar's actions: Share on every profile (ui/share-link), then Find athletes and Settings on the athlete's own, the block and mute
- * menu on anyone else's, and nothing more on a profile shared with someone who isn't signed in.
- */
-@Composable
-private fun ProfileBarActions(state: ProfileState) {
-    val profile = state.profile
-    ShareLinkAction(state.shareLink)
-    if (!state.offersMoreMenu) return
-    if (state.isSelf) {
-        AppIconButton(AppIcon.FindPeople, ProfileTexts.findAthletes.string(), { state.eventSink(ProfileEvent.OpenFindAthletes) })
-        AppIconButton(AppIcon.Settings, ProfileTexts.settings.string(), { state.eventSink(ProfileEvent.OpenSettings) })
-    } else if (profile != null) {
-        val name = ProfileTexts.name(profile).string()
-        val reporting = state.reporting
-        BlockMuteMenu(
-            name = name,
-            blocking = state.blocking,
-            offersBlock = state.offersBlock,
-            muting = state.muting,
-            eventSink = state.eventSink,
-            // Kept on a profile the viewer blocks, which has nothing else to report from.
-            onReport = state.reportEvent(name)?.let { open -> { reporting.eventSink(open) } },
-        )
-        ReportingHost(reporting)
-        QuoteSheetHost(state.quote)
-    }
-}
-
 /** The athlete's own entries, the Bluesky note, Unblock, or the follow button, as [ProfileState.actions] says. */
 @Composable
 internal fun ProfileActionsRow(state: ProfileState) {
@@ -472,48 +497,6 @@ private fun FollowButton(label: FollowLabel, primary: Boolean, pending: Boolean,
     }
 }
 
-/**
- * The "…" menu on someone else's profile: Mute or Unmute at once, and Block (after a confirmation saying they won't be told and that Public
- * activities stay visible outside the app) or Unblock; no Block or Unblock unless [offersBlock] (a block held only on Bluesky, which only
- * Bluesky can remove, offers neither).
- */
-@Composable
-@Suppress("LongParameterList") // What the menu offers, and where its choices go.
-private fun BlockMuteMenu(
-    name: String,
-    blocking: Boolean,
-    offersBlock: Boolean,
-    muting: Boolean,
-    eventSink: (ProfileEvent) -> Unit,
-    modifier: Modifier = Modifier,
-    /** Opens the report sheet; null when Report isn't offered. */
-    onReport: (() -> Unit)? = null,
-) {
-    var confirming by remember { mutableStateOf(false) }
-    val mute = ProfileTexts.mute(muting).string()
-    val block = ProfileTexts.block(blocking).string()
-    val report = stringResource(Res.string.action_report)
-    val items =
-        remember(mute, block, report, blocking, offersBlock, onReport) {
-            val muteItem = AppMenuItem(mute) { eventSink(ProfileEvent.ToggleMute) }
-            val blockItem =
-                AppMenuItem(block, destructive = !blocking) { if (blocking) eventSink(ProfileEvent.ToggleBlock) else confirming = true }
-            val reportItem = onReport?.let { AppMenuItem(report) { it() } }
-            listOfNotNull(muteItem, blockItem.takeIf { offersBlock }, reportItem).toImmutableList()
-        }
-    AppMoreMenu(ProfileTexts.more.string(), items, modifier)
-    if (confirming) {
-        BlockConfirmDialog(
-            title = ProfileTexts.blockConfirmTitle(LabelText.name(name)),
-            onBlock = {
-                confirming = false
-                eventSink(ProfileEvent.ToggleBlock)
-            },
-            onDismiss = { confirming = false },
-        )
-    }
-}
-
 private const val HIDDEN_KEY = "hidden"
 private const val HEADER_KEY = "header"
 private const val ACTIVITIES_STATUS_KEY = "activitiesStatus"
@@ -522,3 +505,8 @@ private const val NO_ACTIVITIES_KEY = "noActivities"
 private const val BRING_IN_ALL_KEY = "bringInAll"
 
 private val LIST_MAX_WIDTH = 720.dp
+
+private val MEDIUM_BAND_SIDE = 160.dp
+
+/** The text scale from which a portrait's band keeps the small photo, leaving the words their room. */
+private const val LARGE_TEXT = 1.3f
