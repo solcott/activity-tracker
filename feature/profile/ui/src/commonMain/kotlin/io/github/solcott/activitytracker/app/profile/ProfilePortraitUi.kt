@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -39,10 +42,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -276,14 +279,19 @@ private fun PortraitActions(actions: @Composable RowScope.() -> Unit, modifier: 
     Row(modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
 }
 
-/** Keeps the status bar and the bar's buttons clear of a bright photo. */
+/** Keeps the status bar and the bar's buttons clear of a bright photo: whole behind the status bar, then easing out by [TOP_SHADE]. */
 @Composable
 private fun TopShade() {
-    Box(
-        Modifier.fillMaxWidth()
-            .height(TOP_SHADE)
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = TOP_SHADE_ALPHA), Color.Transparent))),
-    )
+    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val shade = Color.Black.copy(alpha = TOP_SHADE_ALPHA)
+    Column {
+        Spacer(Modifier.fillMaxWidth().height(status).background(shade))
+        Spacer(
+            Modifier.fillMaxWidth()
+                .height(maxOf(TOP_SHADE - status, TOP_SHADE_EASE))
+                .background(Brush.verticalGradient(listOf(shade, Color.Transparent))),
+        )
+    }
 }
 
 /** [PortraitShade] behind the words from their top down, easing to nothing over [SHADE_EASE] above them. */
@@ -310,6 +318,7 @@ private val SHADE_EASE = ProfilePortrait.SHADE_EASE.dp
 private val LETTER_SIZE = ProfilePortrait.LETTER_SIZE.dp
 private val COVER_ROOM = 72.dp
 private val TOP_SHADE = 110.dp
+private val TOP_SHADE_EASE = 64.dp
 private const val TOP_SHADE_ALPHA = 0.55f
 private const val NAME_LINE = 1.15f
 private const val LETTER_OUT = 0.08f
