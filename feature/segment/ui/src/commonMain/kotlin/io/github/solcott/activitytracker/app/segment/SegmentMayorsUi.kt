@@ -34,6 +34,8 @@ fun SegmentMayorsUi(state: SegmentMayorsState, modifier: Modifier = Modifier) {
         onLoadMore = { state.eventSink(SegmentMayorsEvent.LoadMore) },
         onRetry = { state.eventSink(SegmentMayorsEvent.Retry) },
         key = { it.athlete.did.value },
+        leader = state.leader,
+        onOpen = { state.eventSink(SegmentMayorsEvent.OpenAthlete(it.athlete.did)) },
         ownPlace =
             state.viewerEntry?.let { own ->
                 {
@@ -86,6 +88,5 @@ private fun MayorRow(state: SegmentMayorsState, entry: MayorEntry, onClick: () -
         onClick = onClick,
         own = state.isOwn(entry),
         note = note,
-        crowned = state.crowned(entry),
     )
 }

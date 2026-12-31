@@ -3007,7 +3007,7 @@ class ClubPresenterTest {
             val loaded = awaitUntil { it.entries.items.isNotEmpty() && it.name.isNotEmpty() }
             assertEquals("Corner Canyon Classic", loaded.name, "named from its event when opened by link")
             assertEquals(12, loaded.ownPlace?.rank)
-            assertEquals(AppText.named("race_gap", AppText.written("16:12")), loaded.gap)
+            assertEquals(AppText.named("board_gap", AppText.written("16:12")), loaded.gap)
             assertFalse(loaded.showsNotice, "shown, so no notice")
             loaded.eventSink(RaceBoardEvent.OpenActivity(loaded.entries.items[0].finish.activity))
             assertEquals(ActivityDetailScreen(loaded.entries.items[0].finish.activity.value), navigator.awaitNextScreen())

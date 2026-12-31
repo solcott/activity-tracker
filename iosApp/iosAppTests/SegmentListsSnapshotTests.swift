@@ -13,7 +13,9 @@ struct SegmentListsSnapshotTests {
         "loading", "failed", "empty", "loaded", "refreshing", "refreshFailed", "loadingMore", "pageFailed", "end",
     ]
     nonisolated private static let starredVariants = ["unavailable", "unstarFailed", "needsSignIn"]
-    nonisolated private static let leaderboardVariants = ["filtered", "firstPage", "ownRow", "bestLaps", "raced", "racedHidden"]
+    nonisolated private static let leaderboardVariants = [
+        "filtered", "firstPage", "ownRow", "bestLaps", "raced", "racedHidden", "two", "one", "tied", "viewerFirst", "longName",
+    ]
     nonisolated private static let mayorsVariants = ["filtered", "ownRow"]
     nonisolated private static let regularsVariants = ["lastYear", "ownRow"]
 
@@ -33,6 +35,14 @@ struct SegmentListsSnapshotTests {
         let state = try #require(Samples.segmentLeaderboardVariants["filtered"])
         assertAppSnapshot(
             of: NavigationStack { SegmentLeaderboardView(state: state) }.environment(\.stats, Stats(units: .Imperial)), named: "imperial")
+    }
+
+    /// The band with a long name and the text large: the name wraps and the time stays on one line.
+    @Test func leaderboardAtAnAccessibilitySize() throws {
+        let state = try #require(Samples.segmentLeaderboardVariants["longName"])
+        assertAppSnapshot(
+            of: NavigationStack { SegmentLeaderboardView(state: state) }.environment(\.dynamicTypeSize, .accessibility3),
+            named: "accessibility3")
     }
 
     @Test(arguments: paged + mayorsVariants)

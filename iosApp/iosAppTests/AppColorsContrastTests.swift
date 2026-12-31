@@ -73,6 +73,15 @@ struct AppColorsContrastTests {
     }
 
     @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func thePodiumsGoldReadsOnDuskAndUnderItsInk(style: UIUserInterfaceStyle) {
+        let gold = named("PodiumGoldColor", style)
+        let onDusk = contrast(gold, named("ShellDusk", style))
+        #expect(onDusk >= 4.5, "PodiumGoldColor on ShellDusk: \(onDusk)")
+        let ink = contrast(named("OnPodiumGoldColor", style), gold)
+        #expect(ink >= 4.5, "OnPodiumGoldColor on PodiumGoldColor: \(ink)")
+    }
+
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
     func theLikeHeartShowsOnTheBackgrounds(style: UIUserInterfaceStyle) {
         for (name, background) in backgrounds(style) {
             let ratio = contrast(named("LikeColor", style), background)

@@ -921,7 +921,6 @@ class SharedTextNamesTest {
                 CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 64)!!,
                 CragTexts.routesSource(SiteClimbing(routes = 142), activeRoutes = 0)!!,
                 TrackTexts.laps(1),
-                TrackTexts.ofLaps(18),
                 TrackTexts.onTrack(1_920),
                 TrackTexts.bestLapLabel,
                 TrackTexts.onTrackLabel,

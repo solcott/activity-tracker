@@ -105,9 +105,6 @@ object TrackTexts {
     /** "24 laps". */
     fun laps(count: Int): AppText = AppText.count("track_laps", count)
 
-    /** "of 18 laps", under a best lap on a board. */
-    fun ofLaps(count: Int): AppText = AppText.count("track_of_laps", count)
-
     /** "38:20 on track". */
     fun onTrack(seconds: Long): AppText = AppText.named("track_on_track_time", AppText.written(StatText.duration(seconds)))
 

@@ -19,7 +19,11 @@ struct SegmentMayorsView: View {
             // Who is Mayor, over the entries whether or not there are any (segments/segment-mayors).
             Text(SegmentBoardTexts.shared.mayorsExplained).font(.footnote).foregroundStyle(.secondary).listStatusRow()
         } row: { entry in
-            row(entry)
+            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
+                WinnerBand(leader: leader) { send(SegmentMayorsEvent.OpenAthlete(did: entry.athlete.did)) }
+            } else {
+                row(entry)
+            }
         } empty: {
             EmptyMessage(.mayorsEmpty)
         }
@@ -35,7 +39,6 @@ struct SegmentMayorsView: View {
             rank: RankBoardTexts.shared.rank(rank: entry.rank), accented: state.accents(entry: entry), athlete: entry.athlete,
             detail: SegmentBoardTexts.shared.reached(entry: entry),
             value: AppStrings.string(SegmentBoardTexts.shared.efforts(entry: entry)), own: state.isOwn(entry: entry), note: note,
-            crowned: state.crowned(entry: entry),
             opens: { send(SegmentMayorsEvent.OpenAthlete(did: entry.athlete.did)) })
     }
 

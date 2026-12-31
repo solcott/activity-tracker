@@ -2663,6 +2663,17 @@
         }
       }
     },
+    "board_gap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%1$@"
+          }
+        }
+      }
+    },
     "board_period_today" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2670,6 +2681,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "board_rank_spoken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rank %1$@"
           }
         }
       }
@@ -16437,6 +16459,39 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%2$@ dives"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "dive_site_visits_unit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "dive"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "dives"
                     }
                   }
                 }
@@ -35410,6 +35465,39 @@
         }
       }
     },
+    "mayor_efforts_unit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "effort"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "efforts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "mayor_period_last_90_days" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42725,17 +42813,6 @@
         }
       }
     },
-    "race_gap" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%1$@"
-          }
-        }
-      }
-    },
     "race_held_course" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -49732,6 +49809,39 @@
         }
       }
     },
+    "site_visits_unit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@quantity@"
+          },
+          "substitutions" : {
+            "quantity" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "visit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "visits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "sky_day" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -56048,39 +56158,6 @@
                     "stringUnit" : {
                       "state" : "translated",
                       "value" : "%2$@ laps"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "track_of_laps" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@quantity@"
-          },
-          "substitutions" : {
-            "quantity" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "of %2$@ lap"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "of %2$@ laps"
                     }
                   }
                 }

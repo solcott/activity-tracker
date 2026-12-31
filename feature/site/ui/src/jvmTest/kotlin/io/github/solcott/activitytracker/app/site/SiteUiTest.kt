@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import io.github.solcott.activitytracker.app.fixtures.SampleKind
 import io.github.solcott.activitytracker.app.ui.OwnPlaceBarTag
 import io.github.solcott.activitytracker.app.ui.TestTags
+import io.github.solcott.activitytracker.app.ui.WinnerBandTag
 import io.github.solcott.activitytracker.app.ui.adaptive.AppSaveBarTags
 import io.github.solcott.activitytracker.app.ui.preview.AppPreview
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -210,7 +212,7 @@ class SiteUiTest {
         val events = mutableListOf<SiteRegularsEvent>()
         setContent { AppPreview { SiteRegularsUi(SiteRegularsSamples.all.getValue("end").copy(eventSink = { events += it })) } }
         onNodeWithText("Regulars of Blue Hole").assertExists()
-        onNodeWithText("31 dives").assertExists()
+        onNodeWithTag(WinnerBandTag).assert(hasContentDescription("31 dives", substring = true))
         onNodeWithText("Following").performClick()
         assertEquals(SiteRegularsEvent.ScopeChanged("following"), events.single())
     }

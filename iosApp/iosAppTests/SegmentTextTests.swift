@@ -141,7 +141,7 @@ struct SegmentTextTests {
         #expect(state.bestLaps)
         #expect(read(state.title) == "Best laps")
         #expect(read(SegmentBoardTexts.shared.time(entry: first)) == "5:01.8")
-        #expect(read(state.laps(entry: first)) == "of 12 laps")
+        #expect(read(state.day(entry: first))?.hasSuffix("· 12 laps") == true)
         #expect(read(state.gap) == "8.1 s behind 1st")
         #expect(LapTimeFormat.shared.format(millis: 3_723_456) == "1:02:03.4")
     }

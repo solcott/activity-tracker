@@ -2,6 +2,7 @@ package io.github.solcott.activitytracker.app.segment
 
 import io.github.solcott.activitytracker.app.boards.BoardChoice
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
+import io.github.solcott.activitytracker.app.boards.RowGap
 import io.github.solcott.activitytracker.app.browse.MapBrowseTexts
 import io.github.solcott.activitytracker.app.browse.ValueParts
 import io.github.solcott.activitytracker.app.text.AppText
@@ -58,8 +59,14 @@ object SegmentBoardTexts {
     /** A leaderboard entry's time, in the clock form of a stat ("3:50"), or its best lap to the tenth on a ranked track ("2:58.1"). */
     fun time(entry: LeaderboardEntry): AppText = AppText.written(EffortTexts.time(entry.effort))
 
-    /** "of 18 laps" under a best lap on a ranked track's board (segments/lap-tracks); null on any other board. */
-    fun laps(entry: LeaderboardEntry): AppText? = entry.effort.lapCount?.takeIf { entry.effort.bestLapMs != null }?.let(TrackTexts::ofLaps)
+    /**
+     * A leaderboard entry's day line: the day of its effort, with the session's laps after it on a ranked track's board ("May 31 · 18
+     * laps", segments/lap-tracks).
+     */
+    fun day(entry: LeaderboardEntry): AppText {
+        val laps = entry.effort.lapCount?.takeIf { entry.effort.bestLapMs != null } ?: return effortDay(entry)
+        return AppText.dotted(effortDay(entry), TrackTexts.laps(laps))
+    }
 
     /** "Reached" the day a Mayors entry reached its count, led by "Mayor" for the board's first ("Mayor · Reached Nov 3"). */
     fun reached(entry: MayorEntry): AppText =
@@ -72,11 +79,14 @@ object SegmentBoardTexts {
 
     /** A count of efforts: "14 efforts", grouped from a thousand (ui/number-format). */
     fun efforts(count: Int): AppText = AppText.count("mayor_efforts", count)
+
+    /** The word after a count of efforts drawn on its own, as the winner's band draws it: "efforts". */
+    fun effortsUnit(count: Int): AppText = AppText.plural("mayor_efforts_unit", count.toLong())
 }
 
 /**
- * What the pinned "Your place" bar says of the viewer's gap to the top of a segment's board (segments/segment-leaderboards,
- * segments/segment-mayors).
+ * What a board says of a gap to its top (segments/segment-leaderboards, segments/segment-mayors, segments/race-boards): each listed row's
+ * under its time, and the pinned "Your place" bar's.
  */
 object BoardGapTexts {
     /**
@@ -93,6 +103,22 @@ object BoardGapTexts {
             LapTimeFormat.behindFirst(ownLap.toLong() / TENTH * TENTH - firstLap.toLong() / TENTH * TENTH)
         else behindFirstSeconds(own.effort.elapsed - first.effort.elapsed)
     }
+
+    /** A listed row's gap to the board's [first] entry, under its time or best lap; null for a row level with it. */
+    fun row(entry: LeaderboardEntry, first: LeaderboardEntry): RowGap? {
+        val lap = entry.effort.bestLapMs
+        val firstLap = first.effort.bestLapMs
+        return if (lap != null && firstLap != null) lapRow(lap.toLong() / TENTH * TENTH - firstLap.toLong() / TENTH * TENTH)
+        else row(entry.effort.elapsed - first.effort.elapsed)
+    }
+
+    private fun lapRow(millis: Long): RowGap? =
+        if (millis > 0) RowGap(gap(LapTimeFormat.format(millis)), LapTimeFormat.behindFirst(millis)) else null
+
+    /** A listed row's gap [seconds] behind first ("+0:15", "+1:02:05"); null while level. */
+    fun row(seconds: Long): RowGap? = if (seconds > 0) RowGap(gap(StatText.duration(seconds)), behindFirstSeconds(seconds)) else null
+
+    private fun gap(behind: String): AppText = AppText.named("board_gap", AppText.written(behind))
 
     private const val TENTH = 100L
 

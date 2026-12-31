@@ -18,7 +18,11 @@ struct SegmentLeaderboardView: View {
         ) {
             EmptyView()
         } row: { entry in
-            row(entry)
+            if let leader = state.leader, leader.athlete.did.value == entry.athlete.did.value {
+                WinnerBand(leader: leader) { send(SegmentLeaderboardEvent.OpenActivity(uri: entry.effort.activity)) }
+            } else {
+                row(entry, gap: state.rowGap(entry: entry))
+            }
         } empty: {
             EmptyMessage(.leaderboardEmpty)
         }
@@ -31,11 +35,11 @@ struct SegmentLeaderboardView: View {
         .pageTitle(Text(state.title))
     }
 
-    private func row(_ entry: LeaderboardEntry, note: (any AppText)? = nil) -> some View {
+    private func row(_ entry: LeaderboardEntry, note: (any AppText)? = nil, gap: RowGap? = nil) -> some View {
         RankRow(
             rank: RankBoardTexts.shared.rank(rank: entry.rank), accented: state.accents(entry: entry), athlete: entry.athlete,
-            detail: SegmentBoardTexts.shared.effortDay(entry: entry), value: AppStrings.string(SegmentBoardTexts.shared.time(entry: entry)),
-            valueNote: state.laps(entry: entry), badge: SegmentBoardTexts.shared.raceMark(entry: entry), own: state.isOwn(entry: entry),
+            detail: state.day(entry: entry), value: AppStrings.string(SegmentBoardTexts.shared.time(entry: entry)), gap: gap,
+            badge: SegmentBoardTexts.shared.raceMark(entry: entry), own: state.isOwn(entry: entry),
             note: note,
             opens: { send(SegmentLeaderboardEvent.OpenActivity(uri: entry.effort.activity)) })
     }

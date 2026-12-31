@@ -160,10 +160,108 @@ struct BoardMenu: BoardChoiceView {
     }
 }
 
-/// One athlete's place on a board: the rank (accented on the podium or for the leader, and a crown for a `crowned` Mayor), their picture and name, a line under it (the
-/// day of the effort, or the day the count was reached), a `note` under that when there is one (the viewer's gap to first), and the
-/// value (a time or a count) in figures of equal width, kept whole while the name wraps, opening what the entry opens. The viewer's
-/// `own` row has a tinted background in a list and a heavier name, and says "You" to VoiceOver.
+/// The winner's band (segments/segment-leaderboards, DESIGN.md "Winner's band"), in the first entry's place on a full board: the app's
+/// dusk with the athlete's picture, their name (with "You" when it is the viewer's) and the entry's day line, and the time or count as the
+/// largest figure on the screen, in gold, led by a Mayor's crown and followed by a count's unit. The figure stands under the name on a
+/// phone and at the trailing edge, on the picture's line, from 600 points; it never wraps. It opens what the entry's row would, and
+/// VoiceOver reads it as one, in the shared words.
+struct WinnerBand: View {
+    let leader: BoardLeader
+    let opens: () -> Void
+
+    @Environment(\.openEdges) private var edges
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var figureSize: CGFloat = 56
+    private static let pictureSize: CGFloat = 72
+
+    var body: some View {
+        let wide = edges?.bleeds == false
+        Button(action: opens) {
+            HStack(spacing: 12) {
+                if wide {
+                    HStack(spacing: 16) {
+                        who
+                        figure
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        who
+                        figure
+                    }
+                }
+                DisclosureMark()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHeader()
+        .openInsets(vertical: 20)
+        .listRowSeparator(.hidden)
+        .rowBand(Color(.shellDusk))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(leader.spoken))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, opens)
+    }
+
+    /// The picture beside the name and day, or over them at the accessibility sizes, where a name has no room beside it.
+    private var who: some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 16))
+        let name = AppStrings.string(leader.name)
+        return layout {
+            Avatar(account: leader.athlete, name: name, size: Self.pictureSize)
+                .overlay(Circle().strokeBorder(HeaderColors.ink, lineWidth: 2))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: name).font(.title3.weight(.semibold))
+                    if leader.own {
+                        Text(.rankBoardYou)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(HeaderColors.onGold)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(HeaderColors.gold, in: Capsule())
+                            .fixedSize()
+                    }
+                }
+                // A race board says the day above, so its band has no line here at all.
+                if leader.day != nil || leader.mark != nil {
+                    HStack(spacing: 8) {
+                        if let day = leader.day {
+                            Text(day).font(.subheadline).foregroundStyle(HeaderColors.muted)
+                        }
+                        MarkBadge(text: leader.mark)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The time or count on one line, shrinking to the width; its size grows with the text only a little, being the largest already.
+    private var figure: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if leader.crowned {
+                Image(AppIcon.crown).font(.title.weight(.semibold))
+            }
+            Text(leader.figure)
+                .font(.system(size: min(figureSize, 67), weight: .bold).monospacedDigit())
+            if let unit = leader.unit {
+                Text(unit).font(.headline)
+            }
+        }
+        .foregroundStyle(HeaderColors.gold)
+        .lineLimit(1)
+        .minimumScaleFactor(0.4)
+    }
+}
+
+/// One athlete's place on a board: the rank (a gold medallion on the podium or for the leader), their picture and name, a line under it
+/// (the day of the effort, or the day the count was reached), a `note` under that when there is one (the viewer's gap to first), and the
+/// value (a time or a count) in figures of equal width, with how far it is behind first under it, kept whole while the name wraps, opening
+/// what the entry opens. The viewer's `own` row has a tinted background in a list and a heavier name, and says "You" to VoiceOver.
 struct RankRow: View {
     let rank: any AppText
     let accented: Bool
@@ -174,13 +272,12 @@ struct RankRow: View {
     /// The line under the name (a day); nil when the board says it once above its rows.
     let detail: (any AppText)?
     let value: String
-    /// A muted line under the value (a best lap's "of 18 laps").
-    var valueNote: (any AppText)?
+    /// How far behind first it is, muted under the value ("+0:15"), said in words.
+    var gap: RowGap?
     /// A mark after `detail` (a race effort's Race mark, segments/segment-leaderboards).
     var badge: (any AppText)?
     var own = false
     var note: (any AppText)?
-    var crowned = false
     /// Without a rank cell the avatar leads (a route's ascents, climbing/route-ticks; the rank-less init below).
     var showsRank = true
     /// A view in the value's place (an ascent's result chip); nil shows `value`.
@@ -188,7 +285,6 @@ struct RankRow: View {
     let opens: () -> Void
 
     @ScaledMetric(relativeTo: .headline) private var rankWidth: CGFloat = 26
-    @ScaledMetric(relativeTo: .headline) private var crownSize: CGFloat = 26
 
     var body: some View {
         let name = self.name ?? athlete.map { AppStrings.string(LabelText.shared.name(account: $0)) } ?? ""
@@ -202,14 +298,13 @@ struct RankRow: View {
                 } trailing: {
                     trailing
                 }
-                .summaryNote(valueNote.map { Text($0) })
                 .lineMark(badge)
             } else {
                 AppItemRow(
                     title, lines: lines, summary: Text(verbatim: value).font(.headline.monospacedDigit()).foregroundStyle(.primary),
                     opens: opens
                 ) { leading(name) }
-                .summaryNote(valueNote.map { Text($0) })
+                .summaryNote(gap.map { Text($0.short).accessibilityLabel(Text($0.spoken)) })
                 .lineMark(badge)
             }
         }
@@ -217,20 +312,16 @@ struct RankRow: View {
         .rowBand(own ? Color.accentColor.opacity(0.12) : nil)
     }
 
-    /// The rank (or the Mayor's crown, or nothing) and the avatar.
+    /// The rank (or nothing) and the avatar.
     private func leading(_ name: String) -> some View {
         HStack(spacing: 10) {
-            // The list insets a separator to a row's first text, which a centred rank moves and the crown lacks, so every
-            // row's separator starts at the rank column instead.
+            // The list insets a separator to a row's first text, which a centred rank moves, so every row's separator starts at the
+            // rank column instead.
             if !showsRank {
                 EmptyView()
-            } else if crowned {
-                crown
             } else {
-                Text(rank)
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(accented ? Color(.like) : Color.primary)
-                    // Centred, so every rank and the Mayor's crown share one centre line.
+                rankMark
+                    // Centred, so plain ranks and medallions share one centre line.
                     .frame(minWidth: rankWidth, alignment: .center)
                     // A long rank ("140") widens its column rather than wrapping.
                     .fixedSize()
@@ -241,16 +332,17 @@ struct RankRow: View {
         }
     }
 
-    /// The Mayor's mark in the rank's place (segments/segment-mayors): a crown in the accent on its tint, said as "Mayor".
-    private var crown: some View {
-        Image(AppIcon.crown)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Color(.like))
-            .frame(width: crownSize, height: crownSize)
-            .background(Color(.like).opacity(0.16), in: Circle())
-            .frame(minWidth: rankWidth, alignment: .center)
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-            .accessibilityLabel(Text(.mayorsMayor))
+    /// An accented rank on a gold medallion, the same in light and dark, else the plain number.
+    @ViewBuilder private var rankMark: some View {
+        let number = Text(rank).font(.headline.monospacedDigit())
+        if accented {
+            number
+                .foregroundStyle(HeaderColors.onGold)
+                .frame(minWidth: rankWidth, minHeight: rankWidth)
+                .background(HeaderColors.gold, in: Capsule())
+        } else {
+            number.foregroundStyle(Color.primary)
+        }
     }
 
     private var noteLine: [Text] {

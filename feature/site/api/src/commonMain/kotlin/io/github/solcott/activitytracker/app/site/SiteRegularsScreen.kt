@@ -5,6 +5,7 @@ import com.slack.circuit.runtime.CircuitUiState
 import com.slack.circuit.runtime.screen.Screen
 import com.slack.circuit.serialization.CircuitSerializable
 import io.github.solcott.activitytracker.app.boards.BoardChoice
+import io.github.solcott.activitytracker.app.boards.BoardLeader
 import io.github.solcott.activitytracker.app.boards.RankBoardTexts
 import io.github.solcott.activitytracker.app.boards.RankBoards
 import io.github.solcott.activitytracker.app.text.AppText
@@ -53,6 +54,21 @@ data class SiteRegularsState(
 
     /** [entry]'s count, worded for the site's [kind]: "31 dives", or "31 visits" at a summit or pass. */
     fun visits(entry: SiteRegularEntry): AppText = SiteRegularsTexts.visits(entry.visits, kind)
+
+    /** The winner's band, the top regular; null while the board lists no one. */
+    val leader: BoardLeader?
+        get() {
+            val first = entries.items.firstOrNull() ?: return null
+            return BoardLeader.of(
+                first.rank,
+                first.athlete,
+                SiteRegularsTexts.reached(first),
+                visits(first),
+                isOwn(first),
+                figure = AppText.whole(first.visits),
+                unit = SiteRegularsTexts.visitsUnit(first.visits, kind),
+            )
+        }
 
     /** What the board says with no one on it, worded for the site's [kind]. */
     val empty: AppText

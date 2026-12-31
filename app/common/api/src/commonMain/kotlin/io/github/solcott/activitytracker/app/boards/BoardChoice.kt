@@ -68,6 +68,9 @@ object RankBoardTexts {
             },
         )
 
+    /** "You", the viewer's mark on the winner's band. */
+    val you: AppText = AppText.named("rank_board_you")
+
     /** A place on a board: a label, not a quantity, so never grouped (ui/number-format). */
     fun rank(rank: Int): AppText = AppText.written(rank.toString())
 

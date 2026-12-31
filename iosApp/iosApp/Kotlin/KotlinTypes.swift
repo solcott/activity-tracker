@@ -540,6 +540,8 @@ typealias SegmentBoardTexts = SegmentPackage.SegmentBoardTexts
 typealias StarredSegmentsTexts = SegmentPackage.StarredSegmentsTexts
 typealias SiteRegularsTexts = SitePackage.SiteRegularsTexts
 typealias BoardChoice = AppPackage.boards.BoardChoice
+typealias BoardLeader = AppPackage.boards.BoardLeader
+typealias RowGap = AppPackage.boards.RowGap
 typealias BoardOption = AppPackage.boards.BoardOption
 typealias RankBoardTexts = AppPackage.boards.RankBoardTexts
 // Edit profile (profile/private-details): its contract, what it says, limits and offers, and the detail groups its sections are for.
