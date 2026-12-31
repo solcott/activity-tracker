@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.data.activity
 
 import io.github.solcott.activitytracker.lexicon.app.Length
+import io.github.solcott.activitytracker.location.medianOf
 
 /** A place in a swim that looks miscounted: the length at [index], and what would put it right ([fix]). */
 data class LengthMiscount(val index: Int, val fix: Fix) {
@@ -97,9 +98,5 @@ object LengthMiscounts {
         return asked.takeIf { all -> all.all { median(it.map(Length::elapsed)) > 0 } }.orEmpty()
     }
 
-    private fun median(values: List<Int>): Double {
-        val sorted = values.sorted()
-        val middle = sorted.size / 2
-        return if (sorted.size % 2 == 1) sorted[middle].toDouble() else (sorted[middle - 1] + sorted[middle]) / 2.0
-    }
+    private fun median(values: List<Int>): Double = checkNotNull(medianOf(values.map(Int::toDouble)))
 }

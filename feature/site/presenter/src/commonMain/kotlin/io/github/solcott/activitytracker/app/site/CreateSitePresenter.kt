@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.waterKindOf
 import io.github.solcott.activitytracker.lexicon.atproto.StrongRef
 import io.github.solcott.activitytracker.location.LocationSample
 import io.github.solcott.activitytracker.location.TrackMath
+import io.github.solcott.activitytracker.location.medianOf
 import io.github.solcott.activitytracker.location.siteOutline
 import io.github.solcott.activitytracker.location.toE7
 import io.github.solcott.activitytracker.textfield.rememberTextFieldState
@@ -168,10 +169,9 @@ private fun nearEnds(centre: LocationSample, track: List<LocationSample>, meters
  * an empty track. The positions' own times stand for time spent, since a session records at a steady rate.
  */
 internal fun medianOf(track: List<LocationSample>): LocationSample? {
-    if (track.isEmpty()) return null
-    fun median(values: List<Double>): Double =
-        values.sorted().let { if (it.size % 2 == 1) it[it.size / 2] else (it[it.size / 2 - 1] + it[it.size / 2]) / 2 }
-    return track.first().copy(latitude = median(track.map { it.latitude }), longitude = median(track.map { it.longitude }))
+    val latitude = medianOf(track.map { it.latitude })
+    val longitude = medianOf(track.map { it.longitude })
+    return if (latitude == null || longitude == null) null else track.first().copy(latitude = latitude, longitude = longitude)
 }
 
 private val LIVE = setOf(SegmentStatus.PROPOSED, SegmentStatus.ACTIVE)
