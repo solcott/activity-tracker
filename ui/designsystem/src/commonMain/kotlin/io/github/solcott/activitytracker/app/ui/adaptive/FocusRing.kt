@@ -107,7 +107,7 @@ private class FocusRingIndication(
     private val outset: Dp = 0.dp,
 ) : IndicationNodeFactory {
     override fun create(interactionSource: InteractionSource): DelegatableNode =
-        FocusRingNode(interactionSource, ripple?.create(interactionSource), shape, color, inner, outset)
+        FocusIndicationNode(interactionSource, ripple, shape, color, inner, outset)
 
     override fun equals(other: Any?): Boolean =
         other is FocusRingIndication &&
@@ -121,19 +121,35 @@ private class FocusRingIndication(
         (((ripple.hashCode() * 31 + shape.hashCode()) * 31 + color.hashCode()) * 31 + inner.hashCode()) * 31 + outset.hashCode()
 }
 
+/**
+ * The ripple with the ring over it, as two delegates of a node that draws nothing itself: Compose doesn't look inside a node that draws for
+ * what it delegates to draw, so a ring drawing here would leave the ripple undrawn. Both delegates are asked to draw, in the order they
+ * were delegated: the ripple draws the content with itself over it, then the ring draws only its outline, or the content would be drawn
+ * twice. With no ripple the ring draws the content.
+ */
+private class FocusIndicationNode(
+    source: InteractionSource,
+    ripple: IndicationNodeFactory?,
+    shape: Shape,
+    color: Color,
+    inner: Color,
+    outset: Dp,
+) : DelegatingNode() {
+    init {
+        ripple?.let { delegate(it.create(source)) }
+        delegate(FocusRingNode(source, shape, color, inner, outset, drawsContent = ripple == null))
+    }
+}
+
 private class FocusRingNode(
     private val source: InteractionSource,
-    ripple: DelegatableNode?,
     private val shape: Shape,
     private val color: Color,
     private val inner: Color,
     private val outset: Dp,
-) : DelegatingNode(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    private val drawsContent: Boolean,
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
     private var focused by mutableStateOf(false)
-
-    init {
-        ripple?.let { delegate(it) }
-    }
 
     override fun onAttach() {
         coroutineScope.launch {
@@ -153,7 +169,7 @@ private class FocusRingNode(
     }
 
     override fun ContentDrawScope.draw() {
-        drawContent()
+        if (drawsContent) drawContent()
         // Read in draw, so a key press after a click brings the ring back without recomposing.
         val shown = focused && (currentValueOf(LocalFocusVisibility)?.fromKeyboard ?: true)
         if (!shown) return
