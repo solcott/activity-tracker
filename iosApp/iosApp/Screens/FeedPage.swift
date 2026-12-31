@@ -208,7 +208,7 @@ struct FeedPage: View {
                     AppTextButton(.feedSideFindAthletes) { send(FeedEvent.OpenFind.shared) }
                 }
                 if FeedTexts.shared.emptyOffersClear(state: state) {
-                    AppTextButton(.feedFilterClear) { send(FeedEvent.ClearFilters.shared) }
+                    AppTextButton(.actionClearFilters) { send(FeedEvent.ClearFilters.shared) }
                 }
             }
             .frame(maxWidth: .infinity)

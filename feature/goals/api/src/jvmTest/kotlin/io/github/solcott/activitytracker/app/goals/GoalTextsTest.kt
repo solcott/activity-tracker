@@ -18,6 +18,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalTarget
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,6 +65,12 @@ class GoalTextsTest {
             GoalTexts.weekSentence(goals.take(1), LocalDate(2026, 12, 12), weekEnd, metric).read(),
         )
         assertEquals("Weekly goal met", GoalTexts.weekSentence(goals.take(1), weekEnd, weekEnd, metric).read())
+    }
+
+    @Test
+    fun aGoalWithNoAudienceIsOnlyTheAthletes() {
+        assertEquals(Visibility.SELF, GoalTexts.audience(runs(2, 3).copy(visibility = null)))
+        assertEquals(Visibility.PUBLIC, GoalTexts.audience(runs(2, 3).copy(visibility = Visibility.PUBLIC)))
     }
 
     @Test

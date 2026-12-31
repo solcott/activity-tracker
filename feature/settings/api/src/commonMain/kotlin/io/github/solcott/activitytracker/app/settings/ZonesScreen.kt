@@ -83,24 +83,21 @@ data class ZonesState(
     /** The first field, in the form's order, whose text isn't a value it takes; null when every one is. */
     val invalidThreshold: ZoneThreshold?
         get() =
-            listOf(ZoneThreshold.ThresholdHeartRate, ZoneThreshold.MaxHeartRate, ZoneThreshold.RestingHeartRate, ZoneThreshold.Power)
-                .firstOrNull { !isValid(it, text(it)) }
-
-    /** [threshold]'s text as typed; blank for pace, which the default zones don't take. */
-    private fun text(threshold: ZoneThreshold): String =
-        when (threshold) {
-            ZoneThreshold.ThresholdHeartRate -> thresholdHeartRate.text.toString()
-            ZoneThreshold.MaxHeartRate -> maxHeartRate.text.toString()
-            ZoneThreshold.RestingHeartRate -> restingHeartRate.text.toString()
-            ZoneThreshold.Power -> functionalThresholdPower.text.toString()
-            ZoneThreshold.Pace -> ""
-        }
+            firstInvalid(
+                mapOf(
+                    ZoneThreshold.ThresholdHeartRate to thresholdHeartRate,
+                    ZoneThreshold.MaxHeartRate to maxHeartRate,
+                    ZoneThreshold.RestingHeartRate to restingHeartRate,
+                    ZoneThreshold.Power to functionalThresholdPower,
+                ),
+                PaceUnit.PerKilometer,
+            )
 
     /** Whether [text] is blank or a value [threshold] takes. A UI asks with the text it shows, which can be ahead of the state's. */
     fun isValid(threshold: ZoneThreshold, text: String): Boolean = threshold.isValid(text, PaceUnit.PerKilometer)
 
     /** What [threshold]'s field takes, shown under it while [text] isn't a value it takes; null while it is. */
-    fun problem(threshold: ZoneThreshold, text: String): AppText? = if (isValid(threshold, text)) null else ZoneTexts.invalid(threshold)
+    fun problem(threshold: ZoneThreshold, text: String): AppText? = threshold.problem(text, PaceUnit.PerKilometer)
 
     /** Whether imported activities may update [threshold]. */
     fun autoUpdates(threshold: ZoneThreshold): Boolean = threshold.token in autoUpdate

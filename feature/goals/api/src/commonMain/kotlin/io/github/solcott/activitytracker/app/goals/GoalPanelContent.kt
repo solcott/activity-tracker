@@ -51,7 +51,7 @@ internal object GoalPanels {
         val name = GoalTexts.name(goal.record, units)
         val panel = panel(goal, name, today, units) ?: return null
         val weekly = goal.record.repeats && goal.record.every == GoalEvery.WEEK && goal.state != GoalState.UPCOMING
-        val audience = if (isOwn && !weekly && goal.record.kind != GoalKind.CLUB) goal.visibility ?: "self" else null
+        val audience = if (isOwn && !weekly && goal.record.kind != GoalKind.CLUB) GoalTexts.audience(goal) else null
         return panel.copy(
             audience = audience,
             offersUndo = isOwn && goal.record.repeats && goal.isSkipped && goal.state != GoalState.PAUSED,

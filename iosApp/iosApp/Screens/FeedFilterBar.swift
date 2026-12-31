@@ -27,7 +27,7 @@ struct FeedFilterBar: View {
             }
             DateChip(state: state)
             if filter.isNarrowed {
-                AppTextButton(.feedFilterClear) { state.eventSink(FeedFilterEvent.Clear.shared) }
+                AppTextButton(.actionClearFilters) { state.eventSink(FeedFilterEvent.Clear.shared) }
             }
         }
         .sheet(isPresented: .shown(state.typePicker != nil) { state.eventSink(FeedFilterEvent.DismissTypes.shared) }) {

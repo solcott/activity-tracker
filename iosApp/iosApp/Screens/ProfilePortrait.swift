@@ -215,11 +215,7 @@ struct PortraitRow<Badges: View>: View {
         } action: {
             measure.row = $0
         }
-        .onGeometryChange(for: CGFloat.self) {
-            $0.frame(in: .global).maxY
-        } action: {
-            placed($0)
-        }
+        .reportsBottom(placed)
         .listRowInsets(EdgeInsets())
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
@@ -253,12 +249,8 @@ struct PortraitBand<Badges: View>: View {
         .padding(.vertical, CGFloat(ProfilePortrait.shared.WORDS_INSET))
         .frame(maxWidth: .infinity, minHeight: side + 2 * CGFloat(ProfilePortrait.shared.WORDS_INSET), alignment: .leading)
         .onHeader()
-        .onGeometryChange(for: CGFloat.self) {
-            $0.frame(in: .global).maxY
-        } action: {
-            // The ground behind the list stops a point short of what it is told, which would show beside a band that ends the header.
-            placed($0 + 1)
-        }
+        // The ground behind the list stops a point short of what it is told, which would show beside a band that ends the header.
+        .reportsBottom { placed($0 + 1) }
         .listRowInsets(EdgeInsets())
         // The row's background runs under the safe area at the sides, so the initial is cut by the screen's edge.
         .listRowBackground(

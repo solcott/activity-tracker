@@ -102,6 +102,9 @@ object ProfileTexts {
     /** The athlete as a sentence names them (the block confirmation): their display name, or their handle with its `@`. */
     fun name(profile: ProfileView): AppText = LabelText.shownName(profile)
 
+    /** The handle under [profile]'s name; null with no display name, when the name is the handle, and for one that doesn't resolve. */
+    fun handleLine(profile: ProfileView): AppText? = profile.displayName?.let { LabelText.handleLine(profile.handle.value) }
+
     /** "12 activities", a missing count as none. */
     fun activities(count: Long?): AppText = countText("profile_activities_count", count)
 

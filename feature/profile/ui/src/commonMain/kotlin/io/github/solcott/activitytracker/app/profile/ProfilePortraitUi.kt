@@ -35,7 +35,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -64,6 +63,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PortraitLetter
 import io.github.solcott.activitytracker.app.ui.adaptive.PortraitShade
 import io.github.solcott.activitytracker.app.ui.adaptive.SelectableText
 import io.github.solcott.activitytracker.app.ui.string
+import io.github.solcott.activitytracker.app.ui.underBar
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.label_show
 import io.github.solcott.activitytracker.data.moderation.BlurReason
@@ -198,18 +198,15 @@ private fun PortraitWords(state: ProfileState, title: TitlePlace, modifier: Modi
                 )
             }
         }
-        // The handle repeats the name when there's no display name; it then says nothing new.
-        LabelText.handleLine(profile.handle.value)
-            ?.takeIf { profile.displayName != null }
-            ?.let {
-                SelectableText {
-                    Text(
-                        it.string(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        ProfileTexts.handleLine(profile)?.let {
+            SelectableText {
+                Text(
+                    it.string(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+        }
         // The page's badge fill is the colour of the shade over a light photo: these let the photo through.
         val colors = MaterialTheme.colorScheme.copy(surfaceContainerHighest = PortraitBadge, onSurfaceVariant = Color.White)
         MaterialTheme(colorScheme = colors) { PortraitBadges(state) }
@@ -289,13 +286,6 @@ private fun Modifier.shaded(): Modifier = drawBehind {
         size = Size(size.width, ease),
     )
     drawRect(PortraitShade)
-}
-
-/** Runs from the window's top, under the bar that covers [top] of the page. */
-private fun Modifier.underBar(top: Dp): Modifier = layout { measurable, constraints ->
-    val under = top.roundToPx()
-    val placeable = measurable.measure(constraints)
-    layout(placeable.width, (placeable.height - under).coerceAtLeast(0)) { placeable.place(0, -under) }
 }
 
 private val CARD_SHAPE = RoundedCornerShape(ProfilePortrait.CORNER.dp)

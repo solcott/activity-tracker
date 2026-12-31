@@ -52,11 +52,7 @@ struct SegmentsAndGroupsView: View {
             title: Text(.settingsGroupsHeading), summary: shown.map { Text($0.label) } ?? Text(verbatim: ""), options: options,
             selected: state.shownGroupKey, enabled: state.canChangeGroups, isOpen: $groupsOpen
         ) { key in
-            // Kotlin lists the choice options in the grouping options' order.
-            let groupOptions = state.groupOptions.elements(as: GroupOption.self)
-            if let index = options.firstIndex(where: { $0.key == key }), index < groupOptions.count {
-                state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(choice: groupOptions[index].choice))
-            }
+            state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(choice: SettingsTexts.shared.groupChoice(key: key)))
         }
     }
 }

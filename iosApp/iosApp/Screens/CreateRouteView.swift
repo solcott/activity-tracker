@@ -98,7 +98,7 @@ private struct CreateRouteForm: View {
                 ForEach(routes, id: \.uri.value) { route in
                     let basic = RouteTexts.shared.basic(view: route)
                     RouteRow(
-                        route: basic, line: RouteTexts.shared.rowLine(route: basic, units: stats.units, best: nil),
+                        route: basic, line: RouteTexts.shared.rowLine(route: basic, units: stats.units),
                         opens: { send(CreateRouteEvent.OpenRoute(route: route)) }
                     ) {
                         AppTextButton(.routeCreateTickInstead) { send(CreateRouteEvent.TickInstead(route: route)) }

@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.goals
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatClock
 import io.github.solcott.activitytracker.data.units.parseClock
@@ -61,7 +62,6 @@ const val DEFAULT_MARK_DISTANCE = 5_000
 /** The new goal form's rules: the record its fields make, and the lines it shows. */
 @Suppress("TooManyFunctions") // One builder per kind of goal and one per field it reads back, so both UIs and the presenter ask the same.
 object GoalFormTexts {
-    private const val SECONDS_PER_HOUR = 3600
 
     /** The target field's label in the goal's unit. */
     fun targetLabel(kind: String, measure: String, units: UnitSystem, subject: String? = null): AppText =

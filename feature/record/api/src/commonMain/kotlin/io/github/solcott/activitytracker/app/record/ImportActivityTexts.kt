@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.app.text.ThresholdTexts
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.data.training.ThresholdChange
 import io.github.solcott.activitytracker.data.units.UnitSystem
@@ -165,21 +166,12 @@ object ImportActivityTexts {
 
     /** "Threshold power: 231 W → 240 W", or "Run · Threshold power: …" for a sport's own threshold. */
     fun thresholdChange(change: ThresholdChange): AppText {
-        val name = thresholdName(change.threshold)
+        val name = ThresholdTexts.name(change.threshold)
         val from = thresholdValue(change.threshold, change.from)
         val to = thresholdValue(change.threshold, change.to)
         return change.sport?.let { AppText.named("import_threshold_change_sport", LabelText.sport(it), name, from, to) }
             ?: AppText.named("import_threshold_change", name, from, to)
     }
-
-    private fun thresholdName(threshold: String): AppText =
-        when (threshold) {
-            Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("threshold_ftp")
-            Threshold.MAX_HEART_RATE -> AppText.named("threshold_max_heart_rate")
-            Threshold.THRESHOLD_HEART_RATE -> AppText.named("threshold_threshold_heart_rate")
-            Threshold.RESTING_HEART_RATE -> AppText.named("threshold_resting_heart_rate")
-            else -> AppText.written(threshold)
-        }
 
     private fun thresholdValue(threshold: String, value: Long?): AppText =
         when {

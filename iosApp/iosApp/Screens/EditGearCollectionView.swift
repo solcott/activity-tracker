@@ -92,16 +92,16 @@ struct EditGearCollectionView: View {
         GearListRow(row: row, showRetired: true, units: stats.units)
             .accessibilityActions {
                 if state.canMoveUp(index: Int32(index)) {
-                    Button(.gearCollectionMoveUp(row.name)) {
+                    Button(.actionMoveUpNamed(row.name)) {
                         send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index - 1)))
                     }
                 }
                 if state.canMoveDown(index: Int32(index)) {
-                    Button(.gearCollectionMoveDown(row.name)) {
+                    Button(.actionMoveDownNamed(row.name)) {
                         send(EditGearCollectionEvent.Move(from: Int32(index), to: Int32(index + 1)))
                     }
                 }
-                Button(.gearCollectionRemove(row.name)) { send(EditGearCollectionEvent.Remove(rkey: row.rkey)) }
+                Button(.actionRemoveNamed(row.name)) { send(EditGearCollectionEvent.Remove(rkey: row.rkey)) }
             }
     }
 

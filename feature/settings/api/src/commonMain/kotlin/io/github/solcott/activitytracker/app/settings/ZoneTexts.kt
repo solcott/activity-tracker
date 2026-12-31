@@ -1,6 +1,7 @@
 package io.github.solcott.activitytracker.app.settings
 
 import io.github.solcott.activitytracker.app.text.AppText
+import io.github.solcott.activitytracker.app.text.ThresholdTexts
 import io.github.solcott.activitytracker.app.text.ZoneNameText
 import io.github.solcott.activitytracker.data.training.PaceText
 import io.github.solcott.activitytracker.data.training.PaceUnit
@@ -35,8 +36,8 @@ object ZoneTexts {
     fun range(zone: Zone, kind: ZoneKind, paceUnit: PaceUnit): AppText {
         val high = zone.high
         return when (kind) {
-            ZoneKind.HeartRate -> AppText.named("zones_summary_value_bpm", bounds(zone))
-            ZoneKind.Power -> AppText.named("zones_summary_value_watts", bounds(zone))
+            ZoneKind.HeartRate -> AppText.named("unit_bpm", bounds(zone))
+            ZoneKind.Power -> AppText.named("unit_watts", bounds(zone))
             ZoneKind.Speed ->
                 when {
                     zone.low == 0 && high != null -> AppText.named("zones_pace_slower", pace(high + 1L, paceUnit), paceUnit(paceUnit))
@@ -83,16 +84,7 @@ object ZoneTexts {
         )
 
     /** A threshold's name in a change line, with no unit: "Max heart rate". */
-    fun thresholdName(threshold: ZoneThreshold): AppText =
-        AppText.named(
-            when (threshold) {
-                ZoneThreshold.ThresholdHeartRate -> "zones_summary_threshold_heart_rate"
-                ZoneThreshold.MaxHeartRate -> "zones_summary_max_heart_rate"
-                ZoneThreshold.RestingHeartRate -> "zones_summary_resting_heart_rate"
-                ZoneThreshold.Power -> "zones_summary_threshold_power"
-                ZoneThreshold.Pace -> "zones_summary_threshold_pace"
-            },
-        )
+    fun thresholdName(threshold: ZoneThreshold): AppText = ThresholdTexts.name(threshold.token)
 
     /**
      * What [threshold]'s field takes, under it while its text isn't a value it takes: "Enter a whole number from 30 to 250" for a heart
@@ -133,10 +125,10 @@ object ZoneTexts {
         AppText.named(
             when (basis) {
                 ZoneBasis.ThresholdHeartRate -> "zones_basis_threshold_heart_rate"
-                ZoneBasis.MaxHeartRate -> "zones_basis_max_heart_rate"
+                ZoneBasis.MaxHeartRate -> "threshold_max_heart_rate"
                 ZoneBasis.HeartRateReserve -> "zones_basis_reserve"
-                ZoneBasis.FunctionalThresholdPower -> "zones_basis_ftp"
-                ZoneBasis.ThresholdPace -> "zones_basis_threshold_pace"
+                ZoneBasis.FunctionalThresholdPower -> "threshold_ftp"
+                ZoneBasis.ThresholdPace -> "threshold_pace"
             },
         )
 

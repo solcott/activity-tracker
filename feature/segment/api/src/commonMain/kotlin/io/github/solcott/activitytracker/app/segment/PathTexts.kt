@@ -93,8 +93,7 @@ object PathTexts {
         AppText.named(if (expanded) "path_section_collapse" else "path_section_expand", AppText.written(section.name))
 
     /** The all-sections control: "Collapse all" while every section is expanded, else "Expand all". */
-    fun allSections(allExpanded: Boolean): AppText =
-        AppText.named(if (allExpanded) "path_sections_collapse_all" else "path_sections_expand_all")
+    fun allSections(allExpanded: Boolean): AppText = AppText.named(if (allExpanded) "action_collapse_all" else "action_expand_all")
 
     /** No segment on the path that the athlete may see. */
     val noneHere: AppText = AppText.named("path_none_here")
@@ -166,5 +165,5 @@ object PathTexts {
     val noMatches: AppText = AppText.named("path_no_matches")
 
     /** Clears the search and every filter but the sport. */
-    val clearFilters: AppText = AppText.named("path_clear_filters")
+    val clearFilters: AppText = AppText.named("action_clear_filters")
 }

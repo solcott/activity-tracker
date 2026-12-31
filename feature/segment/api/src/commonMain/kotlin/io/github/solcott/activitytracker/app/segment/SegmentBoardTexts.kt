@@ -215,11 +215,4 @@ object StarredSegmentsTexts {
             segment.track != null -> AppText.named("starred_segment_best_lap")
             else -> AppText.named("starred_segment_best")
         }
-
-    /** A starred segment's line: its length in [units] and its type ("1.6 km · Ride", "1.2 km · Ski lift"). */
-    fun summary(segment: SegmentView, units: UnitSystem): AppText =
-        AppText.dotted(
-            StatText.distance(segment.distanceMeters.toDouble(), units),
-            SegmentTexts.type(segment.record.sport, segment.record.kind, segment.track),
-        )
 }

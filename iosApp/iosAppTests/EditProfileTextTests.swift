@@ -108,8 +108,8 @@ struct EditProfileTextTests {
         let picked = try #require(pickedState.avatar as? AvatarImage.Picked)
         #expect(UIImage(data: picked.jpeg.data) != nil)
         #expect(try #require(Samples.editProfile["loaded"]).avatar == nil)
-        #expect(String(localized: .editProfilePhotoChange) == "Change photo")
-        #expect(String(localized: .editProfilePhotoRemove) == "Remove photo")
+        #expect(String(localized: .photoChange) == "Change photo")
+        #expect(String(localized: .photoRemove) == "Remove photo")
         #expect(EditProfileLimits.shared.avatarPixels == 1_080)
     }
 }

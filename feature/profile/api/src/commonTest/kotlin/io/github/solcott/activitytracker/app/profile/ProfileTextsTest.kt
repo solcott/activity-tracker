@@ -303,4 +303,11 @@ class ProfileTextsTest {
         assertEquals("Hi", state(bob.copy(description = "Hi")).bio?.text)
         assertNull(ProfileState().bio)
     }
+
+    @Test
+    fun theHandleLineIsLeftOutWhenTheHandleIsTheName() {
+        assertEquals("handle_format bob.test", ProfileTexts.handleLine(bob)?.read())
+        assertNull(ProfileTexts.handleLine(bob.copy(displayName = null)))
+        assertNull(ProfileTexts.handleLine(bob.copy(handle = Handle.INVALID)))
+    }
 }

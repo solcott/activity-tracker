@@ -55,7 +55,7 @@ class ThresholdHistoryTextsTest {
         assertEquals(
             AppText.named(
                 "zones_history_change_up",
-                AppText.named("zones_summary_value_watts", AppText.written("20")),
+                AppText.named("unit_watts", AppText.written("20")),
                 AppText.named("zones_history_date_short", AppText.named("month_short_3"), AppText.written("2")),
             ),
             ThresholdHistoryTexts.change(power),

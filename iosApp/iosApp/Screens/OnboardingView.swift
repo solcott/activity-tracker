@@ -54,9 +54,9 @@ struct OnboardingView: View {
                         photo
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel(Text(.editProfilePhotoChange))
+                    .accessibilityLabel(Text(.photoChange))
                     if state.avatar != nil {
-                        AppTextButton(.editProfilePhotoRemove) { send(OnboardingEvent.RemoveAvatar.shared) }
+                        AppTextButton(.photoRemove) { send(OnboardingEvent.RemoveAvatar.shared) }
                     }
                 }
                 .padding(.vertical, 4)

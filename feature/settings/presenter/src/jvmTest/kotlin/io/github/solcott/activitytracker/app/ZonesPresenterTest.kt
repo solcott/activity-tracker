@@ -130,7 +130,7 @@ class ZonesPresenterTest {
             loaded.eventSink(ZonesEvent.HeartRateModelChanged(HeartRateZoneModel.PERCENT_MAX))
             val two = awaitUntil { it.changes.size == 2 }
             assertEquals(
-                listOf(AppText.named("zones_summary_threshold_power"), AppText.named("zones_heart_rate_heading")),
+                listOf(AppText.named("threshold_ftp"), AppText.named("zones_heart_rate_heading")),
                 two.changes,
             )
             assertEquals(AppText.count("edit_changes", 2), two.changesTitle)
@@ -149,7 +149,7 @@ class ZonesPresenterTest {
             val loaded = awaitUntil { it.loaded }
             val on = !loaded.autoUpdates(ZoneThreshold.MaxHeartRate)
             loaded.eventSink(ZonesEvent.AutoUpdateChanged(Threshold.MAX_HEART_RATE, on))
-            assertEquals(listOf(AppText.named("zones_summary_max_heart_rate")), awaitUntil { it.changes.isNotEmpty() }.changes)
+            assertEquals(listOf(AppText.named("threshold_max_heart_rate")), awaitUntil { it.changes.isNotEmpty() }.changes)
             cancelAndIgnoreRemainingEvents()
         }
     }

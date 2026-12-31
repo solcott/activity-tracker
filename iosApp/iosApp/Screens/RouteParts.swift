@@ -9,11 +9,10 @@ struct RouteRow<Trailing: View>: View {
     var line: (any AppText)?
     /// A solid badge with a trophy under the line ("New hardest send").
     var badge: (any AppText)?
-    /// The viewer's best result ending `line` (`RouteTexts.rowBest`), which a check icon leads.
+    /// The viewer's best result after `line` (`RouteTexts.rowBest`), which a check icon leads.
     var best: (any AppText)?
     var ascents: Int32?
-    /// With no `line` of the row's own: the viewer's best result for the route's style and length line, which needs the viewer's units.
-    var routeBest: String?
+    /// With no `line` of the row's own: whether it reads the route's style and length, which needs the viewer's units.
     var routeLine = false
     /// Whether the disclosure mark follows the trailing control, for a row whose control is a mark (a tick's result) and that opens a page.
     var markAfterTrailing = false
@@ -23,8 +22,8 @@ struct RouteRow<Trailing: View>: View {
 
     var body: some View {
         let count = ascents.flatMap { RouteTexts.shared.ascents(count: $0) }
-        let shownLine = line ?? (routeLine ? RouteTexts.shared.rowLine(route: route, units: stats.units, best: routeBest) : nil)
-        let lines = shownLine.map { [RouteLine.text($0, best: best).font(.footnote)] } ?? []
+        let shownLine = line ?? (routeLine ? RouteTexts.shared.rowLine(route: route, units: stats.units) : nil)
+        let lines = RouteLine.text(shownLine, best: best).map { [$0.font(.footnote)] } ?? []
         let title = name ?? Text(verbatim: route.name)
         if Trailing.self == EmptyView.self {
             AppItemRow(
@@ -63,7 +62,7 @@ extension RouteRow where Trailing == EmptyView {
     init(route: RouteViewBasic, best: String? = nil, ascents: Int32? = nil, line: (any AppText)? = nil, opens: (() -> Void)?) {
         self.init(
             route: route, name: nil, line: line,
-            best: line == nil ? RouteTexts.shared.rowBest(route: route, best: best) : nil, ascents: ascents, routeBest: best,
+            best: line == nil ? RouteTexts.shared.rowBest(route: route, best: best) : nil, ascents: ascents,
             routeLine: line == nil, opens: opens
         ) { EmptyView() }
     }
@@ -91,15 +90,12 @@ struct RouteBandRows<Row: View>: View {
     }
 }
 
-/// A route row's line with the viewer's best result led by a check icon, as the shared `RouteRow` draws it: the line's text up to the
-/// best result, the check, a no-break space, then the result.
+/// A route row's line with the viewer's best result led by a check icon, as the shared `RouteRow` draws it: the line, the check, a
+/// no-break space, then the result.
 enum RouteLine {
-    static func text(_ line: any AppText, best: (any AppText)?) -> Text {
-        let whole = AppStrings.string(line)
-        guard let best else { return Text(verbatim: whole) }
-        let result = AppStrings.string(best)
-        guard !result.isEmpty, whole.hasSuffix(result) else { return Text(verbatim: whole) }
-        let lead = String(whole.dropLast(result.count))
-        return Text(verbatim: lead) + Text(Image(systemName: "checkmark")) + Text(verbatim: "\u{00A0}" + result)
+    static func text(_ line: (any AppText)?, best: (any AppText)?) -> Text? {
+        guard let best else { return line.map { Text($0) } }
+        return Text(RouteTexts.shared.beforeBest(line: line)) + Text(Image(systemName: "checkmark"))
+            + Text(verbatim: "\u{00A0}" + AppStrings.string(best))
     }
 }

@@ -31,12 +31,21 @@ fun ErrorText(error: UiError, modifier: Modifier = Modifier, style: TextStyle = 
     Text(errorText(error), modifier, color = MaterialTheme.colorScheme.error, style = style)
 }
 
-/** [error] beside a Retry button that runs [onRetry]: a failure that keeps whatever loaded above or around it. */
+/**
+ * [error] beside a Retry button that runs [onRetry]: a failure that keeps whatever loaded above or around it. [errorModifier] and
+ * [retryModifier] go on the two, for their test tags.
+ */
 @Composable
-fun ErrorRetryRow(error: UiError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorRetryRow(
+    error: UiError,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    errorModifier: Modifier = Modifier,
+    retryModifier: Modifier = Modifier,
+) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ErrorText(error, Modifier.weight(1f))
-        AppTextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
+        ErrorText(error, errorModifier.weight(1f))
+        AppTextButton(onClick = onRetry, retryModifier) { Text(stringResource(Res.string.action_retry)) }
     }
 }
 

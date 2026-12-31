@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.sport.RateKind
 import io.github.solcott.activitytracker.data.sport.SportCatalog
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -386,7 +387,6 @@ object DuplicateCompareTexts {
         return DateText.monthDay(local.month.number, local.day)
     }
 
-    private const val SECONDS_PER_MINUTE = 60
     private const val SAME_METERS = 50.0
     private const val SAME_SECONDS = 1L
     private const val SAME_CLIMB = 1.0

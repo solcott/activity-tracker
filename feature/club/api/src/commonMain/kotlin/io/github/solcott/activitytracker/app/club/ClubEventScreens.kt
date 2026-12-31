@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.app.moderation.Revealed
 import io.github.solcott.activitytracker.app.segment.SegmentTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.ErrorTexts
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.StatText
@@ -28,6 +29,7 @@ import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.units.UnitConversions
 import io.github.solcott.activitytracker.data.units.UnitFactors
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.Did
@@ -881,15 +883,7 @@ data class ClubEventEditState(
         get() = durationLabel(durationMinutes)
 
     /** A duration of [minutes] as the form shows it. */
-    fun durationLabel(minutes: Int): AppText {
-        val hours = minutes / MINUTES_PER_HOUR
-        val rest = minutes % MINUTES_PER_HOUR
-        return when {
-            hours == 0 -> AppText.named("club_event_minutes", AppText.whole(rest))
-            rest == 0 -> AppText.named("club_event_hours", AppText.whole(hours))
-            else -> AppText.named("club_event_hours_minutes", AppText.whole(hours), AppText.whole(rest))
-        }
-    }
+    fun durationLabel(minutes: Int): AppText = DurationText.compact(minutes.toLong())
 
     /** The durations offered, every 15 minutes up to 12 hours. */
     val durationOptions: List<Int>
@@ -1010,7 +1004,6 @@ data class ClubEventEditState(
     companion object {
         /** Two hours, unless the organiser says otherwise: the data layer's `ClubEventRepository.DEFAULT_DURATION`. */
         const val DEFAULT_DURATION_MINUTES = 120
-        const val MINUTES_PER_HOUR = 60
         const val MINUTES_PER_DAY = 1440
         const val DURATION_STEP = 15
         const val MAX_DURATION_MINUTES = 12 * 60

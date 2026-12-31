@@ -22,7 +22,6 @@ import io.github.solcott.activitytracker.composeApp.resources.settings_segments_
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_leaderboards
 import io.github.solcott.activitytracker.composeApp.resources.settings_segments_matching
 import io.github.solcott.activitytracker.data.di.SessionScope
-import io.github.solcott.activitytracker.data.segments.GroupChoice
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -107,7 +106,7 @@ private fun GroupActivities(state: SegmentsAndGroupsState, modifier: Modifier = 
             state.canChangeGroups,
             isOpen = open,
             onToggle = { open = !open },
-            onSelect = { key -> state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(GroupChoice.valueOf(key))) },
+            onSelect = { key -> state.eventSink(SegmentsAndGroupsEvent.GroupActivitiesChanged(SettingsTexts.groupChoice(key))) },
         )
         SettingNote(SettingsTexts.groupsExplanation, SettingsTexts.groupsStatus(state))
     }

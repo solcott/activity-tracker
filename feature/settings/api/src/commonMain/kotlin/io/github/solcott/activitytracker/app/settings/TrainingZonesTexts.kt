@@ -38,15 +38,14 @@ object TrainingZonesTexts {
                     training.thresholdSpeed?.let {
                         AppText.named("zones_summary_value_pace", AppText.written(PaceText.format(it, unit)), ZoneTexts.paceUnit(unit))
                     }
-                add(line("zones_summary_threshold_pace", pace, inherited = false))
+                add(line(ZoneThreshold.Pace, pace, inherited = false))
             }
-            add(line("zones_summary_threshold_heart_rate", bpm(training.thresholdHeartRate), isSport && own?.thresholdHeartRate == null))
-            add(line("zones_summary_max_heart_rate", bpm(training.maxHeartRate), isSport && own?.maxHeartRate == null))
-            if (!isSport) add(line("zones_summary_resting_heart_rate", bpm(training.restingHeartRate), inherited = false))
+            add(line(ZoneThreshold.ThresholdHeartRate, bpm(training.thresholdHeartRate), isSport && own?.thresholdHeartRate == null))
+            add(line(ZoneThreshold.MaxHeartRate, bpm(training.maxHeartRate), isSport && own?.maxHeartRate == null))
+            if (!isSport) add(line(ZoneThreshold.RestingHeartRate, bpm(training.restingHeartRate), inherited = false))
             if (summary.offers(ZoneKind.Power)) {
-                val watts =
-                    training.functionalThresholdPower?.let { AppText.named("zones_summary_value_watts", AppText.written(it.toString())) }
-                add(line("zones_summary_threshold_power", watts, isSport && own?.functionalThresholdPower == null))
+                val watts = training.functionalThresholdPower?.let { AppText.named("unit_watts", AppText.written(it.toString())) }
+                add(line(ZoneThreshold.Power, watts, isSport && own?.functionalThresholdPower == null))
             }
         }
     }
@@ -71,12 +70,12 @@ object TrainingZonesTexts {
             val threshold = mine(training.thresholdHeartRate, own?.thresholdHeartRate)
             val max = mine(training.maxHeartRate, own?.maxHeartRate)
             when {
-                threshold != null -> add(AppText.named("zones_summary_value_bpm", AppText.written(threshold.toString())))
+                threshold != null -> add(AppText.named("unit_bpm", AppText.written(threshold.toString())))
                 max != null -> add(AppText.named("zones_strip_max", AppText.written(max.toString())))
             }
             if (summary.offers(ZoneKind.Power)) {
                 mine(training.functionalThresholdPower, own?.functionalThresholdPower)?.let {
-                    add(AppText.named("zones_summary_value_watts", AppText.written(it.toString())))
+                    add(AppText.named("unit_watts", AppText.written(it.toString())))
                 }
             }
         }
@@ -93,12 +92,12 @@ object TrainingZonesTexts {
         return ZoneTexts.missing(summary.model(kind).basis)
     }
 
-    private fun bpm(value: Long?): AppText? = value?.let { AppText.named("zones_summary_value_bpm", AppText.written(it.toString())) }
+    private fun bpm(value: Long?): AppText? = value?.let { AppText.named("unit_bpm", AppText.written(it.toString())) }
 
     /** "Not set" without a value, and "170 bpm (default)" for one taken from the defaults. */
-    private fun line(label: String, value: AppText?, inherited: Boolean): ZoneThresholdLine =
+    private fun line(threshold: ZoneThreshold, value: AppText?, inherited: Boolean): ZoneThresholdLine =
         ZoneThresholdLine(
-            label = AppText.named(label),
+            label = ZoneTexts.thresholdName(threshold),
             value =
                 when {
                     value == null -> AppText.named("zones_summary_unset")

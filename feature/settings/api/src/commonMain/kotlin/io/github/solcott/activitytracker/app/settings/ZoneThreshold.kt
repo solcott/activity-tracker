@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.settings
 
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.training.PaceText
 import io.github.solcott.activitytracker.data.training.PaceUnit
 import io.github.solcott.activitytracker.data.training.ThresholdInput
@@ -7,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.app.MAX_HEART_RATE
 import io.github.solcott.activitytracker.lexicon.app.MIN_THRESHOLD_SPEED
 import io.github.solcott.activitytracker.lexicon.app.Threshold
 import io.github.solcott.activitytracker.lexicon.app.TrainingDetails
+import io.github.solcott.activitytracker.textfield.TextFieldState
 
 /** The most digits a heart rate takes: the lexicon's highest, 250. */
 private val HEART_RATE_DIGITS = TrainingDetails.MAX_HEART_RATE.toString().length
@@ -41,4 +43,11 @@ enum class ZoneThreshold(val token: String, val digitsOnly: Boolean, val maxLeng
             Power -> ThresholdInput.isValidPower(text)
             Pace -> ThresholdInput.isValidPace(text, paceUnit)
         }
+
+    /** What this threshold's field takes, shown under it while [text] isn't a value it takes; null while it is. */
+    fun problem(text: String, paceUnit: PaceUnit): AppText? = if (isValid(text, paceUnit)) null else ZoneTexts.invalid(this)
 }
+
+/** The first of a form's [fields], in its order, whose text isn't a value its threshold takes; null when every one is. */
+internal fun firstInvalid(fields: Map<ZoneThreshold, TextFieldState>, paceUnit: PaceUnit): ZoneThreshold? =
+    fields.entries.firstOrNull { (threshold, field) -> !threshold.isValid(field.text.toString(), paceUnit) }?.key

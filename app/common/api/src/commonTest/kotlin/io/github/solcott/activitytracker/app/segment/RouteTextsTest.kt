@@ -72,10 +72,13 @@ class RouteTextsTest {
     }
 
     @Test
-    fun aRowReadsStyleLengthAndTheBestResultWithACheck() {
-        val line = RouteTexts.rowLine(burrito, UnitSystem.Metric, TickResult.FLASH)
-        val flash = AppText.Named("tick_result_flash", fallback = AppText.written("flash"))
-        assertEquals(dot(AppText.named("climbing_style_sport"), StatText.elevation(20.0, UnitSystem.Metric), flash), line)
+    fun aRowReadsStyleAndLengthThenTheBestResultAfterACheck() {
+        val line = dot(AppText.named("climbing_style_sport"), StatText.elevation(20.0, UnitSystem.Metric))
+        assertEquals(line, RouteTexts.rowLine(burrito, UnitSystem.Metric))
+        assertEquals(dot(line, AppText.written("")), RouteTexts.beforeBest(line))
+        assertEquals(AppText.written(""), RouteTexts.beforeBest(null))
+        assertEquals(AppText.Named("tick_result_flash", fallback = AppText.written("flash")), RouteTexts.rowBest(burrito, TickResult.FLASH))
+        assertEquals(null, RouteTexts.rowBest(burrito, null))
     }
 
     @Test

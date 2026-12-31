@@ -30,4 +30,12 @@ class DurationTextTest {
     @Test
     fun aLongEstimateGroupsItsDigits() =
         assertEquals(AppText.Plural("duration_days", 1200, persistentListOf(AppText.written("1,200"))), DurationText.approximate(1200.days))
+
+    @Test
+    fun aCompactLengthShowsNoZeroPart() {
+        assertEquals(AppText.named("unit_minutes", AppText.whole(40L)), DurationText.compact(40))
+        assertEquals(AppText.named("unit_hours", AppText.whole(5L)), DurationText.compact(300))
+        assertEquals(AppText.named("unit_hours_minutes", AppText.whole(5L), AppText.whole(20L)), DurationText.compact(320))
+        assertEquals(AppText.named("unit_minutes", AppText.whole(0L)), DurationText.compact(0))
+    }
 }

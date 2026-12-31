@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.ui.StatusMark
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipState
 import io.github.solcott.activitytracker.lexicon.app.ClubStewardshipView
 import io.github.solcott.activitytracker.lexicon.app.ClubTrailView
@@ -198,8 +199,6 @@ object ClubStewardTexts {
                 AppText.dotted(DateText.weekdayDate(to.date), time(end)),
             )
     }
-
-    private const val SECONDS_PER_MINUTE = 60
 
     /** How long a trail without an update reads "No update in 30 days". */
     val QUIET = 30.days

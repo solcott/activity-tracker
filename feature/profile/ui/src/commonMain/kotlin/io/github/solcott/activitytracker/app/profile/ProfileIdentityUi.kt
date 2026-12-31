@@ -67,18 +67,15 @@ internal fun ProfileIdentityRow(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            // The handle repeats the name when there's no display name; it then says nothing new.
-            LabelText.handleLine(profile.handle.value)
-                ?.takeIf { profile.displayName != null }
-                ?.let {
-                    SelectableText {
-                        Text(
-                            it.string(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            ProfileTexts.handleLine(profile)?.let {
+                SelectableText {
+                    Text(
+                        it.string(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+            }
             content()
         }
     }

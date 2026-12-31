@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.data.activity.RecordingStart
 import io.github.solcott.activitytracker.data.activity.RecordingTime
 import io.github.solcott.activitytracker.data.activity.StartCorrection
 import io.github.solcott.activitytracker.data.activity.StartProblem
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -212,5 +213,3 @@ private fun String.toStart(): RecordingStart {
     val (at, zone, offset) = split("|")
     return RecordingStart(Instant.parse(at), TimeZone.of(zone), offset.toIntOrNull())
 }
-
-private const val MINUTES_PER_HOUR = 60

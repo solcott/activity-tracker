@@ -241,7 +241,7 @@ struct EditGearView: View {
                     action
                 }
                 if state.photo != nil {
-                    Button(.gearPhotoRemove, role: .destructive) { send(EditGearEvent.RemovePhoto.shared) }
+                    Button(.photoRemove, role: .destructive) { send(EditGearEvent.RemovePhoto.shared) }
                 }
             }
             .buttonStyle(.borderless)

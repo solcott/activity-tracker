@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DayText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.DistanceFieldValue
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.textfield.TextFieldState
@@ -179,8 +180,6 @@ data class EntryFields(
         const val MAX_HEART_RATE: Long = 300
         const val MAX_POWER: Long = 5_000
         const val MAX_CALORIES: Long = 50_000
-
-        private const val SECONDS_PER_HOUR = 3600
     }
 }
 

@@ -4,6 +4,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.HighlightTexts
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.GoalKind
 import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
@@ -24,7 +25,6 @@ import kotlinx.collections.immutable.toImmutableList
  */
 @Suppress("TooManyFunctions") // One per line a mark shows on the Goals page, its goal page, the form, a tile and the segment page.
 object MarkTexts {
-    private const val SECONDS_PER_MINUTE = 60
 
     /** The subjects the new goal form offers, in order. */
     val subjects: ImmutableList<String> = MarkSubject.all.toImmutableList()
@@ -37,13 +37,12 @@ object MarkTexts {
 
     /** A mark's figure: a time as a clock ("4:05"), an FTP in watts ("248 W"). */
     fun value(subject: String?, value: Long): AppText =
-        if (subject == MarkSubject.FTP) AppText.named("goal_mark_watts", AppText.whole(value))
-        else AppText.written(StatText.duration(value))
+        if (subject == MarkSubject.FTP) AppText.named("unit_watts", AppText.whole(value)) else AppText.written(StatText.duration(value))
 
     /** How far a figure is from the target: "5 s", "1:05", "12 W". */
     fun gap(subject: String?, gap: Long): AppText =
         when {
-            subject == MarkSubject.FTP -> AppText.named("goal_mark_watts", AppText.whole(gap))
+            subject == MarkSubject.FTP -> AppText.named("unit_watts", AppText.whole(gap))
             gap < SECONDS_PER_MINUTE -> AppText.named("goal_mark_seconds", AppText.whole(gap))
             else -> AppText.written(StatText.duration(gap))
         }

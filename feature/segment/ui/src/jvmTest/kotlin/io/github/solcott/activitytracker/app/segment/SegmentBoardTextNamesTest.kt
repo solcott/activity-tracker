@@ -41,13 +41,14 @@ class SegmentBoardTextNamesTest {
                 SegmentBoardTexts.efforts(fakeMayorEntry()) +
                 SegmentBoardTexts.effortDay(fakeLeaderboardEntry()) +
                 listOfNotNull(SegmentBoardTexts.raceMark(fakeLeaderboardEntry().copy(race = true))) +
-                UnitSystem.entries.map { StarredSegmentsTexts.summary(SegmentSamples.segment, it) } +
+                UnitSystem.entries.map { StarredSegmentsTexts.length(SegmentSamples.segment, it) } +
+                StarredSegmentsTexts.line(SegmentSamples.segment) +
                 StarredSegmentsSamples.variants.getValue("bests").segments.items.mapNotNull {
                     StarredSegmentsTexts.bestLabel(it.segment!!)
                 } +
                 StarredSegmentsTexts.bestLabel(SegmentSamples.segment)!! +
                 AppText.named("starred_segment_best") +
-                StarredSegmentsTexts.summary(SegmentSamples.lift.content.data!!, UnitSystem.Metric)
+                StarredSegmentsTexts.line(SegmentSamples.lift.content.data!!)
         val missing = texts.flatMap(::names).distinct().filterNot { it in Res.allStringResources || it in Res.allPluralStringResources }
         assertTrue(missing.isEmpty(), "No string for $missing")
     }
@@ -73,17 +74,6 @@ class SegmentBoardTextNamesTest {
         assertEquals(AppText.named("mayors_reached_mayor", DateText.isoDate("2026-11-03")), SegmentBoardTexts.reached(mayor))
         val second = fakeMayorEntry(rank = 2).copy(reachedOn = "2026-11-09")
         assertEquals(AppText.named("mayors_reached", DateText.isoDate("2026-11-09")), SegmentBoardTexts.reached(second))
-    }
-
-    @Test
-    fun aStarredSegmentReadsItsLengthAndType() {
-        assertEquals(
-            AppText.dotted(
-                StatText.distance(SegmentSamples.segment.distanceMeters.toDouble(), UnitSystem.Metric),
-                SegmentTexts.type(SegmentSamples.segment.record.sport, null),
-            ),
-            StarredSegmentsTexts.summary(SegmentSamples.segment, UnitSystem.Metric),
-        )
     }
 
     @Test

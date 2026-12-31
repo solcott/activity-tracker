@@ -84,7 +84,9 @@ class RouteTextNamesTest {
                 UnitSystem.entries.flatMap { units ->
                     listOfNotNull(
                         RouteTexts.kicker(it, units),
-                        RouteTexts.rowLine(it, units, TickResult.FLASH),
+                        RouteTexts.rowLine(it, units),
+                        RouteTexts.beforeBest(RouteTexts.rowLine(it, units)),
+                        RouteTexts.rowBest(it, TickResult.FLASH),
                         RouteTexts.length(30, units),
                     )
                 } + listOf(RouteTexts.gradeChip(it.grade), RouteTexts.gradeSpoken(it.grade))

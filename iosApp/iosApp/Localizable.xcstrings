@@ -573,6 +573,28 @@
         }
       }
     },
+    "action_clear_filters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear filters"
+          }
+        }
+      }
+    },
+    "action_collapse_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse all"
+          }
+        }
+      }
+    },
     "action_done" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -591,6 +613,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit"
+          }
+        }
+      }
+    },
+    "action_expand_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand all"
+          }
+        }
+      }
+    },
+    "action_move_down_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ down"
+          }
+        }
+      }
+    },
+    "action_move_up_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ up"
           }
         }
       }
@@ -624,6 +679,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Publishing…"
+          }
+        }
+      }
+    },
+    "action_remove_named" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %1$@"
           }
         }
       }
@@ -4940,28 +5006,6 @@
         }
       }
     },
-    "club_event_hours" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ h"
-          }
-        }
-      }
-    },
-    "club_event_hours_minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ h %2$@ min"
-          }
-        }
-      }
-    },
     "club_event_keep" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5035,17 +5079,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Event options"
-          }
-        }
-      }
-    },
-    "club_event_minutes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ min"
           }
         }
       }
@@ -17953,17 +17986,6 @@
         }
       }
     },
-    "edit_profile_photo_change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change photo"
-          }
-        }
-      }
-    },
     "edit_profile_photo_edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17971,17 +17993,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit photo"
-          }
-        }
-      }
-    },
-    "edit_profile_photo_remove" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove photo"
           }
         }
       }
@@ -22408,17 +22419,6 @@
         }
       }
     },
-    "feed_filter_clear" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear filters"
-          }
-        }
-      }
-    },
     "feed_filter_custom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23365,28 +23365,6 @@
         }
       }
     },
-    "gear_collection_move_down" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %1$@ down"
-          }
-        }
-      }
-    },
-    "gear_collection_move_up" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %1$@ up"
-          }
-        }
-      }
-    },
     "gear_collection_name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23438,17 +23416,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
-          }
-        }
-      }
-    },
-    "gear_collection_remove" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove %1$@"
           }
         }
       }
@@ -25473,28 +25440,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add photo"
-          }
-        }
-      }
-    },
-    "gear_photo_change" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change photo"
-          }
-        }
-      }
-    },
-    "gear_photo_remove" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove photo"
           }
         }
       }
@@ -27842,17 +27787,6 @@
         }
       }
     },
-    "goal_mark_watts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ W"
-          }
-        }
-      }
-    },
     "goal_mark_your_best" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29312,39 +29246,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This year"
-          }
-        }
-      }
-    },
-    "goal_time_h" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ h"
-          }
-        }
-      }
-    },
-    "goal_time_h_min" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ h %2$@ min"
-          }
-        }
-      }
-    },
-    "goal_time_min" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ min"
           }
         }
       }
@@ -39359,17 +39260,6 @@
         }
       }
     },
-    "path_clear_filters" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear filters"
-          }
-        }
-      }
-    },
     "path_climb_down" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39762,28 +39652,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expand %1$@"
-          }
-        }
-      }
-    },
-    "path_sections_collapse_all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapse all"
-          }
-        }
-      }
-    },
-    "path_sections_expand_all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expand all"
           }
         }
       }
@@ -40217,6 +40085,17 @@
         }
       }
     },
+    "photo_change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change photo"
+          }
+        }
+      }
+    },
     "photo_label_numbered" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40246,6 +40125,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo of %1$@"
+          }
+        }
+      }
+    },
+    "photo_remove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove photo"
           }
         }
       }
@@ -42648,17 +42538,6 @@
         }
       }
     },
-    "race_course_down" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %1$@ down"
-          }
-        }
-      }
-    },
     "race_course_none" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42688,17 +42567,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On a race course, per %1$@"
-          }
-        }
-      }
-    },
-    "race_course_remove" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove %1$@"
           }
         }
       }
@@ -42754,17 +42622,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "race_course_up" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move %1$@ up"
           }
         }
       }
@@ -55386,6 +55243,17 @@
         }
       }
     },
+    "threshold_pace" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Threshold pace"
+          }
+        }
+      }
+    },
     "threshold_resting_heart_rate" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -60446,6 +60314,17 @@
         }
       }
     },
+    "unit_hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ h"
+          }
+        }
+      }
+    },
     "unit_hours_minutes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -60497,6 +60376,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ kN/m"
+          }
+        }
+      }
+    },
+    "unit_minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ min"
           }
         }
       }
@@ -64615,28 +64505,6 @@
         }
       }
     },
-    "zones_basis_ftp" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold power"
-          }
-        }
-      }
-    },
-    "zones_basis_max_heart_rate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Max heart rate"
-          }
-        }
-      }
-    },
     "zones_basis_reserve" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -64655,17 +64523,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lactate threshold"
-          }
-        }
-      }
-    },
-    "zones_basis_threshold_pace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold pace"
           }
         }
       }
@@ -64802,17 +64659,6 @@
         }
       }
     },
-    "zones_history_collapse_all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapse all"
-          }
-        }
-      }
-    },
     "zones_history_current" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -64886,17 +64732,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No thresholds yet. Values you enter, or that imports read from your device, show here."
-          }
-        }
-      }
-    },
-    "zones_history_expand_all" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expand all"
           }
         }
       }
@@ -65495,61 +65330,6 @@
         }
       }
     },
-    "zones_summary_max_heart_rate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Max heart rate"
-          }
-        }
-      }
-    },
-    "zones_summary_resting_heart_rate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resting heart rate"
-          }
-        }
-      }
-    },
-    "zones_summary_threshold_heart_rate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold heart rate"
-          }
-        }
-      }
-    },
-    "zones_summary_threshold_pace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold pace"
-          }
-        }
-      }
-    },
-    "zones_summary_threshold_power" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Threshold power"
-          }
-        }
-      }
-    },
     "zones_summary_unset" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -65561,17 +65341,6 @@
         }
       }
     },
-    "zones_summary_value_bpm" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ bpm"
-          }
-        }
-      }
-    },
     "zones_summary_value_pace" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -65579,17 +65348,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
-    "zones_summary_value_watts" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ W"
           }
         }
       }

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ChangesSaveBar
 import io.github.solcott.activitytracker.app.ui.DiscardChangesDialog
 import io.github.solcott.activitytracker.app.ui.EditFormScaffold
@@ -140,16 +141,7 @@ private fun ThresholdField(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
-        AppTextField(
-            field,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = state.loaded,
-            label = stringResource(label),
-            isError = !state.isValid(threshold, field.text.toString()),
-            supportingText = state.problem(threshold, field.text.toString())?.string(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            lineLimits = TextFieldLineLimits.SingleLine,
-        )
+        ThresholdTextField(field, stringResource(label), state.problem(threshold, field.text.toString()), enabled = state.loaded)
         val checked = state.autoUpdates(threshold)
         // Named by its threshold for a screen reader, which otherwise hears four switches called the same.
         val name = ZoneTexts.autoUpdateName(threshold).string()
@@ -162,6 +154,30 @@ private fun ThresholdField(
             placement = HighlightPlacement.Bleed,
         )
     }
+}
+
+/** A threshold's text field, saying under it what it takes while it has a [problem]; blank, it shows [placeholder]. */
+@Composable
+internal fun ThresholdTextField(
+    field: TextFieldState,
+    label: String,
+    problem: AppText?,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    placeholder: AppText? = null,
+    keyboard: KeyboardType = KeyboardType.Number,
+) {
+    AppTextField(
+        field,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        label = label,
+        placeholder = placeholder?.string(),
+        isError = problem != null,
+        supportingText = problem?.string(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        lineLimits = TextFieldLineLimits.SingleLine,
+    )
 }
 
 /** One kind of zone a [ZoneKindsGroup] folds to a strip. */

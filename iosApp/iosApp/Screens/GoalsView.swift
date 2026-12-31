@@ -34,7 +34,7 @@ struct GoalsView: View {
                             case .Events: eventRow(goal)
                             case .Marks: markRow(goal)
                             case .Club: clubRow(goal, first: goal.uri.value == firstURI(card))
-                            default: longerRow(goal, first: goal.uri.value == firstURI(card))
+                            default: panelRow(goal, first: goal.uri.value == firstURI(card))
                             }
                         }
                     } heading: {
@@ -84,9 +84,7 @@ struct GoalsView: View {
                     PeriodBars(chart: bars, height: 56, labelled: false)
                 }
                 // The last 8 weeks on the tile tone, set apart from this week's panels above.
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .insetTile()
                 .openRow(top: 16)
             }
         }
@@ -94,10 +92,7 @@ struct GoalsView: View {
 
     /// A weekly goal's panel, opening its page, and under it the activity that showed its mark.
     @ViewBuilder private func weekRow(_ goal: GoalView, first: Bool) -> some View {
-        if let panel = state.panel(goal: goal) {
-            GoalPanel(content: panel, open: { open(goal) }, undo: { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) })
-                .openRow(top: first ? 0 : Self.panelGap, picture: true)
-        }
+        panelRow(goal, first: first)
         if let saidSo = state.saidSo(goal: goal), let by = state.markedBy(goal: goal) {
             // The activity showing the mark, to its athlete alone; it opens that activity, not the goal (goals/goal-met-marks).
             Button {
@@ -129,8 +124,8 @@ struct GoalsView: View {
         card.goals.elements(as: GoalView.self).first?.uri.value
     }
 
-    /// A longer goal's panel, saying its pace and, on the athlete's own page, who sees it; its chart is on its own page.
-    @ViewBuilder private func longerRow(_ goal: GoalView, first: Bool) -> some View {
+    /// A goal's panel, opening its page; a longer goal's says its pace and, on the athlete's own page, who sees it.
+    @ViewBuilder private func panelRow(_ goal: GoalView, first: Bool) -> some View {
         if let panel = state.panel(goal: goal) {
             GoalPanel(content: panel, open: { open(goal) }, undo: { send(GoalsEvent.Skip(uri: goal.uri.value, undo: true)) })
                 .openRow(top: first ? 0 : Self.panelGap, picture: true)
@@ -186,7 +181,7 @@ struct GoalsView: View {
             if let line = state.line(goal: goal) {
                 Text(line).font(.subheadline).foregroundStyle(.secondary)
             }
-            if state.isOwn && typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
+            if state.isOwn && typeSize.isAccessibilitySize { GoalAudience(visibility: GoalTexts.shared.audience(goal: goal)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -199,7 +194,7 @@ struct GoalsView: View {
             HStack(spacing: 12) {
                 GoalDateBlock(month: state.eventMonth(goal: goal), day: state.eventDay(goal: goal))
                 nameAndLine(goal)
-                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
+                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: GoalTexts.shared.audience(goal: goal)) }
             }
             .foregroundStyle(Color(.label))
         }
@@ -216,7 +211,7 @@ struct GoalsView: View {
                 if state.isMet(goal: goal) {
                     Image(AppIcon.check).font(.subheadline).foregroundStyle(Color.accentColor)
                 }
-                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: goal.visibility) }
+                if state.isOwn && !typeSize.isAccessibilitySize { GoalAudience(visibility: GoalTexts.shared.audience(goal: goal)) }
             }
             .foregroundStyle(Color(.label))
         }

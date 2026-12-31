@@ -59,9 +59,6 @@ enum class GoalPauseChoice {
     Pause,
 }
 
-/** One choice of the Pause or skip list, which Swift reads as the enum. */
-@Immutable data class GoalPauseOption(val choice: GoalPauseChoice, val label: AppText, val help: AppText?)
-
 @Immutable
 @Suppress("TooManyFunctions") // One per line of the page the two UIs show.
 data class GoalDetailState(
@@ -102,8 +99,7 @@ data class GoalDetailState(
     fun isDimmed(detail: GoalHistory): Boolean = detail.goal.isPaused || detail.goal.isSkipped
 
     /** This period's bar: the share of the target reached, and where even pace stands on it today. */
-    fun share(detail: GoalHistory): Double =
-        detail.goal.current?.let { if (it.target > 0) (it.value.toDouble() / it.target).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
+    fun share(detail: GoalHistory): Double = GoalTexts.share(detail.goal)
 
     fun paceShare(detail: GoalHistory): Double? = detail.goal.current?.let { GoalTexts.paceShare(it, today) }
 
@@ -207,7 +203,7 @@ data class GoalDetailState(
             }
 
     /** Who sees it's summary. */
-    fun visibility(detail: GoalHistory): AppText = LabelText.visibility(detail.goal.visibility ?: "self")
+    fun visibility(detail: GoalHistory): AppText = LabelText.visibility(GoalTexts.audience(detail.goal))
 
     /** Who sees it's choices, the widest a joined club goal may be stored at ([widestVisibility]) and no wider (goals/club-goals). */
     fun visibilityOptions(detail: GoalHistory): List<ChoiceOption> =
@@ -232,20 +228,24 @@ data class GoalDetailState(
             else -> AppText.named("goal_counting")
         }
 
-    /** The Pause or skip list: Keep counting, Skip (repeating goals only, naming the period), Pause. */
-    fun pauseOptions(detail: GoalHistory): List<GoalPauseOption> {
+    /** The Pause or skip list: Keep counting, Skip (repeating goals only, naming the period), Pause; keys are [GoalPauseChoice] names. */
+    fun pauseOptions(detail: GoalHistory): List<ChoiceOption> {
         val every = detail.goal.record.every
         val skip =
             every
                 ?.takeIf { detail.goal.record.repeats }
                 ?.let {
                     val start = goalPeriodStart(it, today)
-                    GoalPauseOption(GoalPauseChoice.Skip, GoalTexts.skipChoice(it), GoalTexts.skipHelp(it, start, goalPeriodEnd(it, start)))
+                    ChoiceOption(
+                        GoalPauseChoice.Skip.name,
+                        GoalTexts.skipChoice(it),
+                        GoalTexts.skipHelp(it, start, goalPeriodEnd(it, start)),
+                    )
                 }
         return listOfNotNull(
-            GoalPauseOption(GoalPauseChoice.KeepCounting, AppText.named("goal_keep_counting"), null),
+            ChoiceOption(GoalPauseChoice.KeepCounting.name, AppText.named("goal_keep_counting")),
             skip,
-            GoalPauseOption(GoalPauseChoice.Pause, AppText.named("goal_pause"), AppText.named("goal_pause_help")),
+            ChoiceOption(GoalPauseChoice.Pause.name, AppText.named("goal_pause"), AppText.named("goal_pause_help")),
         )
     }
 
@@ -256,6 +256,12 @@ data class GoalDetailState(
             detail.goal.isSkipped -> GoalPauseChoice.Skip
             else -> GoalPauseChoice.KeepCounting
         }
+
+    /** [pauseChoice] as the key of its option in [pauseOptions]. */
+    fun pauseKey(detail: GoalHistory): String = pauseChoice(detail).name
+
+    /** The choice picked in [pauseOptions] by its [key]. */
+    fun pauseChoiceOf(key: String): GoalPauseChoice = GoalPauseChoice.valueOf(key)
 }
 
 sealed interface GoalDetailEvent {

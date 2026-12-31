@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.app.chart.LinePoint
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.text.ThresholdTexts
 import io.github.solcott.activitytracker.data.chart.ChartAxis
 import io.github.solcott.activitytracker.data.training.PaceText
 import io.github.solcott.activitytracker.lexicon.app.Threshold
@@ -34,23 +35,15 @@ object ThresholdHistoryTexts {
 
     /** The bar's button: Collapse all while any group is expanded, else Expand all. */
     fun toggleAll(state: ThresholdHistoryState): AppText =
-        AppText.named(if (state.anyExpanded) "zones_history_collapse_all" else "zones_history_expand_all")
+        AppText.named(if (state.anyExpanded) "action_collapse_all" else "action_expand_all")
 
     /** The threshold's name; a threshold this client doesn't know reads as its token. */
-    fun label(threshold: String): AppText =
-        when (threshold) {
-            Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("zones_summary_threshold_power")
-            Threshold.MAX_HEART_RATE -> AppText.named("zones_summary_max_heart_rate")
-            Threshold.THRESHOLD_HEART_RATE -> AppText.named("zones_summary_threshold_heart_rate")
-            Threshold.RESTING_HEART_RATE -> AppText.named("zones_summary_resting_heart_rate")
-            Threshold.THRESHOLD_SPEED -> AppText.named("zones_summary_threshold_pace")
-            else -> AppText.written(threshold)
-        }
+    fun label(threshold: String): AppText = ThresholdTexts.name(threshold)
 
     /** [value] of [section]'s threshold with its unit: "250 W", "170 bpm", "8:12 /mi". */
     fun value(section: ThresholdHistorySection, value: Long): AppText =
         when (section.threshold) {
-            Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("zones_summary_value_watts", AppText.written(value.toString()))
+            Threshold.FUNCTIONAL_THRESHOLD_POWER -> AppText.named("unit_watts", AppText.written(value.toString()))
             Threshold.THRESHOLD_SPEED ->
                 AppText.named(
                     "zones_summary_value_pace",
@@ -59,7 +52,7 @@ object ThresholdHistoryTexts {
                 )
             Threshold.MAX_HEART_RATE,
             Threshold.THRESHOLD_HEART_RATE,
-            Threshold.RESTING_HEART_RATE -> AppText.named("zones_summary_value_bpm", AppText.written(value.toString()))
+            Threshold.RESTING_HEART_RATE -> AppText.named("unit_bpm", AppText.written(value.toString()))
             else -> AppText.written(value.toString())
         }
 

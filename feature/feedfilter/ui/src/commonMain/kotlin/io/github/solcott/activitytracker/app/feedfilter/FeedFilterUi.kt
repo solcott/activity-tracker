@@ -55,9 +55,9 @@ import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.app.ui.toPickerMillis
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_clear_filters
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_all_types
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_apply
-import io.github.solcott.activitytracker.composeApp.resources.feed_filter_clear
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_custom
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_more_types
 import io.github.solcott.activitytracker.composeApp.resources.feed_filter_types_title
@@ -91,7 +91,7 @@ fun FeedFilterUi(state: FeedFilterState, modifier: Modifier = Modifier) {
         )
         DateChip(filter.range, state.eventSink)
         if (filter.isNarrowed) {
-            AppTextButton(onClick = { state.eventSink(FeedFilterEvent.Clear) }) { Text(stringResource(Res.string.feed_filter_clear)) }
+            AppTextButton(onClick = { state.eventSink(FeedFilterEvent.Clear) }) { Text(stringResource(Res.string.action_clear_filters)) }
         }
     }
     // Once the sky has scrolled away, the web header shows the same filters as one button (ui/web-shell).

@@ -121,9 +121,9 @@ class EditGearTextsTest {
     @Test
     fun thePhotoButtonAddsOrChanges() {
         assertEquals(AppText.named("gear_photo_add"), state().photoAction)
-        assertEquals(AppText.named("gear_photo_change"), base.copy(photo = GearPhoto.Saved("https://x/a.webp")).photoAction)
+        assertEquals(AppText.named("photo_change"), base.copy(photo = GearPhoto.Saved("https://x/a.webp")).photoAction)
         val picked = GearPhoto.Picked(PickedPhoto(ByteString(1, 2), "image/webp", 1, 1))
-        assertEquals(AppText.named("gear_photo_change"), base.copy(photo = picked).photoAction)
+        assertEquals(AppText.named("photo_change"), base.copy(photo = picked).photoAction)
     }
 
     @Test

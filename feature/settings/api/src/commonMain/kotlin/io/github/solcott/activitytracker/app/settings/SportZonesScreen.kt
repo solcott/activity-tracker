@@ -98,25 +98,21 @@ data class SportZonesState(
     /** The first field, in the form's order, whose text isn't a value it takes; null when every one is. */
     val invalidThreshold: ZoneThreshold?
         get() =
-            listOf(ZoneThreshold.Pace, ZoneThreshold.ThresholdHeartRate, ZoneThreshold.MaxHeartRate, ZoneThreshold.Power).firstOrNull {
-                !isValid(it, text(it))
-            }
-
-    /** [threshold]'s text as typed; blank for resting heart rate, which a sport's zones don't take. */
-    private fun text(threshold: ZoneThreshold): String =
-        when (threshold) {
-            ZoneThreshold.Pace -> thresholdPace.text.toString()
-            ZoneThreshold.ThresholdHeartRate -> thresholdHeartRate.text.toString()
-            ZoneThreshold.MaxHeartRate -> maxHeartRate.text.toString()
-            ZoneThreshold.Power -> functionalThresholdPower.text.toString()
-            ZoneThreshold.RestingHeartRate -> ""
-        }
+            firstInvalid(
+                mapOf(
+                    ZoneThreshold.Pace to thresholdPace,
+                    ZoneThreshold.ThresholdHeartRate to thresholdHeartRate,
+                    ZoneThreshold.MaxHeartRate to maxHeartRate,
+                    ZoneThreshold.Power to functionalThresholdPower,
+                ),
+                paceUnit,
+            )
 
     /** Whether [text] is blank or a value [threshold] takes, a pace per [paceUnit]. A UI asks with the text it shows. */
     fun isValid(threshold: ZoneThreshold, text: String): Boolean = threshold.isValid(text, paceUnit)
 
     /** What [threshold]'s field takes, shown under it while [text] isn't a value it takes; null while it is. */
-    fun problem(threshold: ZoneThreshold, text: String): AppText? = if (isValid(threshold, text)) null else ZoneTexts.invalid(threshold)
+    fun problem(threshold: ZoneThreshold, text: String): AppText? = threshold.problem(text, paceUnit)
 }
 
 sealed interface SportZonesEvent {

@@ -19,7 +19,7 @@ import io.github.solcott.activitytracker.app.ui.BlueskyGlimpseCard
 import io.github.solcott.activitytracker.app.ui.adaptive.AppTextButton
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.feed_filter_clear
+import io.github.solcott.activitytracker.composeApp.resources.action_clear_filters
 import org.jetbrains.compose.resources.stringResource
 
 /** The empty feed's message and, in an empty Following feed, who the athlete follows on Bluesky (graph/bluesky-suggestions). */
@@ -42,7 +42,7 @@ private fun EmptyFeed(message: AppText, state: FeedState, modifier: Modifier = M
             AppTextButton(onClick = { state.eventSink(FeedEvent.OpenFind) }) { Text(FeedSideTexts.findAthletes().string()) }
         }
         if (FeedTexts.emptyOffersClear(state)) {
-            AppTextButton(onClick = { state.eventSink(FeedEvent.ClearFilters) }) { Text(stringResource(Res.string.feed_filter_clear)) }
+            AppTextButton(onClick = { state.eventSink(FeedEvent.ClearFilters) }) { Text(stringResource(Res.string.action_clear_filters)) }
         }
     }
 }

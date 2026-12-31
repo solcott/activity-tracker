@@ -35,7 +35,7 @@ struct GoalDetailView: View {
             RefreshStatusView(state: state.content, errorKind: .LoadGoal) { send(GoalDetailEvent.Retry.shared) }.listStatusRow()
             ListErrorRow(state.error)
             GoalHead(kicker: state.kicker(detail: detail), name: Text(state.name(detail: detail)), headline: headline) {
-                if state.isOwn { GoalAudience(visibility: detail.goal.visibility) }
+                if state.isOwn { GoalAudience(visibility: GoalTexts.shared.audience(goal: detail.goal)) }
             }
             .openRow(top: 12)
             if detail.saveWaiting {
@@ -158,7 +158,7 @@ struct GoalDetailView: View {
                 ChoiceList(
                     Text(.goalWhoSees),
                     options: state.visibilityOptions(detail: detail),
-                    selected: detail.goal.visibility ?? "self", enabled: !state.saving
+                    selected: GoalTexts.shared.audience(goal: detail.goal), enabled: !state.saving
                 ) { send(GoalDetailEvent.VisibilityChosen(visibility: $0)) }
             } label: {
                 StripLabel(Text(.goalWhoSees), summary: Text(state.visibility(detail: detail)))
@@ -189,18 +189,11 @@ struct GoalDetailView: View {
 
     /// Keep counting, Skip this week and Pause, then Pause's optional Until date.
     @ViewBuilder private func pauseChoices(_ detail: GoalHistory) -> some View {
-        let options = state.pauseOptions(detail: detail)
-        let chosen = state.pauseChoice(detail: detail)
         ChoiceList(
             Text(.goalPauseOrSkip),
-            options: options.enumerated().map { index, option in
-                ChoiceOption(key: String(index), title: option.label, line: option.help, unavailable: nil)
-            },
-            selected: options.firstIndex { $0.choice == chosen }.map { String($0) } ?? "",
-            enabled: !state.saving
-        ) { key in
-            if let index = Int(key), index < options.count { send(GoalDetailEvent.PauseChosen(choice: options[index].choice)) }
-        }
+            options: state.pauseOptions(detail: detail),
+            selected: state.pauseKey(detail: detail), enabled: !state.saving
+        ) { send(GoalDetailEvent.PauseChosen(choice: state.pauseChoiceOf(key: $0))) }
         OptionalDayRow(goal: .goalUntil, shown: state.pauseUntilShown, day: state.pauseUntil) {
             send(GoalDetailEvent.PauseUntilChanged(until: $0))
         }

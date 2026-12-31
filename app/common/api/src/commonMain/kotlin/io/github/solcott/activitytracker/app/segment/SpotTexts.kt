@@ -3,6 +3,7 @@ package io.github.solcott.activitytracker.app.segment
 import androidx.compose.runtime.Immutable
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.lexicon.app.SiteKind
 import io.github.solcott.activitytracker.lexicon.app.SiteWater
 import io.github.solcott.activitytracker.lexicon.app.SurfBreak
@@ -103,6 +104,4 @@ object SpotTexts {
         val time = if (minutes < MINUTES_PER_HOUR) AppText.count("duration_minutes", minutes) else DurationText.hoursMinutes(minutes)
         return AppText.named("spot_inside", time)
     }
-
-    private const val MINUTES_PER_HOUR = 60
 }

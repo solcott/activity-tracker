@@ -142,9 +142,7 @@ struct ProfilePage: View {
     private func subject(_ profile: ProfileView) -> PortraitSubject {
         PortraitSubject(
             url: profile.avatar, name: AppStrings.string(ProfileTexts.shared.title(profile: profile)),
-            // The handle repeats the name when there's no display name; it then says nothing new.
-            handle: profile.displayName == nil
-                ? nil : LabelText.shared.handleLine(handle: profile.handle.value).map { AppStrings.string($0) },
+            handle: ProfileTexts.shared.handleLine(profile: profile).map { AppStrings.string($0) },
             blur: state.avatarBlur, reveal: { state.revealed.eventSink(profile.did.value) })
     }
 
@@ -205,17 +203,9 @@ struct ProfilePage: View {
         }
         if let organization = state.organization {
             // An organization's page has a header of its own (clubs/organization-accounts).
-            OpenGroup(top: headerTop) {
+            headerGroup {
                 OrganizationHeader(
-                    state: state, profile: profile, organization: organization, photoInSky: inSky && !wide, portrait: !inSky
-                )
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.frame(in: .global).minY + 40
-                } action: {
-                    headline.placed(maxY: $0)
-                }
-                .openQuiet()
-                ProfileCounts(state: state, send: send)
+                    state: state, profile: profile, organization: organization, photoInSky: inSky && !wide, portrait: !inSky)
             }
             OrganizationSections(state: state, organization: organization)
             actions
@@ -224,10 +214,10 @@ struct ProfilePage: View {
         }
     }
 
-    /// An athlete's header: who they are, the counts, Follow on anyone else's, their goals and climbing, the athlete's own entries and the About card.
-    @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
+    /// `header` over the counts, its name's place reported for the bar's title.
+    private func headerGroup(@ViewBuilder _ header: () -> some View) -> some View {
         OpenGroup(top: headerTop) {
-            ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide, portrait: !inSky)
+            header()
                 .onGeometryChange(for: CGFloat.self) {
                     $0.frame(in: .global).minY + 40
                 } action: {
@@ -236,6 +226,11 @@ struct ProfilePage: View {
                 .openQuiet()
             ProfileCounts(state: state, send: send)
         }
+    }
+
+    /// An athlete's header: who they are, the counts, Follow on anyone else's, their goals and climbing, the athlete's own entries and the About card.
+    @ViewBuilder private func athleteHeader(_ profile: ProfileView) -> some View {
+        headerGroup { ProfileHeader(state: state, profile: profile, photoInSky: inSky && !wide, portrait: !inSky) }
         // Follow sits by the counts it changes, and under a portrait so do the athlete's own entries, in its place; on the You tab they come
         // after what the page shows.
         let own = state.actions == .Own && inSky
@@ -438,8 +433,7 @@ struct ProfileIdentity<Picture: View, Details: View>: View {
             picture
             VStack(alignment: .leading, spacing: 2) {
                 Text(ProfileTexts.shared.title(profile: profile)).font(.title2.weight(.semibold)).selectable()
-                // The handle repeats the name when there's no display name; it then says nothing new.
-                if profile.displayName != nil, let handle = LabelText.shared.handleLine(handle: profile.handle.value) {
+                if let handle = ProfileTexts.shared.handleLine(profile: profile) {
                     Text(handle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

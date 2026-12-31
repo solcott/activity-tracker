@@ -106,7 +106,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_name
 import io.github.solcott.activitytracker.composeApp.resources.gear_name_required
 import io.github.solcott.activitytracker.composeApp.resources.gear_notes
 import io.github.solcott.activitytracker.composeApp.resources.gear_photo
-import io.github.solcott.activitytracker.composeApp.resources.gear_photo_remove
 import io.github.solcott.activitytracker.composeApp.resources.gear_retire
 import io.github.solcott.activitytracker.composeApp.resources.gear_sports
 import io.github.solcott.activitytracker.composeApp.resources.gear_sports_choose
@@ -115,6 +114,7 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_starting_time
 import io.github.solcott.activitytracker.composeApp.resources.gear_type
 import io.github.solcott.activitytracker.composeApp.resources.gear_visibility_help
 import io.github.solcott.activitytracker.composeApp.resources.gear_weight
+import io.github.solcott.activitytracker.composeApp.resources.photo_remove
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import kotlinx.collections.immutable.persistentListOf
@@ -623,7 +623,7 @@ private fun PhotoRow(state: EditGearState, enabled: Boolean, send: (EditGearEven
             AppTextButton(onClick = pick, enabled = enabled) { Text(state.photoAction.string()) }
             if (photo != null) {
                 AppTextButton(onClick = { send(EditGearEvent.RemovePhoto) }, enabled = enabled) {
-                    Text(stringResource(Res.string.gear_photo_remove))
+                    Text(stringResource(Res.string.photo_remove))
                 }
             }
         }

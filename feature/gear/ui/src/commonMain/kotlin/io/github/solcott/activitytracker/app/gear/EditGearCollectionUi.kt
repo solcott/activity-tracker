@@ -52,6 +52,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.rememberAppSheetState
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
+import io.github.solcott.activitytracker.composeApp.resources.action_move_down_named
+import io.github.solcott.activitytracker.composeApp.resources.action_move_up_named
 import io.github.solcott.activitytracker.composeApp.resources.gear_change_name
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_add_items
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_add_items_done
@@ -62,8 +64,6 @@ import io.github.solcott.activitytracker.composeApp.resources.gear_collection_it
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_move_down
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_move_up
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_menu_remove
-import io.github.solcott.activitytracker.composeApp.resources.gear_collection_move_down
-import io.github.solcott.activitytracker.composeApp.resources.gear_collection_move_up
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_name
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_name_required
 import io.github.solcott.activitytracker.composeApp.resources.gear_collection_no_more_items
@@ -207,8 +207,8 @@ private fun MemberRow(
     send: (EditGearCollectionEvent) -> Unit,
     handle: @Composable () -> Unit,
 ) {
-    val moveUp = stringResource(Res.string.gear_collection_move_up, row.name)
-    val moveDown = stringResource(Res.string.gear_collection_move_down, row.name)
+    val moveUp = stringResource(Res.string.action_move_up_named, row.name)
+    val moveDown = stringResource(Res.string.action_move_down_named, row.name)
     val actions =
         listOfNotNull(
             CustomAccessibilityAction(moveUp) { true.also { send(EditGearCollectionEvent.Move(index, index - 1)) } }.takeIf { canMoveUp },

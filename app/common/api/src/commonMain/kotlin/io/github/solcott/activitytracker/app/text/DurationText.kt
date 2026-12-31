@@ -30,4 +30,15 @@ object DurationText {
             AppText.written("${minutes / MINUTES_PER_HOUR}"),
             AppText.written("${minutes % MINUTES_PER_HOUR}"),
         )
+
+    /** [minutes] as hours and minutes with neither shown at zero: "5 h", "5 h 20 min", "40 min". */
+    fun compact(minutes: Long): AppText {
+        val hours = minutes / MINUTES_PER_HOUR
+        val rest = minutes % MINUTES_PER_HOUR
+        return when {
+            hours == 0L -> AppText.named("unit_minutes", AppText.whole(rest))
+            rest == 0L -> AppText.named("unit_hours", AppText.whole(hours))
+            else -> AppText.named("unit_hours_minutes", AppText.whole(hours), AppText.whole(rest))
+        }
+    }
 }

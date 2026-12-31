@@ -37,12 +37,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Who may see the goal, as the athlete's own pages mark it ("Only me"). */
 @Composable
-fun GoalAudience(visibility: String?, modifier: Modifier = Modifier) {
-    val shown = visibility ?: "self"
+fun GoalAudience(visibility: String, modifier: Modifier = Modifier) {
     AudienceMark(
-        VisibilityTexts.mark(shown).string(),
-        VisibilityTexts.markDescription(shown).string(),
-        VisibilityTexts.markIcon(shown),
+        VisibilityTexts.mark(visibility).string(),
+        VisibilityTexts.markDescription(visibility).string(),
+        VisibilityTexts.markIcon(visibility),
         modifier,
     )
 }

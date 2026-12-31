@@ -2,10 +2,12 @@ package io.github.solcott.activitytracker.app.goals
 
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
+import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.text.LabeledText
 import io.github.solcott.activitytracker.app.text.StatText
 import io.github.solcott.activitytracker.data.units.UnitConversions
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.data.units.formatWhole
 import io.github.solcott.activitytracker.lexicon.app.GoalEvery
@@ -17,6 +19,7 @@ import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalRecord
 import io.github.solcott.activitytracker.lexicon.app.GoalView
 import io.github.solcott.activitytracker.lexicon.app.Sport
+import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.known
 import io.github.solcott.activitytracker.lexicon.app.repeats
@@ -33,8 +36,6 @@ import kotlinx.datetime.plus
 /** The words the goal screens show (goals/goals-page), chosen once for the Compose and SwiftUI screens (dev/shared-display-text). */
 @Suppress("TooManyFunctions") // One function per line of text the screens show.
 object GoalTexts {
-    private const val SECONDS_PER_HOUR = 3600
-    private const val SECONDS_PER_MINUTE = 60
 
     /** "Goals". */
     val title: AppText = AppText.named("goals_title")
@@ -133,15 +134,10 @@ object GoalTexts {
         }
 
     /** A length of time as hours and minutes: "5 h", "5 h 20 min", "40 min". */
-    fun time(seconds: Long): AppText {
-        val hours = seconds / SECONDS_PER_HOUR
-        val minutes = (seconds % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE
-        return when {
-            hours == 0L -> AppText.named("goal_time_min", AppText.whole(minutes))
-            minutes == 0L -> AppText.named("goal_time_h", AppText.whole(hours))
-            else -> AppText.named("goal_time_h_min", AppText.whole(hours), AppText.whole(minutes))
-        }
-    }
+    fun time(seconds: Long): AppText = DurationText.compact(seconds / SECONDS_PER_MINUTE)
+
+    /** Who may see [goal]: a goal with no stored audience is Only me. */
+    fun audience(goal: GoalView): String = goal.visibility ?: Visibility.SELF
 
     /** A number of sessions in the sports' own word: "3 runs", "1 ride", "4 sessions". */
     fun sessions(sports: List<String>?, count: Int): AppText = AppText.count("goal_sessions_${sessionWord(sports)}", count)

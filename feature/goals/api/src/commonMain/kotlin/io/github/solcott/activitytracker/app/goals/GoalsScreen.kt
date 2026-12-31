@@ -22,7 +22,6 @@ import io.github.solcott.activitytracker.lexicon.app.GoalOutcome
 import io.github.solcott.activitytracker.lexicon.app.GoalPeriodView
 import io.github.solcott.activitytracker.lexicon.app.GoalState
 import io.github.solcott.activitytracker.lexicon.app.GoalView
-import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.goalDate
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodEnd
 import io.github.solcott.activitytracker.lexicon.app.goalPeriodStart
@@ -212,7 +211,7 @@ data class GoalsState(
                 GoalMetText.of(goal.record.kind, goal.record.measure, goal.record.every, goal.record.mark?.subject),
                 by.title?.let { AppText.written(it) } ?: AppText.named("goal_mark_untitled"),
                 markSport(by),
-                LabelText.visibility(goal.visibility ?: Visibility.SELF),
+                LabelText.visibility(GoalTexts.audience(goal)),
             )
         }
 

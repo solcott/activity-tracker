@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data.activity
 
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.lexicon.app.ActivityRecord
 import io.github.solcott.activitytracker.lexicon.app.RecordedStart
 import kotlin.time.Duration
@@ -141,8 +142,6 @@ class RecordingTime(private val record: ActivityRecord, private val device: Time
         val EARLIEST = Instant.fromEpochSeconds(0)
     }
 }
-
-private const val SECONDS_PER_MINUTE = 60
 
 private fun TimeZone.minutesAt(at: Instant): Int = offsetAt(at).totalSeconds / SECONDS_PER_MINUTE
 

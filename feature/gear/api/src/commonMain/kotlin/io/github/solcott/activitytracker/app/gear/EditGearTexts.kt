@@ -58,7 +58,7 @@ object EditGearTexts {
         )
 
     /** "Add photo" with none, "Change photo" with one. */
-    fun photoAction(photo: GearPhoto?): AppText = AppText.named(if (photo == null) "gear_photo_add" else "gear_photo_change")
+    fun photoAction(photo: GearPhoto?): AppText = AppText.named(if (photo == null) "gear_photo_add" else "photo_change")
 
     /** "Mounted on Gravel bike since 2026-07-01". */
     fun mountedOn(mounted: GearMountedOn): AppText =

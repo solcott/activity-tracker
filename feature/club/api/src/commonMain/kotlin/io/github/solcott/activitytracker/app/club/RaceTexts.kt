@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DateText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.StatText
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
+import io.github.solcott.activitytracker.data.units.UnitFactors.SECONDS_PER_MINUTE
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.ClubEventView
 import io.github.solcott.activitytracker.lexicon.app.ClubKind
@@ -210,11 +212,11 @@ object RaceTexts {
     /** A Course row's actions, said with the segment's [name]. */
     fun add(name: String): AppText = AppText.named("race_course_add", AppText.written(name))
 
-    fun moveUp(name: String): AppText = AppText.named("race_course_up", AppText.written(name))
+    fun moveUp(name: String): AppText = AppText.named("action_move_up_named", AppText.written(name))
 
-    fun moveDown(name: String): AppText = AppText.named("race_course_down", AppText.written(name))
+    fun moveDown(name: String): AppText = AppText.named("action_move_down_named", AppText.written(name))
 
-    fun remove(name: String): AppText = AppText.named("race_course_remove", AppText.written(name))
+    fun remove(name: String): AppText = AppText.named("action_remove_named", AppText.written(name))
 
     val live: AppText = AppText.named("race_live")
     val results: AppText = AppText.named("race_results")
@@ -254,6 +256,4 @@ object RaceTexts {
 
     /** Course segments further apart than this are drawn with a break between them. */
     private const val JOIN_M = 50.0
-    private const val SECONDS_PER_MINUTE = 60
-    private const val MINUTES_PER_HOUR = 60
 }

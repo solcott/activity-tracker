@@ -30,8 +30,6 @@ import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.RefreshStatus
 import io.github.solcott.activitytracker.app.ui.SaveWaitingNote
 import io.github.solcott.activitytracker.app.ui.adaptive.AppChartPanel
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoice
-import io.github.solcott.activitytracker.app.ui.adaptive.AppChoiceList
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
@@ -121,7 +119,7 @@ private fun LazyListScope.detailItems(state: GoalDetailState, detail: GoalHistor
 @Composable
 private fun Head(state: GoalDetailState, detail: GoalHistory) {
     GoalHead(state.kicker(detail), state.name(detail).string()) {
-        if (state.isOwn) GoalAudience(detail.goal.visibility)
+        if (state.isOwn) GoalAudience(GoalTexts.audience(detail.goal))
         if (detail.saveWaiting) SaveWaitingNote(GoalTexts.saveWaiting)
     }
 }
@@ -230,7 +228,7 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
         ) {
             ChoiceOptions(
                 remember(detail.goal.record.kind) { state.visibilityOptions(detail).toImmutableList() },
-                selected = detail.goal.visibility ?: "self",
+                selected = GoalTexts.audience(detail.goal),
                 onSelect = { send(GoalDetailEvent.VisibilityChosen(it)) },
                 Modifier.padding(bottom = 12.dp),
                 enabled = !state.saving,
@@ -277,14 +275,12 @@ private fun Strips(state: GoalDetailState, detail: GoalHistory) {
 @Composable
 private fun PauseChoices(state: GoalDetailState, detail: GoalHistory) {
     val send = state.eventSink
-    val options = state.pauseOptions(detail)
-    val choices = options.map { AppChoice(it.choice.name, it.label.string(), it.help?.string()) }.toImmutableList()
     var picking by remember { mutableStateOf(false) }
     Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppChoiceList(
-            choices,
-            selected = state.pauseChoice(detail).name,
-            onSelect = { key -> send(GoalDetailEvent.PauseChosen(GoalPauseChoice.valueOf(key))) },
+        ChoiceOptions(
+            state.pauseOptions(detail).toImmutableList(),
+            selected = state.pauseKey(detail),
+            onSelect = { key -> send(GoalDetailEvent.PauseChosen(state.pauseChoiceOf(key))) },
             enabled = !state.saving,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

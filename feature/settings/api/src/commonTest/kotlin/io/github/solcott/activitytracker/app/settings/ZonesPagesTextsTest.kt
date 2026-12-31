@@ -42,16 +42,16 @@ class ZonesPagesTextsTest {
         val zone = Zone("3", ZoneName.Tempo, low = 143, high = 161)
         val last = Zone("5", ZoneName.Vo2Max, low = 180, high = null)
         assertEquals(
-            AppText.named("zones_summary_value_bpm", AppText.named("zones_range", written("143"), written("161"))),
+            AppText.named("unit_bpm", AppText.named("zones_range", written("143"), written("161"))),
             ZoneTexts.range(zone, ZoneKind.HeartRate, PaceUnit.PerKilometer),
         )
         assertEquals(
-            AppText.named("zones_summary_value_bpm", AppText.named("zones_range_open", written("180"))),
+            AppText.named("unit_bpm", AppText.named("zones_range_open", written("180"))),
             ZoneTexts.range(last, ZoneKind.HeartRate, PaceUnit.PerKilometer),
         )
         // Plain whole numbers, as the shared page wrote them: a bound is never grouped.
         assertEquals(
-            AppText.named("zones_summary_value_watts", AppText.named("zones_range", written("1000"), written("1200"))),
+            AppText.named("unit_watts", AppText.named("zones_range", written("1000"), written("1200"))),
             ZoneTexts.range(Zone("6", ZoneName.AnaerobicCapacity, 1000, 1200), ZoneKind.Power, PaceUnit.PerKilometer),
         )
     }
@@ -129,15 +129,15 @@ class ZonesPagesTextsTest {
         val lines = TrainingZonesTexts.thresholds(summary(sport = null))
         assertEquals(
             listOf(
-                "zones_summary_threshold_heart_rate",
-                "zones_summary_max_heart_rate",
-                "zones_summary_resting_heart_rate",
-                "zones_summary_threshold_power",
+                "threshold_threshold_heart_rate",
+                "threshold_max_heart_rate",
+                "threshold_resting_heart_rate",
+                "threshold_ftp",
             ),
             lines.map { (it.label as AppText.Named).name },
         )
-        assertEquals(AppText.named("zones_summary_value_bpm", written("170")), lines[0].value)
-        assertEquals(AppText.named("zones_summary_value_watts", written("250")), lines[3].value)
+        assertEquals(AppText.named("unit_bpm", written("170")), lines[0].value)
+        assertEquals(AppText.named("unit_watts", written("250")), lines[3].value)
         assertTrue(lines.none { it.muted })
         assertEquals(AppText.named("zones_default_title"), TrainingZonesTexts.heading(summary(sport = null)))
         assertEquals(AppText.named("zones_default_help"), TrainingZonesTexts.help(summary(sport = null)))
@@ -154,16 +154,16 @@ class ZonesPagesTextsTest {
         val lines = TrainingZonesTexts.thresholds(run)
         assertEquals(
             listOf(
-                "zones_summary_threshold_pace",
-                "zones_summary_threshold_heart_rate",
-                "zones_summary_max_heart_rate",
-                "zones_summary_threshold_power",
+                "threshold_pace",
+                "threshold_threshold_heart_rate",
+                "threshold_max_heart_rate",
+                "threshold_ftp",
             ),
             lines.map { (it.label as AppText.Named).name },
         )
         assertEquals(AppText.named("zones_summary_value_pace", written("4:30"), km), lines[0].value)
         assertFalse(lines[1].muted)
-        assertEquals(AppText.named("zones_overview_from_default", AppText.named("zones_summary_value_bpm", written("190"))), lines[2].value)
+        assertEquals(AppText.named("zones_overview_from_default", AppText.named("unit_bpm", written("190"))), lines[2].value)
         assertTrue(lines[2].muted)
         // No power anywhere: not set, and muted, never "(default)".
         assertEquals(AppText.named("zones_summary_unset"), lines[3].value)

@@ -141,7 +141,7 @@ fun NewGoalPresenter(
             start = goalDate(record.start)
             end = goalDate(record.end)
             eventDate = goalDate(record.event?.date)
-            visibility = goal.visibility ?: Visibility.SELF
+            visibility = GoalTexts.audience(goal)
             sayWhenMet = record.sayWhenMet == true
             record.mark?.let { mark ->
                 subject = mark.subject

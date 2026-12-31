@@ -37,8 +37,8 @@ import io.github.solcott.activitytracker.app.ui.adaptive.PlatformIcon
 import io.github.solcott.activitytracker.app.ui.rememberAvatarPicker
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_change
-import io.github.solcott.activitytracker.composeApp.resources.edit_profile_photo_remove
+import io.github.solcott.activitytracker.composeApp.resources.photo_change
+import io.github.solcott.activitytracker.composeApp.resources.photo_remove
 import io.github.solcott.activitytracker.textfield.TextFieldState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.io.bytestring.ByteString
@@ -61,8 +61,8 @@ fun ProfilePhotoButton(
     val pick = rememberAvatarPicker(EditProfileLimits.avatarPixels, EditProfileLimits.avatarQuality, onPick)
     var menu by remember { mutableStateOf(false) }
     val editLabel = ProfileFieldTexts.photoEdit.string()
-    val change = stringResource(Res.string.edit_profile_photo_change)
-    val remove = stringResource(Res.string.edit_profile_photo_remove)
+    val change = stringResource(Res.string.photo_change)
+    val remove = stringResource(Res.string.photo_remove)
     Box(modifier) {
         Box(
             Modifier.clip(CircleShape)

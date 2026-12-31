@@ -26,13 +26,13 @@ struct GoalDateBlock: View {
     }
 }
 
-/// Who may see a goal, as the athlete's own pages mark it ("Only me"); a goal with no stored audience is Only me.
+/// Who may see a goal, as the athlete's own pages mark it ("Only me").
 struct GoalAudience: View {
-    let visibility: String?
+    let visibility: String
     var color: Color?
 
     var body: some View {
-        AudienceMark(visibility: visibility ?? "self", columned: false, color: color)
+        AudienceMark(visibility: visibility, columned: false, color: color)
     }
 }
 
@@ -56,11 +56,7 @@ struct GoalHead<Below: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             GoalKicker(text: kicker)
             name.font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.frame(in: .global).maxY
-                } action: {
-                    headline.placed(maxY: $0)
-                }
+                .reportsBottom(headline.placed(maxY:))
             below
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -120,9 +120,9 @@ struct GearEditorsTextTests {
         #expect(String(localized: .gearCollectionsHelp) == "Gear you use together. Only you see your collections.")
         #expect(String(localized: .gearCollectionEmpty) == "No items yet")
         #expect(String(localized: .gearCollectionNameRequired) == "Give your collection a name")
-        #expect(String(localized: .gearCollectionMoveUp("Aero helmet")) == "Move Aero helmet up")
-        #expect(String(localized: .gearCollectionMoveDown("Aero helmet")) == "Move Aero helmet down")
-        #expect(String(localized: .gearCollectionRemove("Aero helmet")) == "Remove Aero helmet")
+        #expect(String(localized: .actionMoveUpNamed("Aero helmet")) == "Move Aero helmet up")
+        #expect(String(localized: .actionMoveDownNamed("Aero helmet")) == "Move Aero helmet down")
+        #expect(String(localized: .actionRemoveNamed("Aero helmet")) == "Remove Aero helmet")
     }
 
     @Test func aFullCollectionOffersNoAddItems() throws {

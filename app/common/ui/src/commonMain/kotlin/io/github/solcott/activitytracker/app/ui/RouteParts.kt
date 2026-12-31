@@ -97,7 +97,7 @@ fun RouteRow(
     modifier: Modifier = Modifier,
     best: String? = null,
     ascents: Int? = null,
-    line: AppText? = RouteTexts.rowLine(route, LocalUnitSystem.current, best),
+    line: AppText? = RouteTexts.rowLine(route, LocalUnitSystem.current),
     badge: AppText? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -121,24 +121,23 @@ fun RouteRow(
                 else -> null
             },
     ) {
-        line?.let { RouteRowLine(it.string(), RouteTexts.rowBest(route, best)?.string()) }
+        val result = RouteTexts.rowBest(route, best)
+        if (result != null) RouteRowLine(RouteTexts.beforeBest(line).string(), result.string()) else line?.let { RouteRowLine(it.string()) }
         badge?.let { MarkBadge(it.string(), Modifier.padding(top = 4.dp), icon = AppIcon.Trophy, solid = true) }
     }
 }
 
-/** A route row's line, the viewer's best result at its end led by a check icon ([AppIcon.Check]). */
+/** A route row's line: [text], then the viewer's [best] result led by a check icon ([AppIcon.Check]). */
 @Composable
-private fun RouteRowLine(text: String, best: String?) {
+private fun RouteRowLine(text: String, best: String? = null) {
     val style = MaterialTheme.typography.bodySmall
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val content = buildAnnotatedString {
-        if (best != null && text.endsWith(best)) {
-            append(text.removeSuffix(best))
+        append(text)
+        if (best != null) {
             appendInlineContent(CHECK, "✓")
             append("\u00A0")
             append(best)
-        } else {
-            append(text)
         }
     }
     val check =

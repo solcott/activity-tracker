@@ -198,7 +198,7 @@ private fun EventRow(state: GoalsState, goal: GoalView) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GoalDateBlock(state.eventMonth(goal), state.eventDay(goal))
             GoalNameAndLine(state, goal)
-            if (state.isOwn) GoalAudience(goal.visibility)
+            if (state.isOwn) GoalAudience(GoalTexts.audience(goal))
         }
     }
 }
@@ -211,7 +211,7 @@ private fun MarkRow(state: GoalsState, goal: GoalView) {
             GoalNameAndLine(state, goal)
             Text(state.markFigure(goal).string(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             if (state.isMet(goal)) PlatformIcon(AppIcon.Check, contentDescription = null, Modifier.size(18.dp))
-            if (state.isOwn) GoalAudience(goal.visibility)
+            if (state.isOwn) GoalAudience(GoalTexts.audience(goal))
         }
     }
 }

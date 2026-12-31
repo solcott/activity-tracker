@@ -140,7 +140,7 @@ class SportZonesPresenterTest {
             loaded.eventSink(SportZonesEvent.HeartRateModelChanged(HeartRateZoneModel.PERCENT_MAX))
             val two = awaitUntil { it.changes.size == 2 }
             assertEquals(
-                listOf(AppText.named("zones_summary_threshold_pace"), AppText.named("zones_heart_rate_heading")),
+                listOf(AppText.named("threshold_pace"), AppText.named("zones_heart_rate_heading")),
                 two.changes,
             )
             assertTrue(two.canSave)

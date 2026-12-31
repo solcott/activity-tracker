@@ -223,7 +223,6 @@ typealias NewClubGoalEvent = GoalsPackage.NewClubGoalEvent
 typealias ClubGoalView = ExportedKotlinPackages.io.github.solcott.activitytracker.lexicon.app.ClubGoalView
 typealias GoalHistory = GoalsPackage.GoalHistory
 typealias GoalPauseChoice = GoalsPackage.GoalPauseChoice
-typealias GoalPauseOption = GoalsPackage.GoalPauseOption
 typealias NewGoalScreen = GoalsPackage.NewGoalScreen
 typealias NewGoalState = GoalsPackage.NewGoalState
 typealias NewGoalEvent = GoalsPackage.NewGoalEvent

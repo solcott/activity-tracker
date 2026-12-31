@@ -3,7 +3,6 @@
 package io.github.solcott.activitytracker.app.inbox
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -26,7 +25,6 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.ui.ClubRow
 import io.github.solcott.activitytracker.app.ui.DecisionCard
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
-import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.ListRefresh
 import io.github.solcott.activitytracker.app.ui.ListScreen
 import io.github.solcott.activitytracker.app.ui.LocalTimeZone
@@ -48,15 +46,12 @@ import io.github.solcott.activitytracker.app.ui.adaptive.HighlightPlacement
 import io.github.solcott.activitytracker.app.ui.pagedFooter
 import io.github.solcott.activitytracker.app.ui.signInAgainItem
 import io.github.solcott.activitytracker.app.ui.string
-import io.github.solcott.activitytracker.composeApp.resources.Res
-import io.github.solcott.activitytracker.composeApp.resources.action_retry
 import io.github.solcott.activitytracker.data.clubs.ClubInvite
 import io.github.solcott.activitytracker.data.clubs.ClubReportsWaiting
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.lexicon.app.InviteView
 import io.github.solcott.activitytracker.lexicon.app.ProfileViewBasic
 import kotlinx.collections.immutable.toImmutableList
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Inbox (graph/people-inbox; DESIGN.md, Inbox and Decisions lead): a banner with how many wait and how many are new, then Follow
@@ -250,10 +245,13 @@ private fun SectionStatus(shown: ContentShown, onRetry: () -> Unit, modifier: Mo
                 AppProgressIndicator(Modifier.testTag(TestTags.LOADING), small = true)
             }
         is ContentShown.Failure ->
-            Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ErrorText(shown.error, Modifier.weight(1f).testTag(TestTags.LOAD_ERROR))
-                AppTextButton(onClick = onRetry, Modifier.testTag(TestTags.RETRY)) { Text(stringResource(Res.string.action_retry)) }
-            }
+            ErrorRetryRow(
+                shown.error,
+                onRetry,
+                modifier.fillMaxWidth(),
+                errorModifier = Modifier.testTag(TestTags.LOAD_ERROR),
+                retryModifier = Modifier.testTag(TestTags.RETRY),
+            )
         is ContentShown.Content -> Unit
     }
 }

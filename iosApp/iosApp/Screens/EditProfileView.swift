@@ -123,13 +123,13 @@ struct EditProfileView: View {
                     PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) { [badgedPhoto] in
                         badgedPhoto
                     }
-                    .accessibilityLabel(Text(.editProfilePhotoChange))
+                    .accessibilityLabel(Text(.photoChange))
                 } else {
                     Menu {
                         PhotosPicker(selection: $photoItem, matching: .images, preferredItemEncoding: .compatible) {
-                            Text(.editProfilePhotoChange)
+                            Text(.photoChange)
                         }
-                        Button(.editProfilePhotoRemove, role: .destructive) { send(EditProfileEvent.RemoveAvatar.shared) }
+                        Button(.photoRemove, role: .destructive) { send(EditProfileEvent.RemoveAvatar.shared) }
                     } label: {
                         badgedPhoto
                     }

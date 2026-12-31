@@ -2,9 +2,6 @@ package io.github.solcott.activitytracker.app.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +16,6 @@ import io.github.solcott.activitytracker.app.ui.EditFormScaffold
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.adaptive.AppConfirmDialog
 import io.github.solcott.activitytracker.app.ui.adaptive.AppDestructiveButton
-import io.github.solcott.activitytracker.app.ui.adaptive.AppTextField
 import io.github.solcott.activitytracker.app.ui.string
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.zones_ftp
@@ -149,15 +145,13 @@ private fun SportThresholdField(
     modifier: Modifier = Modifier,
     keyboard: KeyboardType = KeyboardType.Number,
 ) {
-    AppTextField(
+    ThresholdTextField(
         field,
-        modifier = modifier.fillMaxWidth(),
+        label,
+        state.problem(threshold, field.text.toString()),
         enabled = state.loaded,
-        label = label,
-        placeholder = SportZonesTexts.defaultHint(state, threshold)?.string(),
-        isError = !state.isValid(threshold, field.text.toString()),
-        supportingText = state.problem(threshold, field.text.toString())?.string(),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        lineLimits = TextFieldLineLimits.SingleLine,
+        modifier = modifier,
+        placeholder = SportZonesTexts.defaultHint(state, threshold),
+        keyboard = keyboard,
     )
 }

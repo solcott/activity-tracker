@@ -21,8 +21,8 @@ class ZoneChangesTest {
         val after = saved.copy(functionalThresholdPower = 240, maxHeartRate = 190, powerZoneModel = "coggan7")
         assertEquals(
             listOf(
-                AppText.named("zones_summary_max_heart_rate"),
-                AppText.named("zones_summary_threshold_power"),
+                AppText.named("threshold_max_heart_rate"),
+                AppText.named("threshold_ftp"),
                 AppText.named("zones_power_heading"),
             ),
             ZoneChanges.of(saved, after),
@@ -32,14 +32,14 @@ class ZoneChangesTest {
     @Test
     fun aSwitchCountsAsItsThreshold() {
         val after = saved.copy(autoUpdate = listOf(Threshold.MAX_HEART_RATE))
-        assertEquals(listOf(AppText.named("zones_summary_max_heart_rate")), ZoneChanges.of(saved, after))
+        assertEquals(listOf(AppText.named("threshold_max_heart_rate")), ZoneChanges.of(saved, after))
     }
 
     @Test
     fun aSportWithNoZonesOfItsOwnNamesWhatWasEntered() {
         val after = SportTraining(sport = Sport.RUN, thresholdSpeed = 3_700, speedZoneModel = "friel")
         assertEquals(
-            listOf(AppText.named("zones_summary_threshold_pace"), AppText.named("zones_speed_heading")),
+            listOf(AppText.named("threshold_pace"), AppText.named("zones_speed_heading")),
             ZoneChanges.of(null, after),
         )
         assertEquals(emptyList(), ZoneChanges.of(null, SportTraining(sport = Sport.RUN)))

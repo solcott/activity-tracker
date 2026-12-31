@@ -6,6 +6,7 @@ import io.github.solcott.activitytracker.app.text.ExplanationText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
 import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
+import io.github.solcott.activitytracker.data.segments.GroupChoice
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.app.MentionPolicy
 
@@ -228,6 +229,9 @@ object SettingsTexts {
     /** The grouping choices with what each means; keys are `GroupChoice` names. */
     fun groupOptions(state: SegmentsAndGroupsState): List<ChoiceOption> =
         state.groupOptions.map { ChoiceOption(it.choice.name, it.label, it.line) }
+
+    /** The choice picked in [groupOptions] by its [key]. */
+    fun groupChoice(key: String): GroupChoice = GroupChoice.valueOf(key)
 
     /** A radius or hidden distance choice list in [units]: each of [choices] (meters, 0 reading as Off); keys are the meters. */
     fun distanceOptions(choices: List<Int>, units: UnitSystem): List<ChoiceOption> = choices.map {

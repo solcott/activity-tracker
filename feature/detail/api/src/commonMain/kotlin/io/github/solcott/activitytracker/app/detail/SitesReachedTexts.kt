@@ -13,6 +13,7 @@ import io.github.solcott.activitytracker.app.segment.VenueTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.DurationText
 import io.github.solcott.activitytracker.app.text.HighlightTexts
+import io.github.solcott.activitytracker.data.units.UnitFactors.MINUTES_PER_HOUR
 import io.github.solcott.activitytracker.data.units.UnitSystem
 import io.github.solcott.activitytracker.lexicon.AtUri
 import io.github.solcott.activitytracker.lexicon.app.ActivityView
@@ -155,5 +156,4 @@ object SitesReachedTexts {
     private const val HUNDRED = 100
     private const val TEEN_FIRST = 11
     private const val TEEN_LAST = 13
-    private const val MINUTES_PER_HOUR = 60
 }

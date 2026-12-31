@@ -162,14 +162,14 @@ object RouteTexts {
         AppText.dotted(listOfNotNull(AppText.written(route.crag.name), CragTexts.area(route.crag.climbing)))
             ?: AppText.written(route.crag.name)
 
-    /**
-     * A route row's line: style and length (and pitches), then the viewer's best result ("Sport · 20 m · Flash"), which each UI draws after
-     * a check icon: the line's text ends with [rowBest]'s.
-     */
-    fun rowLine(route: RouteViewBasic, units: UnitSystem, best: String? = null): AppText? =
-        AppText.dotted(listOfNotNull(style(route.style), length(route.length, units), pitches(route.pitches), rowBest(route, best)))
+    /** A route row's line: style and length (and pitches), "Sport · 20 m"; null with none of them. */
+    fun rowLine(route: RouteViewBasic, units: UnitSystem): AppText? =
+        AppText.dotted(listOfNotNull(style(route.style), length(route.length, units), pitches(route.pitches)))
 
-    /** The viewer's best result at the end of a route row's line ("Flash"), which a check icon leads; null with none. */
+    /** What stands before the check icon and [rowBest] on a route row: [line] and the dot after it ("Sport · 20 m · "), or nothing. */
+    fun beforeBest(line: AppText?): AppText = AppText.written("").let { end -> line?.let { AppText.dotted(it, end) } ?: end }
+
+    /** The viewer's best result ending a route row ("Flash"), which a check icon leads; null with none. */
     fun rowBest(route: RouteViewBasic, best: String?): AppText? = best?.let { result(it, isBoulder(route)) }
 
     /** A row's ascents ("22 ascents"); null at none. */
