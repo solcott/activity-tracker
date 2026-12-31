@@ -216,7 +216,8 @@ private fun ListScaffold(
                 )
                 if (header != null) {
                     // The bar's own colours, so the two read as one while the list is scrolled under them.
-                    val scrolledUnder = scrollBehavior.state.overlappedFraction > SCROLLED_UNDER
+                    val barState = scrollBehavior.state
+                    val scrolledUnder by remember(barState) { computedStateOf { barState.overlappedFraction > SCROLLED_UNDER } }
                     val colors = MaterialTheme.colorScheme
                     Box(Modifier.fillMaxWidth().background(if (scrolledUnder) colors.surfaceContainer else colors.surface)) { header() }
                 }
