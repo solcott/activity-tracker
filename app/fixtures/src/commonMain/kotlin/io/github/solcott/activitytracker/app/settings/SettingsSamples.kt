@@ -305,10 +305,43 @@ object TrainingZonesSamples {
     private val run: ZoneSummary
         get() = summary.copy(sport = Sport.RUN, kinds = ZoneKindOption.forSport(Sport.RUN))
 
+    /** Running with its own threshold pace and heart rate. */
+    private val runner: ZoneSummary
+        get() = running(RUN_THRESHOLD_SPEED, PaceUnit.PerKilometer)
+
+    /** Riding with its own threshold power: seven power zones. */
+    private val rider: ZoneSummary
+        get() {
+            val override = SportTraining(sport = Sport.RIDE, functionalThresholdPower = 265)
+            val effective = training.copy(functionalThresholdPower = 265)
+            return summary.copy(
+                sport = Sport.RIDE,
+                kinds = ZoneKindOption.forSport(Sport.RIDE),
+                training = effective,
+                override = override,
+                powerZones = Zones.compute(ZoneModels.defaultPower, effective)?.toImmutableList(),
+            )
+        }
+
+    private fun running(thresholdSpeed: Long, unit: PaceUnit): ZoneSummary {
+        val override = SportTraining(sport = Sport.RUN, thresholdHeartRate = 172, thresholdSpeed = thresholdSpeed)
+        val effective = training.copy(thresholdHeartRate = 172, thresholdSpeed = thresholdSpeed)
+        return summary.copy(
+            sport = Sport.RUN,
+            kinds = ZoneKindOption.forSport(Sport.RUN),
+            training = effective,
+            override = override,
+            paceUnit = unit,
+            heartRateZones = Zones.compute(ZoneModels.defaultHeartRate, effective)?.toImmutableList(),
+            speedZones = Zones.compute(ZoneModels.frielRunningPace, effective)?.toImmutableList(),
+        )
+    }
+
     /**
      * States beside [all], whose keys the content-loading conformance and the Android screenshot set use: swimming with its own zones
-     * (`sports`), running with nothing of its own and no sport left to add (`runDefaults`), nothing saved yet (`noZones`), a visibility
-     * that failed to save (`saveFailed`), and a change still waiting to upload (`saveWaiting`).
+     * (`sports`), running with nothing of its own and no sport left to add (`runDefaults`), nothing saved yet (`noZones`), running by pace
+     * and riding by power (`runAndRide`), paces over ten minutes a mile (`slowPaces`), a visibility that failed to save (`saveFailed`), and
+     * a change still waiting to upload (`saveWaiting`).
      */
     val variants: Map<String, TrainingZonesState>
         get() {
@@ -333,6 +366,19 @@ object TrainingZonesSamples {
                             ),
                         ),
                     ),
+                "runAndRide" to
+                    TrainingZonesState(
+                        ContentStates.loaded(zones.copy(sports = persistentListOf(runner, rider), addableSports = persistentListOf())),
+                    ),
+                "slowPaces" to
+                    TrainingZonesState(
+                        ContentStates.loaded(
+                            zones.copy(
+                                sports = persistentListOf(running(SLOW_THRESHOLD_SPEED, PaceUnit.PerMile)),
+                                addableSports = persistentListOf(Sport.RIDE),
+                            ),
+                        ),
+                    ),
                 "saveFailed" to TrainingZonesState(loaded, visibility = Visibility.PUBLIC, error = UiError(UiError.Kind.SaveZones)),
                 "saveWaiting" to TrainingZonesState(loaded, visibility = Visibility.FOLLOWERS, saveWaiting = true),
             )
@@ -341,6 +387,9 @@ object TrainingZonesSamples {
 
 /** A 4:30 per kilometer threshold pace, in mm/s. */
 private const val RUN_THRESHOLD_SPEED = 3_704L
+
+/** A 12:11 per mile threshold pace, in mm/s. */
+private const val SLOW_THRESHOLD_SPEED = 2_200L
 
 object ThresholdHistorySamples {
     private val groups: ImmutableList<ThresholdHistoryGroup> =
