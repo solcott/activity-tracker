@@ -65,6 +65,24 @@ tasks.register<JavaExec>("loadTest") {
     }
 }
 
+tasks.register<JavaExec>("spaceSyncLoadTest") {
+    group = "verification"
+    description =
+        "Times the space syncer on a backlog against a slow fake PDS, in the PostgreSQL at LOADTEST_JDBC_URL, whose schema it drops " +
+            "(never run by check; docs/perf/space-sync.md)."
+    classpath = loadTest.runtimeClasspath
+    mainClass.set("io.github.solcott.activitytracker.appview.loadtest.SpaceSyncLoadTestKt")
+    workingDir = rootDir
+    maxHeapSize = "1g"
+    systemProperty("java.awt.headless", "true")
+    val url = providers.environmentVariable("LOADTEST_JDBC_URL")
+    doFirst {
+        require(url.isPresent && url.get().startsWith("jdbc:postgresql:")) {
+            "Set LOADTEST_JDBC_URL to a throwaway PostgreSQL (jdbc:postgresql://localhost:5440/appview); never the local stack's database."
+        }
+    }
+}
+
 /**
  * The local-stack defaults the AppView runs with, as the variables to add to the environment it would otherwise get: real env vars win.
  * APPVIEW_PUBLIC_URL defaults to the URL the native apps were built with (the device host's AppView sibling in device mode, else the quick

@@ -91,7 +91,7 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 
 **Operations**
 - [ ] **Alerts**: an uptime check on `https://<host>/xrpc/_ready` from outside Fly, the dump's dead-man's switch, and a look at Fly's metrics (Grafana) for Jetstream lag (`appview_jetstream_lag`), worker failures and memory.
-- [ ] **A load test at expected size** on the production plan (`docs/perf/appview-read-path.md`'s harness against a copy), and the machine size confirmed: it uses about 420 MB idle.
+- [ ] **A load test at expected size** on the production plan (`docs/perf/appview-read-path.md`'s harness against a copy, and `docs/perf/space-sync.md` for `SPACE_SYNC_PARALLELISM`), and the machine size confirmed: it uses about 420 MB idle.
 - [ ] **Final RTO and RPO** recorded in the backup runbook, with a quarterly restore drill owner.
 
 ## 4. Deploys and rollbacks
