@@ -363,6 +363,9 @@ object ManualActivitySamples {
             return mapOf(
                 "full" to full,
                 "imperial" to full.copy(entry = EntrySamples.imperial),
+                // The athlete's defaults never read on this device: they choose who sees it before Save works (feed/activity-visibility).
+                "mustChoose" to
+                    full.copy(visibility = VisibilityFields(activity = Visibility.SELF, mustChoose = true, defaultsUnread = true)),
                 // A run logged the day after, with every figure, and the same with a start and a heart rate to check (record/manual-entry).
                 "moreFigures" to run(EntrySamples.more),
                 "figuresWrong" to run(EntrySamples.wrong),

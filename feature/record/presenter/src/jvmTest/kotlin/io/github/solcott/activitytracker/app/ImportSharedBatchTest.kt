@@ -142,7 +142,7 @@ class ImportSharedBatchTest {
         share("3ktwo", day = 2)
         val repos = fixture.repos()
         presenterTestOf(presenter(repos, FakeNavigator(ImportActivityScreen(bringInAll = true)))) {
-            awaitUntil { it.batch?.rows?.size == 2 && it.duplicateCheck == DuplicateCheck.Done }
+            awaitUntil { it.batch?.rows?.size == 2 && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
             repos.activities.sync()

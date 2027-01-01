@@ -124,7 +124,7 @@ class ImportActivityPresenterTest {
             assertNull(initial.preview)
 
             initial.eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val read = awaitUntil { it.preview != null }
+            val read = awaitUntil { it.preview != null && !it.visibility.mustChoose }
             val preview = assertNotNull(read.preview)
             assertEquals("Morning_Run.FIT", preview.fileName)
             val hero = assertNotNull(awaitUntil { it.page != null }.page).hero
@@ -163,7 +163,7 @@ class ImportActivityPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf({ presenter(repos, navigator, ActivityFileReader { run }) }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val read = awaitUntil { it.details != null }
+            val read = awaitUntil { it.details != null && !it.visibility.mustChoose }
             val details = assertNotNull(read.details)
             assertNull(details.diveSite, "a run has no dive site")
             details.description.setTextAndPlaceCursorAtEnd("Easy loop")
@@ -205,7 +205,7 @@ class ImportActivityPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf({ presenter(repos, navigator, ActivityFileReader { withSettings }) }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val read = awaitUntil { it.preview != null && it.thresholdChanges.isNotEmpty() }
+            val read = awaitUntil { it.preview != null && it.thresholdChanges.isNotEmpty() && !it.visibility.mustChoose }
             assertEquals(listOf(ThresholdChange(Threshold.MAX_HEART_RATE, 190, 188)), read.thresholdChanges)
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()
@@ -229,7 +229,7 @@ class ImportActivityPresenterTest {
         presenterTestOf({ presenter(repos, navigator, ActivityFileReader { withSettings }) }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
             // Threshold changes show once the athlete's training has loaded.
-            val read = awaitUntil { it.preview != null && it.thresholdChanges.isNotEmpty() }
+            val read = awaitUntil { it.preview != null && it.thresholdChanges.isNotEmpty() && !it.visibility.mustChoose }
             read.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.HEART_RATE, Visibility.MUTUALS))
             val mutuals = awaitUntil { it.visibility.tierOf(DetailCategory.HEART_RATE) == Visibility.MUTUALS }
             mutuals.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
@@ -260,7 +260,7 @@ class ImportActivityPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf({ presenter(repos, navigator, ActivityFileReader { withSettings }) }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val read = awaitUntil { it.preview != null }
+            val read = awaitUntil { it.preview != null && !it.visibility.mustChoose }
             assertTrue(read.thresholdChanges.isEmpty())
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()
@@ -466,7 +466,7 @@ class ImportActivityPresenterTest {
             )
         presenterTestOf({ presenter(repos, navigator, ActivityFileReader { dive }) }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Petrel.xml", bytes))
-            val read = awaitUntil { it.preview != null }
+            val read = awaitUntil { it.preview != null && !it.visibility.mustChoose }
             val clock = assertNotNull(read.preview?.clock)
             assertEquals(LocalDateTime(2026, 9, 20, 7, 0), clock.localStart)
             assertEquals(TimeZones.device().id, clock.zone.id, "starts in this device's zone")

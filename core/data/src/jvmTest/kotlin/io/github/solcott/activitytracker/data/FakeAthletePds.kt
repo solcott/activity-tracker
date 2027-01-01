@@ -947,7 +947,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 tracks,
                 sources,
                 devices,
-                ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
+                ActivityDefaults(db, clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
                 zones,
                 privacy,
                 routes,

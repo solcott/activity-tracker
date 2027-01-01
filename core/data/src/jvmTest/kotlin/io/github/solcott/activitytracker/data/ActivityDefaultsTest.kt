@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.data
 
+import io.github.solcott.activitytracker.data.activity.ActivityDefaultsCleanup
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.lexicon.AtJson
 import io.github.solcott.activitytracker.lexicon.Nsid
@@ -25,7 +26,7 @@ class ActivityDefaultsTest {
 
     @Test
     fun neverSetStartsEverythingButGearPublic() = runTest {
-        val choice = pds.session().defaults.load()
+        val choice = pds.session().defaults.load()!!
         assertEquals(Visibility.PUBLIC, choice.activity)
         assertEquals(DetailCategory.all.associateWith { Visibility.PUBLIC } + (DetailCategory.GEAR to Visibility.SELF), choice.tiers)
     }
@@ -35,14 +36,14 @@ class ActivityDefaultsTest {
         storedDefaults(""""visibility":"followers"""")
         assertEquals(
             DetailCategory.all.associateWith { Visibility.FOLLOWERS } + (DetailCategory.GEAR to Visibility.SELF),
-            pds.session().defaults.load().tiers,
+            pds.session().defaults.load()!!.tiers,
         )
     }
 
     @Test
     fun aGearDefaultSetToPublicStartsPublic() = runTest {
         storedDefaults(""""visibility":"public","details":{"gear":"public"}""")
-        assertEquals(Visibility.PUBLIC, pds.session().defaults.load().tiers[DetailCategory.GEAR])
+        assertEquals(Visibility.PUBLIC, pds.session().defaults.load()!!.tiers[DetailCategory.GEAR])
     }
 
     @Test
@@ -54,7 +55,7 @@ class ActivityDefaultsTest {
     @Test
     fun aCategoryDefaultIsReadAndCappedAtTheActivity() = runTest {
         storedDefaults(""""visibility":"mutuals","details":{"calories":"public","heartRate":"self"}""")
-        val tiers = pds.session().defaults.load().tiers
+        val tiers = pds.session().defaults.load()!!.tiers
         assertEquals(Visibility.MUTUALS, tiers[DetailCategory.CALORIES], "capped")
         assertEquals(Visibility.SELF, tiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.MUTUALS, tiers[DetailCategory.POWER], "unset: the activity's")
@@ -80,7 +81,7 @@ class ActivityDefaultsTest {
         assertEquals(VisibilityChoice.PUBLIC, laptop.defaults.load())
         pds.offline = true
         val shown = phone.defaults.save(VisibilityChoice(Visibility.PUBLIC).withCategory(DetailCategory.HEART_RATE, Visibility.SELF))
-        assertEquals(Visibility.SELF, phone.defaults.load().tiers[DetailCategory.HEART_RATE], "shown at once")
+        assertEquals(Visibility.SELF, phone.defaults.load()!!.tiers[DetailCategory.HEART_RATE], "shown at once")
         assertEquals(shown, phone.defaults.current.value)
         assertEquals(1, phone.outbox.drain(), "queued until the PDS answers")
         pds.offline = false
@@ -89,7 +90,7 @@ class ActivityDefaultsTest {
         assertEquals(0, laptop.outbox.drain())
 
         assertEquals(0, phone.outbox.drain())
-        val read = pds.session().defaults.load()
+        val read = pds.session().defaults.load()!!
         assertEquals(Visibility.SELF, read.tiers[DetailCategory.HEART_RATE])
         assertEquals(Visibility.FOLLOWERS, read.tiers[DetailCategory.POWER], "the laptop's category is kept")
     }
@@ -105,6 +106,35 @@ class ActivityDefaultsTest {
         assertTrue(s.db.outbox().pending(pds.did.value).isEmpty())
         pds.offline = false
         assertEquals(Visibility.FOLLOWERS, s.defaults.loadIfReadable()?.activity)
+    }
+
+    /** feed/activity-visibility, Defaults unreadable: what this device last knew, and nothing (never Public) when it never knew any. */
+    @Test
+    fun unreadableDefaultsAreTheLastKnownOnThisDeviceElseUnknown() = runTest {
+        storedDefaults(""""visibility":"followers","details":{"map":"self"}""")
+        val s = pds.session()
+        val read = s.defaults.load()
+        pds.offline = true
+
+        // The app started again offline, over the same database.
+        val restarted = FakeAthletePds.athleteSession(s.db, s.clients)
+        assertNull(restarted.defaults.loadIfReadable(), "the record itself can't be read")
+        assertEquals(read, restarted.defaults.load())
+        assertEquals(Visibility.SELF, restarted.defaults.load()!!.tiers[DetailCategory.MAP])
+
+        assertNull(pds.session().defaults.load(), "a device that never read them")
+    }
+
+    @Test
+    fun aDefaultSavedHereIsLastKnownAndSigningOutForgetsIt() = runTest {
+        val s = pds.session()
+        s.defaults.load()
+        s.defaults.save(VisibilityChoice(Visibility.MUTUALS))
+        pds.offline = true
+        assertEquals(Visibility.MUTUALS, FakeAthletePds.athleteSession(s.db, s.clients).defaults.load()?.activity)
+
+        ActivityDefaultsCleanup(s.db).signedOut(pds.did)
+        assertNull(FakeAthletePds.athleteSession(s.db, s.clients).defaults.load())
     }
 
     @Test

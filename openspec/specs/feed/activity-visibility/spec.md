@@ -84,8 +84,12 @@ The defaults SHALL be stored in a record in the athlete's `self` space, so every
 - **THEN** the phone's new activity starts as Followers
 
 #### Scenario: Defaults unreadable
-- **WHEN** the client can't read the defaults record (for example, the PDS can't be reached)
-- **THEN** new activities start as Public, without blocking the athlete from publishing
+- **WHEN** the client can't read the defaults record (for example, the PDS can't be reached) but has read it before on this device
+- **THEN** new activities start with the defaults last read, without blocking the athlete from publishing
+
+#### Scenario: Defaults never read
+- **WHEN** the client can't read the defaults record and has never read it on this device
+- **THEN** the form says so and no audience is chosen, and the activity can't be saved until the athlete chooses one; its details stay Only me until they widen them
 
 ### Requirement: Visibility chosen for each new activity
 Recording, manual entry and import (including batch import) SHALL each show a visibility picker for the activity, prefilled from the defaults, on every platform, together with the category pickers in `feed/detail-visibility`. Changing it SHALL affect only that activity (or batch). In a batch, an activity whose account export marks it narrower SHALL be saved at the narrower visibility, as in `feed/batch-import`.

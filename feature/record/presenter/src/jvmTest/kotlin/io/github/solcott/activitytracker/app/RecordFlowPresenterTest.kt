@@ -229,7 +229,7 @@ class RecordFlowPresenterTest {
             // feed/photo-descriptions: the photo taken on the way and the one added each keep their own description.
             describe(awaitUntil { it.details.media.size == 2 }, 0, "Ridge at dusk")
             describe(awaitUntil { it.details.descriptions.isDescribed(0) }, 1, "Café stop")
-            val ready = awaitUntil { it.details.descriptions.isDescribed(1) }
+            val ready = awaitUntil { it.details.descriptions.isDescribed(1) && !it.visibility.mustChoose }
             assertEquals(listOf("Ridge at dusk", "Café stop"), ready.details.media.map { it.alt })
             ready.eventSink(RecordEvent.Save)
             ready.eventSink(RecordEvent.Save)

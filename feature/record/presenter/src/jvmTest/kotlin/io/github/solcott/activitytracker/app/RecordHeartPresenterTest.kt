@@ -144,7 +144,7 @@ class RecordHeartPresenterTest {
             awaitUntil { it.status == RecordingState.Status.Recording }
             link.emit(SensorLink.Connected(strap))
             link.emit(reading(120))
-            val read = awaitUntil { it.heart.average != null }
+            val read = awaitUntil { it.heart.average != null && !it.visibility.mustChoose }
             assertTrue(DetailCategory.HEART_RATE in read.visibility.categories.map { it.category })
             cancelAndIgnoreRemainingEvents()
         }

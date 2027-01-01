@@ -1,8 +1,10 @@
 package io.github.solcott.activitytracker.app.edit
 
+import io.github.solcott.activitytracker.app.record.EntryTexts
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.text.LabelText
 import io.github.solcott.activitytracker.app.visibility.VisibilityFields
+import io.github.solcott.activitytracker.app.visibility.VisibilityTexts
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.lexicon.app.known
@@ -47,7 +49,7 @@ object ActivityFormTexts {
      * audience alone when none are.
      */
     fun visibilitySummary(fields: VisibilityFields): AppText {
-        val audience = LabelText.visibility(fields.activity)
+        val audience = VisibilityTexts.audience(fields)
         val narrower = fields.categories.count { Visibility.known(it.visibility) != Visibility.known(fields.activity) }
         val line = if (narrower == 0) audience else AppText.dotted(audience, AppText.count("activity_form_narrower", narrower))
         // Kept off club feeds (clubs/club-feed): said last, since it changes no one's view of the activity.
@@ -67,6 +69,16 @@ object ActivityFormTexts {
 
     /** The form's bar (DESIGN.md "Save bar", a create form): its first line, the same for every sport. */
     val publishTitle: AppText = AppText.named("activity_form_publish_title")
+
+    /** [publishTitle], or "Can't save yet" while the athlete has yet to choose who sees the activity. */
+    fun publishTitle(audience: VisibilityFields): AppText = if (audience.mustChoose) EntryTexts.cantSave else publishTitle
+
+    /** [publishLine], or what to do first while the athlete has yet to choose who sees the activity. */
+    fun publishLine(type: ActivityType, audience: VisibilityFields, photos: Int): AppText =
+        if (audience.mustChoose) chooseAudience else publishLine(type, audience.activity, photos)
+
+    /** Why Save waits: nobody is chosen to see the activity. */
+    val chooseAudience: AppText = AppText.named("activity_form_choose_audience")
 
     /** The bar's second line: the sport, who sees it and, when there are any, how many photos ("Ride · Followers · 2 photos"). */
     fun publishLine(type: ActivityType, activityVisibility: String, photos: Int): AppText =

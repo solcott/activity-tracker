@@ -1405,6 +1405,7 @@
     <string name="gender_non_binary">Non-binary</string>
     <string name="gender_self_describe">Self-describe</string>
     <string name="visibility_label">Visible to</string>
+    <string name="visibility_choose">Choose</string>
     <string name="visibility_public">Public</string>
     <string name="visibility_followers">Followers</string>
     <string name="visibility_followers_open_note">Anyone who follows you can see what you share with Followers. Turn on Approve followers in your profile to choose who.</string>
@@ -2820,6 +2821,7 @@
         <item quantity="one">%1$s and %2$d more</item>
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
+    <string name="activity_form_choose_audience">Choose who can see it first</string>
     <string name="activity_form_publish_title">Saves to your log</string>
     <plurals name="activity_form_publish_photos">
         <item quantity="one">%1$d photo</item>
@@ -3092,6 +3094,7 @@
     <string name="activity_visibility_heading">Who can see this activity</string>
     <string name="import_batch_visibility_heading">Who can see these activities</string>
     <string name="activity_visibility_help">Details are never shown to more people than the activity. Moderators can see a reported activity while they review it.</string>
+    <string name="activity_visibility_defaults_unread">Your usual choice couldn't be loaded, so choose here. Details stay Only me unless you change them.</string>
     <string name="activity_visibility_unsupported">Your server doesn't support private activities yet, so they're Public.</string>
     <string name="activity_visibility_sign_in_again">Sign in again to choose who sees your activities. Until then they're Public.</string>
     <string name="activity_visibility_narrowing_title">Make this activity less visible?</string>

@@ -53,6 +53,7 @@ class ManualActivityStates :
 
 private val SHOWN =
     setOf(
+        "mustChoose",
         "permissionsSignInAgain",
         "strength",
         "moreFigures",

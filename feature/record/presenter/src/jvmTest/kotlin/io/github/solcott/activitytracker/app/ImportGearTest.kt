@@ -95,7 +95,7 @@ class ImportGearTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))
-            val read = awaitUntil { it.preview != null && it.gear?.selected?.isNotEmpty() == true }
+            val read = awaitUntil { it.preview != null && it.gear?.selected?.isNotEmpty() == true && !it.visibility.mustChoose }
             assertEquals(listOf(gearUri("3stumpy"), gearUri("3helmet")), read.gear?.selected?.toList())
             val gearTier = read.visibility.categories.first { it.category == DetailCategory.GEAR }
             assertEquals(Visibility.SELF, gearTier.visibility, "Gear never set starts at Only me")

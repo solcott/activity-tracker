@@ -118,7 +118,7 @@ class RecordMentionsTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Ride.fit", bytes))
-            val read = awaitUntil { it.details != null }
+            val read = awaitUntil { it.details != null && !it.visibility.mustChoose }
             val details: ActivityDetailsFields = read.details!!
             assertEquals("With @bob.test on Wiggly Woods", details.description.text.toString())
             assertEquals(false, details.mentions.open, "nor does a list open over it")

@@ -80,6 +80,7 @@ fun OnboardingPresenter(
 
     LaunchedEffect(defaults) {
         if (storedAudience != null) return@LaunchedEffect
+        // Unknown, nothing is shown as their default: the form for a new activity asks (feed/activity-visibility).
         val read = defaults.load()
         storedAudience = read
         audience = read

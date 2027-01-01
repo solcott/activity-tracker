@@ -166,7 +166,9 @@ class ImportCombinePresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val checked = awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }
+            val checked = awaitUntil {
+                it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose
+            }
             val duplicate = assertNotNull(checked.preview?.duplicate)
             assertEquals("Lunch loop", duplicate.existing?.title)
             assertEquals("Garmin Fenix 7", duplicate.existing?.device)
@@ -193,7 +195,9 @@ class ImportCombinePresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val checked = awaitUntil { it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done }
+            val checked = awaitUntil {
+                it.preview?.duplicate != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose
+            }
             assertEquals("Big day", checked.preview?.duplicate?.existing?.title, "the combined activity, not its member")
             checked.eventSink(ImportActivityEvent.Save("Morning Run"))
             navigator.awaitPop()

@@ -110,7 +110,7 @@ fun ManualActivityPresenter(
     return ManualActivityState(
         type.field,
         title,
-        form.fields(isDive = sport == Sport.DIVE, reminder, mentions.state(form.mentions, visibility.fields.activity)),
+        form.fields(isDive = sport == Sport.DIVE, reminder, mentions.state(form.mentions, visibility.fields.mentionsAudience)),
         figures,
         saving,
         error,
@@ -131,8 +131,8 @@ fun ManualActivityPresenter(
 
             ManualActivityEvent.Save -> {
                 // Asked again now, since a start that was in the future as it was picked may have come, and the other way round.
-                if (!textsFit || !entry.fields(type.selected).complete) return@ManualActivityState
-                flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveActivity, { error = it }) {
+                if (!textsFit || visibility.mustChoose || !entry.fields(type.selected).complete) return@ManualActivityState
+                flights.launchAction(ManualActivityEvent.Save, UiError.Kind.SaveNewActivity, { error = it }) {
                     val saved =
                         activities.publish(
                             visibility.applyTo(

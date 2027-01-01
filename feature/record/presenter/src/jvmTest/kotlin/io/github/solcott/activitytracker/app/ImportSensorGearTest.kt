@@ -147,7 +147,7 @@ class ImportSensorGearTest {
 
     private suspend fun ReceiveTurbine<ImportActivityState>.picked(): ImportActivityState {
         awaitItem().eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))
-        return awaitUntil { it.preview != null && it.gear?.selected?.isNotEmpty() == true }
+        return awaitUntil { it.preview != null && it.gear?.selected?.isNotEmpty() == true && !it.visibility.mustChoose }
     }
 
     /** [state] if it already matches [predicate], else the next state that does. */
@@ -393,7 +393,7 @@ class ImportSensorGearTest {
             val navigator = FakeNavigator(ImportActivityScreen())
             presenterTestOf(test.presenter(repos, navigator)) {
                 awaitItem().eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))
-                val read = awaitUntil { it.preview != null && it.newDevices.cards.size == 3 }
+                val read = awaitUntil { it.preview != null && it.newDevices.cards.size == 3 && !it.visibility.mustChoose }
                 val meter = read.newDevices.cards.single { it.model == "1052" }
                 read.newDevices.eventSink(NewDeviceEvent.Decide(meter.id, NewDeviceDecision.Add))
                 awaitUntil { s -> s.newDevices.cards.single { it.id == meter.id }.decision == NewDeviceDecision.Add }
@@ -439,7 +439,8 @@ class ImportSensorGearTest {
             shown.value
         }) {
             awaitUntil { it.state != null }.state!!.eventSink(ImportActivityEvent.FilePicked("ride.fit", bytes))
-            val read = awaitUntil { it.state?.preview != null && it.state.newDevices.cards.size == 3 }.state!!
+            val read =
+                awaitUntil { it.state?.preview != null && it.state.newDevices.cards.size == 3 && !it.state.visibility.mustChoose }.state!!
             val meter = read.newDevices.cards.single { it.model == "1052" }
             read.newDevices.eventSink(NewDeviceEvent.Decide(meter.id, NewDeviceDecision.Add))
             awaitUntil { s -> s.state!!.newDevices.cards.single { it.id == meter.id }.decision == NewDeviceDecision.Add }

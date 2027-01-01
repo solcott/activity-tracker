@@ -157,7 +157,7 @@ class ActivityVisibilityTest {
         assertEquals(emptyList(), writes, "nothing written, so nothing published wider than chosen")
         s.activities.publish(draft())
         assertTrue(writes.isNotEmpty())
-        assertEquals(VisibilityChoice.PUBLIC, s.defaults.load(), "defaults can't be read: Public")
+        assertEquals(VisibilityChoice.PUBLIC, s.defaults.load(), "nothing but Public can be chosen")
     }
 
     @Test
@@ -448,7 +448,7 @@ class ActivityVisibilityTest {
     }
 
     @Test
-    fun defaultsAreReadOnceSavedCappedAndPublicWhenUnreadable() = runTest {
+    fun defaultsAreReadOnceSavedCappedAndUnknownWhenUnreadable() = runTest {
         val s = session()
         assertEquals(VisibilityChoice.PUBLIC, s.defaults.load(), "never set")
         assertEquals(
@@ -465,7 +465,7 @@ class ActivityVisibilityTest {
         assertEquals(VisibilityChoice(Visibility.MUTUALS), session().defaults.load())
 
         offline = true
-        assertEquals(VisibilityChoice.PUBLIC, session().defaults.load(), "unreadable: Public, without blocking")
+        assertNull(session().defaults.load(), "unreadable on a device that never read them: unknown, never Public")
     }
 
     private val bob = Did("did:plc:bob")

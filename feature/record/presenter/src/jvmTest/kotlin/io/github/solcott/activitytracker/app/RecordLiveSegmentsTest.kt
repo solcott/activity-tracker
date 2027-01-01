@@ -235,7 +235,7 @@ class RecordLiveSegmentsTest {
         val clock = StepClock(start + 62.seconds)
         val navigator = FakeNavigator(RecordScreen)
         record(ride, clock, navigator = navigator) {
-            awaitUntil { it.segments.done.isNotEmpty() }.eventSink(RecordEvent.Save)
+            awaitUntil { it.segments.done.isNotEmpty() && it.canPublish }.eventSink(RecordEvent.Save)
             navigator.awaitPop()
         }
         val saved = fixture.putRecords.first { it["elapsedTime"] != null }

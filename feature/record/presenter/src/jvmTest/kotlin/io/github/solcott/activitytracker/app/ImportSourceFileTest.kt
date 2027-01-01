@@ -105,7 +105,7 @@ class ImportSourceFileTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Morning_Run.FIT", bytes))
-            val read = awaitUntil { it.preview != null }
+            val read = awaitUntil { it.canSave }
             assertFalse(read.originalTooLarge)
             assertNull(read.trim, "a file with only totals has nothing to cut (feed/activity-trim)")
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
@@ -170,7 +170,7 @@ class ImportSourceFileTest {
             assertEquals(TrimScreen(draftId = "import"), navigator.awaitNextScreen())
             // What the trim screen's Done does: keep the first 15 minutes.
             drafts.apply("import", KeptSpan(0, 900))
-            awaitUntil { it.trim?.applied == true }.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
+            awaitUntil { it.trim?.applied == true && it.canSave }.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -218,7 +218,7 @@ class ImportSourceFileTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Huge.fit", huge))
-            val read = awaitUntil { it.preview != null }
+            val read = awaitUntil { it.canSave }
             assertTrue(read.originalTooLarge)
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Morning Run"))
             navigator.awaitPop()

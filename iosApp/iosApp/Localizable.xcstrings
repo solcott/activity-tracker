@@ -782,6 +782,17 @@
         }
       }
     },
+    "activity_form_choose_audience" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose who can see it first"
+          }
+        }
+      }
+    },
     "activity_form_clubs_shown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1174,6 +1185,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only me"
+          }
+        }
+      }
+    },
+    "activity_visibility_defaults_unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual choice couldn't be loaded, so choose here. Details stay Only me unless you change them."
           }
         }
       }
@@ -62730,6 +62752,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your visibility change is waiting to upload. It applies once it's sent."
+          }
+        }
+      }
+    },
+    "visibility_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
           }
         }
       }

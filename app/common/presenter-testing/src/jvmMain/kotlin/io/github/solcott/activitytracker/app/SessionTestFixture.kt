@@ -516,6 +516,9 @@ class SessionTestFixture {
     /** Alice's `actor.activityDefaults` record in her `self` space, as JSON; null for none. Saving one replaces it. */
     var activityDefaults: String? = null
 
+    /** The PDS fails to read [activityDefaults]. */
+    var failDefaultsReads = false
+
     /** Alice's `actor.privacyZones` record in her `self` space, as JSON; null for none. Saving one replaces it. */
     var privacyZones: String? = null
 
@@ -927,6 +930,8 @@ class SessionTestFixture {
                             )
                         }
                         if (request.url.parameters["collection"] == Nsid.ACTOR_ACTIVITY_DEFAULTS) {
+                            if (failDefaultsReads)
+                                return@MockEngine respond("""{"error":"InternalServerError"}""", HttpStatusCode.InternalServerError, json)
                             val value =
                                 activityDefaults
                                     ?: return@MockEngine respond("""{"error":"RecordNotFound"}""", HttpStatusCode.BadRequest, json)
@@ -1480,7 +1485,7 @@ class SessionTestFixture {
             auth,
             recentTypes,
             feed,
-            ActivityDefaults(clients, clubPrefs, zones.selfRecords),
+            ActivityDefaults(db, clients, clubPrefs, zones.selfRecords),
             privacy,
             activityManager,
             CombineSuggestions(db, clients, feed, zones.tracks, suggestionClock),

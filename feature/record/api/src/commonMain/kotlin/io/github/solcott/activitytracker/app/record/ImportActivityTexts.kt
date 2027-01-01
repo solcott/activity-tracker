@@ -53,7 +53,7 @@ object ImportActivityTexts {
             listOfNotNull(
                 AppText.named("import_before_save_zone").takeIf { batch.clocks.isNotEmpty() },
                 AppText.countOrNull("import_before_save_devices", state.newDevices.cards.size),
-                LabelText.visibility(state.visibility.activity),
+                VisibilityTexts.audience(state.visibility),
             )
         return checkNotNull(AppText.dotted(parts))
     }
