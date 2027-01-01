@@ -84,8 +84,8 @@ sealed interface DataExportStatus {
     /** Paused for lack of space; [neededBytes] more free would let it go on, when known. */
     data class Paused(val neededBytes: Long?) : DataExportStatus
 
-    /** Stopped: the server couldn't be reached. Trying again goes on from where it stopped. */
-    data object Failed : DataExportStatus
+    /** Stopped: the server couldn't be reached ([offline]), or something went wrong. Trying again goes on from where it stopped. */
+    data class Failed(val offline: Boolean) : DataExportStatus
 }
 
 /**

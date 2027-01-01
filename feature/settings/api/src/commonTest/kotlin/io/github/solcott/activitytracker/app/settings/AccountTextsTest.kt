@@ -73,7 +73,11 @@ class AccountTextsTest {
     fun theOtherExportStatuses() {
         assertEquals(emptyList(), AccountTexts.exportLines(DataExportStatus.None))
         assertEquals(AppText.named("export_data_line"), AccountTexts.exportExplanation(DataExportStatus.None)?.line)
-        assertEquals(listOf(AppText.named("export_data_failed")), AccountTexts.exportLines(DataExportStatus.Failed))
+        assertEquals(listOf(AppText.named("export_data_failed")), AccountTexts.exportLines(DataExportStatus.Failed(offline = true)))
+        assertEquals(
+            listOf(AppText.named("export_data_failed_unexpected")),
+            AccountTexts.exportLines(DataExportStatus.Failed(offline = false)),
+        )
     }
 
     @Test
@@ -100,7 +104,7 @@ class AccountTextsTest {
         assertEquals(listOf(export), AccountTexts.exportControls(DataExportStatus.None))
         assertEquals(listOf(cancel), AccountTexts.exportControls(DataExportStatus.Running(5, 0, 0, 0, 0)))
         assertEquals(listOf(tryAgain, cancel), AccountTexts.exportControls(DataExportStatus.Paused(null)))
-        assertEquals(listOf(tryAgain, cancel), AccountTexts.exportControls(DataExportStatus.Failed))
+        assertEquals(listOf(tryAgain, cancel), AccountTexts.exportControls(DataExportStatus.Failed(offline = false)))
     }
 
     @Test

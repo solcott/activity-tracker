@@ -48,6 +48,9 @@ data class DataExportEntity(
         const val REASON_OFFLINE = "offline"
         const val REASON_SIGNED_OUT = "signedOut"
         const val REASON_STORAGE = "storage"
+
+        /** Something no run expects: a fault of ours, or storage that stopped working. */
+        const val REASON_UNEXPECTED = "unexpected"
     }
 }
 

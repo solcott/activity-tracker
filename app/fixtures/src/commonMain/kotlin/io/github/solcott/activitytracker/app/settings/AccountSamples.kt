@@ -59,7 +59,7 @@ object AccountSamples {
                 "exportReadyWithProblems" to
                     default.copy(export = DataExportStatus.Ready(archive, problems = 1, unsentChanges = 2, spacesIncluded = false)),
                 "exportPaused" to default.copy(export = DataExportStatus.Paused(neededBytes = 1_200L * 1024 * 1024)),
-                "exportFailed" to default.copy(export = DataExportStatus.Failed),
+                "exportFailed" to default.copy(export = DataExportStatus.Failed(offline = true)),
                 "exportSharedAsk" to
                     default.copy(
                         export = DataExportStatus.Ready(archive, problems = 0, unsentChanges = 0, spacesIncluded = true),

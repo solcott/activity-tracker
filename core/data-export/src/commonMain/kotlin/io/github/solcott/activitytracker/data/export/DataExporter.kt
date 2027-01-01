@@ -62,7 +62,7 @@ import kotlinx.serialization.json.JsonObject
  *
  * Progress is in Room ([DataExportEntity] and its listings and items) and the staged files in [ExportFiles], so a run killed at any point
  * resumes without reading again what it wrote. An item that can't be read after retries is skipped with why, never failing the export; a
- * full device pauses it, and losing the PDS at the very start fails it, both resumable.
+ * full device pauses it, and losing the PDS while listing, or anything unexpected, fails it, all resumable.
  */
 @SingleIn(SessionScope::class)
 @Inject
@@ -121,7 +121,7 @@ class DataExporter(
         val export = dao.export(id) ?: return
         if (export.did != clients.did.value) return
         dao.setState(id, DataExportEntity.STATE_RUNNING)
-        try {
+        runSuspendCatching {
             if (!list(export)) return
             if (!checkSpace(id)) return
             fetchBlobs(id)
@@ -130,13 +130,23 @@ class DataExporter(
             if (dao.export(id) == null) return
             writeDescription(dao.export(id) ?: return)
             dao.ready(id, clock.now().toEpochMilliseconds())
-        } catch (e: NoSpaceException) {
-            dao.setState(id, DataExportEntity.STATE_PAUSED, DataExportEntity.REASON_NO_SPACE, e.needed)
-        } catch (e: ListingFailedException) {
-            log.w(e) { "Export $id couldn't list the athlete's records" }
-            dao.setState(id, DataExportEntity.STATE_FAILED, DataExportEntity.REASON_OFFLINE)
         }
+            .onFailure { stopped(id, it) }
     }
+
+    /** Export [id]'s run ended in [failure]: says so, whatever it was, since one left running would show as running for good. */
+    private suspend fun stopped(id: String, failure: Throwable) =
+        when (failure) {
+            is NoSpaceException -> dao.setState(id, DataExportEntity.STATE_PAUSED, DataExportEntity.REASON_NO_SPACE, failure.needed)
+            is ListingFailedException -> {
+                log.w(failure) { "Export $id couldn't list the athlete's records" }
+                dao.setState(id, DataExportEntity.STATE_FAILED, DataExportEntity.REASON_OFFLINE)
+            }
+            else -> {
+                log.e(failure) { "Export $id failed" }
+                dao.setState(id, DataExportEntity.STATE_FAILED, DataExportEntity.REASON_UNEXPECTED)
+            }
+        }
 
     // 1. Listing.
 

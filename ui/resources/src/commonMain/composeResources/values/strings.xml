@@ -887,6 +887,7 @@
     <string name="export_data_paused_space">The export is paused: there isn't enough free space on this device. Free up %1$s and try again.</string>
     <string name="export_data_paused_space_unknown">The export is paused: there isn't enough free space on this device. Free up some space and try again.</string>
     <string name="export_data_failed">The export couldn't reach your server. Check your connection and try again.</string>
+    <string name="export_data_failed_unexpected">Something went wrong and the export stopped. Try again to go on from where it stopped.</string>
     <string name="export_data_try_again">Try again</string>
     <string name="export_data_ready_notification_title">Your data export is ready</string>
     <string name="export_data_ready_notification_text">Open Activity Tracker to save it</string>

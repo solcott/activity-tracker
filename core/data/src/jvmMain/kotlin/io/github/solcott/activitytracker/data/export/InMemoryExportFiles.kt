@@ -8,7 +8,11 @@ class InMemoryExportFiles(var free: Long? = null) : ExportFiles {
     val files = mutableMapOf<String, MutableMap<String, ByteArray>>()
     var writes = 0
 
+    /** Thrown by every write while set, as storage that stops working would. */
+    var broken: Throwable? = null
+
     override suspend fun write(exportId: String, path: String, bytes: ByteArray) {
+        broken?.let { throw it }
         free?.let { if (it < bytes.size + EXPORT_SPACE_MARGIN) throw NoSpaceException(bytes.size + EXPORT_SPACE_MARGIN - it) }
         files.getOrPut(exportId) { mutableMapOf() }[path] = bytes
         writes++

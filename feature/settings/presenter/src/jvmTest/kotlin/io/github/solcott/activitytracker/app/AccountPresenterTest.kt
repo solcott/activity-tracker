@@ -16,6 +16,7 @@ import io.github.solcott.activitytracker.data.auth.GrantStatus
 import io.github.solcott.activitytracker.data.auth.PendingWork
 import io.github.solcott.activitytracker.data.auth.SignOutCheck
 import io.github.solcott.activitytracker.data.auth.testPendingWork
+import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.importsave.NewImportSave
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
 import io.github.solcott.activitytracker.lexicon.app.Sport
@@ -211,6 +212,21 @@ class AccountPresenterTest {
             assertEquals(0, ready.problems)
             assertEquals(ready.archive.id, repos.exports.current(repos.clients.did)?.id, "one export, however often it was asked for")
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun aFailedExportBlamesTheConnectionOnlyWhenOffline() = runTest {
+        val reasons = mapOf(DataExportEntity.REASON_OFFLINE to true, DataExportEntity.REASON_UNEXPECTED to false)
+        for ((reason, offline) in reasons) {
+            account(
+                before = { repos ->
+                    repos.db.dataExports().setState(repos.dataExporter.start(), DataExportEntity.STATE_FAILED, reason)
+                },
+            ) { _ ->
+                assertEquals(DataExportStatus.Failed(offline), awaitUntil { it.export is DataExportStatus.Failed }.export)
+                cancelAndIgnoreRemainingEvents()
+            }
         }
     }
 

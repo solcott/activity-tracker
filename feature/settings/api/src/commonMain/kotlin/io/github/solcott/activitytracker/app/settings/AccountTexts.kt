@@ -49,7 +49,8 @@ object AccountTexts {
                         )
                     } ?: AppText.named("export_data_paused_space_unknown"),
                 )
-            DataExportStatus.Failed -> listOf(AppText.named("export_data_failed"))
+            is DataExportStatus.Failed ->
+                listOf(AppText.named(if (export.offline) "export_data_failed" else "export_data_failed_unexpected"))
         }
 
     /** The DID's Copy button, which reads Copied once tapped, until the page goes. */
@@ -69,7 +70,7 @@ object AccountTexts {
                     ExportControl(ExportAction.Cancel, AppText.named("export_data_delete"), primary = false),
                 )
             is DataExportStatus.Paused,
-            DataExportStatus.Failed ->
+            is DataExportStatus.Failed ->
                 listOf(ExportControl(ExportAction.Export, AppText.named("export_data_try_again"), primary = true), cancelExport)
         }
 

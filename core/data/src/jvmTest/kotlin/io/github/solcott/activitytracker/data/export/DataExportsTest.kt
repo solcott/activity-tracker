@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -15,6 +16,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -211,6 +213,37 @@ class DataExportsTest {
 
         val ready = exports.progress(s.clients.did).first { it?.state == DataExportEntity.STATE_READY }
         assertEquals(1, ready?.records)
+    }
+
+    @Test
+    fun anUnexpectedFailureEndsTheRunAndCanBeTriedAgain() = runTest {
+        val (s, exporter) = setUp()
+        gear("3ka")
+        // Not an Exception: what a browser's own error arrives as on the web isn't one either.
+        files.broken = Error("wasmExports is not defined")
+        val id = exporter.start()
+
+        assertFalse(exporter.runCurrent(), "it isn't left to run again by itself")
+
+        val export = s.db.dataExports().export(id)
+        assertEquals(DataExportEntity.STATE_FAILED, export?.state)
+        assertEquals(DataExportEntity.REASON_UNEXPECTED, export?.reason)
+
+        files.broken = null
+        exporter.runCurrent()
+        assertEquals(DataExportEntity.STATE_READY, s.db.dataExports().export(id)?.state, "trying again finishes it")
+    }
+
+    @Test
+    fun aStoppedRunIsNotAFailure() = runTest {
+        val (s, exporter) = setUp()
+        gear("3ka")
+        files.broken = CancellationException("the background job was stopped")
+        val id = exporter.start()
+
+        assertFailsWith<CancellationException> { exporter.runCurrent() }
+
+        assertEquals(DataExportEntity.STATE_RUNNING, s.db.dataExports().export(id)?.state, "so it resumes")
     }
 
     @Test

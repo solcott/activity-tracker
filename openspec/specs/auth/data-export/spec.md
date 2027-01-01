@@ -96,7 +96,7 @@ An export SHALL include what the PDS holds when it reads each item. When changes
 - **THEN** the export runs, and the Account page and manifest say 2 changes on this device aren't included
 
 ### Requirement: A failed item doesn't fail the export
-An item that can't be read after retries SHALL be left out and listed in the manifest with why, and the export SHALL go on. The Account page SHALL say how many items were left out. An export SHALL fail only when it can't read the athlete's lists of records at all or can't write the archive.
+An item that can't be read after retries SHALL be left out and listed in the manifest with why, and the export SHALL go on. The Account page SHALL say how many items were left out. An export SHALL fail only when it can't read the athlete's lists of records at all, can't write the archive or meets an error nothing expects. However it fails, it SHALL stop showing as running, and the Account page SHALL say that it stopped, blaming the connection only when the PDS couldn't be reached, and offer to try again from where it stopped.
 
 #### Scenario: Unreadable blob
 - **WHEN** one of alice's stream blobs can't be fetched during her export
@@ -105,6 +105,10 @@ An item that can't be read after retries SHALL be left out and listed in the man
 #### Scenario: Offline from the start
 - **WHEN** alice starts an export with no connection
 - **THEN** the export says it couldn't reach her PDS, and she can try again
+
+#### Scenario: Something breaks part way
+- **WHEN** the app can't write one of the export's files, for a reason other than a full device
+- **THEN** the Account page says something went wrong and offers Try again, and doesn't go on showing the export as running
 
 ### Requirement: A PDS without Spaces exports the repo only
 When the session can't use spaces (the PDS lacks Spaces, or the sign-in predates the space scope), the export SHALL hold what the repo holds and SHALL say, on the Account page and in the manifest, that private data couldn't be read.

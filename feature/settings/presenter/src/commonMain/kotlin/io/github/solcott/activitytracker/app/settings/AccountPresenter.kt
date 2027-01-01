@@ -123,7 +123,7 @@ internal fun statusOf(progress: DataExportProgress?, archive: ExportArchive?): D
     when (progress?.state) {
         null -> DataExportStatus.None
         DataExportEntity.STATE_PAUSED -> DataExportStatus.Paused(progress.neededBytes)
-        DataExportEntity.STATE_FAILED -> DataExportStatus.Failed
+        DataExportEntity.STATE_FAILED -> DataExportStatus.Failed(offline = progress.reason == DataExportEntity.REASON_OFFLINE)
         DataExportEntity.STATE_READY if archive != null ->
             DataExportStatus.Ready(archive, progress.problems, progress.unsentChanges, progress.spacesIncluded)
         else ->

@@ -21836,6 +21836,17 @@
         }
       }
     },
+    "export_data_failed_unexpected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong and the export stopped. Try again to go on from where it stopped."
+          }
+        }
+      }
+    },
     "export_data_files" : {
       "extractionState" : "manual",
       "localizations" : {
