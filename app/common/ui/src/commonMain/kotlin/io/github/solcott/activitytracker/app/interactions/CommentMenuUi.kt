@@ -42,7 +42,8 @@ fun CommentMenu(
                         CommentAction.Reply -> null // A button under the comment.
                         CommentAction.Hide -> AppMenuItem(hide, AppIcon.Hide) { eventSink(CommentEvent.Hide(comment)) }
                         CommentAction.Unhide -> AppMenuItem(unhide, AppIcon.Unhide) { eventSink(CommentEvent.Unhide(comment)) }
-                        CommentAction.Delete -> AppMenuItem(delete, AppIcon.Delete, destructive = true) { confirming = action }
+                        CommentAction.Delete ->
+                            AppMenuItem(delete, AppIcon.Delete, destructive = true) { eventSink(CommentEvent.Delete(comment)) }
                         CommentAction.MuteAuthor -> AppMenuItem(mute) { eventSink(CommentEvent.MuteAuthor(comment)) }
                         CommentAction.BlockAuthor -> AppMenuItem(block, destructive = true) { confirming = action }
                         CommentAction.Report -> AppMenuItem(report) { onReport() }
@@ -54,7 +55,6 @@ fun CommentMenu(
     val asking = confirming
     val confirmation = asking?.let { CommentsTexts.confirmation(it, AppText.written(author)) }
     if (asking != null && confirmation != null) {
-        val event = if (asking == CommentAction.Delete) CommentEvent.Delete(comment) else CommentEvent.BlockAuthor(comment)
         AppConfirmDialog(
             title = confirmation.title.string(),
             message = confirmation.message.string(),
@@ -62,7 +62,7 @@ fun CommentMenu(
             destructive = true,
             onConfirm = {
                 confirming = null
-                eventSink(event)
+                eventSink(CommentEvent.BlockAuthor(comment))
             },
             onDismiss = { confirming = null },
         )

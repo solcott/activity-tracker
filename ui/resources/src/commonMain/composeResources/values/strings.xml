@@ -197,6 +197,8 @@
     <string name="error_remove_follower">Couldn't remove the follower</string>
     <string name="error_search_athletes">Couldn't search athletes</string>
     <string name="error_save_activity">Couldn't save activity</string>
+    <string name="error_save_recording">Couldn't save to your log, but your recording is safe on this device</string>
+    <string name="error_save_new_activity">Couldn't save the activity, but nothing you entered is lost</string>
     <string name="error_read_activity_file">Couldn't read that file</string>
     <string name="error_unsupported_activity_file">That isn't a FIT, GPX, TCX, Shearwater, UDDF or Subsurface file</string>
     <string name="error_sign_in_start">Couldn't start sign-in</string>
@@ -521,7 +523,9 @@
     <string name="share_link_copied">Link copied</string>
 
     <!-- Login -->
-    <string name="login_handle_label">Handle (e.g. you.bsky.social)</string>
+    <string name="login_handle_label">Handle</string>
+    <!-- Under the sign-in field until something is typed wrong. -->
+    <string name="login_handle_help">Your Bluesky or other ATProto username, like you.bsky.social</string>
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
@@ -535,8 +539,8 @@
     <string name="login_promise_own_title">Your activities live in your account</string>
     <string name="login_promise_own">They're stored in an account you own, not kept by Activity Tracker.</string>
     <string name="login_promise_choose_title">You choose who sees each part</string>
-    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it.</string>
-    <string name="login_promise_choose_more">Servers without private data keep everything public. You'll see which kind yours is before you choose.</string>
+    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details.</string>
+    <string name="login_promise_choose_more">Some account servers can only keep things Public. If yours is one, you'll see that before you choose.</string>
     <string name="login_promise_leave_title">Leave any time</string>
     <string name="login_promise_leave">Your account and its other apps stay as they are.</string>
     <string name="login_notice_expired_title">Your session expired</string>
@@ -695,6 +699,8 @@
     <string name="import_view_uploads">View uploads</string>
     <string name="close_while_importing_title">Imports are still uploading</string>
     <string name="close_while_importing_message">Uploads stop while the app is closed and go on when you open it again. Close anyway?</string>
+    <string name="feed_uploads_review">Review</string>
+    <string name="feed_uploads_view">View</string>
     <string name="feed_upload_paused">Paused by the server until %1$s</string>
     <string name="feed_upload_paused_tomorrow">Paused by the server until tomorrow at %1$s</string>
     <string name="feed_empty_can_record">Nothing from people you follow yet. Record an activity of your own, or find athletes to follow.</string>
@@ -824,6 +830,22 @@
     <string name="settings_section_training">Training</string>
     <string name="settings_section_safety">Safety</string>
     <string name="settings_section_account">Account</string>
+    <!-- Settings' Help page (ui/help): a question per row, opening to its answer. -->
+    <string name="settings_help">Help</string>
+    <string name="help_audience_question">Who can see my activities?</string>
+    <string name="help_audience_answer">You choose for each activity: Public, Followers, Mutuals or Only me. Mutuals are people you follow who follow you back. Set what new activities start with in Activity defaults.</string>
+    <string name="help_details_question">Can I share an activity but hide my heart rate?</string>
+    <string name="help_details_answer">Yes. Each detail, such as heart rate, power or the map, has its own audience, which can be narrower than the activity's. Change it when you edit the activity, or for new ones in Activity defaults.</string>
+    <string name="help_home_question">How do I hide where I live?</string>
+    <string name="help_home_answer">Add a privacy zone around your home. Other people don't see the part of a route inside it. You can also hide the start and end of every route.</string>
+    <string name="help_upload_question">Why isn't my activity showing for others yet?</string>
+    <string name="help_upload_answer">It's saved on this device first and uploads when you're online. While something is waiting, or needs you, the feed shows a row at the top that opens your uploads.</string>
+    <string name="help_add_question">How do I add activities from a watch or another app?</string>
+    <string name="help_add_answer">Import the files it saves, such as FIT, GPX or TCX, or a whole Strava or Garmin Connect export. You can record with the app on a phone; on a computer, import a file or enter the activity by hand.</string>
+    <string name="help_account_question">Where are my activities kept?</string>
+    <string name="help_account_answer">In an account you own, on the server that hosts it. Other apps can read what you make Public. You can export everything, or leave and delete what this app keeps there, from Account.</string>
+    <string name="help_training_question">What do FTP, IF and TSS mean?</string>
+    <string name="help_training_answer">FTP is the most power you can hold for about an hour. IF (intensity factor) is how hard an activity was against your FTP. TSS (training stress score) puts how hard and how long together: an hour at your FTP is 100.</string>
     <string name="settings_account_needs_sign_in">Sign in again to use everything</string>
     <string name="account_title">Account</string>
     <string name="account_section_identity">Signed in as</string>
@@ -992,6 +1014,7 @@
     <string name="settings_search_gear_keywords">bikes shoes equipment</string>
     <string name="settings_search_blocked_keywords">block</string>
     <string name="settings_search_muted_keywords">mute</string>
+    <string name="settings_search_help_keywords">questions how why support guide</string>
     <!-- Each audience's line in a list of choices (DESIGN.md "Choices in a strip"). -->
     <string name="visibility_public_line">Anyone, signed in or not</string>
     <string name="visibility_followers_line">People who follow you</string>
@@ -1404,6 +1427,7 @@
     <string name="gender_non_binary">Non-binary</string>
     <string name="gender_self_describe">Self-describe</string>
     <string name="visibility_label">Visible to</string>
+    <string name="visibility_choose">Choose</string>
     <string name="visibility_public">Public</string>
     <string name="visibility_followers">Followers</string>
     <string name="visibility_followers_open_note">Anyone who follows you can see what you share with Followers. Turn on Approve followers in your profile to choose who.</string>
@@ -1572,6 +1596,7 @@
     <string name="map_browse_open_swim_spot">Open swim spot</string>
     <string name="map_browse_open_venue">Open venue</string>
     <string name="explore_search_label">Trails, sites and places</string>
+    <string name="explore_kind_menu">Kinds</string>
     <string name="explore_kind_all">All</string>
     <string name="explore_kind_trails">Trails &amp; roads</string>
     <string name="explore_kind_dive_sites">Dive sites</string>
@@ -2324,7 +2349,8 @@
     <string name="delete_activity_other_app">Another app keeps a copy of this activity in your account, and it will be deleted too.</string>
     <string name="delete_activity_other_app_named">The copy %1$s keeps in your account will be deleted too.</string>
     <string name="comment_more">More for this comment</string>
-    <string name="delete_comment_title">Delete this comment?</string>
+    <string name="comment_deleted">Comment deleted</string>
+    <string name="comment_delete_undo">Undo</string>
     <string name="delete_comment_message">It's removed for everyone who can see it. This can't be undone.</string>
     <string name="hide_comment">Hide</string>
     <string name="unhide_comment">Unhide</string>
@@ -2819,6 +2845,7 @@
         <item quantity="one">%1$s and %2$d more</item>
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
+    <string name="activity_form_choose_audience">Choose who can see it first</string>
     <string name="activity_form_publish_title">Saves to your log</string>
     <plurals name="activity_form_publish_photos">
         <item quantity="one">%1$d photo</item>
@@ -3057,8 +3084,8 @@
     <string name="entry_spoken_avg_power">Average power in watts</string>
     <string name="entry_spoken_calories">Calories in kilocalories</string>
     <string name="entry_optional">Optional</string>
-    <string name="entry_more">More figures</string>
-    <string name="entry_less">Fewer figures</string>
+    <string name="entry_more">More details</string>
+    <string name="entry_less">Fewer details</string>
     <string name="entry_ends_now">Ends now</string>
     <string name="entry_ends">Ends %1$s</string>
     <string name="entry_unreadable">Couldn’t load this, so it can’t be edited now. Saving keeps it.</string>
@@ -3091,6 +3118,7 @@
     <string name="activity_visibility_heading">Who can see this activity</string>
     <string name="import_batch_visibility_heading">Who can see these activities</string>
     <string name="activity_visibility_help">Details are never shown to more people than the activity. Moderators can see a reported activity while they review it.</string>
+    <string name="activity_visibility_defaults_unread">Your usual choice couldn't be loaded, so choose here. Details stay Only me unless you change them.</string>
     <string name="activity_visibility_unsupported">Your server doesn't support private activities yet, so they're Public.</string>
     <string name="activity_visibility_sign_in_again">Sign in again to choose who sees your activities. Until then they're Public.</string>
     <string name="activity_visibility_narrowing_title">Make this activity less visible?</string>
@@ -3430,6 +3458,15 @@
     <string name="gear_default_for">Use by default for</string>
     <string name="gear_default_for_none">No activity types</string>
     <string name="gear_default_for_hint">New activities of these types start with this item. A sub-sport's default replaces its sport's for the same kind of gear.</string>
+    <!-- What each training load figure means, in one line under it. -->
+    <string name="page_ftp_meaning">The most power you can hold for about an hour</string>
+    <string name="page_intensity_factor_meaning">How hard this was for you. 1.00 is an hour at your limit.</string>
+    <string name="page_tss_meaning">How hard and how long together. An hour at your limit is 100.</string>
+    <string name="page_aerobic_effect_meaning">How much this builds endurance, from 0 to 5</string>
+    <string name="page_anaerobic_effect_meaning">How much this builds speed and power, from 0 to 5</string>
+    <string name="page_exercise_load_meaning">How much strain this put on your body, as your device counts it</string>
+    <string name="page_stamina_meaning">How much you had left to give, as your device estimates it</string>
+    <string name="page_hrv_meaning">How much the time between heartbeats varies</string>
     <string name="page_training_load">Training load</string>
     <string name="page_all_stats">All stats</string>
     <string name="data_title">All data</string>
@@ -5602,7 +5639,7 @@
     <string name="gear_ledger_earlier">Earlier</string>
     <string name="gear_ledger_year_description">%1$s, %2$s, %3$s</string>
     <string name="gear_ledger_by_sport">By sport</string>
-    <string name="gear_ledger_on_it">On it now</string>
+    <string name="gear_ledger_on_it">Parts fitted</string>
     <string name="gear_ledger_yours_only">Yours only</string>
     <string name="gear_ledger_yours_only_footer">Only you see these.</string>
     <plurals name="gear_previous_count">
@@ -6031,6 +6068,7 @@
     <string name="sky_hours_minutes">%1$s h %2$s m</string>
     <string name="sky_hours">%1$s h</string>
     <string name="sky_minutes">%1$s m</string>
+    <string name="sky_last_week">Last week</string>
     <string name="sky_week_description">This week: %1$s, %2$s. Last week: %3$s, %4$s</string>
     <!-- The shell's Add (ui/app-shell): its close button while its choices are open, and desktop's split button's arrow. -->
     <string name="shell_add_close">Close</string>
@@ -6098,6 +6136,7 @@
     <string name="desktop_actual_size">Actual Size</string>
     <string name="desktop_enter_full_screen">Enter full screen</string>
     <string name="desktop_exit_full_screen">Exit full screen</string>
+    <string name="desktop_help">Activity Tracker Help</string>
     <string name="desktop_about">About Activity Tracker</string>
     <!-- Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): VerificationTexts. -->
     <string name="verification_chip">Verified by %1$s</string>

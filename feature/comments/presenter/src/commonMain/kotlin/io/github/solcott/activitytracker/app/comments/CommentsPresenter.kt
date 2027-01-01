@@ -21,6 +21,7 @@ import io.github.solcott.activitytracker.app.rememberReload
 import io.github.solcott.activitytracker.app.rememberSingleFlight
 import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.activity.commentAudience
 import io.github.solcott.activitytracker.data.di.SessionScope
 import io.github.solcott.activitytracker.data.feed.FeedRepository
@@ -54,6 +55,7 @@ fun CommentsPresenter(
     navigator: Navigator,
     feed: FeedRepository,
     activities: ActivityRepository,
+    commentDeletes: CommentDeletes,
     profiles: ProfileRepository,
     blocks: BlockRepository,
     reports: ReportRepository,
@@ -82,6 +84,7 @@ fun CommentsPresenter(
             screen.comment,
             feed,
             activities,
+            commentDeletes,
             blocks,
             reports,
             flights,

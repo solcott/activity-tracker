@@ -586,7 +586,7 @@ fun ImportActivityPresenter(
     }
 
     // Read in composition, so typing over or back under a limit publishes a new state.
-    val picker = mentions.state(details.mentions, visibility.fields.activity)
+    val picker = mentions.state(details.mentions, visibility.fields.mentionsAudience)
     val textsFit = ActivityTextLimits.fits(title.text.toString(), details.description.text.toString())
     return ImportActivityState(
         reading = flights.isRunning(ImportActivityEvent.FilePicked::class),
@@ -752,7 +752,7 @@ fun ImportActivityPresenter(
                 // Asked of the save as it is now: the tap may come from a state shown before it started.
                 if (savingBatch != null && (!stoppedShort || savingBatch in saves.running.value)) return@ImportActivityState
                 // Nor once it has saved: a tap on the page as it was just before its summary would import everything twice.
-                if (batchSaved != null || afterImport != null) return@ImportActivityState
+                if (batchSaved != null || afterImport != null || visibility.mustChoose) return@ImportActivityState
                 flights.launch(ImportActivityEvent.Save::class) {
                     closeOpened()
                     val scan = scanned ?: return@launch
@@ -789,7 +789,7 @@ fun ImportActivityPresenter(
                         savingBatch = save.batchId
                         saves.launch(saveStore.account) { saveRunner.runAll() }
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveNewActivity, e) }
                 }
             }
 
@@ -803,7 +803,7 @@ fun ImportActivityPresenter(
             ImportActivityEvent.Trim -> if (trimmable) navigator.goTo(TrimScreen(draftId = IMPORT_DRAFT))
 
             is ImportActivityEvent.Save -> {
-                if (!textsFit) return@ImportActivityState
+                if (!textsFit || (visibility.mustChoose && !adding.requested)) return@ImportActivityState
                 val match = matches.firstOrNull()
                 val activity = adding.saved(placed?.activity, selection.isSelected(0, match)) ?: return@ImportActivityState
                 flights.launch(ImportActivityEvent.Save::class) {
@@ -840,7 +840,7 @@ fun ImportActivityPresenter(
                             afterImport = after
                         }
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveNewActivity, e) }
                 }
             }
         }

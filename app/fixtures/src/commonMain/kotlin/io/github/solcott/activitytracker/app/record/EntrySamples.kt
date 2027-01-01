@@ -47,7 +47,7 @@ object EntrySamples {
                 rate = AppText.named("unit_pace_per_km", AppText.written("5:09")),
             )
 
-    /** [run] with More figures open and every figure typed. */
+    /** [run] with More details open and every figure typed. */
     val more: EntryFields
         get() =
             run.copy(

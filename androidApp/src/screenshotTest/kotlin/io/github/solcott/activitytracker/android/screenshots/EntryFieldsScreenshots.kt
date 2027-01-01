@@ -10,7 +10,7 @@ import io.github.solcott.activitytracker.app.ui.EntryFiguresStrip
 import io.github.solcott.activitytracker.app.ui.EntryWhenStrip
 import io.github.solcott.activitytracker.app.ui.adaptive.AppGroup
 
-/** Add activity's figures card with More figures open (record/manual-entry). */
+/** Add activity's figures card with More details open (record/manual-entry). */
 @PreviewTest @PreviewEntry @Composable private fun EntryFiguresMore() = ComponentPreview { EntryFigures(EntrySamples.more, enabled = true) }
 
 @PreviewTest

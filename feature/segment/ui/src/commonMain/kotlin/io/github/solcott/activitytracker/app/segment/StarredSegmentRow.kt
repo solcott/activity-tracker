@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.solcott.activitytracker.app.RouteShape
@@ -79,13 +80,19 @@ private fun StackedRow(segment: SegmentView, shapes: SegmentTileShapes, modifier
     }
 }
 
-/** The words with the time at the end of them, or under them where that would leave the words less than [LEAST_NAME] or break one. */
+/**
+ * The words with the time at the end of them, or under them where that would leave the words less than [LEAST_NAME], break one, or run the
+ * name past two lines.
+ */
 @Composable
 private fun WordsAndBest(segment: SegmentView, modifier: Modifier = Modifier) {
     Layout(
         contents =
             listOf(
-                { Words(segment) },
+                {
+                    Name(segment)
+                    About(segment)
+                },
                 {
                     BestTime(segment)
                     BestLabel(segment)
@@ -97,15 +104,22 @@ private fun WordsAndBest(segment: SegmentView, modifier: Modifier = Modifier) {
         val width = constraints.maxWidth
         val endWidth = best.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) + BESIDE_GAP.roundToPx() } ?: 0
         // The words' least width is their longest word's, so none breaks apart.
-        val least = maxOf(LEAST_NAME.roundToPx(), words.first().minIntrinsicWidth(constraints.maxHeight))
-        val beside = width - endWidth >= least
-        val text = words.first().measure(if (beside) loose.copy(maxWidth = width - endWidth) else loose)
+        val least = maxOf(LEAST_NAME.roundToPx(), words.maxOf { it.minIntrinsicWidth(constraints.maxHeight) })
+        val room = width - endWidth
+        val name = words.first()
+        val beside = room >= least && name.minIntrinsicHeight(room) < NAME_LINES * name.minIntrinsicHeight(Constraints.Infinity)
+        val texts = words.map { it.measure(if (beside) loose.copy(maxWidth = room) else loose) }
+        val textHeight = texts.sumOf { it.height }
         val lines = best.map { it.measure(loose) }
         val bestHeight = lines.sumOf { it.height }
         val under = if (lines.isEmpty()) 0 else STACK_GAP.roundToPx() + bestHeight
-        val height = if (beside) maxOf(text.height, bestHeight) else text.height + under
+        val height = if (beside) maxOf(textHeight, bestHeight) else textHeight + under
         layout(width, height) {
-            text.placeRelative(0, if (beside) (height - text.height) / 2 else 0)
+            var textY = if (beside) (height - textHeight) / 2 else 0
+            for (text in texts) {
+                text.placeRelative(0, textY)
+                textY += text.height
+            }
             var y = if (beside) (height - bestHeight) / 2 else height - bestHeight
             for (line in lines) {
                 line.placeRelative(if (beside) width - line.width else 0, y)
@@ -117,10 +131,23 @@ private fun WordsAndBest(segment: SegmentView, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Words(segment: SegmentView) {
+    Column {
+        Name(segment)
+        About(segment)
+    }
+}
+
+@Composable
+private fun Name(segment: SegmentView) {
+    Text(segment.currentName, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), fontWeight = FontWeight.SemiBold)
+}
+
+/** What it is, over its length. */
+@Composable
+private fun About(segment: SegmentView) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.bodyMedium
     Column {
-        Text(segment.currentName, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), fontWeight = FontWeight.SemiBold)
         Text(StarredSegmentsTexts.line(segment).string(), style = style, color = muted)
         Text(
             StarredSegmentsTexts.length(segment, LocalUnitSystem.current).string(),
@@ -214,3 +241,6 @@ private val BESIDE_GAP = 10.dp
 
 /** The least width the name keeps beside the time. */
 private val LEAST_NAME = 100.dp
+
+/** Beside the time the name stays under this many times the height of one line: two lines, whose spacing makes them more than twice one. */
+private const val NAME_LINES = 2.5f

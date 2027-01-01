@@ -256,17 +256,19 @@ object GoalTexts {
 
     /**
      * How a one-span goal stands against even pace on [today] ("3 days ahead", "2 days behind", "On pace"), from its [period]'s value and
-     * target; null before it starts or once it ends.
+     * target; null before it starts or once it ends. With [todayOpen] today is still to come: a total between yesterday's pace and today's
+     * is on pace, so a week isn't a day behind from its first morning.
      */
     @Suppress("ReturnCount") // Each missing part returns as soon as it shows.
-    fun pace(period: GoalPeriodView, today: LocalDate): AppText? {
+    fun pace(period: GoalPeriodView, today: LocalDate, todayOpen: Boolean = false): AppText? {
         val start = goalDate(period.start) ?: return null
         val end = goalDate(period.end) ?: return null
         val length = start.daysUntil(end) + 1
         val elapsed = start.daysUntil(today) + 1
         if (elapsed <= 0 || elapsed > length || period.target <= 0) return null
         val perDay = period.target.toDouble() / length
-        val ahead = (period.value / perDay - elapsed).roundToInt()
+        val days = period.value / perDay
+        val ahead = (if (todayOpen && days < elapsed) (days - (elapsed - 1)).coerceAtMost(0.0) else days - elapsed).roundToInt()
         return when {
             ahead > 0 -> AppText.count("goal_days_ahead", ahead)
             ahead < 0 -> AppText.count("goal_days_behind", -ahead)

@@ -182,10 +182,12 @@ private struct EditActivityForm: View {
         let categories = fields.categories.elements(as: CategoryVisibility.self)
         return Section {
             ChoiceStripRow(
-                title: Text(texts.activityAudienceTitle), summary: Text(LabelText.shared.visibility(visibility: fields.activity)),
+                title: Text(texts.activityAudienceTitle), summary: nil,
                 options: texts.activityOptions(fields: fields), selected: fields.activity, enabled: canChoose,
                 isOpen: .strip(Self.activityStrip, of: $open), note: fields.unseenMentions
             ) {
+                AudienceMark(visibility: fields.activity)
+            } choose: {
                 fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
             }
             .announcesUnseenMentions(fields, shown: open == Self.activityStrip)

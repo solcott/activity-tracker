@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.slack.circuit.test.FakeNavigator
 import io.github.solcott.activitytracker.activityfile.TimeZones
 import io.github.solcott.activitytracker.app.detail.ActivityDetailScreen
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.record.ActivityTypeEvent
 import io.github.solcott.activitytracker.app.record.EntryEvent
 import io.github.solcott.activitytracker.app.record.EntryTexts
@@ -39,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.WorkoutSet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -76,7 +78,7 @@ class ManualActivityPresenterTest {
             initial.entry.distance.text.setTextAndPlaceCursorAtEnd("3.1")
             initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             initial.entry.temperature.text.setTextAndPlaceCursorAtEnd("50")
-            initial.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             val opened = navigator.awaitNextScreen() as ActivityDetailScreen
             assertEquals(fixture.putRkeys.single(), opened.uri.substringAfterLast('/'), "the saved activity opens")
@@ -240,6 +242,34 @@ class ManualActivityPresenterTest {
         )
     }
 
+    /** feed/activity-visibility, Defaults unreadable: never Public by itself. Save waits for a choice, and the details stay Only me. */
+    @Test
+    fun unreadDefaultsHoldSaveUntilAnAudienceIsChosen() = runTest {
+        fixture.failDefaultsReads = true
+        val repos = fixture.repos(defaultUnits = UnitSystem.Metric)
+        val navigator = FakeNavigator(ManualActivityScreen)
+        presenterTestOf({ Form(repos, navigator, Clock.System) }) {
+            awaitItem().entry.minutes.setTextAndPlaceCursorAtEnd("30")
+            val asking = awaitUntil { it.valid && it.visibility.defaultsUnread }
+            assertFalse(asking.canSave)
+            assertNull(asking.visibility.chosen)
+            assertTrue(asking.visibility.categories.isEmpty(), "no detail is offered before the activity's audience")
+            assertEquals(EntryTexts.cantSave, asking.publishTitle)
+            assertEquals(ActivityFormTexts.chooseAudience, asking.publishLine)
+            asking.eventSink(ManualActivityEvent.Save)
+
+            asking.visibility.eventSink(VisibilityEvent.ActivityChanged(Visibility.PUBLIC))
+            val chosen = awaitUntil { it.canSave }
+            assertEquals(Visibility.PUBLIC, chosen.visibility.chosen)
+            assertEquals(Visibility.SELF, chosen.visibility.tierOf(DetailCategory.START_TIME), "the default for it may be narrower")
+            assertTrue(chosen.visibility.offersMatchActivity)
+            chosen.eventSink(ManualActivityEvent.Save)
+            navigator.awaitPop()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, fixture.putRecords.size, "the press before choosing saved nothing")
+    }
+
     @Test
     fun titleIsSaved() = runTest {
         val record = saveWithDescription("", title = "Goal walk run")
@@ -355,7 +385,7 @@ class ManualActivityPresenterTest {
             initial.title.setTextAndPlaceCursorAtEnd(title)
             initial.details.description.setTextAndPlaceCursorAtEnd(description)
             initial.entry.minutes.setTextAndPlaceCursorAtEnd("30")
-            initial.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -372,7 +402,10 @@ class ManualActivityPresenterTest {
             val initial = awaitItem()
             assertTrue(initial.entry.needsDuration)
             initial.entry.minutes.setTextAndPlaceCursorAtEnd("45")
-            assertTrue(awaitUntil { it.entry.durationSeconds > 0 }.canSave, "a new state follows typing, for a native Save")
+            assertTrue(
+                awaitUntil { it.entry.durationSeconds > 0 && !it.visibility.mustChoose }.canSave,
+                "a new state follows typing, for a native Save",
+            )
             initial.entry.minutes.setTextAndPlaceCursorAtEnd("0")
             assertFalse(awaitUntil { it.entry.durationSeconds == 0L }.canSave)
             cancelAndIgnoreRemainingEvents()
@@ -392,7 +425,7 @@ class ManualActivityPresenterTest {
             metric.entry.distance.text.setTextAndPlaceCursorAtEnd("5")
             metric.entry.minutes.setTextAndPlaceCursorAtEnd("25")
             metric.entry.temperature.text.setTextAndPlaceCursorAtEnd("-5.5")
-            metric.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -415,7 +448,7 @@ class ManualActivityPresenterTest {
             form.entry.seconds.setTextAndPlaceCursorAtEnd("30")
             assertTrue(awaitUntil { it.valid }.valid)
             form.entry.temperature.text.setTextAndPlaceCursorAtEnd("-2,5")
-            form.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -441,7 +474,7 @@ class ManualActivityPresenterTest {
             initial.type.eventSink(ActivityTypeEvent.Select(gravel))
             val chosen = awaitUntil { it.type.selected == gravel }
             chosen.entry.minutes.setTextAndPlaceCursorAtEnd("90")
-            chosen.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -628,7 +661,7 @@ class ManualActivityPresenterTest {
             Form(repos, navigator, Clock.System)
         }) {
             awaitItem().type.eventSink(ActivityTypeEvent.Select(ActivityType(Sport.RIDE)))
-            val ride = awaitUntil { it.gear.selected.isNotEmpty() }
+            val ride = awaitUntil { it.gear.selected.isNotEmpty() && !it.visibility.mustChoose }
             assertEquals(listOf(tarmac), ride.gear.selected)
             ride.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.GEAR, Visibility.PUBLIC))
             val public = awaitUntil { s ->
@@ -683,7 +716,7 @@ class ManualActivityPresenterTest {
             before(ready)
             ready.entry.minutes.setTextAndPlaceCursorAtEnd("30")
             // The switch is the presenter's own state, so Save reads it as [before] left it.
-            awaitUntil { it.entry.durationSeconds > 0 }.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -713,7 +746,7 @@ class ManualActivityPresenterTest {
             typed.eventSink(SetsEvent.Confirm)
             val added = awaitUntil { it.sets?.setCount == 2 && it.visibility.categories.any { c -> c.category == DetailCategory.SETS } }
             added.entry.minutes.setTextAndPlaceCursorAtEnd("52")
-            awaitUntil { it.entry.durationSeconds > 0 }.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -762,7 +795,7 @@ class ManualActivityPresenterTest {
             swim.entry.minutes.setTextAndPlaceCursorAtEnd("32")
             swim.entry.pool!!.eventSink(PoolEvent.PoolPicked(PoolKind.Yards25))
             swim.entry.pool!!.lengths.text.setTextAndPlaceCursorAtEnd("64")
-            awaitUntil { it.entry.distanceMeters == 1_463L && it.valid }.eventSink(ManualActivityEvent.Save)
+            awaitUntil { it.entry.distanceMeters == 1_463L && it.canSave }.eventSink(ManualActivityEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }

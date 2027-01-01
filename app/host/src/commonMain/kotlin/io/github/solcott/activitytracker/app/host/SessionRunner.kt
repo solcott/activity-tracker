@@ -9,6 +9,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.AthleteWeek
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.activity.FormyDeleteSweep
 import io.github.solcott.activitytracker.data.activity.LegacyGroupMigration
 import io.github.solcott.activitytracker.data.activity.OutboxPacer
@@ -125,6 +126,7 @@ class SessionRunner(private val steps: SessionSteps) {
                         coroutineScope {
                             launch { steps.runWork() }
                             launch { steps.runInbox(foreground) }
+                            launch { steps.runCommentDeletes(foreground) }
                         }
                     }
                 }
@@ -166,6 +168,9 @@ interface SessionSteps {
     /** Keeps [inbox] read while the app is in the [foreground] (`InboxCount.run`). Runs until cancelled. */
     suspend fun runInbox(foreground: Flow<Boolean>)
 
+    /** Queues the athlete's comment deletes once they can't be taken back (`CommentDeletes.run`). Runs until cancelled. */
+    suspend fun runCommentDeletes(foreground: Flow<Boolean>)
+
     /** Asks, before anything is sent for the account, whether the athlete left on another device; the answer shows in [left]. */
     suspend fun checkStillHere()
 
@@ -201,6 +206,7 @@ class RepositorySessionSteps(
     private val profiles: ProfileRepository,
     private val knownAccounts: KnownAccounts,
     private val inboxCount: InboxCount,
+    private val commentDeletes: CommentDeletes,
 ) : SessionSteps {
     override val leaving: Flow<Boolean>
         get() = accountMarks.observeLeaving(session.did).map { it != null }
@@ -242,6 +248,8 @@ class RepositorySessionSteps(
         get() = inboxCount.counts
 
     override suspend fun runInbox(foreground: Flow<Boolean>) = inboxCount.run(foreground)
+
+    override suspend fun runCommentDeletes(foreground: Flow<Boolean>) = commentDeletes.run(foreground)
 
     override suspend fun checkStillHere() {
         sessionClients.checkStillHere()

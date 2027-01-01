@@ -210,4 +210,7 @@ object TestTags {
 
     /** The label over a peak of the web sky's week. */
     const val SKY_DAY_LABEL = "skyDayLabel"
+
+    /** "Last week" over the far range's peak. */
+    const val SKY_LAST_WEEK = "skyLastWeek"
 }

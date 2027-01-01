@@ -74,9 +74,14 @@ struct FigureRowView: View {
     var body: some View {
         let value = FigureValueText.string(figure.value, units: stats.units, clock: clock)
         let row = StatTableRow(value: Text(verbatim: value)) {
-            HStack(spacing: 6) {
-                Text(FigureTexts.shared.label(figure: figure))
-                MarkBadge(mark: figure.mark)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(FigureTexts.shared.label(figure: figure))
+                    MarkBadge(mark: figure.mark)
+                }
+                if let meaning = FigureTexts.shared.meaning(figure: figure) {
+                    Text(meaning).font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
         if let uri = FigureTexts.shared.gearUri(figure: figure), let openGear {

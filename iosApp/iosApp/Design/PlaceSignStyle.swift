@@ -32,6 +32,10 @@ struct PlaceSignStyle {
     static let paved = PlaceSignStyle(
         panel: Color(.placeSignPavedPanel), ink: .white, muted: Color(.placeSignPavedMuted), detail: .white.opacity(0.7),
         edge: .white.opacity(0.2))
+    /// A dive site's ring and line arrow, in a row and on a map: the dive sign's navy, or its pale blue in dark, where the navy wouldn't
+    /// show.
+    static let diveMark = Color(
+        UIColor { UIColor($0.userInterfaceStyle == .dark ? Color(.placeSignDiveMuted) : Color(.placeSignDivePanel)) })
     /// Diver-down navy with white lettering: a dive site.
     static let dive = PlaceSignStyle(
         panel: Color(.placeSignDivePanel), ink: .white, muted: Color(.placeSignDiveMuted), detail: Color(.placeSignDiveMuted),

@@ -23,11 +23,11 @@ A skipped goal SHALL stay in the card, with an empty panel, and SHALL be left ou
 - **THEN** the sentence reads "1 run to go, 3 days left" and the 40 km panel is empty and shows Skipped this week with Undo
 
 ### Requirement: A goal fills a panel
-On the Goals page each weekly goal, each longer goal with a running total and each club goal SHALL be a panel: its name, its figure as the largest text in it, what is left or how it stands against even pace, and a tinted fill from the leading edge as wide as the share done, closed by a solid violet line along the fill's foot. While the goal is counting, two notches SHALL mark where even pace stands, at the panel's top and foot, never through its words. On a phone panels SHALL run edge to edge; from 600dp of width they SHALL keep to the page's column. The whole panel SHALL open the goal and be read as its goal, value and target.
+On the Goals page each weekly goal, each longer goal with a running total and each club goal SHALL be a panel: its name, its figure as the largest text in it, what is left and, while the week is counting, how it stands against even pace ("18 km to go · On pace"; a longer goal shows pace alone), and a tinted fill from the leading edge as wide as the share done, closed by a solid violet line along the fill's foot. While the goal is counting, two notches SHALL mark where even pace stands, at the panel's top and foot, never through its words. A week SHALL NOT read as behind for a day that isn't over. On a phone panels SHALL run edge to edge; from 600dp of width they SHALL keep to the page's column. The whole panel SHALL open the goal and be read as its goal, value and target.
 
 #### Scenario: Midweek
 - **WHEN** on Thursday the athlete has run 22 of 40 km
-- **THEN** the panel reads "Run 40 km a week", "22 km" and "18 km to go", filled 55% across with the notches a little ahead of the fill
+- **THEN** the panel reads "Run 40 km a week", "22 km" and "18 km to go · On pace", filled 55% across with the notches a little ahead of the fill
 
 #### Scenario: Nothing yet
 - **WHEN** a goal's period has started and nothing has counted

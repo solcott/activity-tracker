@@ -209,12 +209,14 @@ private fun Timeline(
             modifier = Modifier.fillMaxSize(),
         ) {
             week?.let { yourWeek(it) }
-            uploadRows(state)
+            uploadRow(state)
             item {
                 RefreshStatus(
                     state.content,
                     UiError.Kind.LoadFeed,
                     onRetry = { state.eventSink(FeedEvent.Refresh) },
+                    // Its own row, clear of the card under it.
+                    Modifier.padding(bottom = 12.dp),
                     showProgress = showRefreshProgress,
                 )
             }

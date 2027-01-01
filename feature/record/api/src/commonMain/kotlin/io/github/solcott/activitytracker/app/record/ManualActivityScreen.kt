@@ -57,7 +57,7 @@ data class ManualActivityState(
 
     /** Save can be pressed: a duration is entered and every figure fits, the title and description fit, and nothing is saving. */
     val canSave: Boolean
-        get() = valid && !saving
+        get() = valid && !saving && !visibility.mustChoose
 
     /** The description, for Swift, whose export leaves out a member named `description` (dev/ios-swift-interop). */
     val about: TextFieldState
@@ -65,11 +65,11 @@ data class ManualActivityState(
 
     /** The bar (DESIGN.md "Save bar"): "Saves to your log", or "Can't save yet" while a figure can't be saved as typed. */
     override val publishTitle: AppText
-        get() = if (entry.hasProblem) EntryTexts.cantSave else ActivityFormTexts.publishTitle
+        get() = if (entry.hasProblem) EntryTexts.cantSave else ActivityFormTexts.publishTitle(visibility)
 
     /** The sport, who sees it and how many photos, or what to check or enter first. */
     override val publishLine: AppText
-        get() = entry.blocked ?: ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
+        get() = entry.blocked ?: ActivityFormTexts.publishLine(type.selected, visibility, details.media.size)
 
     override val publishLabel: AppText
         get() = LabelText.save(saving)

@@ -24,7 +24,10 @@ data class GoalPanelContent(
     val name: AppText,
     /** The total so far, the largest text in the panel: "22 km", "2 runs". */
     val figure: AppText,
-    /** What's left of a week, a longer goal's pace, "of 40 km" once met, or why there's no fill; null with nothing to add. */
+    /**
+     * What's left of a week and its pace ("18 km to go · On pace"), a longer goal's pace, "of 40 km" once met, or why there's no fill; null
+     * with nothing to add.
+     */
     val trailing: AppText?,
     /** How much of the panel is filled, 0 to 1: 1 once met, 0 set aside or not started. */
     val share: Double,
@@ -85,7 +88,8 @@ internal object GoalPanels {
         val trailing = trailing(standing, today, ::worded)
         // What's left follows from the value and target, so only the rest is added to them.
         val leftIsSaid = standing.met || standing.counting && standing.weekly
-        val more = listOfNotNull(MarkTexts.met.takeIf { standing.met }, trailing.takeUnless { leftIsSaid })
+        val weekPace = weekPace(standing, today)
+        val more = listOfNotNull(MarkTexts.met.takeIf { standing.met }, trailing.takeUnless { leftIsSaid }, weekPace)
         return GoalPanelContent(
             name = name,
             figure = worded(standing.value),
@@ -108,10 +112,18 @@ internal object GoalPanels {
             standing.upcoming -> starts(goal, club)
             standing.met -> AppText.named("goal_of_target", worded(standing.target.toLong()))
             standing.ended -> club?.let { ClubGoalTexts.outcome(it.status) }
-            standing.weekly -> toGo(goal, standing.target - standing.value, worded)
+            standing.weekly -> {
+                val left = toGo(goal, standing.target - standing.value, worded)
+                val pace = weekPace(standing, today)
+                if (left != null && pace != null) AppText.dotted(left, pace) else left
+            }
             else -> standing.period?.let { GoalTexts.pace(it, today) }
         }
     }
+
+    /** How a week that is counting stands against even pace, which the panel's notches mark; null for any other goal. */
+    private fun weekPace(standing: Standing, today: LocalDate): AppText? =
+        standing.period?.takeIf { standing.counting && standing.weekly }?.let { GoalTexts.pace(it, today, todayOpen = true) }
 
     /** Why a set aside goal has no fill: a pause the athlete chose says more than the skip it makes. */
     private fun setAsideLine(goal: GoalView): AppText =

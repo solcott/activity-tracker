@@ -245,7 +245,7 @@ fun RecordPresenter(
                 }
             },
             descriptions = describer.state(reminder),
-            mentions = mentions.state(form.mentions, visibility.fields.activity),
+            mentions = mentions.state(form.mentions, visibility.fields.mentionsAudience),
         )
 
     // Read in composition, so typing over or back under a limit publishes a new state.
@@ -394,7 +394,7 @@ fun RecordPresenter(
             }
 
             RecordEvent.Save -> {
-                if (!textsFit) return@RecordState
+                if (!textsFit || visibility.mustChoose) return@RecordState
                 error = null
                 flights.launch(RecordEvent.Save) {
                     // Paused and still saved: a refused publish leaves it here to try again or discard.
@@ -432,7 +432,7 @@ fun RecordPresenter(
                         navigator.pop()
                         navigator.goTo(ActivityDetailScreen(saved.value, suggestOnOpen = true))
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveRecording, e) }
                 }
             }
 

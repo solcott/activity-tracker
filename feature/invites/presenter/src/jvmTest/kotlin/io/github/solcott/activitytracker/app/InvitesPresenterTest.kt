@@ -52,7 +52,7 @@ class InvitesPresenterTest {
         val screen = AcceptInviteScreen(invite.uri.value)
         val navigator = FakeNavigator(screen)
         presenterTestOf({ AcceptInvitePresenter(screen, navigator, repos.invites, repos.defaults, repos.auth) }) {
-            val loaded = awaitUntil { it.content.data != null && it.title.text.isNotEmpty() }
+            val loaded = awaitUntil { it.canPublish && it.title.text.isNotEmpty() }
             assertEquals("Gravel loop", loaded.title.text.toString())
             loaded.eventSink(AcceptInviteEvent.Accept)
             navigator.awaitPop()

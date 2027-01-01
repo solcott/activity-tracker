@@ -159,6 +159,8 @@ class ExploreThroughHostTest {
 
         override suspend fun runAvatar() = Unit
 
+        override suspend fun runCommentDeletes(foreground: Flow<Boolean>) = Unit
+
         override val inbox = MutableStateFlow(InboxCounts())
 
         override suspend fun runInbox(foreground: Flow<Boolean>) = Unit

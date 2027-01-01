@@ -330,9 +330,10 @@ private fun CommentsLoading(state: CommentsState, modifier: Modifier = Modifier)
 }
 
 /**
- * The field to add a comment (feed/comments), at the Comments screen's foot: which comment it answers, with a way back to a top-level one,
- * who mentioned won't see it, the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put
- * the cursor in it, and [hint] replaces the field's "Add a comment" (a club thread's "Reply to Carol's thread"). [highlight] is the open
+ * The field to add a comment (feed/comments), at the Comments screen's foot, under "Comment deleted" with Undo while the viewer's last
+ * delete can be taken back, and that alone where they may only read: which comment it answers, with a way back to a top-level one, who
+ * mentioned won't see it, the field and Send, and why the last send, delete, hide or block failed. [focusRequester] lets the screen put the
+ * cursor in it, and [hint] replaces the field's "Add a comment" (a club thread's "Reply to Carol's thread"). [highlight] is the open
  * mention list's, which takes some keys from the field; [CommentComposerBar] draws the list itself.
  */
 @Composable
@@ -344,6 +345,16 @@ internal fun CommentComposer(
     hint: String? = null,
 ) {
     Column(modifier) {
+        state.undoDelete?.let { DeletedNotice(onUndo = { state.eventSink(CommentEvent.UndoDelete(it)) }) }
+        if (!state.readOnly) CommentField(state, highlight, focusRequester, hint)
+        state.error?.let { ErrorText(it) }
+    }
+}
+
+/** Which comment the field answers, who mentioned won't see it, the field and Send. */
+@Composable
+private fun CommentField(state: CommentsState, highlight: MentionHighlight, focusRequester: FocusRequester, hint: String?) {
+    Column {
         state.replyingTo?.let { parent ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -373,7 +384,6 @@ internal fun CommentComposer(
                 { state.eventSink(CommentEvent.Send) },
             )
         }
-        state.error?.let { ErrorText(it) }
     }
 }
 

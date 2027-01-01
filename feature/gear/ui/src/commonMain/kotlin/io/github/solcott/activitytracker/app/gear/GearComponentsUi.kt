@@ -72,12 +72,12 @@ import io.github.solcott.activitytracker.lexicon.app.GearView
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
-// The gear page's On it now, Mounted on and Yours only groups, and the owner's mount picker and unmount date (gear/gear-components).
+// The gear page's Parts fitted, Mounted on and Yours only groups, and the owner's mount picker and unmount date (gear/gear-components).
 
 /**
- * On it now: what's mounted on the item, each with its kind, main total and since date, opening its page; the owner gets each one's ⋯ menu
- * (Replace, Unmount) and Mount a component at the group's end, then Previous, a strip opening to what was mounted before. Mounted on, a
- * component's own page: what it was mounted on, oldest first.
+ * Parts fitted: what's mounted on the item, each with its kind, main total and since date, opening its page; the owner gets each one's ⋯
+ * menu (Replace, Unmount) and Mount a component at the group's end, then Previous, a strip opening to what was mounted before. Mounted on,
+ * a component's own page: what it was mounted on, oldest first.
  */
 @Composable
 internal fun ComponentGroups(state: GearState, page: GearPage) {

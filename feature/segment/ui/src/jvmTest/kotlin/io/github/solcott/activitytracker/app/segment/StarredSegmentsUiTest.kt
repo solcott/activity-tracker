@@ -99,9 +99,11 @@ class StarredSegmentsUiTest {
         }
         fun bounds(text: String) = onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val tile = onAllNodesWithTag(TestTags.SEGMENT_TILE, useUnmergedTree = true)
-        for (time in listOf("4:05", "1:02:45")) {
-            assertTrue(bounds(time).left >= bounds("Ridge Trail").left + LEAST_NAME, "$time is beside its name")
-        }
+        assertTrue(bounds("4:05").left >= bounds("Ridge Trail").left + LEAST_NAME, "4:05 is beside its name")
+        // Beside its time this name would take three lines or more.
+        val long = bounds("Mount Sanitas to Lion's Lair Full Traverse")
+        assertTrue(bounds("1:02:45").top >= long.bottom, "the time goes under the long name")
+        assertEquals(long.left, bounds("1:02:45").left)
         assertTrue(bounds("Ridge Trail").left > tile[0].fetchSemanticsNode().boundsInRoot.right)
 
         scale = 2f

@@ -29,13 +29,13 @@ struct FeatureLabelTextTests {
         #expect(read(VisibilityTexts.shared.activityNote(fields: locked)) == read(VisibilityTexts.shared.lockedNote(fields: locked)))
     }
 
-    @Test func onlyDeleteAndBlockAskFirst() throws {
+    @Test func onlyBlockAsksFirst() throws {
         let carol = AppText.Companion.shared.written(text: "Carol")
         let block = try #require(CommentsTexts.shared.confirmation(action: .BlockAuthor, author: carol))
         #expect(read(block.title) == "Block Carol?")
         #expect(read(block.confirm) == "Block")
-        let delete = try #require(CommentsTexts.shared.confirmation(action: .Delete, author: carol))
-        #expect(read(delete.confirm) == read(CommentsTexts.shared.label(action: .Delete)))
+        // A deleted comment can be undone, so it isn't asked about first (feed/comments).
+        #expect(CommentsTexts.shared.confirmation(action: .Delete, author: carol) == nil)
         #expect(CommentsTexts.shared.confirmation(action: .Hide, author: carol) == nil)
         #expect(CommentsTexts.shared.confirmation(action: .Report, author: carol) == nil)
     }

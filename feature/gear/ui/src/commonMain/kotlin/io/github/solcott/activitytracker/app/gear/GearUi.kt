@@ -78,7 +78,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A gear item's page (gear/gear-usage, gear/gear-redesign): who it is, the ledger led by its main total, its years as bars and its sports
  * as rows, what is on it now (or what it is mounted on), the owner's collections and links under Yours only, then the activities counted,
- * newest first. From Expanded the identity, By sport, On it now and Yours only stand in the 400dp side pane beside the ledger, the years
+ * newest first. From Expanded the identity, By sport, Parts fitted and Yours only stand in the 400dp side pane beside the ledger, the years
  * and the activities, once the item has usage or anything mounted (DESIGN.md "Wide windows").
  */
 @CircuitInject(GearScreen::class, SessionScope::class)
@@ -160,7 +160,7 @@ private fun LazyListScope.pageItems(
     }
 }
 
-/** The side pane of a wide window: the photo at the pane's width, the identity lines, By sport, On it now and Yours only. */
+/** The side pane of a wide window: the photo at the pane's width, the identity lines, By sport, Parts fitted and Yours only. */
 @Composable
 private fun PaneContent(state: GearState, page: GearPage) {
     Column {
@@ -218,7 +218,7 @@ private fun Identity(page: GearPage, wide: Boolean = false) {
             }
         }
     // The pane leads with the photo at its width; with none, the type's tile stays beside the name, as on a phone, so an empty
-    // placeholder doesn't push By sport and On it now down.
+    // placeholder doesn't push By sport and Parts fitted down.
     if (wide && gear.photo != null) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             photo(Modifier.fillMaxWidth().aspectRatio(PANE_PHOTO_RATIO))

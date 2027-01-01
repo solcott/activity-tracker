@@ -21,12 +21,13 @@ import kotlinx.datetime.TimeZone
 @OptIn(ExperimentalTestApi::class)
 class FeedUploadsUiTest {
     @Test
-    fun theRowCountsActivitiesAndOpensTheQueue() = runComposeUiTest {
+    fun theRowSaysWhatWasRefusedAndWhatIsUploadingAndOpensTheQueue() = runComposeUiTest {
         val events = mutableListOf<FeedEvent>()
         setContent { AppPreview(subUis = FilterPlaceholder) { FeedUi(FeedSamples.unsent.copy(eventSink = { events += it })) } }
         onNodeWithText("Uploading 1 activity and 950 imported · 3 other changes").performClick()
-        onNodeWithText("2 changes couldn't be published").performClick()
-        assertEquals(listOf<FeedEvent>(FeedEvent.OpenUploads, FeedEvent.OpenUploads), events)
+        onNodeWithText("2 changes couldn't be published").assertExists()
+        onNodeWithText("Review").assertExists()
+        assertEquals(listOf<FeedEvent>(FeedEvent.OpenUploads), events)
     }
 
     @Test
@@ -34,6 +35,7 @@ class FeedUploadsUiTest {
         val state = FeedSamples.unsent.copy(uploads = UploadSummary(other = 3))
         setContent { AppPreview(subUis = FilterPlaceholder) { FeedUi(state) } }
         onNodeWithText("Uploading 3 changes…").assertExists()
+        onNodeWithText("View").assertExists()
     }
 
     @Test

@@ -30,6 +30,7 @@ import kotlinx.collections.immutable.persistentListOf
  * @property landOn the comment or reply the page was opened at, listed now: the list scrolls to it, highlights it for a moment and moves a
  *   screen reader's focus to it, then sends [CommentEvent.Landed], which clears it, so it happens once.
  * @property notThere the comment the page was opened at isn't there for the viewer: a line over the comments says so, never why.
+ * @property undoDelete the viewer's comment just deleted here, while [CommentEvent.UndoDelete] can take that back; null once it can't.
  * @property mentions the field's mentions and the list an @ opens (feed/mentions); null where it takes none.
  */
 @Immutable
@@ -47,6 +48,7 @@ data class CommentsState(
     val mentions: MentionPickerState? = null,
     val landOn: AtUri? = null,
     val notThere: Boolean = false,
+    val undoDelete: AtUri? = null,
     val eventSink: (CommentEvent) -> Unit = {},
 )
 
@@ -76,8 +78,11 @@ sealed interface CommentEvent {
     /** Likes someone else's listed comment or reply [uri], or takes the viewer's like back (feed/comment-likes). */
     data class Like(val uri: AtUri) : CommentEvent
 
-    /** Deletes the viewer's own comment [uri]. */
+    /** Deletes the viewer's own comment [uri], which can be taken back for a while ([CommentsState.undoDelete]). */
     data class Delete(val uri: AtUri) : CommentEvent
+
+    /** Takes back the delete of the viewer's comment [uri]. */
+    data class UndoDelete(val uri: AtUri) : CommentEvent
 
     /** Hides someone else's comment [uri] on the viewer's own subject. */
     data class Hide(val uri: AtUri) : CommentEvent

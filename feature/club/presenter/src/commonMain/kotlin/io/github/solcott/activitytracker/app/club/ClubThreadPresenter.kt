@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.text.AppText
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionRepository
 import io.github.solcott.activitytracker.data.clubs.ClubDiscussionScopeMissingException
 import io.github.solcott.activitytracker.data.clubs.ClubModerationRepository
@@ -82,6 +83,7 @@ fun ClubThreadPresenter(
     discussions: ClubDiscussionRepository,
     feed: FeedRepository,
     activities: ActivityRepository,
+    commentDeletes: CommentDeletes,
     profiles: ProfileRepository,
     blocks: BlockRepository,
     reports: ReportRepository,
@@ -144,6 +146,7 @@ fun ClubThreadPresenter(
             screen.comment,
             feed,
             activities,
+            commentDeletes,
             blocks,
             reports,
             flights,
@@ -357,7 +360,8 @@ private fun CommentEvent.isReading(): Boolean =
         is CommentEvent.BlockAuthor,
         is CommentEvent.MuteAuthor,
         is CommentEvent.OpenMention,
-        is CommentEvent.Delete -> true
+        is CommentEvent.Delete,
+        is CommentEvent.UndoDelete -> true
         else -> false
     }
 

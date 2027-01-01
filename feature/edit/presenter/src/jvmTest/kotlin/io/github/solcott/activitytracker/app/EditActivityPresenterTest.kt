@@ -577,7 +577,7 @@ class EditActivityPresenterTest {
                 testFormy(db, clients),
                 BlueskyPostOperation(db, clients, Clock.System),
             )
-        val defaults = ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, zones.selfRecords), zones.selfRecords)
+        val defaults = ActivityDefaults(db, clients, ClubPrefsRepository(clients, Clock.System, zones.selfRecords), zones.selfRecords)
         val profiles = zones.profiles()
         val segments = testSegments(db, clients, zones.writer, zones.outbox, privacy, zones.tracks)
         val gearCollections = zones.gearCollections

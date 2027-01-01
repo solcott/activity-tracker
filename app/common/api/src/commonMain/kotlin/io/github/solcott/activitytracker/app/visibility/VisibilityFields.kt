@@ -49,8 +49,23 @@ data class VisibilityFields(
      * Who the activity's description mentions and [activity] leaves out (feed/mentions), a muted line under the choices; null for nobody.
      */
     val unseenMentions: AppText? = null,
+    /**
+     * Nobody is chosen yet, since the athlete's defaults aren't known (feed/activity-visibility, Defaults unreadable): the pickers say
+     * Choose, no category is offered and the form can't save. [activity] is Only me until then, so nothing reads it as wider.
+     */
+    val mustChoose: Boolean = false,
+    /** The athlete's defaults couldn't be read and this device has never seen them, which the note under the choices says. */
+    val defaultsUnread: Boolean = false,
     val eventSink: (VisibilityEvent) -> Unit = {},
 ) {
+    /** The activity's audience as its picker shows it; null while none is chosen ([mustChoose]). */
+    val chosen: String?
+        get() = activity.takeUnless { mustChoose }
+
+    /** Who the description's mentions are checked against: everyone while none is chosen, so nobody is said to be left out yet. */
+    val mentionsAudience: String
+        get() = chosen ?: Visibility.PUBLIC
+
     /** What the activity may be shown to: every visibility, widest first. */
     val activityOptions: ImmutableList<String>
         get() = ALL_VISIBILITIES

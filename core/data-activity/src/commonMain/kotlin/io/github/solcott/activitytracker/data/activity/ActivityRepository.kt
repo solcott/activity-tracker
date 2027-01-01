@@ -453,37 +453,6 @@ class ActivityRepository(
     }
 
     /**
-     * Deletes the viewer's own comment [uri] on [activity], listed as hidden ([hidden]) or not; someone else's is left alone. As with
-     * unliking, its URI is the same wherever it went and the activity may have changed visibility since, so it's deleted from the repo and
-     * the interactions space, the space only when the session can write `feed.comment` there; a delete of what isn't there counts as done.
-     * It leaves the list and the count at once ([LocalComments]), the count only while the AppView counts it, until the AppView drops it.
-     */
-    suspend fun deleteComment(activity: ActivityView, uri: AtUri, hidden: Boolean = false) =
-        deleteComment(activity.asSubject(), uri, hidden)
-
-    /** [deleteComment] on any [subject], an activity's or a post's (feed/posts). */
-    suspend fun deleteComment(subject: InteractionSubject, uri: AtUri, hidden: Boolean = false) {
-        if (uri.authority != clients.did.value) return
-        val rkey = requireNotNull(uri.rkey)
-        val club = subject.club
-        if (club != null) clients.requireClubDiscussionsFor(Nsid.FEED_COMMENT)
-        val previous = feed.localComments.change(subject.uri, uri, LocalComments.Want.Gone, listedHidden = hidden)
-        undoingOnFailure({ feed.localComments.restore(uri, previous) }) {
-            if (club != null) {
-                // A comment on a thread is only ever in the athlete's copy of the club's discussion space.
-                writer.delete(Nsid.FEED_COMMENT, rkey, clubDiscussionSpace(club))
-            } else {
-                writer.delete(Nsid.FEED_COMMENT, rkey)
-                if (clients.canWriteToSpaces(Nsid.FEED_COMMENT))
-                    writer.delete(Nsid.FEED_COMMENT, rkey, clients.tiers.uri(AthleteSpace.INTERACTIONS))
-            }
-        }
-        // A hidden comment was never counted.
-        if (!hidden) feed.updateCachedCounts(subject.uri, comments = -1)
-        outbox.drain()
-    }
-
-    /**
      * Hides ([hidden]) or unhides someone else's [comment] on the athlete's own [activity]; nothing happens if it already is, as far as
      * this session knows. A hide is a `feed.commentHide` at the rkey derived from the comment ([commentHideRkey]), placed like a like
      * ([interactionPlaceOf]), so one on a non-public activity needs the `space:` scope to cover `feed.commentHide` and is refused up front

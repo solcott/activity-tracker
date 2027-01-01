@@ -107,7 +107,7 @@ class ImportActivityNotesTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Dive.fit", bytes))
-            val read = awaitUntil { it.details != null }
+            val read = awaitUntil { it.details != null && !it.visibility.mustChoose }
             val details = assertNotNull(read.details)
             assertEquals("Turtle at the wall", details.description.text.toString())
 
@@ -155,7 +155,7 @@ class ImportActivityNotesTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("Dive.fit", bytes))
-            val read = awaitUntil { it.details != null }
+            val read = awaitUntil { it.details != null && !it.visibility.mustChoose }
             assertNotNull(read.details).description.clearText()
             read.eventSink(ImportActivityEvent.Save(defaultTitle = "Dive"))
             navigator.awaitPop()

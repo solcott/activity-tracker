@@ -36,7 +36,7 @@ fun VisibilityPicker(
     val labels = options.map { it to visibilityLabel(it) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         MenuField(
-            shown = labels.firstOrNull { it.first == selected }?.second.orEmpty(),
+            shown = labels.firstOrNull { it.first == selected }?.second ?: VisibilityTexts.choose.string(),
             label = label,
             items = labels.map { (value, name) -> AppMenuItem(name, checked = value == selected) { onSelect(value) } }.toImmutableList(),
             modifier = Modifier.fillMaxWidth(),

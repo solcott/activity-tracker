@@ -450,6 +450,7 @@ class SharedTextNamesTest {
                 FigureKey.entries
                     .filterNot { it in setOf(FigureKey.StreamAverage, FigureKey.LeftRight) }
                     .map { FigureTexts.label(Figure(it, FigureValue.Missing)) } +
+                FigureKey.entries.mapNotNull { FigureTexts.meaning(Figure(it, FigureValue.Missing)) } +
                 StreamKind.entries.map(StreamUnits::title) +
                 StatsGroupKind.entries.map(FigureTexts::group) +
                 AvgMaxMetric.entries.map(FigureTexts::avgMax) +
@@ -1075,6 +1076,7 @@ class SharedTextNamesTest {
                 } +
                     // The web sky's week (ui/web-shell).
                     SkyWeekTexts.description(week) +
+                    SkyWeekTexts.lastWeekLabel +
                     (SkyWeekTexts.thisWeek(week) + SkyWeekTexts.lastWeek(week)).flatMap { listOf(it.label, it.text) }
             } +
                 listOf(true, false).flatMap { record -> ShellAddChoices.choices(record).map { it.label } } +

@@ -210,7 +210,7 @@ While the upload waits out a rate limit, the feed SHALL say, beside what is stil
 - **THEN** the feed says 900 imported activities are waiting, paused
 
 ### Requirement: The feed counts activities uploading
-The feed's uploading row SHALL count activities, not writes: the athlete's own activities and edits apart from imported ones, plus how many other changes are uploading. Tapping it SHALL open the upload queue.
+The feed's uploading row SHALL count activities, not writes: the athlete's own activities and edits apart from imported ones, plus how many other changes are uploading. What is uploading and what was refused SHALL share one row, with the warning sign when something was refused and the action it opens in words: Review when something was refused, View otherwise. Tapping it SHALL open the upload queue.
 
 #### Scenario: Recording during an import
 - **WHEN** one recorded run and 950 imported activities are still uploading, along with 3 likes

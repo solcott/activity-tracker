@@ -247,7 +247,7 @@ class ImportLogbookPresenterTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            val read = awaitUntil { it.batch != null }
+            val read = awaitUntil { it.batch != null && !it.visibility.mustChoose }
 
             read.eventSink(ImportActivityEvent.ItemToggled(1))
             val one = awaitUntil { it.batch?.selectedCount == 2 }
@@ -301,7 +301,7 @@ class ImportLogbookPresenterTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            awaitUntil { it.batch != null }.eventSink(ImportActivityEvent.ItemToggled(1))
+            awaitUntil { it.batch != null && !it.visibility.mustChoose }.eventSink(ImportActivityEvent.ItemToggled(1))
             awaitUntil { it.batch?.selectedCount == 2 }.eventSink(ImportActivityEvent.FileZoneChanged(0, "America/Cancun"))
             val placed = awaitUntil { it.batch?.clocks?.singleOrNull()?.clock?.zone?.id == "America/Cancun" }
             placed.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(1 to "Afternoon Dive", 2 to "Evening Dive")))
@@ -356,7 +356,7 @@ class ImportLogbookPresenterTest {
             )
         }) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            val read = awaitUntil { it.batch != null }
+            val read = awaitUntil { it.batch != null && !it.visibility.mustChoose }
             assertFalse(read.originalTooLarge)
             read.eventSink(ImportActivityEvent.ItemToggled(1))
             awaitUntil { it.batch?.selectedCount == 2 }.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(2 to "Evening Dive")))
@@ -425,7 +425,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            awaitUntil { it.batch != null }.eventSink(ImportActivityEvent.FileZoneChanged(0, "UTC"))
+            awaitUntil { it.batch != null && !it.visibility.mustChoose }.eventSink(ImportActivityEvent.FileZoneChanged(0, "UTC"))
             val checked = awaitUntil {
                 it.batch?.clocks?.singleOrNull()?.clock?.zone?.id == "UTC" && it.duplicateCheck == DuplicateCheck.Done
             }
@@ -487,7 +487,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            awaitUntil { it.batch != null }.eventSink(ImportActivityEvent.FileZoneChanged(0, "UTC"))
+            awaitUntil { it.batch != null && !it.visibility.mustChoose }.eventSink(ImportActivityEvent.FileZoneChanged(0, "UTC"))
             val checked = awaitUntil {
                 it.batch?.clocks?.singleOrNull()?.clock?.zone?.id == "UTC" && it.duplicateCheck == DuplicateCheck.Done
             }
@@ -515,7 +515,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
                 .eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batchSaved != null }
             repos.activities.sync()
@@ -537,7 +537,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook("10:02")))
-            awaitUntil { it.preview != null }.eventSink(ImportActivityEvent.TimeZoneChanged("UTC"))
+            awaitUntil { it.preview != null && !it.visibility.mustChoose }.eventSink(ImportActivityEvent.TimeZoneChanged("UTC"))
             val checked = awaitUntil { it.preview?.clock?.zone?.id == "UTC" && it.duplicateCheck == DuplicateCheck.Done }
             assertEquals(DuplicateAction.Combine, checked.preview?.duplicate?.action)
             checked.eventSink(ImportActivityEvent.Save("Morning Dive"))
@@ -563,7 +563,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook("10:02")))
-            awaitUntil { it.preview != null }.eventSink(ImportActivityEvent.TimeZoneChanged("UTC"))
+            awaitUntil { it.preview != null && !it.visibility.mustChoose }.eventSink(ImportActivityEvent.TimeZoneChanged("UTC"))
             awaitUntil { it.preview?.clock?.zone?.id == "UTC" && it.duplicateCheck == DuplicateCheck.Done }
                 .eventSink(ImportActivityEvent.DuplicateActionChanged(0, DuplicateAction.ImportAnyway))
             awaitUntil { it.preview?.duplicate?.action == DuplicateAction.ImportAnyway }.eventSink(ImportActivityEvent.Save("Morning Dive"))
@@ -608,7 +608,7 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("two-computers.uddf", logbook("10:02", "10:03")))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             assertEquals(DuplicateAction.Combine, read.batch?.rows?.get(1)?.duplicate?.action)
             assertEquals(2, read.batch?.selectedCount)
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf(1 to "Morning Dive")))
@@ -787,7 +787,8 @@ class ImportLogbookPresenterTest {
         val navigator = FakeNavigator(ImportActivityScreen())
         presenterTestOf(presenter(repos, navigator)) {
             awaitItem().eventSink(ImportActivityEvent.FilePicked("logbook.uddf", logbook))
-            val read = awaitUntil { it.batch != null && it.gear?.selected == listOf(bcd) }
+            // No detail can be set before the defaults are read.
+            val read = awaitUntil { it.batch != null && it.gear?.selected == listOf(bcd) && !it.visibility.mustChoose }
             read.visibility.eventSink(VisibilityEvent.CategoryChanged(DetailCategory.GEAR, Visibility.PUBLIC))
             val public = awaitUntil { s ->
                 s.visibility.categories.any { it.category == DetailCategory.GEAR && it.visibility == Visibility.PUBLIC }

@@ -22,7 +22,7 @@ import io.github.solcott.activitytracker.app.ui.adaptive.StripMotion
 import io.github.solcott.activitytracker.app.ui.adaptive.flushStart
 import kotlinx.collections.immutable.toImmutableList
 
-/** Add activity's figures card: when, how long and how far lie open, with the rest under More figures (DESIGN.md "Activity form"). */
+/** Add activity's figures card: when, how long and how far lie open, with the rest under More details (DESIGN.md "Activity form"). */
 @Composable
 fun EntryFigures(fields: EntryFields, enabled: Boolean, modifier: Modifier = Modifier) {
     val send = fields.eventSink

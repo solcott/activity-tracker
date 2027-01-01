@@ -20,6 +20,12 @@ object VisibilityTexts {
         if (category == DetailCategory.CADENCE && !fields.runningForm) AppText.named("detail_category_cadence_only")
         else LabelText.detailCategory(category)
 
+    /** The activity's audience as a form names it, or [choose] while none is chosen ([VisibilityFields.mustChoose]). */
+    fun audience(fields: VisibilityFields): AppText = fields.chosen?.let(LabelText::visibility) ?: choose
+
+    /** What a picker shows with nothing chosen. */
+    val choose: AppText = AppText.named("visibility_choose")
+
     /** What a detail category covers, for the five whose name doesn't say it; null for the others. */
     fun categoryHelp(category: String): AppText? =
         when (category) {
@@ -89,7 +95,11 @@ object VisibilityTexts {
         }
 
     fun activityNote(fields: VisibilityFields): AppText =
-        if (fields.canChoose) AppText.named("activity_visibility_help") else lockedNote(fields)
+        when {
+            !fields.canChoose -> lockedNote(fields)
+            fields.defaultsUnread -> AppText.named("activity_visibility_defaults_unread")
+            else -> AppText.named("activity_visibility_help")
+        }
 
     /** Why [fields] can't be chosen: a session to sign in again, or a PDS without spaces, where signing in again wouldn't help. */
     fun lockedNote(fields: VisibilityFields): AppText =

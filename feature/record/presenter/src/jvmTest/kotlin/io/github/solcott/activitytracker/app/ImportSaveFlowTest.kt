@@ -121,7 +121,7 @@ class ImportSaveFlowTest {
         val sources = runs(4).mapIndexed { i, source -> if (i == 2) gated else source }
         presenterTestOf(presenter(repos)) {
             awaitItem().eventSink(ImportActivityEvent.FilesPicked(sources.toImmutableList()))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             gated.armed = true
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             awaitUntil { it.batch?.progress?.queued == 2 }
@@ -185,7 +185,7 @@ class ImportSaveFlowTest {
         val upload = CompletableDeferred<Unit>()
         presenterTestOf(presenter(repos)) {
             awaitItem().eventSink(ImportActivityEvent.FilesPicked(runs(2).toImmutableList()))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             fixture.putGate = upload
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             var started = false
@@ -214,7 +214,7 @@ class ImportSaveFlowTest {
         val repos = fixture.repos()
         presenterTestOf(presenter(repos)) {
             awaitItem().eventSink(ImportActivityEvent.FilesPicked(runs(2).toImmutableList()))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             val saved = awaitUntil { it.batchSaved != null }
             saved.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
@@ -237,7 +237,7 @@ class ImportSaveFlowTest {
         val runner = FailAfter(repos, repos.realRunner(), after = 3)
         presenterTestOf(presenter(repos, runner)) {
             awaitItem().eventSink(ImportActivityEvent.FilesPicked(sources.toImmutableList()))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             gated.armed = true
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             // The count saved and what's left to select come from separate flows, so wait for both rather than the first
@@ -268,7 +268,7 @@ class ImportSaveFlowTest {
         val runner = FailAfter(repos, repos.realRunner(), after = 3, queuedNext = true)
         presenterTestOf(presenter(repos, runner)) {
             awaitItem().eventSink(ImportActivityEvent.FilesPicked(sources.toImmutableList()))
-            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done }
+            val read = awaitUntil { it.batch != null && it.duplicateCheck == DuplicateCheck.Done && !it.visibility.mustChoose }
             gated.armed = true
             read.eventSink(ImportActivityEvent.SaveBatch(persistentMapOf()))
             val failed = awaitUntil { it.batch?.saveFailure != null && it.batch?.selectedCount == 2 }

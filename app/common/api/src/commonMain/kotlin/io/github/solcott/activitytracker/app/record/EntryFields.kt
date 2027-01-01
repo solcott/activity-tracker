@@ -79,7 +79,7 @@ data class EntryFields(
     /** The pace or speed that follows ("5:09 /km"); null without a distance, or for a sport that has neither. */
     val rate: AppText? = null,
     val units: UnitSystem = UnitSystem.Metric,
-    /** More figures is open. */
+    /** More details is open. */
     val moreOpen: Boolean = false,
     /**
      * The figures couldn't be read, or whether it's a manual entry couldn't: the strips say so and can't open, but for the When strip of a

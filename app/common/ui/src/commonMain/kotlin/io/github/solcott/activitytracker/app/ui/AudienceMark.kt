@@ -41,6 +41,17 @@ fun AudienceMark(audience: String, description: String?, icon: AudienceIcon, mod
     }
 }
 
+/** The mark of a stored [visibility] ("public", "followers"…), its word, description and icon as [VisibilityTexts] gives them. */
+@Composable
+fun AudienceMark(visibility: String, modifier: Modifier = Modifier) {
+    AudienceMark(
+        VisibilityTexts.mark(visibility).string(),
+        VisibilityTexts.markDescription(visibility).string(),
+        VisibilityTexts.markIcon(visibility),
+        modifier,
+    )
+}
+
 /** The app's icon for [this] tier's mark. */
 private fun AudienceIcon.appIcon(): AppIcon =
     when (this) {

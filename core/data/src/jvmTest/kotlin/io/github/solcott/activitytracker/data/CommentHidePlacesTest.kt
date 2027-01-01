@@ -203,7 +203,7 @@ class CommentHidePlacesTest {
         val public = s.bobs(Visibility.PUBLIC, comments = 1)
         val mine = commentOn(did, "3kc1").copy(hidden = true)
         served = GetActivity.Output(public, comments = listOf(mine, commentOn(Did("did:plc:carol"), "3kc3")))
-        s.activities.deleteComment(public, mine.uri, hidden = true)
+        s.deleteComment(public, mine.uri, hidden = true)
         assertEquals(1, s.cached(public).commentCount)
         assertEquals(1, s.feed.activity(public.uri).commentCount)
     }

@@ -46,7 +46,7 @@ struct ActivityPrivacySection<More: View>: View {
             VStack(alignment: .leading, spacing: 8) {
                 // Said once, whether the activity or (shown) a detail is for followers.
                 rows.note(
-                    VisibilityTexts.shared.followersNote(selected: fields.activity, approvesFollowers: fields.approvesFollowers)
+                    VisibilityTexts.shared.followersNote(selected: fields.chosen, approvesFollowers: fields.approvesFollowers)
                         ?? (detailsExpanded ? rows.categoriesFollowersNote : nil))
                 if detailsExpanded {
                     Text(.detailVisibilityHelp)
@@ -88,7 +88,8 @@ struct VisibilityRows {
             picker(
                 label,
                 name: name,
-                selection: Binding(get: { fields.activity }, set: { fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }),
+                selection: Binding(
+                    get: { fields.chosen ?? "" }, set: { fields.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }),
                 options: fields.activityOptions.elements(as: String.self)
             )
             if let line = fields.unseenMentions { Text(line).font(.footnote).foregroundStyle(.secondary) }
@@ -137,7 +138,10 @@ struct VisibilityRows {
     private func picker(_ label: some View, name: String, selection: Binding<String>, options: [String]) -> some View {
         AppPickerRow(
             name: name, selection: selection, options: options,
-            optionLabel: { AppStrings.string(LabelText.shared.visibility(visibility: $0)) }
+            // Empty while the athlete has yet to choose (`VisibilityFields.mustChoose`).
+            optionLabel: {
+                AppStrings.string($0.isEmpty ? VisibilityTexts.shared.choose : LabelText.shared.visibility(visibility: $0))
+            }
         ) {
             label
         }

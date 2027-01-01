@@ -10,6 +10,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
 import io.github.solcott.activitytracker.data.activity.BlueskyPostDelete
 import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.activity.FormyBulk
 import io.github.solcott.activitytracker.data.activity.FormyMirror
 import io.github.solcott.activitytracker.data.activity.FormySync
@@ -35,7 +36,9 @@ import io.github.solcott.activitytracker.data.di.signedInTestSession
 import io.github.solcott.activitytracker.data.feed.FeedDiscards
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feed.fakeGetComments
+import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
 import io.github.solcott.activitytracker.data.feedstate.LocalLikes
+import io.github.solcott.activitytracker.data.feedstate.asSubject
 import io.github.solcott.activitytracker.data.gear.GearCollections
 import io.github.solcott.activitytracker.data.gear.GearDefaults
 import io.github.solcott.activitytracker.data.gear.GearSaves
@@ -825,7 +828,18 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
         val blueskyPosts: BlueskyPostOperation,
         /** Deletes of those posts, which [outbox] runs. */
         val blueskyDeletes: BlueskyPostDelete,
+        /** Deletes of the athlete's comments, each held for a while first (feed/comments). */
+        val commentDeletes: CommentDeletes,
     ) {
+        /** Deletes [comment] on [subject] and ends its hold, so it's queued and sent. */
+        suspend fun deleteComment(subject: InteractionSubject, comment: AtUri, hidden: Boolean = false) {
+            commentDeletes.delete(subject, comment, hidden)
+            commentDeletes.queueHeld(all = true)
+        }
+
+        suspend fun deleteComment(activity: ActivityView, comment: AtUri, hidden: Boolean = false) =
+            deleteComment(activity.asSubject(), comment, hidden)
+
         /** A profile repository whose saves [outbox] sends. */
         fun profiles(clock: Clock = Clock.System) = ProfileRepository(clients, clock, Logger, profileSaves)
     }
@@ -947,7 +961,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 tracks,
                 sources,
                 devices,
-                ActivityDefaults(clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
+                ActivityDefaults(db, clients, ClubPrefsRepository(clients, Clock.System, selfRecords), selfRecords),
                 zones,
                 privacy,
                 routes,
@@ -970,6 +984,7 @@ class FakeAthletePds(val did: Did = Did("did:plc:alice"), private val dispatcher
                 inboxSeen,
                 blueskyPosts,
                 blueskyDeletes,
+                CommentDeletes(db, clients, writer, outbox, feed.state, clock, Logger),
             )
         }
     }

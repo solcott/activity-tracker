@@ -120,7 +120,7 @@ class ImportSharedActivityTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen(shared = shared))
         presenterTestOf(presenter(repos, navigator)) {
-            val read = awaitUntil { it.preview != null && it.shared?.loading == false }
+            val read = awaitUntil { it.canSave && it.shared?.loading == false }
             assertNull(read.shared?.note, "read from the file")
             assertEquals("Lunch loop", read.title.text.toString(), "the record's title")
             read.eventSink(ImportActivityEvent.Save(defaultTitle = null))
@@ -165,7 +165,7 @@ class ImportSharedActivityTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen(shared = shared))
         presenterTestOf(presenter(repos, navigator)) {
-            val read = awaitUntil { it.preview != null && it.shared?.loading == false }
+            val read = awaitUntil { it.canSave && it.shared?.loading == false }
             assertEquals(SharedImportNote.NoFile, read.shared?.note)
             read.eventSink(ImportActivityEvent.Save(defaultTitle = null))
             navigator.awaitPop()
@@ -191,7 +191,7 @@ class ImportSharedActivityTest {
         val repos = fixture.repos()
         val navigator = FakeNavigator(ImportActivityScreen(shared = shared))
         presenterTestOf(presenter(repos, navigator)) {
-            awaitUntil { it.preview != null && it.shared?.loading == false }.eventSink(ImportActivityEvent.Save(defaultTitle = null))
+            awaitUntil { it.canSave && it.shared?.loading == false }.eventSink(ImportActivityEvent.Save(defaultTitle = null))
             assertEquals(UiError.Kind.AlreadyBroughtIn, awaitUntil { it.error != null }.error?.kind)
             cancelAndIgnoreRemainingEvents()
         }

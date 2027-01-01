@@ -88,7 +88,7 @@ class ClubThreadInteractionsTest {
         val s = pds.session()
         val uri = s.activities.comment(thread.asSubject(), "Oops")
         writes.clear()
-        s.activities.deleteComment(thread.asSubject(), uri)
+        s.deleteComment(thread.asSubject(), uri)
         assertEquals(listOf("delete $space ${Nsid.FEED_COMMENT}/${uri.rkey}"), writes)
     }
 

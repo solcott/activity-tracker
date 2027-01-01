@@ -53,6 +53,7 @@ extension ScreenRegistry {
         registry.register(SegmentsAndGroupsScreen.self, SegmentsAndGroupsState.self) { state in SegmentsAndGroupsView(state: state) }
         registry.register(ClubsSettingsScreen.self, ClubsSettingsState.self) { state in ClubsSettingsView(state: state) }
         registry.register(AiUseScreen.self, AiUseState.self) { state in AiUseView(state: state) }
+        registry.register(HelpScreen.self, HelpState.self) { state in HelpView(state: state) }
         registry.register(OrganizationSettingsScreen.self, OrganizationSettingsState.self) { state in OrganizationSettingsView(state: state)
         }
         registry.register(VerifiedOrganizationsScreen.self, VerifiedOrganizationsState.self) { state in

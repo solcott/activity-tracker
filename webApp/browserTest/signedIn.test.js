@@ -154,7 +154,8 @@ test('an athlete signs in, imports an activity with a photo, edits and exports i
 
   await step('signs in at their own server', async () => {
     await page.goto(SITE)
-    await tap('Handle (e.g. you.bsky.social)')
+    // Its help is read out after its label.
+    await tap(/^Handle/)
     await page.keyboard.type(HANDLE, { delay: 50 })
     await page.keyboard.press('Enter')
     await page.waitForURL(`${PDS_PAGE}/**`, READY)

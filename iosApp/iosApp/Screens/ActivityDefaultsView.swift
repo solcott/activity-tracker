@@ -73,10 +73,14 @@ struct ActivityDefaultsView: View {
         let categories = defaults.categories.elements(as: CategoryVisibility.self)
         Section {
             ChoiceStripRow(
-                title: Text(.settingsDefaultsActivity), summary: Text(LabelText.shared.visibility(visibility: defaults.activity)),
+                title: Text(.settingsDefaultsActivity), summary: nil,
                 options: texts.activityOptions(defaults: defaults), selected: defaults.activity, enabled: state.canChange,
                 isOpen: .strip("activity", of: $open)
-            ) { defaults.eventSink(VisibilityEvent.ActivityChanged(visibility: $0)) }
+            ) {
+                AudienceMark(visibility: defaults.activity)
+            } choose: {
+                defaults.eventSink(VisibilityEvent.ActivityChanged(visibility: $0))
+            }
         }
         if !categories.isEmpty {
             Section {
@@ -84,10 +88,14 @@ struct ActivityDefaultsView: View {
                 ForEach(categories, id: \.category) { category in
                     ChoiceStripRow(
                         title: Text(VisibilityTexts.shared.categoryName(fields: defaults, category: category.category)),
-                        summary: Text(LabelText.shared.visibility(visibility: category.visibility)), options: options,
+                        summary: nil, options: options,
                         selected: category.visibility, enabled: state.canChange, isOpen: .strip(category.category, of: $open),
                         note: VisibilityTexts.shared.categoryHelp(category: category.category)
-                    ) { defaults.eventSink(VisibilityEvent.CategoryChanged(category: category.category, visibility: $0)) }
+                    ) {
+                        AudienceMark(visibility: category.visibility)
+                    } choose: {
+                        defaults.eventSink(VisibilityEvent.CategoryChanged(category: category.category, visibility: $0))
+                    }
                 }
             } header: {
                 SectionHeader(Text(.detailVisibilityHeading))

@@ -235,13 +235,13 @@ data class RecordState(
 
     /**
      * Whether [action]'s control can be used: none while saving; Start not while GPS searches, but always without location access, which it
-     * asks for (nothing searches until then); Save only while the texts fit.
+     * asks for (nothing searches until then); Save only while the texts fit and who sees it is chosen.
      */
     fun enabled(action: RecordAction): Boolean =
         !saving &&
             when (action) {
                 RecordAction.Start -> !hasPermission || !signal.searching
-                RecordAction.Save -> textsFit
+                RecordAction.Save -> textsFit && !visibility.mustChoose
                 else -> true
             }
 
@@ -259,11 +259,11 @@ data class RecordState(
 
     /** The Save step's bar (DESIGN.md "Save bar"): "Saves to your log". */
     override val publishTitle: AppText
-        get() = ActivityFormTexts.publishTitle
+        get() = ActivityFormTexts.publishTitle(visibility)
 
     /** The sport, who sees it and how many photos: "Ride · Followers · 2 photos". */
     override val publishLine: AppText
-        get() = ActivityFormTexts.publishLine(type.selected, visibility.activity, details.media.size)
+        get() = ActivityFormTexts.publishLine(type.selected, visibility, details.media.size)
 
     override val publishLabel: AppText
         get() = LabelText.save(saving)

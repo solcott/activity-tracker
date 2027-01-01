@@ -40,6 +40,24 @@ object SkyWeekTexts {
     /** Last week's seven days, Monday first. */
     fun lastWeek(week: WeekSummary): List<SkyDayText> = week.lastWeek.map { day(it, week) }
 
+    /** "Last week", over the far range's tallest peak in sight ([lastWeekDay]). */
+    val lastWeekLabel: AppText
+        get() = AppText.named("sky_last_week")
+
+    /**
+     * The day whose far peak carries [lastWeekLabel]: last week's tallest that stands clear of this week's peak on the same day. Null when
+     * none does, and the far range then shows nothing to name.
+     */
+    fun lastWeekDay(week: WeekSummary): Int? {
+        val near = thisWeek(week).map { if (it.toCome) 0f else it.share * SkyRanges.NEAR_TOP }
+        return lastWeek(week)
+            .map { it.share * SkyRanges.FAR_TOP }
+            .withIndex()
+            .filter { (day, height) -> height >= near[day] + CLEAR }
+            .maxByOrNull { it.value }
+            ?.index
+    }
+
     /** "This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h". */
     fun description(week: WeekSummary): AppText =
         AppText.named(
@@ -87,4 +105,7 @@ object SkyWeekTexts {
     /** "4 activities": the Your week card's spoken count, the same words. */
     private const val ACTIVITIES = "your_week_spoken_activities"
     private const val MINUTES_PER_HOUR = 60L
+
+    /** How far a far peak stands over the near one to be named, as a share of the ranges' height. */
+    private const val CLEAR = 0.1f
 }

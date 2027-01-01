@@ -24,7 +24,7 @@ struct ActivityFormsSnapshotTests {
     nonisolated private static let manualSamples = ["loaded", "invalid", "spacesUnsupported"]
     nonisolated private static let manualVariants = [
         "full", "imperial", "saving", "noSubSports", "tooLong", "permissionsSignInAgain", "strength",
-        "moreFigures", "figuresWrong", "everyFigureWrong", "climb", "poolSwim", "dive", "longPlaces",
+        "mustChoose", "moreFigures", "figuresWrong", "everyFigureWrong", "climb", "poolSwim", "dive", "longPlaces",
     ]
     nonisolated private static let siteSamples = ["loading", "failed", "loaded", "invalid", "insideZone", "duplicate"]
     nonisolated private static let siteVariants = [

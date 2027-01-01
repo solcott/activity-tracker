@@ -99,6 +99,12 @@ struct LineChartView: View, Equatable {
             }
         }
         .chartOverlay { proxy in
+            GeometryReader { geometry in
+                ChartMarkLabelsView(chart: chart, proxy: proxy, geometry: geometry)
+            }
+            .allowsHitTesting(false)
+        }
+        .chartOverlay { proxy in
             // A sparkline draws no bands, as the shared chart draws none on one.
             if interactive {
                 GeometryReader { geometry in
@@ -288,30 +294,15 @@ struct LineChartView: View, Equatable {
         }
     }
 
-    /// Each marked moment, labelled beside its line inside the plot: a switch at the top, a warning in red at the bottom, a rule (a goal's
-    /// Today) in ink at the top.
+    /// Each marked moment's line; `ChartMarkLabelsView` draws their labels over the plot, clear of every line.
     @ChartContentBuilder
     private func momentMarks() -> some ChartContent {
         let marks: [ChartMark] = (0..<chart.markCount).map { chart.markAt(index: $0) }
         ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-            let color: Color = mark.warning ? Color.error : mark.rule ? Color(.secondaryLabel) : Color(.systemTeal)
-            let labelStyle: AnyShapeStyle = mark.rule && !mark.warning ? AnyShapeStyle(.chartMuted) : AnyShapeStyle(color)
-            let alignment: Alignment = mark.warning ? .bottom : .top
             RuleMark(x: .value("x", mark.x))
-                .foregroundStyle(color)
+                .foregroundStyle(mark.lineColor)
                 .lineStyle(StrokeStyle(lineWidth: 1))
-                .annotation(
-                    position: mark.rule && isLate(mark) ? .leading : .trailing, alignment: alignment, spacing: 3,
-                    overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
-                ) {
-                    Text(mark.label).font(.caption2.weight(.semibold)).foregroundStyle(labelStyle).fixedSize()
-                }
         }
-    }
-
-    /// Whether a rule stands in the chart's last stretch, where a goal's even pace climbs to its top: its text goes before the line there.
-    private func isLate(_ mark: ChartMark) -> Bool {
-        mark.x - chart.xMin > (chart.xMax - chart.xMin) * 0.7
     }
 
     /// The average, dashed across the chart where the chart has one (an activity card's line), and the bottom axis's line, which the
@@ -436,6 +427,51 @@ private struct ChartBreakLabelsView: View {
 
     static func width(_ text: String, _ font: UIFont) -> CGFloat {
         ceil((text as NSString).size(withAttributes: [.font: font]).width)
+    }
+}
+
+extension ChartMark {
+    fileprivate var lineColor: Color { warning ? Color.error : rule ? Color(.secondaryLabel) : Color(.systemTeal) }
+}
+
+/// The labels beside a chart's marked moments, inside the plot: a switch at the top, a warning in red at the bottom, a rule (a goal's
+/// Today) in ink at the top. Each is on the page's ground, and Kotlin places them clear of the other moments' lines and labels
+/// (`LineChart.markLabels`), as the shared chart does.
+private struct ChartMarkLabelsView: View {
+    let chart: LineChart
+    let proxy: ChartProxy
+    let geometry: GeometryProxy
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private static var padding: CGFloat { 3 }
+
+    var body: some View {
+        if chart.markCount > 0, let plot = proxy.plotFrame {
+            let sized = UIFont.preferredFont(
+                forTextStyle: .caption2,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize)))
+            let font = UIFont.systemFont(ofSize: sized.pointSize, weight: .semibold)
+            let frame = geometry[plot]
+            let marks: [ChartMark] = (0..<chart.markCount).map { chart.markAt(index: $0) }
+            let texts = marks.map { AppStrings.string($0.label) }
+            let widths = texts.map { ChartBreakLabelsView.width($0, font) + Self.padding * 2 }
+            let places = chart.markLabels(
+                linesPx: marks.map { Float((proxy.position(forX: $0.x) ?? 0) + frame.minX) }, labelWidths: widths.map { Float($0) },
+                from: Float(frame.minX), to: Float(frame.maxX), gapPx: 2)
+            let height = ceil(font.lineHeight)
+            ForEach(Array(marks.enumerated()), id: \.offset) { index, mark in
+                let place = places[index]
+                let inset = (CGFloat(place.row) + 0.5) * height
+                Text(verbatim: texts[index])
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(mark.rule && !mark.warning ? AnyShapeStyle(.chartMuted) : AnyShapeStyle(mark.lineColor))
+                    .fixedSize()
+                    .frame(width: widths[index], height: height)
+                    .background(Color(.systemBackground).opacity(0.85), in: RoundedRectangle(cornerRadius: 4))
+                    .position(
+                        x: CGFloat(place.left) + widths[index] / 2, y: mark.warning ? frame.maxY - inset : frame.minY + inset)
+            }
+        }
     }
 }
 

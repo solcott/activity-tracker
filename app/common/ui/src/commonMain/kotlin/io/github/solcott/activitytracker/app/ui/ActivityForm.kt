@@ -351,7 +351,7 @@ fun ActivityFormVisibilityStrip(
     ) {
         UnseenMentionsUnder(fields, gap = 12.dp) {
             VisibilityPicker(
-                fields.activity,
+                fields.chosen,
                 onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
                 approvesFollowers = fields.approvesFollowers,
                 modifier = Modifier.fillMaxWidth(),

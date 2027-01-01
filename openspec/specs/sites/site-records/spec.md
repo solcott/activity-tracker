@@ -272,7 +272,7 @@ The band SHALL show at every sheet height, because the sign heads the sheet, and
 - **THEN** the sign has no band
 
 ### Requirement: Cave and cavern sites carry the line arrow
-Wherever a dive site shows its violet ring as a place mark (`PlaceRow`, browse's selection card, an activity's site row), a cave or cavern site's ring SHALL hold the line arrow, cave diving's directional marker, in the same violet. The line arrow is a triangle with a straight back, pointing right, with two slots that each end in a round hole: one cut in from the top edge and one from the bottom. Its row's line SHALL read "Cave · Dive site" or "Cavern · Dive site". On the browse map and the site page's map, the arrow SHALL be drawn at the site's centre inside its circle. The mark SHALL be decorative to screen readers, since the line names the type.
+Wherever a dive site shows its navy ring as a place mark (`PlaceRow`, browse's selection card, an activity's site row), a cave or cavern site's ring SHALL hold the line arrow, cave diving's directional marker, in the ring's colour. The ring SHALL be the dive sign's navy, or its pale blue on a dark page. The line arrow is a triangle with a straight back, pointing right, with two slots that each end in a round hole: one cut in from the top edge and one from the bottom. Its row's line SHALL read "Cave · Dive site" or "Cavern · Dive site". On the browse map and the site page's map, the arrow SHALL be drawn at the site's centre inside its circle. The mark SHALL be decorative to screen readers, since the line names the type.
 
 #### Scenario: Browse list
 - **WHEN** Explore lists Devil's Eye (a cave), Blue Grotto (a cavern) and Vortex Spring (no type)

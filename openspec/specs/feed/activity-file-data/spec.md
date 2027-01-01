@@ -29,7 +29,7 @@ An imported activity's FTP, intensity factor, training stress score, aerobic and
 - **THEN** its training load holds exercise load 187, stamina start 100, end 70 and minimum 48, and sweat loss 764 ml, and the activity record holds none of them
 
 ### Requirement: Training load shown only to viewers its place admits
-The activity's page SHALL show its training load only to viewers who may see its zones.
+The activity's page SHALL show its training load only to viewers who may see its zones. Each figure whose name an athlete may not know, such as FTP, intensity factor and training stress score, SHALL have a line under it saying what it means.
 
 #### Scenario: Follower without training access
 - **WHEN** a follower opens a Public ride whose training load is stored in the athlete's `self` space

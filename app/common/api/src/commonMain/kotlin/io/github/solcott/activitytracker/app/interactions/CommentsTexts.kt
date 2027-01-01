@@ -45,9 +45,9 @@ enum class CommentRowKind {
 /** One item of a comment's "…" menu: its words, what it does to [comment], and whether it reads as destructive. */
 @Immutable
 data class CommentMenuItem(val label: AppText, val action: CommentAction, val comment: AtUri, val destructive: Boolean) {
-    /** Delete and Block author ask first ([CommentsTexts.deleteTitle], [CommentsTexts.blockTitle]). */
+    /** Block author asks first ([CommentsTexts.blockTitle]); a delete can be undone instead ([CommentsTexts.deleted]). */
     val confirms: Boolean
-        get() = action == CommentAction.Delete || action == CommentAction.BlockAuthor
+        get() = action == CommentAction.BlockAuthor
 
     /** What choosing it sends once confirmed; null for Report, which opens the report sheet. */
     fun event(): CommentEvent? =
@@ -330,11 +330,12 @@ object CommentsTexts {
     val more: AppText
         get() = AppText.named("comment_more")
 
-    val deleteTitle: AppText
-        get() = AppText.named("delete_comment_title")
+    /** "Comment deleted", over the field while [undo] can take it back ([CommentsState.undoDelete]). */
+    val deleted: AppText
+        get() = AppText.named("comment_deleted")
 
-    val deleteMessage: AppText
-        get() = AppText.named("delete_comment_message")
+    val undo: AppText
+        get() = AppText.named("comment_delete_undo")
 
     /** "Block Carol?", naming the comment's [author]. */
     fun blockTitle(author: AppText): AppText = BlockTexts.confirmTitle(author)
@@ -349,12 +350,11 @@ object CommentsTexts {
         get() = AppText.named("action_cancel")
 
     /**
-     * What [action] asks before it's done, naming the comment's [author] where it needs to: Delete and Block author ask
-     * ([CommentMenuItem.confirms]); every other action is done at once, and asks nothing.
+     * What [action] asks before it's done, naming the comment's [author]: only Block author asks ([CommentMenuItem.confirms]). Every other
+     * action is done at once, since each can be taken back.
      */
     fun confirmation(action: CommentAction, author: AppText): CommentConfirmation? =
         when (action) {
-            CommentAction.Delete -> CommentConfirmation(deleteTitle, deleteMessage, label(CommentAction.Delete))
             CommentAction.BlockAuthor -> CommentConfirmation(blockTitle(author), blockMessage, blockConfirm)
             else -> null
         }

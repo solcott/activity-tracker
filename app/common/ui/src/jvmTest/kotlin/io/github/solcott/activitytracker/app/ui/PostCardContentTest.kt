@@ -247,16 +247,8 @@ class PostCardContentTest {
     }
 
     @Test
-    fun onlyDeleteAndBlockAskFirst() {
+    fun onlyBlockAsksFirst() {
         val carol = AppText.written("Carol")
-        assertEquals(
-            CommentConfirmation(
-                AppText.named("delete_comment_title"),
-                AppText.named("delete_comment_message"),
-                AppText.named("detail_delete"),
-            ),
-            CommentsTexts.confirmation(CommentAction.Delete, carol),
-        )
         assertEquals(
             CommentConfirmation(
                 AppText.named("block_confirm_title", carol),
@@ -266,7 +258,7 @@ class PostCardContentTest {
             CommentsTexts.confirmation(CommentAction.BlockAuthor, carol),
         )
         val asking = CommentAction.entries.filter { CommentsTexts.confirmation(it, carol) != null }
-        assertEquals(listOf(CommentAction.Delete, CommentAction.BlockAuthor), asking)
+        assertEquals(listOf(CommentAction.BlockAuthor), asking)
         val menu = CommentsTexts.menu(CommentAction.entries.toSet(), AtUri("at://did:plc:carol/app.activitytracker.feed.comment/1"))
         assertEquals(menu.filter { it.confirms }.map { it.action }, asking, "the items that confirm are the ones with a confirmation")
     }
@@ -297,8 +289,8 @@ class PostCardContentTest {
                     CommentsTexts.placeholder,
                     CommentsTexts.send,
                     CommentsTexts.more,
-                    CommentsTexts.deleteTitle,
-                    CommentsTexts.deleteMessage,
+                    CommentsTexts.deleted,
+                    CommentsTexts.undo,
                     CommentsTexts.blockTitle(AppText.written("Carol")),
                     CommentsTexts.blockMessage,
                     CommentsTexts.blockConfirm,

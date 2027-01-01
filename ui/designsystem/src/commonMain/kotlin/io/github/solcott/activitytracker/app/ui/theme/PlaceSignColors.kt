@@ -1,7 +1,11 @@
 package io.github.solcott.activitytracker.app.ui.theme
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 /**
  * A place sign's colours (DESIGN.md "Place sign"): its [panel], the [ink] of its name and figures, the [muted] ink of its kicker and
@@ -31,6 +35,15 @@ class PlaceSignColors private constructor(val panel: Color, val ink: Color, val 
                 detail = Color(0xB3FFFFFF),
                 edge = Color(0x33FFFFFF),
             )
+
+        /**
+         * A dive site's ring and line arrow, in a row and on a map: the dive sign's navy, or its pale blue on a dark surface, where the
+         * navy wouldn't show.
+         */
+        val diveMark: Color
+            @Composable @ReadOnlyComposable get() = if (MaterialTheme.colorScheme.surface.luminance() < HALF) Dive.muted else Dive.panel
+
+        private const val HALF = 0.5f
 
         /** Diver-down navy with white lettering: a dive site. */
         val Dive: PlaceSignColors =

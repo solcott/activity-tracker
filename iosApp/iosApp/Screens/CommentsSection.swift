@@ -4,7 +4,7 @@ import SwiftUI
 /// (`CommentsTexts.rows`): the count, then each thread a run of rows on the open page split from the next by a hairline, or, not `open`, a
 /// section of the system's grouped list: its comment or "Comment unavailable", its replies indented past the comment's avatar with hairlines from there, the
 /// viewer's just-sent replies and "View n more replies"; the viewer's just-sent comments, each a section of its own; hidden comments
-/// dimmed with their note, Reply, the like, and a menu whose Delete and Block author ask first; then the next page's progress or failure.
+/// dimmed with their note, Reply, the like, and a menu whose Block author asks first (a delete can be undone, `CommentComposer`); then the next page's progress or failure.
 /// The field is `CommentComposer`, at the Comments screen's foot. It is the screen's whole `List`, with the screen's own `top` rows over
 /// the count, so its paging and confirmations hang on the list rather than on a section that may be empty or scrolled away.
 ///

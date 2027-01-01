@@ -27,8 +27,8 @@ import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * A gear item's page (gear/gear-usage, gear-redesign): the ledger led by the main total, the year bars and their selection, On it now with
- * the owner's menus, Yours only, the activities, and Edit for the owner.
+ * A gear item's page (gear/gear-usage, gear-redesign): the ledger led by the main total, the year bars and their selection, Parts fitted
+ * with the owner's menus, Yours only, the activities, and Edit for the owner.
  */
 @OptIn(ExperimentalTestApi::class)
 class GearUiTest {
@@ -82,7 +82,7 @@ class GearUiTest {
     @Test
     fun onItNowListsTheComponentsWithMenusAndMountForTheOwner() =
         show(GearSamples.components) {
-            scrollTo("On it now")
+            scrollTo("Parts fitted")
             onNodeWithText("Chain #4").assertExists()
             onNodeWithText("Since Jul 1, 2026").assertExists()
             onNodeWithContentDescription("Actions for Chain #4").assertExists()

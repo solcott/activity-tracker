@@ -157,7 +157,7 @@ struct FeedPage: View {
 
     /// The rows under the filters once the feed has loaded: the uploads, a failed refresh and a failed action.
     @ViewBuilder private var statusRows: some View {
-        FeedUploadRows(uploads: state.uploads) { send(FeedEvent.OpenUploads.shared) }
+        FeedUploadRow(uploads: state.uploads) { send(FeedEvent.OpenUploads.shared) }
         // The pull's own spinner shows a refresh running; a failed one says why here, with Retry.
         RefreshStatusView(state: state.content, errorKind: .LoadFeed, showsProgress: false, retry: refresh).listStatusRow()
         ListErrorRow(state.error)
@@ -260,32 +260,42 @@ struct FeedPage: View {
     }
 }
 
-/// The upload rows over the timeline (data/outbox): the changes the server refused, in red, and what is uploading with the imports'
-/// and the server's pauses under it, each opening the upload queue.
-struct FeedUploadRows: View {
+/// The upload row over the timeline (data/outbox), which opens the upload queue: the changes the server refused first, marked with a
+/// warning sign, then what is uploading with the imports' and the server's pauses under it, and "Review" or "View" at its end.
+struct FeedUploadRow: View {
     let uploads: UploadSummary
     let open: () -> Void
     @Environment(\.clock) private var clock
 
     var body: some View {
-        if let refused = FeedUploadTexts.shared.refused(uploads: uploads) {
-            AppTextButton(refused, action: open)
-                .tint(.error)
-                .listStatusRow()
-        }
-        if let uploading = FeedUploadTexts.shared.uploading(uploads: uploads) {
+        if let action = FeedUploadTexts.shared.action(uploads: uploads) {
+            let refused = FeedUploadTexts.shared.refused(uploads: uploads)
+            // The label's own colours, since a button's label takes its tint for primary and secondary.
             Button(action: open) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(uploading).font(.footnote)
-                    if let paused = FeedUploadTexts.shared.importsPaused(uploads: uploads) {
-                        Text(paused).font(.footnote).foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    if refused != nil {
+                        Image(AppIcon.warning).foregroundStyle(Color.error).accessibilityHidden(true)
                     }
-                    if let until = FeedUploadTexts.shared.pausedUntil(uploads: uploads, now: clock.now, zone: clock.kotlinZone) {
-                        clock.text(until).font(.footnote).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let refused {
+                            Text(refused).font(.subheadline).foregroundStyle(Color(.label))
+                        }
+                        if let uploading = FeedUploadTexts.shared.uploading(uploads: uploads) {
+                            Text(uploading)
+                                .font(refused == nil ? .subheadline : .footnote)
+                                .foregroundStyle(Color(refused == nil ? .label : .secondaryLabel))
+                        }
+                        if let paused = FeedUploadTexts.shared.importsPaused(uploads: uploads) {
+                            Text(paused).font(.footnote).foregroundStyle(Color(.secondaryLabel))
+                        }
+                        if let until = FeedUploadTexts.shared.pausedUntil(uploads: uploads, now: clock.now, zone: clock.kotlinZone) {
+                            clock.text(until).font(.footnote).foregroundStyle(Color(.secondaryLabel))
+                        }
                     }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(action).font(.subheadline)
                 }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)

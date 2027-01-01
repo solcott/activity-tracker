@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.solcott.activitytracker.app.ui.VisibilityBadge
 import io.github.solcott.activitytracker.app.ui.adaptive.AppStat
+import io.github.solcott.activitytracker.app.ui.string
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -86,19 +87,22 @@ private fun valueText(value: FigureValue, style: TextStyle) =
  */
 @Composable
 internal fun FigureRow(figure: Figure, modifier: Modifier = Modifier) {
-    LabelValueRow(figureLabel(figure), figureText(figure.value), modifier, figure.mark)
+    LabelValueRow(figureLabel(figure), figureText(figure.value), modifier, figure.mark, FigureTexts.meaning(figure)?.string())
 }
 
 @Composable
-fun LabelValueRow(label: String, value: String, modifier: Modifier = Modifier, mark: String? = null) {
+fun LabelValueRow(label: String, value: String, modifier: Modifier = Modifier, mark: String? = null, meaning: String? = null) {
     Row(
         modifier.fillMaxWidth().padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
-            mark?.let { VisibilityBadge(it) }
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyMedium)
+                mark?.let { VisibilityBadge(it) }
+            }
+            meaning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         // Measured before the label, so it keeps its width; capped so a long one (a sensor's name) wraps rather than crowd the label out.
         Text(

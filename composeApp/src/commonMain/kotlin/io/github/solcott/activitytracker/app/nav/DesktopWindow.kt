@@ -73,6 +73,7 @@ enum class DesktopCommand {
     Forward,
     ToggleSidebar,
     FocusSearch,
+    Help,
 }
 
 /**

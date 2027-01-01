@@ -88,7 +88,7 @@ class CommentPagesTest {
         served = GetActivity.Output(activity, comments = comments(70, mine, ownAt = 65))
         assertTrue(mine in s.allPages(activity)[2], "on the third page")
 
-        s.activities.deleteComment(activity, mine.uri)
+        s.deleteComment(activity, mine.uri)
         // The screen reloads before the AppView has indexed the delete.
         assertEquals(69, s.feed.activity(activity.uri).commentCount)
         assertEquals(listOf(listOf(mine.uri.value)), pds.lookups, "looked up without loading the third page")
@@ -102,7 +102,7 @@ class CommentPagesTest {
         val activity = s.cache(view(bob, "3kbob", comments = 70))
         served = GetActivity.Output(activity, comments = comments(70, mine, ownAt = 65))
         s.allPages(activity)
-        s.activities.deleteComment(activity, mine.uri)
+        s.deleteComment(activity, mine.uri)
 
         served = GetActivity.Output(activity.copy(commentCount = 69), comments = comments(70).filterNot { it.uri.rkey == "3kc065" })
         assertEquals(69, s.feed.activity(activity.uri).commentCount, "the AppView's count, not one lower again")
@@ -177,7 +177,7 @@ class CommentPagesTest {
         served = GetActivity.Output(activity, comments = top + mine)
         assertEquals(listOf(mine), s.allThreads(activity)[35].replies, "listed in bob's thread, on the second page")
 
-        s.activities.deleteComment(activity, mine.uri)
+        s.deleteComment(activity, mine.uri)
         assertEquals(40, s.feed.activity(activity.uri).commentCount)
         assertEquals(listOf(listOf(mine.uri.value)), pds.lookups)
         val thread = s.allThreads(activity)[35]

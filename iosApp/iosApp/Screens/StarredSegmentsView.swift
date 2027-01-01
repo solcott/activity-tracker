@@ -72,14 +72,24 @@ private struct StarredRow<Star: View>: View {
     /// The least width the name keeps beside the time.
     private static var leastName: CGFloat { 100 }
 
-    /// The width the words need beside the time: `leastName`, or the name's longest word where that is wider, so none breaks apart.
+    /// The width the words need beside the time: `leastName`, or more where the name's longest word is wider, so none breaks apart, or
+    /// its two lines are.
     private var leastWords: CGFloat {
         let font = UIFont.preferredFont(
             forTextStyle: .headline, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize)))
         let words = name.split(whereSeparator: \.isWhitespace).map {
             NSString(string: String($0)).size(withAttributes: [.font: font]).width.rounded(.up)
         }
-        return max(Self.leastName, words.max() ?? 0)
+        return max(Self.leastName, words.max() ?? 0, twoLines(font))
+    }
+
+    /// The least width that holds the name on two lines: a longer one has the time under it rather than wrapping to three or four.
+    private func twoLines(_ font: UIFont) -> CGFloat {
+        let words = name.split(whereSeparator: \.isWhitespace).map(String.init)
+        func width(_ part: ArraySlice<String>) -> CGFloat {
+            NSString(string: part.joined(separator: " ")).size(withAttributes: [.font: font]).width.rounded(.up)
+        }
+        return (1...max(1, words.count)).map { max(width(words.prefix($0)), width(words.dropFirst($0))) }.min() ?? 0
     }
 
     private var name: String { PlaceNameTexts.shared.currentName(segment: segment) }

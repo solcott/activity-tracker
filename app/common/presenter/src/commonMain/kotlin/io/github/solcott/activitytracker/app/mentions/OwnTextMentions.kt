@@ -53,4 +53,4 @@ class OwnTextMentions(private val feed: FeedRepository, private val units: Units
 
 /** These choices with the line about whoever [mentions] names and they leave out (feed/activity-visibility). */
 fun VisibilityFields.saying(mentions: MentionComposer): VisibilityFields =
-    copy(unseenMentions = MentionTexts.unseenBelowChoices(mentions.people, activity))
+    copy(unseenMentions = MentionTexts.unseenBelowChoices(mentions.people, mentionsAudience))

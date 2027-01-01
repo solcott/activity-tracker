@@ -37,6 +37,20 @@ object FigureTexts {
         }
     }
 
+    /** What a training load figure means, in a line under its label, for those an athlete may not know by name; null for any other. */
+    fun meaning(figure: Figure): AppText? =
+        when (figure.key) {
+            FigureKey.Ftp -> "page_ftp_meaning"
+            FigureKey.IntensityFactor -> "page_intensity_factor_meaning"
+            FigureKey.TrainingStressScore -> "page_tss_meaning"
+            FigureKey.AerobicEffect -> "page_aerobic_effect_meaning"
+            FigureKey.AnaerobicEffect -> "page_anaerobic_effect_meaning"
+            FigureKey.ExerciseLoad -> "page_exercise_load_meaning"
+            FigureKey.Stamina -> "page_stamina_meaning"
+            FigureKey.Hrv -> "page_hrv_meaning"
+            else -> null
+        }?.let { AppText.named(it) }
+
     /** A stats group's name. */
     fun group(kind: StatsGroupKind): AppText =
         AppText.named(

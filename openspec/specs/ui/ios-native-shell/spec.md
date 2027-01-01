@@ -204,6 +204,17 @@ On iPad the tabs SHALL be sidebar-adaptable: the sidebar SHALL open with an Add 
 - **WHEN** the athlete belongs to no club
 - **THEN** the sidebar shows no Your clubs section
 
+### Requirement: Keyboard shortcuts on iPad
+With a hardware keyboard the iOS app SHALL answer desktop's shortcuts for what it offers: ⌘N New activity, ⌘O Import a file, ⌘F Find athletes, ⌘1 to ⌘4 Feed, Explore, Clubs and You, each where it was left, and ⌘, Settings. Help SHALL open Settings' Help page. They SHALL be listed in the system's menu bar and shortcut list in desktop's words, and be off over a full-screen flow, such as adding an activity.
+
+#### Scenario: Switching tabs
+- **WHEN** the athlete presses ⌘2 with a place open on Explore
+- **THEN** Explore shows with that place still open
+
+#### Scenario: While adding an activity
+- **WHEN** the athlete presses ⌘1 while Add activity is open
+- **THEN** nothing happens, and what they entered stays
+
 ### Requirement: Settings beside the iPad sidebar
 Settings' split SHALL follow the width its column gets beside the sidebar (`ui/settings-layout`): list and page side by side when the column has room, one column whose pages push when it hasn't.
 

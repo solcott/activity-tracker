@@ -158,7 +158,7 @@ data class ImportActivityState(
     /**
      * A single activity can be saved: not an ignored duplicate, nor an activity until the athlete's log has been checked for it, nor a
      * recording that can't be added to the activity it's for (too far from it, or that activity still loading), nor one whose title or
-     * description is over its limit.
+     * description is over its limit or whose audience isn't chosen.
      */
     val canSave: Boolean
         get() =
@@ -168,7 +168,7 @@ data class ImportActivityState(
                 preview.duplicate?.action != DuplicateAction.Ignore &&
                 duplicateCheck != DuplicateCheck.Checking &&
                 !tooFarFromTarget &&
-                (!addsRecording || addingTo != null) &&
+                (if (addsRecording) addingTo != null else !visibility.mustChoose) &&
                 textsFit
 
     /**
@@ -180,7 +180,7 @@ data class ImportActivityState(
             when {
                 panel == ImportPanel.Batch && batch != null -> ImportActivityTexts.batchSaveTitle(batch)
                 addsRecording -> ImportActivityTexts.addsRecording
-                else -> ActivityFormTexts.publishTitle
+                else -> ActivityFormTexts.publishTitle(visibility)
             }
 
     /**
@@ -191,12 +191,13 @@ data class ImportActivityState(
     override val publishLine: AppText?
         get() =
             when {
-                panel == ImportPanel.Batch -> batch?.let(ImportActivityTexts::batchSaveParts)
+                panel == ImportPanel.Batch ->
+                    if (visibility.mustChoose) ActivityFormTexts.chooseAudience else batch?.let(ImportActivityTexts::batchSaveParts)
                 tooFarFromTarget -> ImportActivityTexts.publishTooFar
                 duplicateCheck == DuplicateCheck.Checking -> ImportActivityTexts.publishChecking
                 preview?.duplicate?.action == DuplicateAction.Ignore -> ImportActivityTexts.publishIgnored
                 addsRecording -> addingTo?.title?.let(AppText::written)
-                else -> ActivityFormTexts.publishLine(type.selected, visibility.activity, details?.media?.size ?: 0)
+                else -> ActivityFormTexts.publishLine(type.selected, visibility, details?.media?.size ?: 0)
             }
 
     /** "Save 13" and a batch's progress, or one file's Save. */
@@ -211,9 +212,15 @@ data class ImportActivityState(
     override val canPublish: Boolean
         get() = if (panel == ImportPanel.Batch) canSaveBatch else canSave
 
-    /** A batch can be saved: something selected, nothing being read, saved or checked. */
+    /** A batch can be saved: something selected, who sees it chosen, nothing being read, saved or checked. */
     val canSaveBatch: Boolean
-        get() = batch != null && !saving && !reading && batch.selectedCount > 0 && duplicateCheck != DuplicateCheck.Checking
+        get() =
+            batch != null &&
+                !saving &&
+                !reading &&
+                batch.selectedCount > 0 &&
+                !visibility.mustChoose &&
+                duplicateCheck != DuplicateCheck.Checking
 
     /** The single activity's Save, with its default title in [source]'s words (dev/shared-display-text). */
     fun saveEvent(source: TextSource): ImportActivityEvent =

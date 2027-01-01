@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.slack.circuit.codegen.annotations.CircuitInject
 import io.github.solcott.activitytracker.app.edit.PhotoDescriptionTexts
 import io.github.solcott.activitytracker.app.text.ExplanationText
-import io.github.solcott.activitytracker.app.text.LabelText
+import io.github.solcott.activitytracker.app.ui.AudienceMark
 import io.github.solcott.activitytracker.app.ui.ErrorRetryRow
 import io.github.solcott.activitytracker.app.ui.ErrorText
 import io.github.solcott.activitytracker.app.ui.Explanation
@@ -63,13 +63,14 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
         SettingsGroup(null, first = true) {
             ChoiceStrip(
                 stringResource(Res.string.settings_defaults_activity),
-                LabelText.visibility(defaults.activity).string(),
+                null,
                 SettingsTexts.activityOptions(defaults).toImmutableList(),
                 defaults.activity,
                 enabled,
                 isOpen = open == ACTIVITY,
                 onToggle = { toggle(ACTIVITY) },
                 onSelect = { defaults.eventSink(VisibilityEvent.ActivityChanged(it)) },
+                trailing = { AudienceMark(defaults.activity) },
             )
         }
         if (defaults.categories.isNotEmpty()) {
@@ -78,7 +79,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
                 AppStripRows(defaults.categories) { _, category ->
                     ChoiceStrip(
                         VisibilityTexts.categoryName(defaults, category.category).string(),
-                        LabelText.visibility(category.visibility).string(),
+                        null,
                         options,
                         category.visibility,
                         enabled,
@@ -86,6 +87,7 @@ private fun Defaults(state: ActivityDefaultsState, defaults: VisibilityFields, m
                         onToggle = { toggle(category.category) },
                         onSelect = { defaults.eventSink(VisibilityEvent.CategoryChanged(category.category, it)) },
                         explanation = VisibilityTexts.categoryHelp(category.category)?.let(::ExplanationText),
+                        trailing = { AudienceMark(category.visibility) },
                     )
                 }
             }

@@ -331,7 +331,8 @@ private struct ExploreSearchField: View {
     }
 }
 
-/// The kinds of place as one row of capsules that scrolls sideways, the chosen one filled.
+/// The kinds of place as one row of capsules that scrolls sideways, the chosen one filled, after a menu of them all, since the later ones
+/// start off the screen.
 private struct ExploreKinds: View {
     let state: ExploreState
     let floating: Bool
@@ -339,6 +340,7 @@ private struct ExploreKinds: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                menu
                 ForEach(Array(state.kindChips.enumerated()), id: \.offset) { _, chip in
                     let chosen = state.isChosen(chip: chip)
                     Button {
@@ -362,6 +364,33 @@ private struct ExploreKinds: View {
         }
         // Room for a floating capsule's shadow.
         .scrollClipDisabled(floating)
+    }
+
+    /// Every kind, the chosen one checked; its own capsule is the filled one.
+    private var menu: some View {
+        let chips = state.kindChips
+        return Menu {
+            Picker(selection: .chosenIndex(in: chips, isChosen: { state.isChosen(chip: $0) }) { state.eventSink($0.event) }) {
+                ForEach(Array(chips.enumerated()), id: \.offset) { index, chip in Text(chip.label).tag(index) }
+            } label: {
+                Text(ExploreTexts.shared.kindMenu)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 4) {
+                Text(ExploreTexts.shared.kindMenu)
+                AppMenuChipChevron()
+            }
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 34)
+            .kindCapsule(chosen: false, floating: floating)
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

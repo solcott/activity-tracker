@@ -8,6 +8,7 @@ import io.github.solcott.activitytracker.app.PublishesNew
 import io.github.solcott.activitytracker.app.RouteMap
 import io.github.solcott.activitytracker.app.SignInAgainNotice
 import io.github.solcott.activitytracker.app.UiError
+import io.github.solcott.activitytracker.app.edit.ActivityFormTexts
 import io.github.solcott.activitytracker.app.people.PeopleSearch
 import io.github.solcott.activitytracker.app.people.PeopleTexts
 import io.github.solcott.activitytracker.app.people.Relationship
@@ -91,12 +92,14 @@ data class AcceptInviteState(
      */
     override val publishLine: AppText?
         get() =
-            AppText.dotted(
-                listOfNotNull(
-                    invite?.record?.title?.takeIf { it.isNotBlank() }?.let(AppText::written),
-                    LabelText.visibility(visibility.activity),
-                ),
-            )
+            if (visibility.mustChoose) ActivityFormTexts.chooseAudience
+            else
+                AppText.dotted(
+                    listOfNotNull(
+                        invite?.record?.title?.takeIf { it.isNotBlank() }?.let(AppText::written),
+                        LabelText.visibility(visibility.activity),
+                    ),
+                )
 
     /** Join, or "Joining…" while it runs. */
     override val publishLabel: AppText
@@ -105,9 +108,9 @@ data class AcceptInviteState(
     override val publishing: Boolean
         get() = accepting
 
-    /** Join waits for the invite and for nothing else to run. */
+    /** Join waits for the invite, for who sees the copy to be chosen and for nothing else to run. */
     override val canPublish: Boolean
-        get() = invite != null && !busy
+        get() = invite != null && !busy && !visibility.mustChoose
 
     /** The invite once loaded; null before, or when it's gone. */
     val invite: InviteView?

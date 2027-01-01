@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's violet ring (holding the
+/// What leads a place row or a selection's card (DESIGN.md "Place row"): a trail's rating swatch, a dive site's navy ring (holding the
 /// cave diver's line arrow at a cave or cavern, sites/cave-dive-sites), a summit's or pass's granite swatch, a crag's sandstone one, or
 /// a water spot's sea-glass one, an indoor venue's steel one holding its lead facility's glyph, or nothing.
 enum PlaceMark {
@@ -57,11 +57,11 @@ enum PlaceMark {
         // As wide as a summit's swatch, so a dive site's name lines up with a trail's.
         case .site(let overhead):
             Circle()
-                .strokeBorder(Color.accentColor, lineWidth: 2.5)
+                .strokeBorder(PlaceSignStyle.diveMark, lineWidth: 2.5)
                 .frame(width: 22, height: 22)
                 .overlay {
                     if overhead {
-                        DrawableImage(name: "line_arrow", side: 14).foregroundStyle(Color.accentColor)
+                        DrawableImage(name: "line_arrow", side: 14).foregroundStyle(PlaceSignStyle.diveMark)
                     }
                 }
                 .accessibilityHidden(true)

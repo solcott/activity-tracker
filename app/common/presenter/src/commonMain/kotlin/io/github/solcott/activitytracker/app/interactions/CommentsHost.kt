@@ -2,6 +2,8 @@ package io.github.solcott.activitytracker.app.interactions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.slack.circuit.runtime.Navigator
@@ -15,6 +17,7 @@ import io.github.solcott.activitytracker.app.report.Reporting
 import io.github.solcott.activitytracker.app.report.blockReported
 import io.github.solcott.activitytracker.app.report.rememberReporting
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
 import io.github.solcott.activitytracker.data.moderation.ReportRepository
@@ -42,6 +45,8 @@ internal constructor(
     private val draft: TextFieldState,
     private val replying: MutableState<CommentView?>,
     private val actions: CommentActions,
+    /** The viewer's latest delete here that can still be taken back. */
+    private val undoDelete: AtUri?,
 ) {
     val replyingTo: CommentView?
         get() = replying.value
@@ -75,6 +80,7 @@ internal constructor(
             mentions = mentions,
             landOn = comments.opening.landOn,
             notThere = comments.opening.notThere,
+            undoDelete = undoDelete,
             eventSink = { event -> if (allows(event)) actions.on(event, subject) },
         )
 }
@@ -93,6 +99,7 @@ fun rememberCommentsHost(
     openAt: String?,
     feed: FeedRepository,
     activities: ActivityRepository,
+    deletes: CommentDeletes,
     blocks: BlockRepository,
     reports: ReportRepository,
     flights: SingleFlight,
@@ -105,7 +112,7 @@ fun rememberCommentsHost(
     val mentions = rememberMentionComposer(draft) { q -> feed.mentionSuggestions(uri, q) }
     val comments = rememberComments(uri, viewer, loadKey, feed, openAt = openAt?.let(AtUri::parseOrNull))
     val actions =
-        CommentActions(draft, flights, activities, blocks, comments, replying, onError, navigator, mentions) { by ->
+        CommentActions(draft, flights, activities, deletes, blocks, comments, replying, onError, navigator, mentions) { by ->
             feed.commentMoves.move(uri, by)
         }
     val reporting =
@@ -116,5 +123,7 @@ fun rememberCommentsHost(
                 flights.blockReported(author, blocks, onError)
             }
         }
-    return CommentsHost(comments, mentions, reporting, viewer, draft, replying, actions)
+    val undoable by deletes.undoable.collectAsState()
+    val undoDelete = undoable.lastOrNull { it.subject == uri }?.comment
+    return CommentsHost(comments, mentions, reporting, viewer, draft, replying, actions, undoDelete)
 }

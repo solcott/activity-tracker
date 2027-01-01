@@ -86,7 +86,7 @@ class RecordPresenterTest {
             )
         }) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
-            awaitUntil { it.status == RecordingState.Status.Recording }.eventSink(RecordEvent.Save)
+            awaitUntil { it.status == RecordingState.Status.Recording && it.canPublish }.eventSink(RecordEvent.Save)
 
             navigator.awaitPop()
             val opened = navigator.awaitNextScreen() as ActivityDetailScreen
@@ -124,7 +124,7 @@ class RecordPresenterTest {
         }) {
             assertEquals(
                 listOf(DetailCategory.START_TIME, DetailCategory.SPEED, DetailCategory.MAP),
-                awaitItem().visibility.categories.map { it.category },
+                awaitUntil { !it.visibility.mustChoose }.visibility.categories.map { it.category },
             )
             cancelAndIgnoreRemainingEvents()
         }
@@ -324,7 +324,7 @@ class RecordPresenterTest {
         val recorder = recorder(journal)
         presenterTestOf(presenter(recorder, repos)) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
+            awaitUntil { it.distanceMeters > 0 && it.canPublish }.eventSink(RecordEvent.Save)
 
             val refused = awaitUntil { it.error != null && it.status == RecordingState.Status.Paused }
             assertEquals(RecordingState.Status.Paused, refused.status, "still on the recording screen, to try again or discard")
@@ -345,7 +345,7 @@ class RecordPresenterTest {
         val navigator = FakeNavigator(RecordScreen)
         presenterTestOf(presenter(recorder(journal), repos, navigator)) {
             awaitItem().eventSink(RecordEvent.StartWithoutGps)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
+            awaitUntil { it.distanceMeters > 0 && it.canPublish }.eventSink(RecordEvent.Save)
 
             navigator.awaitPop()
             assertTrue(journal.saved.isEmpty(), "queued for publishing, so removed from the journal")
@@ -378,7 +378,7 @@ class RecordPresenterTest {
             assertTrue(tooLong.enabled(RecordAction.Resume), "only Save waits")
             tooLong.eventSink(RecordEvent.Save)
             initial.title.setTextAndPlaceCursorAtEnd("Morning loop")
-            assertTrue(awaitUntil { it.textsFit }.enabled(RecordAction.Save))
+            assertTrue(awaitUntil { it.textsFit && !it.visibility.mustChoose }.enabled(RecordAction.Save))
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(fixture.putRecords.isEmpty(), "Save while too long published nothing")
@@ -428,7 +428,7 @@ class RecordPresenterTest {
             assertEquals(TrimScreen(draftId = "recording"), navigator.awaitNextScreen())
             // What the trim screen's Done does.
             drafts.apply("recording", KeptSpan(0, 300))
-            awaitUntil { it.trim?.applied == true }.eventSink(RecordEvent.Save)
+            awaitUntil { it.trim?.applied == true && it.canPublish }.eventSink(RecordEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }
@@ -444,7 +444,7 @@ class RecordPresenterTest {
             val initial = awaitItem()
             initial.details.description.setTextAndPlaceCursorAtEnd(description)
             initial.eventSink(RecordEvent.StartWithoutGps)
-            awaitUntil { it.distanceMeters > 0 }.eventSink(RecordEvent.Save)
+            awaitUntil { it.distanceMeters > 0 && it.canPublish }.eventSink(RecordEvent.Save)
             navigator.awaitPop()
             cancelAndIgnoreRemainingEvents()
         }

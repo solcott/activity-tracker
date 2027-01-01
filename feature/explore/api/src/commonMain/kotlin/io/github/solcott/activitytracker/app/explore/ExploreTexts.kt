@@ -17,6 +17,10 @@ import io.github.solcott.activitytracker.lexicon.app.currentName
  * its row and on its card is its own feature's ([SegmentBrowseTexts], [SiteBrowseTexts]).
  */
 object ExploreTexts {
+    /** The chip that opens a menu of every kind of place. */
+    val kindMenu: AppText
+        get() = AppText.named("explore_kind_menu")
+
     val searchLabel: AppText = AppText.named("explore_search_label")
 
     /** A kind's chip, or All (null). */

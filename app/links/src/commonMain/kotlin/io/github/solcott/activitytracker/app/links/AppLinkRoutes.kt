@@ -80,6 +80,7 @@ import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.AiUseScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
+import io.github.solcott.activitytracker.app.settings.HelpScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
@@ -402,6 +403,7 @@ object AppLinkRoutes {
             SegmentsAndGroupsScreen -> AppLink.of(SETTINGS, SEGMENTS_AND_GROUPS)
             ClubsSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_CLUBS)
             AiUseScreen -> AppLink.of(SETTINGS, SETTINGS_AI_USE)
+            HelpScreen -> AppLink.of(SETTINGS, SETTINGS_HELP)
             OrganizationSettingsScreen -> AppLink.of(SETTINGS, SETTINGS_ORGANIZATION)
             is VerifiedOrganizationsScreen ->
                 screen.club?.let { AppLink.of(CLUB, it, CLUB_SETTINGS, VERIFIED) } ?: AppLink.of(SETTINGS, SETTINGS_ORGANIZATION, VERIFIED)
@@ -622,6 +624,7 @@ object AppLinkRoutes {
                 SEGMENTS_AND_GROUPS -> listOf(SegmentsAndGroupsScreen)
                 SETTINGS_CLUBS -> listOf(ClubsSettingsScreen)
                 SETTINGS_AI_USE -> listOf(AiUseScreen)
+                SETTINGS_HELP -> listOf(HelpScreen)
                 SETTINGS_ORGANIZATION ->
                     return when (rest.drop(1)) {
                         emptyList<String>() -> listOf(SettingsScreen, OrganizationSettingsScreen)
@@ -772,6 +775,7 @@ object AppLinkRoutes {
     private const val SEGMENTS_AND_GROUPS = "segments-and-groups"
     private const val SETTINGS_CLUBS = "clubs"
     private const val SETTINGS_AI_USE = "ai-use"
+    private const val SETTINGS_HELP = "help"
     private const val SETTINGS_ORGANIZATION = "organization"
 
     /** Verified organizations, under Organization settings or Manage club (clubs/delegated-verification). */

@@ -459,6 +459,8 @@ On iOS each metric card SHALL draw the charts the shared card draws: effort line
 - **WHEN** a ride with power and a power curve is opened on iOS
 - **THEN** its power card shows the power chart with the elevation behind it, then the power curve, then its zones
 
+The label of a marked moment SHALL stand on a backing and clear of every other marked moment's line and label, one under another where they are close.
+
 #### Scenario: A dive with a gas switch
 - **WHEN** a dive that switched to EAN50 at 25:00 is opened on iOS
 - **THEN** its depth chart marks 25:00 with "EAN50"

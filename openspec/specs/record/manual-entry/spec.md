@@ -66,14 +66,14 @@ The duration SHALL be entered as hours, minutes and seconds, from 1 second to 72
 - **THEN** Save is unavailable, and the save bar asks for a duration
 
 ### Requirement: Optional figures
-Add activity SHALL offer distance, elevation gain and temperature, and, under More figures, average and max heart rate, average power and calories. All SHALL be optional, and an empty one SHALL store nothing. A distance or elevation gain of 0 SHALL store nothing. For a dive, the temperature SHALL be the Dive strip's water temperature instead, and distance and elevation gain SHALL be left out while empty (`feed/dive-editor`).
+Add activity SHALL offer distance, elevation gain and temperature, and, under More details, average and max heart rate, average power and calories. All SHALL be optional, and an empty one SHALL store nothing. A distance or elevation gain of 0 SHALL store nothing. For a dive, the temperature SHALL be the Dive strip's water temperature instead, and distance and elevation gain SHALL be left out while empty (`feed/dive-editor`).
 
 #### Scenario: Gym bike
-- **WHEN** alice opens More figures on a 40-minute indoor ride and enters 142 average heart rate and 380 calories
+- **WHEN** alice opens More details on a 40-minute indoor ride and enters 142 average heart rate and 380 calories
 - **THEN** the saved ride shows both, and no distance, elevation or power
 
 #### Scenario: Left closed
-- **WHEN** alice saves without opening More figures
+- **WHEN** alice saves without opening More details
 - **THEN** the activity has no heart rate, power or calories
 
 #### Scenario: Temperature typed before the sport

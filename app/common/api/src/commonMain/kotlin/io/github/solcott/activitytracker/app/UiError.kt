@@ -225,6 +225,12 @@ data class UiError(val kind: Kind, val reason: DataError? = null) {
         RemoveFollower,
         SearchAthletes,
         SaveActivity,
+
+        /** A recording couldn't be saved to the athlete's log: it's still on the device. */
+        SaveRecording,
+
+        /** A new activity couldn't be saved: what was entered or read stays on the screen. */
+        SaveNewActivity,
         LoadTrim,
         SaveTrim,
         DeleteActivity,

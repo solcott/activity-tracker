@@ -22,6 +22,7 @@ import io.github.solcott.activitytracker.composeApp.resources.desktop_exit_full_
 import io.github.solcott.activitytracker.composeApp.resources.desktop_export_data
 import io.github.solcott.activitytracker.composeApp.resources.desktop_find
 import io.github.solcott.activitytracker.composeApp.resources.desktop_forward
+import io.github.solcott.activitytracker.composeApp.resources.desktop_help
 import io.github.solcott.activitytracker.composeApp.resources.desktop_hide_sidebar
 import io.github.solcott.activitytracker.composeApp.resources.desktop_import_file
 import io.github.solcott.activitytracker.composeApp.resources.desktop_menu_edit
@@ -149,7 +150,11 @@ fun FrameWindowScope.AppMenuBar(desktop: DesktopWindow, state: WindowState, zoom
                 onClick = { state.placement = if (fullScreen) WindowPlacement.Floating else WindowPlacement.Fullscreen },
             )
         }
-        Menu(stringResource(Res.string.desktop_menu_help)) { Item(stringResource(Res.string.desktop_about), onClick = onAbout) }
+        Menu(stringResource(Res.string.desktop_menu_help)) {
+            Command(Res.string.desktop_help, DesktopCommand.Help, shortcut = null)
+            Separator()
+            Item(stringResource(Res.string.desktop_about), onClick = onAbout)
+        }
     }
 }
 

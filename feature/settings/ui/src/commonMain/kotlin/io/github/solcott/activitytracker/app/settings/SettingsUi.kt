@@ -194,6 +194,7 @@ private fun SettingsList(state: SettingsState) {
         AppStripDivider()
         PageRow(stringResource(Res.string.settings_muted_accounts), null, { open(muted) }, selected = pane.marks(muted))
     }
+    SettingsGroup(null) { PageRow(HelpTexts.title.string(), null, { open(HelpScreen) }, selected = pane.marks(HelpScreen)) }
     // Moderators review on desktop and web, where the labeler's queue is; it opens full width.
     if (state.canModerate && !LocalUiPlatform.current.isMobile) {
         SettingsGroup(null) {

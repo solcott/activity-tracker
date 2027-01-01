@@ -17,6 +17,7 @@ import io.github.solcott.activitytracker.app.segment.SegmentLeaderboardScreen
 import io.github.solcott.activitytracker.app.segment.SegmentScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
+import io.github.solcott.activitytracker.app.settings.HelpScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
@@ -31,6 +32,7 @@ import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.textfield.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -381,6 +383,47 @@ class SessionHostTest {
     }
 
     @Test
+    fun shortcutsShowATabWhereItWasLeft() = runTest {
+        start()
+        explore.goTo(AccountScreen)
+
+        host.run(ShellShortcut.Explore)
+        host.run(ShellShortcut.Explore)
+
+        assertEquals(TopLevelDestination.Explore, host.selected.value)
+        assertEquals(listOf(ExploreScreen, AccountScreen), explore.screens)
+    }
+
+    @Test
+    fun helpAndSettingsOpenOnYouOverAPageLeftOpen() = runTest {
+        start()
+        you.goTo(SettingsScreen)
+        you.goTo(ActivityDefaultsScreen)
+        val open = you.screens
+
+        host.run(ShellShortcut.Settings)
+        assertEquals(TopLevelDestination.You, host.selected.value)
+        assertEquals(open, you.screens, "a page with unsaved changes isn't closed")
+
+        host.run(ShellShortcut.Help)
+        assertEquals(open + HelpScreen, you.screens)
+    }
+
+    @Test
+    fun shortcutsDoNothingOverAFullScreenFlow() = runTest {
+        start()
+        host.run(ShellShortcut.NewActivity)
+        assertFalse(host.takesShortcuts)
+        val open = feed.screens
+
+        host.run(ShellShortcut.ImportFile)
+        host.run(ShellShortcut.Clubs)
+
+        assertEquals(TopLevelDestination.Feed, host.selected.value)
+        assertEquals(open, feed.screens)
+    }
+
+    @Test
     fun aRecordRequestOpensRecordOnTheTabOnScreenAndIsMarkedHandled() = runTest {
         start()
         host.select(TopLevelDestination.Explore)
@@ -673,6 +716,8 @@ internal class OpenSteps : SessionSteps {
     override val inbox = MutableStateFlow(InboxCounts())
 
     override suspend fun runInbox(foreground: Flow<Boolean>) = Unit
+
+    override suspend fun runCommentDeletes(foreground: Flow<Boolean>) = Unit
 
     override suspend fun checkStillHere() = Unit
 

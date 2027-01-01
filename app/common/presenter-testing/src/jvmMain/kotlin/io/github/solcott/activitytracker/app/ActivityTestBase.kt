@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.data.activity.ActivityRepository
 import io.github.solcott.activitytracker.data.activity.ActivityZonesStore
 import io.github.solcott.activitytracker.data.activity.BlueskyPostOperation
 import io.github.solcott.activitytracker.data.activity.CombineSuggestions
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.activity.OutboxOperations
 import io.github.solcott.activitytracker.data.activity.OutboxProcessor
 import io.github.solcott.activitytracker.data.activity.OutboxWriter
@@ -495,6 +496,8 @@ open class ActivityTestBase {
         /** The athlete's choices to be shown on races' results (segments/race-boards). */
         val races: RaceOptInRepository,
         val auth: AuthRepository,
+        /** The athlete's comment deletes, each held until a test ends it ([CommentDeletes.queueHeld]). */
+        val commentDeletes: CommentDeletes,
     ) {
         /** The mentions of the texts the athlete writes about their own things. */
         val mentions: OwnTextMentions
@@ -584,6 +587,7 @@ open class ActivityTestBase {
             clients,
             RaceOptInRepository(clients, writer, Clock.System),
             testAuthRepository(sessions, db, http),
+            CommentDeletes(db, clients, writer, outbox, feed.state, Clock.System, Logger),
         )
     }
 }

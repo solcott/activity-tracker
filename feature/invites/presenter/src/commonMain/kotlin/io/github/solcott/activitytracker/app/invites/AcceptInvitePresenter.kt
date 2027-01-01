@@ -71,7 +71,7 @@ fun AcceptInvitePresenter(
 
             AcceptInviteEvent.Accept -> {
                 val current = invite
-                if (current != null)
+                if (current != null && !visibility.mustChoose)
                     flights.launchAction(AcceptInviteEvent.Accept, UiError.Kind.AnswerActivityInvite, { error = it }) {
                         error = null
                         invites.accept(current, visibility.current, title.text.toString(), visibility.clubsHiddenNow)

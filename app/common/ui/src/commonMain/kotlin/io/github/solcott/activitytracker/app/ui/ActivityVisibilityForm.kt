@@ -41,7 +41,7 @@ fun ActivityVisibilityForm(
         AppSectionHeader(stringResource(Res.string.activity_privacy_heading), Modifier.padding(top = 8.dp), inset = 0.dp)
         UnseenMentionsUnder(fields, gap = 8.dp) {
             VisibilityPicker(
-                fields.activity,
+                fields.chosen,
                 onSelect = { fields.eventSink(VisibilityEvent.ActivityChanged(it)) },
                 approvesFollowers = fields.approvesFollowers,
                 modifier = Modifier.fillMaxWidth(),

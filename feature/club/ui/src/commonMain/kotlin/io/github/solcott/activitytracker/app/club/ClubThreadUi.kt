@@ -103,7 +103,7 @@ fun ClubThreadUi(state: ClubThreadState, modifier: Modifier = Modifier) {
             actions = { page?.let { ThreadMenu(it, state.eventSink) } },
             bottomBar = {
                 page
-                    ?.takeIf { !it.comments.readOnly }
+                    ?.takeIf { !it.comments.readOnly || it.comments.undoDelete != null }
                     ?.let { CommentComposerBar(it.comments, hint = ClubPageTexts.replyHint(it.thread).string(), besidePane = wide) }
             },
             sidePane = if (wide) ({ ThreadsPane(state) }) else null,

@@ -782,6 +782,17 @@
         }
       }
     },
+    "activity_form_choose_audience" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose who can see it first"
+          }
+        }
+      }
+    },
     "activity_form_clubs_shown" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1174,6 +1185,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only me"
+          }
+        }
+      }
+    },
+    "activity_visibility_defaults_unread" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your usual choice couldn't be loaded, so choose here. Details stay Only me unless you change them."
           }
         }
       }
@@ -10132,6 +10154,28 @@
         }
       }
     },
+    "comment_delete_undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "comment_deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment deleted"
+          }
+        }
+      }
+    },
     "comment_hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13355,17 +13399,6 @@
         }
       }
     },
-    "delete_comment_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this comment?"
-          }
-        }
-      }
-    },
     "desktop_about" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13505,6 +13538,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forward"
+          }
+        }
+      }
+    },
+    "desktop_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity Tracker Help"
           }
         }
       }
@@ -18410,7 +18454,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fewer figures"
+            "value" : "Fewer details"
           }
         }
       }
@@ -18454,7 +18498,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More figures"
+            "value" : "More details"
           }
         }
       }
@@ -20802,6 +20846,17 @@
         }
       }
     },
+    "error_save_new_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the activity, but nothing you entered is lost"
+          }
+        }
+      }
+    },
     "error_save_new_gear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20853,6 +20908,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save your choice"
+          }
+        }
+      }
+    },
+    "error_save_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save to your log, but your recording is safe on this device"
           }
         }
       }
@@ -21612,6 +21678,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dive sites"
+          }
+        }
+      }
+    },
+    "explore_kind_menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinds"
           }
         }
       }
@@ -22954,6 +23031,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "feed_uploads_review" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        }
+      }
+    },
+    "feed_uploads_view" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
           }
         }
       }
@@ -25054,7 +25153,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On it now"
+            "value" : "Parts fitted"
           }
         }
       }
@@ -29642,6 +29741,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "@%1$@"
+          }
+        }
+      }
+    },
+    "help_account_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In an account you own, on the server that hosts it. Other apps can read what you make Public. You can export everything, or leave and delete what this app keeps there, from Account."
+          }
+        }
+      }
+    },
+    "help_account_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where are my activities kept?"
+          }
+        }
+      }
+    },
+    "help_add_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import the files it saves, such as FIT, GPX or TCX, or a whole Strava or Garmin Connect export. You can record with the app on a phone; on a computer, import a file or enter the activity by hand."
+          }
+        }
+      }
+    },
+    "help_add_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I add activities from a watch or another app?"
+          }
+        }
+      }
+    },
+    "help_audience_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You choose for each activity: Public, Followers, Mutuals or Only me. Mutuals are people you follow who follow you back. Set what new activities start with in Activity defaults."
+          }
+        }
+      }
+    },
+    "help_audience_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who can see my activities?"
+          }
+        }
+      }
+    },
+    "help_details_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes. Each detail, such as heart rate, power or the map, has its own audience, which can be narrower than the activity's. Change it when you edit the activity, or for new ones in Activity defaults."
+          }
+        }
+      }
+    },
+    "help_details_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can I share an activity but hide my heart rate?"
+          }
+        }
+      }
+    },
+    "help_home_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a privacy zone around your home. Other people don't see the part of a route inside it. You can also hide the start and end of every route."
+          }
+        }
+      }
+    },
+    "help_home_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How do I hide where I live?"
+          }
+        }
+      }
+    },
+    "help_training_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP is the most power you can hold for about an hour. IF (intensity factor) is how hard an activity was against your FTP. TSS (training stress score) puts how hard and how long together: an hour at your FTP is 100."
+          }
+        }
+      }
+    },
+    "help_training_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do FTP, IF and TSS mean?"
+          }
+        }
+      }
+    },
+    "help_upload_answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's saved on this device first and uploads when you're online. While something is waiting, or needs you, the feed shows a row at the top that opens your uploads."
+          }
+        }
+      }
+    },
+    "help_upload_question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why isn't my activity showing for others yet?"
           }
         }
       }
@@ -34244,13 +34497,24 @@
         }
       }
     },
+    "login_handle_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Bluesky or other ATProto username, like you.bsky.social"
+          }
+        }
+      }
+    },
     "login_handle_label" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handle (e.g. you.bsky.social)"
+            "value" : "Handle"
           }
         }
       }
@@ -34668,7 +34932,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it."
+            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details."
           }
         }
       }
@@ -34679,7 +34943,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Servers without private data keep everything public. You'll see which kind yours is before you choose."
+            "value" : "Some account servers can only keep things Public. If yours is one, you'll see that before you choose."
           }
         }
       }
@@ -38501,6 +38765,17 @@
         }
       }
     },
+    "page_aerobic_effect_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much this builds endurance, from 0 to 5"
+          }
+        }
+      }
+    },
     "page_air_temperature" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38530,6 +38805,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anaerobic training effect"
+          }
+        }
+      }
+    },
+    "page_anaerobic_effect_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much this builds speed and power, from 0 to 5"
           }
         }
       }
@@ -38688,6 +38974,17 @@
         }
       }
     },
+    "page_exercise_load_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much strain this put on your body, as your device counts it"
+          }
+        }
+      }
+    },
     "page_front_shifts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38706,6 +39003,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Functional threshold power"
+          }
+        }
+      }
+    },
+    "page_ftp_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The most power you can hold for about an hour"
           }
         }
       }
@@ -38875,6 +39183,17 @@
         }
       }
     },
+    "page_hrv_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much the time between heartbeats varies"
+          }
+        }
+      }
+    },
     "page_intensity_factor" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38882,6 +39201,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intensity factor"
+          }
+        }
+      }
+    },
+    "page_intensity_factor_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How hard this was for you. 1.00 is an hour at your limit."
           }
         }
       }
@@ -39084,6 +39414,17 @@
         }
       }
     },
+    "page_stamina_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much you had left to give, as your device estimates it"
+          }
+        }
+      }
+    },
     "page_stamina_min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39179,6 +39520,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Training stress score"
+          }
+        }
+      }
+    },
+    "page_tss_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How hard and how long together. An hour at your limit is 100."
           }
         }
       }
@@ -48599,6 +48951,17 @@
         }
       }
     },
+    "settings_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
     "settings_mentions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48848,6 +49211,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "max heart rate threshold resting"
+          }
+        }
+      }
+    },
+    "settings_search_help_keywords" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questions how why support guide"
           }
         }
       }
@@ -49728,6 +50102,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ h %2$@ m"
+          }
+        }
+      }
+    },
+    "sky_last_week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last week"
           }
         }
       }
@@ -62719,6 +63104,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your visibility change is waiting to upload. It applies once it's sent."
+          }
+        }
+      }
+    },
+    "visibility_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose"
           }
         }
       }

@@ -11,6 +11,7 @@ import io.github.solcott.activitytracker.app.of
 import io.github.solcott.activitytracker.app.uiErrorOf
 import io.github.solcott.activitytracker.coroutines.runSuspendCatching
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.feed.FeedRepository
 import io.github.solcott.activitytracker.data.feedstate.InteractionSubject
 import io.github.solcott.activitytracker.data.feedstate.asSubject
@@ -34,6 +35,7 @@ class CommentActions(
     private val draft: TextFieldState,
     private val flights: SingleFlight,
     private val activities: ActivityRepository,
+    private val deletes: CommentDeletes,
     private val blocks: BlockRepository,
     private val comments: Comments,
     /** The comment the draft answers; null for a top-level comment. */
@@ -57,6 +59,7 @@ class CommentActions(
             is CommentEvent.LoadMoreReplies -> comments.loadMoreReplies(event.thread)
             is CommentEvent.Like -> like(subject, event.uri)
             is CommentEvent.Delete -> delete(subject, event.uri)
+            is CommentEvent.UndoDelete -> undoDelete(event.uri)
             is CommentEvent.Hide -> setHidden(subject, event.uri, hidden = true)
             is CommentEvent.Unhide -> setHidden(subject, event.uri, hidden = false)
             is CommentEvent.BlockAuthor -> leaveOut(event.uri, block = true)
@@ -96,7 +99,7 @@ class CommentActions(
 
     /**
      * Deletes the viewer's comment [uri] on [subject], listed or just sent. It leaves the list at once, so a repeat finds nothing to
-     * delete; a failure puts it back and is reported.
+     * delete; a failure puts it back and is reported. For a while it can be taken back ([undoDelete]).
      */
     private fun delete(subject: InteractionSubject, uri: AtUri) {
         val listed = comments.listed(uri)
@@ -107,11 +110,22 @@ class CommentActions(
         // A hidden comment was never counted.
         val moved = if (hidden) 0 else -1
         launchCounted(uri, moved) {
-            runSuspendCatching { activities.deleteComment(subject, uri, hidden) }
+            runSuspendCatching { deletes.delete(subject, uri, hidden) }
                 .onFailure { e ->
                     onCountMoved(-moved)
                     onError(interactionErrorOf(e) ?: UiError.of(UiError.Kind.DeleteComment, e))
                 }
+        }
+    }
+
+    /** Takes back the delete of the viewer's comment [uri], if it can still be: the list and the count have it again. */
+    private fun undoDelete(uri: AtUri) {
+        val held = deletes.undoable.value.find { it.comment == uri } ?: return
+        onError(null)
+        flights.launch(CommentEvent.UndoDelete(uri)) {
+            runSuspendCatching { deletes.undo(uri) }
+                .onSuccess { undone -> if (undone && !held.hidden) onCountMoved(1) }
+                .onFailure { e -> onError(UiError.of(UiError.Kind.DeleteComment, e)) }
         }
     }
 

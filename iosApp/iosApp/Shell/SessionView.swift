@@ -36,6 +36,8 @@ private struct TabsView: View {
     let session: SessionHost
     /// The athlete's photo for You's tab, once loaded and drawn (`YouTabImages`).
     @State private var photo: YouTabImages?
+    /// Whether the page on screen leaves the keyboard shortcuts on (`ShellCommands`).
+    @State private var takesShortcuts = true
     @Environment(\.displayScale) private var scale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -65,6 +67,7 @@ private struct TabsView: View {
                 }
             }
         }
+        .focusedSceneValue(\.shellShortcuts, ShellShortcuts(enabled: takesShortcuts, run: { session.run(shortcut: $0) }))
         .onChange(of: sidebar, initial: true) { session.wantsSidebarClubs(wants: sidebar) }
         .onChange(of: scenePhase, initial: true) {
             // Inactive is a moment on the way to either, as under an alert or in the app switcher.
@@ -91,7 +94,9 @@ private struct TabsView: View {
             },
             add: { session.add(kind: $0) }
         ) { destination in
-            StackView(stack: session.stack(destination: destination), onScreen: destination == chosen)
+            StackView(stack: session.stack(destination: destination), onScreen: destination == chosen) {
+                takesShortcuts = session.takesShortcuts
+            }
         }
     }
 }
@@ -220,6 +225,8 @@ private struct StackView: View {
     let stack: TabStack
     /// Whether this is the tab on screen.
     let onScreen: Bool
+    /// Called when the page on screen changes.
+    let pageChanged: () -> Void
 
     var body: some View {
         Following(stack.shown) { shown in
@@ -244,6 +251,9 @@ private struct StackView: View {
             }
             .environment(\.topPageKey, top ?? "")
             .closingSheets(whenLeaving: top)
+            .onChange(of: top, initial: true) { _, top in
+                if top != nil { pageChanged() }
+            }
         }
     }
 }
