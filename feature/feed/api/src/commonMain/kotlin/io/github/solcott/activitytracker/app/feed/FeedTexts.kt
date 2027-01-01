@@ -94,11 +94,19 @@ object FeedTexts {
 }
 
 /**
- * What the feed's upload rows say (data/outbox), for the shared and the native feed (dev/shared-display-text): the refused changes, what is
- * uploading, and the imports' and the server's pauses. A pause's day is read in the [TimeZone] and beside the current [Instant] each UI
- * passes.
+ * What the feed's upload row says (data/outbox), for the shared and the native feed (dev/shared-display-text): the refused changes, what is
+ * uploading, and the imports' and the server's pauses, then [action]. A pause's day is read in the [TimeZone] and beside the current
+ * [Instant] each UI passes.
  */
 object FeedUploadTexts {
+    /** What the row opens, at its end: "Review" while the server refused changes, else "View"; null with nothing to say. */
+    fun action(uploads: UploadSummary): AppText? =
+        when {
+            uploads.refused > 0 -> AppText.named("feed_uploads_review")
+            uploads.uploading -> AppText.named("feed_uploads_view")
+            else -> null
+        }
+
     /** "2 changes couldn't be published", while the server refused any; null otherwise. */
     fun refused(uploads: UploadSummary): AppText? = AppText.countOrNull("feed_rejected_changes", uploads.refused)
 

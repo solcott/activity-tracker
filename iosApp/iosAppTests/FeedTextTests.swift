@@ -43,6 +43,9 @@ struct FeedTextTests {
         #expect(later.hasPrefix("Paused by the server until tomorrow at "))
         #expect(FeedUploadTexts.shared.importsPaused(uploads: tomorrow) == nil)
         #expect(FeedUploadTexts.shared.refused(uploads: try sample("loaded").uploads) == nil)
+        // The row's end says what it opens: changes to review first, else the uploads to see.
+        #expect(FeedUploadTexts.shared.action(uploads: unsent).map(read) == "Review")
+        #expect(FeedUploadTexts.shared.action(uploads: paused).map(read) == "View")
     }
 
     @Test func theEmptyFeedSaysWhy() throws {
