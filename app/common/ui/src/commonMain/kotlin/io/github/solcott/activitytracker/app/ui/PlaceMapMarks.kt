@@ -144,7 +144,7 @@ private fun placeMarkPainter(mark: BrowseMark, chosen: Boolean): Painter =
                 else ->
                     MarkFace(
                         panel = null,
-                        ink = violet,
+                        ink = PlaceSignColors.diveMark,
                         glyph =
                             if ((mark as? BrowseMark.Site)?.overhead == true) painterOf(vectorResource(Res.drawable.line_arrow)) else null,
                     )

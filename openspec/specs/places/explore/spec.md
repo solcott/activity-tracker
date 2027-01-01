@@ -76,7 +76,7 @@ What the sheet or the panel covers SHALL NOT count as the visible area: places a
 - **THEN** their location lands in the middle of the map beside the panel, not behind it
 
 ### Requirement: Sites show their sign on the map
-Each site SHALL be drawn with its outline and, at its centre, the mark its row leads with: a dive site's violet ring (holding the line arrow at a cave or cavern), a crag's, summit's, water spot's or venue's swatch. A mark that would overlap another SHALL give way, but never the chosen one's, which SHALL be ringed in violet. An outline SHALL be muted until its site is chosen or pointed at. A tap on a mark or an outline SHALL choose its site.
+Each site SHALL be drawn with its outline and, at its centre, the mark its row leads with: a dive site's navy ring (holding the line arrow at a cave or cavern), a crag's, summit's, water spot's or venue's swatch. A mark that would overlap another SHALL give way, but never the chosen one's, which SHALL be ringed in violet. An outline SHALL be muted until its site is chosen or pointed at. A tap on a mark or an outline SHALL choose its site.
 
 #### Scenario: Zoomed out to a town
 - **WHEN** the map shows 20 km across with a crag of 150 m radius

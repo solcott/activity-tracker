@@ -391,10 +391,10 @@ struct LineArrowAnnotation: MapContent {
 struct LineArrowMapMark: View {
     var body: some View {
         DrawableImage(name: "line_arrow", side: 17)
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(PlaceSignStyle.diveMark)
             .frame(width: 28, height: 28)
             .background(Color(.systemBackground), in: Circle())
-            .overlay { Circle().strokeBorder(Color.accentColor, lineWidth: 2.5) }
+            .overlay { Circle().strokeBorder(PlaceSignStyle.diveMark, lineWidth: 2.5) }
             .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
             .accessibilityHidden(true)
     }

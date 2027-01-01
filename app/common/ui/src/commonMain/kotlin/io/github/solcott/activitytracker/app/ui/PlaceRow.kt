@@ -189,9 +189,9 @@ private val BrowseMark.draws: Boolean
     get() = this !is BrowseMark.Line || rating != null
 
 /**
- * A place's mark: a trail's rating swatch (nothing when unrated, unless [showUnrated]), a dive site's violet ring, holding cave diving's
- * line arrow at a cave or cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch,
- * or an amenity's neutral tile holding its glyph (places/amenities), or a graded rapid's class numeral in its place.
+ * A place's mark: a trail's rating swatch (nothing when unrated, unless [showUnrated]), a dive site's navy ring, holding cave diving's line
+ * arrow at a cave or cavern (cave-dive-sites; decorative, since the row's line names the type), a summit's or pass's granite swatch, or an
+ * amenity's neutral tile holding its glyph (places/amenities), or a graded rapid's class numeral in its place.
  */
 @Composable
 fun PlaceMark(mark: BrowseMark, modifier: Modifier = Modifier, showUnrated: Boolean = false) {
@@ -236,12 +236,12 @@ private fun CragSwatch(boulder: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A dive site's violet ring, with the line arrow inside it when [overhead]. */
+/** A dive site's ring in its sign's navy, with the line arrow inside it when [overhead]. */
 @Composable
 private fun SiteRing(overhead: Boolean, modifier: Modifier = Modifier) {
-    val violet = MaterialTheme.colorScheme.primary
+    val color = PlaceSignColors.diveMark
     Box(
-        modifier.size(SITE_RING).border(SITE_RING_WIDTH, violet, CircleShape).testTag(TestTags.PLACE_MARK_SITE),
+        modifier.size(SITE_RING).border(SITE_RING_WIDTH, color, CircleShape).testTag(TestTags.PLACE_MARK_SITE),
         contentAlignment = Alignment.Center,
     ) {
         if (overhead) {
@@ -249,7 +249,7 @@ private fun SiteRing(overhead: Boolean, modifier: Modifier = Modifier) {
                 vectorResource(Res.drawable.line_arrow),
                 contentDescription = null,
                 Modifier.size(LINE_ARROW).testTag(TestTags.PLACE_MARK_LINE_ARROW),
-                tint = violet,
+                tint = color,
             )
         }
     }

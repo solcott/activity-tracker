@@ -13,27 +13,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.solcott.activitytracker.app.ui.theme.PlaceSignColors
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.line_arrow
 import org.jetbrains.compose.resources.vectorResource
 
 /**
- * The mark at a cave's or cavern's centre on a map (cave-dive-sites, DESIGN.md "Place row"): the site's violet ring on the surface colour,
+ * The mark at a cave's or cavern's centre on a map (cave-dive-sites, DESIGN.md "Place row"): the site's navy ring on the surface colour,
  * holding cave diving's line arrow, so it reads over any tile. Decorative: the page or row names the type.
  */
 @Composable
 fun LineArrowMapMark(modifier: Modifier = Modifier) {
-    val violet = MaterialTheme.colorScheme.primary
+    val color = PlaceSignColors.diveMark
     Box(
         modifier
             .testTag(LINE_ARROW_MAP_MARK_TAG)
             .size(MAP_RING)
             .shadow(2.dp, CircleShape)
             .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .border(2.5.dp, violet, CircleShape),
+            .border(2.5.dp, color, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(vectorResource(Res.drawable.line_arrow), contentDescription = null, Modifier.size(MAP_ARROW), tint = violet)
+        Icon(vectorResource(Res.drawable.line_arrow), contentDescription = null, Modifier.size(MAP_ARROW), tint = color)
     }
 }
 
