@@ -28,6 +28,10 @@ The recording screen SHALL hold its time, figures and controls on a sheet over t
 - **WHEN** alice drags the sheet down
 - **THEN** it shows only the time, distance and Pause, and the map takes the rest of the screen
 
+#### Scenario: Accessibility text size on iPhone
+- **WHEN** alice records at an accessibility text size with the sheet at its middle height
+- **THEN** the sheet shows the time, distance and pace whole above the controls, and pulled up it shows every figure
+
 ### Requirement: GPS status is shown as an icon
 The recording screen SHALL show the GPS signal as one of four states, each the platform's own location icon with signal bars after it: Searching (no fix yet), Weak, Good and Lost. Each state SHALL have an accessible name. A change to Weak or Lost SHALL also be said once in words in the sheet. Lost SHALL be the only state drawn in the error colour.
 

@@ -305,7 +305,9 @@ struct RecordSheet: View {
                                 RecordLiveSegment(card: card).insetTile()
                             } else {
                                 timer()
-                                RecordFigures(figures: texts.stats(state: state, units: stats.units))
+                                // At the accessibility sizes a second row would stand under the controls; pulled up, the tiles have them all.
+                                let figures = texts.stats(state: state, units: stats.units)
+                                RecordFigures(figures: typeSize.isAccessibilitySize ? Array(figures.prefix(2)) : figures)
                             }
                         }
                     }
