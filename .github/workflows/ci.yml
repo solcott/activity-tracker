@@ -118,7 +118,7 @@ jobs:
     needs: preflight
     if: needs.preflight.outputs.code == 'true'
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
 
@@ -133,11 +133,14 @@ jobs:
           kotlin-daemon-heap: 5g
           extra-properties: kotlin.native.enableKlibsCrossCompilation=false
 
-      - name: Build the site
-        run: ./gradlew :webApp:wasmJsBrowserDistribution -Pactivitytracker.productionHost=appview.example.test
+      - name: Build the site and the AppView
+        run: ./gradlew :webApp:wasmJsBrowserDistribution :server-appview:installDist -Pactivitytracker.productionHost=appview.at.internal
 
       - name: Open it in a browser
         run: scripts/web-browser-test.sh
+
+      - name: Use it signed in
+        run: scripts/web-browser-test.sh --signed-in
 
   # The AppView's tests again, on the PostgreSQL production runs: `check` runs them on H2, which has none of its planner settings, locks or
   # vendor migrations. Beside `check`, and skipped with it. The image is docker/compose.yaml's; bump the two together.

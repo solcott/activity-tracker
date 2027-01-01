@@ -1,0 +1,159 @@
+# A whole network for the signed-in browser test (dev/web-hosting), apart from the local stack (docker/compose.yaml): its own PLC, PDS, relay,
+# Jetstream and AppView, which answer over https at the made-up hosts the production site was built for. scripts/web-browser-test.sh
+# --signed-in starts it, with keys made for the run, and removes it with its volumes. The gateway and the PDS alone are published, on
+# 127.0.0.1 at free ports. The site and the AppView are at .internal hosts because a PDS refuses a sign-in client
+# at a name kept for tests or examples.
+name: activity-tracker-browser-test
+
+x-ca: &ca gateway-data:/ca:ro
+
+services:
+  # Every public host of the network, with certificates of its own authority, which the servers below trust.
+  gateway:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - gateway-data:/data
+    networks:
+      default:
+        aliases: [pds.example.test, appview.at.internal]
+    ports: ["127.0.0.1::443"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 1s
+      retries: 30
+
+  # The image under test, as scripts/web-browser-test.sh built it.
+  site:
+    image: activity-tracker-web:browser-test
+    read_only: true
+    cap_drop: [ALL]
+
+  plc-db:
+    image: &postgres postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    environment: { POSTGRES_USER: plc, POSTGRES_PASSWORD: plc, POSTGRES_DB: plc }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U plc"], interval: 1s, retries: 30 }
+
+  plc:
+    extends: { file: ../../../docker/compose.yaml, service: plc }
+    image: activity-tracker-plc
+    ports: !reset []
+
+  pds:
+    build: { context: ../../../docker, dockerfile: pds.Dockerfile }
+    image: activity-tracker-pds
+    environment:
+      PDS_HOSTNAME: pds.example.test
+      PDS_PORT: "2583"
+      PDS_DEV_MODE: "true"
+      PDS_DID_PLC_URL: http://plc:2582
+      PDS_SERVICE_HANDLE_DOMAINS: .test
+      PDS_UNSAFE_DISABLE_INVITE_CODES: "true"
+      PDS_DATA_DIRECTORY: /pds
+      PDS_BLOBSTORE_DISK_LOCATION: /pds/blocks
+      PDS_CRAWLERS: ""
+      PDS_BLOB_UPLOAD_LIMIT: "10485760"
+      PDS_LEXICON_AUTHORITY_DID: ${LEXICON_AUTHORITY_DID:-}
+      PDS_JWT_SECRET: ${PDS_JWT_SECRET:?}
+      PDS_ADMIN_PASSWORD: ${PDS_ADMIN_PASSWORD:?}
+      PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX: ${PDS_ROTATION_KEY:?}
+      NODE_EXTRA_CA_CERTS: /ca/caddy/pki/authorities/local/root.crt
+      LOG_ENABLED: "true"
+    volumes: [pds-data:/pds, *ca]
+    ports: ["127.0.0.1::2583"]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:2583/xrpc/_health"], interval: 1s, retries: 60 }
+    depends_on:
+      gateway: { condition: service_healthy }
+      plc: { condition: service_started }
+
+  relay:
+    build: { context: ../../../docker, dockerfile: relay.Dockerfile }
+    image: activity-tracker-relay
+    environment:
+      RELAY_API_BIND: ":2470"
+      RELAY_PLC_HOST: http://plc:2582
+      RELAY_ADMIN_PASSWORD: ${RELAY_ADMIN_PASSWORD:?}
+      RELAY_ALLOW_INSECURE_HOSTS: "true"
+      SSL_CERT_FILE: /ca/caddy/pki/authorities/local/root.crt
+    volumes: [*ca]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://localhost:2470/xrpc/_health"], interval: 1s, retries: 60 }
+    depends_on:
+      pds: { condition: service_healthy }
+
+  relay-crawl:
+    image: curlimages/curl:8.16.0
+    command:
+      - -fsS
+      - -u
+      - admin:${RELAY_ADMIN_PASSWORD:?}
+      - -H
+      - "Content-Type: application/json"
+      - -d
+      - '{"hostname":"pds.example.test"}'
+      - http://relay:2470/admin/pds/requestCrawl
+    depends_on:
+      relay: { condition: service_healthy }
+
+  jetstream:
+    build: { context: ../../../docker, dockerfile: jetstream.Dockerfile }
+    image: activity-tracker-jetstream
+    environment:
+      JETSTREAM_ADDR: ":6008"
+      JETSTREAM_RELAY_URL: http://relay:2470
+      JETSTREAM_PLC_URL: http://plc:2582
+      JETSTREAM_DATA_DIR: /data
+      SSL_CERT_FILE: /ca/caddy/pki/authorities/local/root.crt
+    volumes: [*ca]
+    restart: on-failure
+    depends_on:
+      relay-crawl: { condition: service_completed_successfully }
+
+  appview-db:
+    image: *postgres
+    environment: { POSTGRES_USER: appview, POSTGRES_PASSWORD: appview, POSTGRES_DB: appview }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U appview"], interval: 1s, retries: 30 }
+
+  # The AppView Gradle installed (:server-appview:installDist), on the JRE its image has (docker/appview.Dockerfile).
+  appview:
+    image: eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
+    command: ["/app/bin/server-appview"]
+    environment:
+      JAVA_OPTS: -Xmx512m
+      # The base image's entry point adds /certificates to Java's trusted authorities.
+      USE_SYSTEM_CA_CERTS: "1"
+      APPVIEW_PORT: "8081"
+      APPVIEW_PUBLIC_URL: https://appview.at.internal
+      APPVIEW_WEB_ORIGINS: https://web.at.internal
+      APPVIEW_PERMISSION_SETS: "false"
+      APPVIEW_SIGNING_KEY: ${APPVIEW_SIGNING_KEY:?}
+      APPVIEW_ALLOW_PRIVATE_ADDRESSES: "true"
+      DATABASE_URL: jdbc:postgresql://appview-db:5432/appview
+      JETSTREAM_URL: ws://jetstream:6008/xrpc/network.bsky.jetstream.subscribeEvents
+      PLC_URL: http://plc:2582
+      HANDLE_RESOLVER_URL: http://pds:2583
+    volumes:
+      - ../../../server/appview/build/install/server-appview:/app:ro
+      - type: volume
+        source: gateway-data
+        target: /certificates
+        read_only: true
+        volume: { subpath: caddy/pki/authorities/local }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /xrpc/_ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 2s
+      retries: 60
+    depends_on:
+      gateway: { condition: service_healthy }
+      appview-db: { condition: service_healthy }
+
+# The relay opens a PDS's event stream only at a public address. IPv6's documentation range passes for one and is routed nowhere.
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config: [{ subnet: "2001:db8:ac7::/64" }]
+
+volumes:
+  gateway-data:
+  pds-data:
+  plc-db:

@@ -24,7 +24,7 @@ Every page and script of the site SHALL be served with the headers that make the
 - **THEN** the app opens the database it kept
 
 ### Requirement: Only the site's own scripts run
-The site SHALL be served with a content security policy under which only scripts, workers and WebAssembly from the site itself run, no other site may frame it, and requests go only to the site itself or over HTTPS. The policy SHALL block nothing the app does itself. Requests may go to any HTTPS address, since an athlete's PDS can be anywhere.
+The site SHALL be served with a content security policy under which only scripts and WebAssembly from the site itself run, workers start only from the site's files or from what its running scripts hand them, no other site may frame it, and requests go only to the site itself or over HTTPS. The policy SHALL block nothing the app does itself. Requests may go to any HTTPS address, since an athlete's PDS can be anywhere.
 
 #### Scenario: An injected script
 - **WHEN** a script written into the page, or one from another site, is added to it
@@ -33,6 +33,10 @@ The site SHALL be served with a content security policy under which only scripts
 #### Scenario: A map
 - **WHEN** someone opens an activity with a route
 - **THEN** the map, its tiles and its workers load with nothing blocked
+
+#### Scenario: A photo
+- **WHEN** someone opens an activity with a photo
+- **THEN** the photo is drawn
 
 ### Requirement: A page's path opens the app and a missing file is missing
 A path that names no file SHALL answer with the app's page, so a link's own path opens in the app. A missing script, WebAssembly file or app resource SHALL answer 404.
@@ -55,6 +59,12 @@ A browser SHALL be told to keep only files whose name changes with their content
 ### Requirement: The served site is tested in a browser
 CI SHALL open the production build in a real browser, served by the image production would run, and SHALL fail when the app doesn't start, keeps no database, or has anything of its own blocked. The test SHALL reach no server outside the machine.
 
+CI SHALL also do in it what an athlete does signed in (sign in, import an activity with a photo, edit it, export it and the whole account, sign out), against a PDS, relay and AppView of its own, and SHALL fail when a step doesn't finish, a picture isn't drawn or anything is blocked. Developers SHALL be able to run the same in Firefox's and Safari's engines.
+
 #### Scenario: A dependency the policy blocks
 - **WHEN** a pushed commit makes the app run a script the policy refuses as it starts
 - **THEN** the workflow fails, naming what was blocked
+
+#### Scenario: An export that breaks
+- **WHEN** a pushed commit makes the web app's account export stop before its zip is ready
+- **THEN** the workflow fails at that step

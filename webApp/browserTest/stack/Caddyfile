@@ -1,0 +1,23 @@
+# The signed-in browser test's public hosts (compose.yaml): the made-up ones its site, PDS and AppView have, and the public account
+# directory a production site asks, answered by this network's own.
+{
+	admin off
+	local_certs
+	skip_install_trust
+}
+
+web.at.internal {
+	reverse_proxy site:8080
+}
+
+pds.example.test {
+	reverse_proxy pds:2583
+}
+
+appview.at.internal {
+	reverse_proxy appview:8081
+}
+
+plc.directory {
+	reverse_proxy plc:2582
+}

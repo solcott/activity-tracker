@@ -38,7 +38,8 @@ scripts/ci-code-changed.sh <base> <head>          # CI's build gate: false when 
 
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun     # web app; PORT env overrides 8080
 ./gradlew :webApp:wasmJsBrowserDistribution -Pactivitytracker.productionHost=<host>   # the site athletes get, for a deployed AppView (every client takes the property)
-scripts/web-browser-test.sh                       # that site (built for appview.example.test) in its production image, opened in Chrome; CI's `web` job, not in check
+scripts/web-browser-test.sh                       # that site (built for appview.at.internal) in its production image, opened in Chrome; CI's `web` job, not in check
+scripts/web-browser-test.sh --signed-in chromium firefox webkit   # an athlete's whole visit to it (sign in, import, edit, export, sign out) on a network of its own; needs :server-appview:installDist; CI runs chromium
 ./gradlew kotlinWasmUpgradeYarnLock               # after an npm dependency change: refresh kotlin-js-store/wasm/yarn.lock (Yarn, so the *PackageLock tasks fail)
 ./gradlew :desktopApp:hotRun --auto               # desktop app with Compose Hot Reload (reloads on save); :desktopApp:run without
 ./gradlew :desktopApp:buildMacLocationHelper     # macOS only: the helper app map browse asks for the location (run and hotRun build it)
