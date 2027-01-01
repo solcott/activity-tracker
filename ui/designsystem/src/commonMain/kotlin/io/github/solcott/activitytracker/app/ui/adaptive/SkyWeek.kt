@@ -78,10 +78,17 @@ data class SkyDay(
 
 /**
  * The athlete's weeks as the web sky's two ranges (ui/web-shell): [thisWeek] the near range and [lastWeek] the far one, seven days each
- * from Monday, and the [description] a screen reader reads for them ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h").
+ * from Monday, [lastWeekLabel] ("Last week") over the far range's peak on [lastWeekDay] (null: none), and the [description] a screen reader
+ * reads for them ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h").
  */
 @Immutable
-data class SkyWeek(val thisWeek: ImmutableList<SkyDay>, val lastWeek: ImmutableList<SkyDay>, val description: String) {
+data class SkyWeek(
+    val thisWeek: ImmutableList<SkyDay>,
+    val lastWeek: ImmutableList<SkyDay>,
+    val description: String,
+    val lastWeekLabel: String = "",
+    val lastWeekDay: Int? = null,
+) {
     companion object {
         /**
          * A page that shows the week before it has loaded: flat ground with the foothills, nothing to point at or read, so the week rises
@@ -147,6 +154,8 @@ internal fun WeekRanges(
             },
         )
         if (named) DayInitials(week, compact)
+        // One label at a time: a day's own takes its place.
+        if (shown == null) week.lastWeekDay?.let { LastWeekLabel(week.lastWeekLabel, it, growth, compact, named) }
         shown?.let { DayLabel(week.thisWeek[it].text, it, growth, compact, named, colors.sky) }
     }
 }
@@ -279,6 +288,38 @@ private fun DayLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean
                     (peak - pill.height / 2f).roundToInt().coerceAtLeast(0),
                 )
             }
+        }
+    }
+}
+
+/** "Last week", quiet over the far range's peak on [day], inside the week's width and the page's margins. */
+@Composable
+private fun LastWeekLabel(text: String, day: Int, growth: SkyGrowth, compact: Boolean, named: Boolean) {
+    Layout(
+        content = {
+            // The ranges' description says it.
+            Text(
+                text,
+                Modifier.testTag(TestTags.SKY_LAST_WEEK).clearAndSetSemantics {},
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = LAST_WEEK_ALPHA),
+                maxLines = 1,
+            )
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val label = measurables.single().measure(Constraints())
+        val width = constraints.maxWidth.toFloat()
+        val height = constraints.maxHeight.toFloat()
+        val span = SkySpan.of(width, compact, this)
+        val margin = webChromeMargin(compact).toPx()
+        val lo = maxOf(span.start, margin)
+        val hi = minOf(span.end, width - margin)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val share = growth.shown.lastWeek.getOrNull(day) ?: return@layout
+            val peak = SkyRanges.summitY(share, FAR_TOP, height, groundOf(height, named))
+            val left = (span.dayX(day) - label.width / 2f).coerceIn(lo, maxOf(lo, hi - label.width))
+            label.place(left.roundToInt(), (peak - LAST_WEEK_GAP.toPx() - label.height).roundToInt().coerceAtLeast(0))
         }
     }
 }
@@ -457,3 +498,7 @@ internal const val GROW_MILLIS = 600
 private val GROUND_STRIP = 6.dp
 private val DOT = 4.dp
 private val LABEL_GAP = 8.dp
+
+/** "Last week" over its peak, in the sky's muted white. */
+private val LAST_WEEK_GAP = 4.dp
+private const val LAST_WEEK_ALPHA = 0.8f

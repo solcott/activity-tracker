@@ -50084,6 +50084,17 @@
         }
       }
     },
+    "sky_last_week" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last week"
+          }
+        }
+      }
+    },
     "sky_minutes" : {
       "extractionState" : "manual",
       "localizations" : {

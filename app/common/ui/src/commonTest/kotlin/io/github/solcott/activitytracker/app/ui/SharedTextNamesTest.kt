@@ -1076,6 +1076,7 @@ class SharedTextNamesTest {
                 } +
                     // The web sky's week (ui/web-shell).
                     SkyWeekTexts.description(week) +
+                    SkyWeekTexts.lastWeekLabel +
                     (SkyWeekTexts.thisWeek(week) + SkyWeekTexts.lastWeek(week)).flatMap { listOf(it.label, it.text) }
             } +
                 listOf(true, false).flatMap { record -> ShellAddChoices.choices(record).map { it.label } } +

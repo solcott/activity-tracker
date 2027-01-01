@@ -74,6 +74,7 @@ struct WeekSkyRanges: View {
                     TodayPeak(shares: sky.thisWeek, day: today, top: ranges.NEAR_TOP).fill(SkyColors.today)
                 }
                 initials(days, frame: frame)
+                if let week, sky.day == nil { lastWeekLabel(week, frame: frame) }
                 if let day = sky.day, day < days.count, !days[day].toCome, day < sky.thisWeek.days.count {
                     DayPill(
                         text: Text(days[day].text), x: frame.x(day),
@@ -104,6 +105,24 @@ struct WeekSkyRanges: View {
             choose(min(today, max(0, from + (direction == .increment ? 1 : -1))), of: days)
         }
         .accessibilityHidden(week == nil)
+    }
+
+    /// "Last week" over the far range's tallest peak in sight, so the faded peaks say whose they are; a day's own label takes its place.
+    @ViewBuilder private func lastWeekLabel(_ week: WeekSummary, frame: WeekFrame) -> some View {
+        if let day = SkyWeekTexts.shared.lastWeekDay(week: week).map({ Int($0) }), day < sky.lastWeek.days.count {
+            let summit = frame.summit(sky.lastWeek.days[day], top: SkyWeekTexts.shared.ranges().FAR_TOP)
+            Text(SkyWeekTexts.shared.lastWeekLabel)
+                .font(.caption2)
+                .foregroundStyle(SkyColors.onSkyMuted)
+                .lineLimit(1)
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .alignmentGuide(.leading) { label in
+                    -min(max(16, frame.x(day) - label.width / 2), frame.size.width - 16 - label.width)
+                }
+                .alignmentGuide(.top) { label in -max(0, summit - 4 - label.height) }
+                .allowsHitTesting(false)
+        }
     }
 
     private func initials(_ days: [SkyDayText], frame: WeekFrame) -> some View {

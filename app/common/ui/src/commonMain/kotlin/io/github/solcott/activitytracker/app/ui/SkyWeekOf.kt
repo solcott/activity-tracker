@@ -23,6 +23,8 @@ fun skyWeekOf(summary: WeekSummary?, expects: Boolean = true): SkyWeek? =
                 thisWeek = SkyWeekTexts.thisWeek(summary).map { it.resolved() }.toImmutableList(),
                 lastWeek = SkyWeekTexts.lastWeek(summary).map { it.resolved() }.toImmutableList(),
                 description = SkyWeekTexts.description(summary).string(),
+                lastWeekLabel = SkyWeekTexts.lastWeekLabel.string(),
+                lastWeekDay = SkyWeekTexts.lastWeekDay(summary),
             )
     }
 

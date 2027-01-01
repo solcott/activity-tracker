@@ -85,7 +85,7 @@ Pointing at a day's peak, or focusing it, SHALL show a label over the peak with 
 - **THEN** the label moves to Wednesday and reads "Wed · 0 m"
 
 ### Requirement: The ranges describe the week to screen readers
-Ranges drawn from the athlete's weeks SHALL be described to screen readers as this week's and last week's activity counts and moving time ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h"). Nothing SHALL show on screen for it. Default ranges SHALL stay decorative.
+Ranges drawn from the athlete's weeks SHALL be described to screen readers as this week's and last week's activity counts and moving time ("This week: 4 activities, 4 h 22 m. Last week: 6 activities, 7 h"). On screen only "Last week" SHALL show, over the tallest of its peaks that stands clear of this week's, and not while a day's label shows. Default ranges SHALL stay decorative.
 
 #### Scenario: Screen reader
 - **WHEN** a screen reader reaches the feed's sky

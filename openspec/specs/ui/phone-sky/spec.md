@@ -28,7 +28,7 @@ The scene SHALL scroll away with the page, leaving the title and actions on a vi
 - **THEN** the ranges and figures leave the screen and "Following" stays on a violet bar
 
 ### Requirement: The feed's sky shows the week
-The feed's sky SHALL show the week's dates and this week's time, distance and number of activities over ranges drawn from the athlete's days: this week's in front, today's peak white, last week's behind, with the weekdays' initials along the foot. Full height SHALL be the longest day of either week. With no activity this week it SHALL say so in place of the figures, and with none in either week it SHALL show the default ranges. The sky SHALL keep its height while the week loads.
+The feed's sky SHALL show the week's dates and this week's time, distance and number of activities over ranges drawn from the athlete's days: this week's in front, today's peak white, last week's behind, with the weekdays' initials along the foot. The tallest of last week's peaks that stands clear of this week's SHALL be labelled "Last week", except while a day's own label shows. Full height SHALL be the longest day of either week. With no activity this week it SHALL say so in place of the figures, and with none in either week it SHALL show the default ranges. The sky SHALL keep its height while the week loads.
 
 #### Scenario: Four activities
 - **WHEN** the athlete with 6 h 12, 31.4 mi and 4 activities this week opens the feed on a phone
@@ -36,7 +36,7 @@ The feed's sky SHALL show the week's dates and this week's time, distance and nu
 
 #### Scenario: Monday morning
 - **WHEN** the athlete opens the feed before any activity this week
-- **THEN** the sky reads "Nothing recorded this week" over last week's range
+- **THEN** the sky reads "Nothing recorded this week" over last week's range, its tallest peak labelled "Last week"
 
 ### Requirement: Reading a day
 A tap or a sideways slide on the feed's ranges SHALL show that day's time over its peak, with a light haptic each time the day changes, and SHALL clear shortly after the finger lifts. A slide that starts up or down SHALL scroll the page. Days still to come SHALL show nothing.

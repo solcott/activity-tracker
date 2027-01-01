@@ -66,6 +66,16 @@ class SkyWeekTextsTest {
     }
 
     @Test
+    fun lastWeekIsNamedOnItsTallestDayInSight() {
+        // Saturday's five hours stand alone: this week's Saturday is still to come.
+        assertEquals(5, SkyWeekTexts.lastWeekDay(fridaysRide))
+        // Each of last week's peaks stands behind one of this week's as tall.
+        val hidden = week(today = 4, thisWeek = mapOf(1 to (2.hours to 1)), lastWeek = mapOf(1 to (2.hours to 1)))
+        assertEquals(null, SkyWeekTexts.lastWeekDay(hidden))
+        assertEquals(null, SkyWeekTexts.lastWeekDay(week(today = 4, thisWeek = mapOf(1 to (2.hours to 1)))))
+    }
+
+    @Test
     fun twoEmptyWeeksKeepTheDefaultRanges() {
         assertFalse(SkyWeekTexts.shows(week(today = 3, thisWeek = emptyMap())))
         assertTrue(SkyWeekTexts.shows(week(today = 0, thisWeek = emptyMap(), lastWeek = mapOf(6 to (20.minutes to 1)))))
