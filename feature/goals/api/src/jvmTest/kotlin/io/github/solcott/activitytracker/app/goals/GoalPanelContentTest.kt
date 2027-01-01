@@ -52,19 +52,26 @@ class GoalPanelContentTest {
         val panel = panel(weeklyRun(22_000))
         assertEquals("Run 40 km a week", panel.name.read())
         assertEquals("22 km", panel.figure.read())
-        assertEquals("18 km to go", panel.trailing.read())
+        assertEquals("18 km to go · On pace", panel.trailing.read())
         assertEquals(0.55, panel.share)
         assertEquals(4.0 / 7, panel.pace)
         assertFalse(panel.met)
         assertNull(panel.audience)
-        assertEquals("Run 40 km a week: 22 of 40 km", panel.spoken.read())
+        assertEquals("Run 40 km a week: 22 of 40 km · On pace", panel.spoken.read())
+    }
+
+    @Test
+    fun aWeekIsBehindOnlyForDaysThatAreOver() {
+        // Thursday: 12 km is two days' even pace, a day short of Wednesday night.
+        val behind = panel(weeklyRun(12_000))
+        assertEquals("28 km to go · 1 day behind", behind.trailing.read())
     }
 
     @Test
     fun sessionsCountWhatsLeftWithoutTheWord() {
         val panel = panel(goal(weekly(GoalKind.SESSIONS, 3), period(GoalOutcome.IN_PROGRESS, 2, 3)))
         assertEquals("2 runs", panel.figure.read())
-        assertEquals("1 to go", panel.trailing.read())
+        assertEquals("1 to go · 1 day ahead", panel.trailing.read())
     }
 
     @Test
@@ -72,9 +79,9 @@ class GoalPanelContentTest {
         val time = weekly(GoalKind.VOLUME, 5 * 3600).copy(measure = GoalMeasure.MOVING_TIME)
         val timed = panel(goal(time, period(GoalOutcome.IN_PROGRESS, 2 * 3600, 5 * 3600)))
         assertEquals("2 h", timed.figure.read())
-        assertEquals("3 h to go", timed.trailing.read())
+        assertEquals("3 h to go · On pace", timed.trailing.read())
         val climb = weekly(GoalKind.VOLUME, 1_000).copy(measure = GoalMeasure.ELEVATION_GAIN)
-        assertEquals("600 m to go", panel(goal(climb, period(GoalOutcome.IN_PROGRESS, 400, 1_000))).trailing.read())
+        assertEquals("600 m to go · On pace", panel(goal(climb, period(GoalOutcome.IN_PROGRESS, 400, 1_000))).trailing.read())
     }
 
     @Test
@@ -167,8 +174,8 @@ class GoalPanelContentTest {
     fun theGoalsOwnPageNamesThePeriodAndTheDaysLeft() {
         val week = checkNotNull(GoalPanels.ofPeriod(weeklyRun(22_000), today, metric))
         assertEquals("This week, 3 days left", week.name.read())
-        assertEquals("18 km to go", week.trailing.read())
-        assertEquals("Run 40 km a week: 22 of 40 km · This week, 3 days left", week.spoken.read())
+        assertEquals("18 km to go · On pace", week.trailing.read())
+        assertEquals("Run 40 km a week: 22 of 40 km · On pace · This week, 3 days left", week.spoken.read())
         assertNull(week.audience)
         val span = checkNotNull(GoalPanels.ofPeriod(december(248_000), today, metric))
         assertEquals("December, 21 days left", span.name.read())

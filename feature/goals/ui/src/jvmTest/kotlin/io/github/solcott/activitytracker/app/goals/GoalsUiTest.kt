@@ -40,7 +40,7 @@ class GoalsUiTest {
     @Test
     fun thePageShowsThisWeekAndTheLongerGoals() = runComposeUiTest {
         setContent { AppPreview { GoalsUi(GoalsSamples.loaded) } }
-        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km").assertExists()
+        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km · On pace").assertExists()
         onNode(hasScrollToNodeAction()).performScrollToNode(panel("Ride 600 km in December"))
         onNode(panel("Ride 600 km in December")).assertExists()
     }
@@ -192,7 +192,7 @@ class GoalsUiTest {
     @Test
     fun aGoalsOwnPageLeadsWithThisPeriodsPanel() = runComposeUiTest {
         setContent { AppPreview { GoalDetailUi(GoalDetailSamples.loaded) } }
-        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km · This week, 3 days left").assertExists()
+        onNodeWithContentDescription("Run 40 km a week: 22 of 40 km · On pace · This week, 3 days left").assertExists()
     }
 
     @Test
