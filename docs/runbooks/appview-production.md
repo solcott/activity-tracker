@@ -69,11 +69,21 @@ The AppView can run on Fly before all of this is done (for testing with a few ac
 - [ ] **Key custody**: the two operators holding the `age` identity are named in the backup runbook, section 8.
 
 **Clients**
-- [ ] **Release builds point at `https://<host>`** (`activitytracker.appviewPublicUrl`, `NativeOAuthConventionPlugin`), so their OAuth client ID is the AppView's hosted client metadata.
+- [ ] **Release builds point at `https://<host>`**: pass `-Pactivitytracker.productionHost=<host>` (`NativeOAuthConventionPlugin`). Every client then calls that AppView, its OAuth client ID is the AppView's hosted client metadata, PLC is `plc.directory` and handles resolve through Bluesky's public API, whatever this machine's `local.properties` develops with. Pass `-Pactivitytracker.labelerDid` and `-Pactivitytracker.groupHostUrl` too: without them reports are off and clubs point at a local group host.
 - [ ] **Web sign-in** (only once a web app is deployed): set `APPVIEW_WEB_ORIGINS` to the web host's https origin (comma-separated for several), then check `/oauth/web-client-metadata.json` lists `<origin>/` as a redirect URI. Unset, that document answers 404 and the web app signs in only from `127.0.0.1` (auth/web-client).
 - [ ] **Link previews** (feed/link-previews): the AppView answers shared links' paths for crawlers on its own, but sends browsers on to the web app only once `APPVIEW_WEB_ORIGINS` is set (the first origin listed); unset, a browser opening a shared link sees a short page naming what it is. After setting it, open a Public activity's link and check it lands on the web app, and fetch it with a crawler user agent to read its `og:` tags and image.
 - [ ] **App links verify**: set `ANDROID_APP_PACKAGE` and `ANDROID_CERT_SHA256` (the release signing certificate) and `APPLE_APP_IDS` as secrets on `<app>`, then check `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`.
-- [ ] **The web app is hosted** with the production AppView URL (a follow-up: Cloudflare Pages or similar).
+- [ ] **The web app is hosted** (dev/web-hosting). Build the site for the host and pack it into the image that serves it:
+
+  ```bash
+  ./gradlew :webApp:wasmJsBrowserDistribution -Pactivitytracker.productionHost=<host>
+  ```
+
+  ```bash
+  docker build -f docker/web.Dockerfile --build-context site=webApp/build/dist/wasmJs/productionExecutable -t activity-tracker-web .
+  ```
+
+  The image listens in plain HTTP on `PORT` (8080) behind the host's HTTPS, keeps nothing and needs no secrets, so it runs on Fly or any container host. Nothing publishes or deploys it yet. A static host works only if it can send the same headers (`deploy/web/Caddyfile`) and takes files over 25 MiB: the app's largest was 26.4 MiB on 2027-01-01, which rules out Cloudflare Pages.
 
 **Moderation and safety**
 - [ ] **blocker:** **Moderation is staffed** (moderation/report-handling, [moderation.md](moderation.md)). App stores require a working way to report and remove abusive content, and the report sheet tells athletes their report went to the app's moderators. All of:
