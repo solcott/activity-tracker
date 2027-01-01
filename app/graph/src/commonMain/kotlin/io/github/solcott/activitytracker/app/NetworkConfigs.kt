@@ -11,8 +11,8 @@ import io.github.solcott.activitytracker.lexicon.app.AppScopes
  * Endpoints for the local docker stack (`docker/compose.yaml`), generated from `local.properties` and the Gradle user home's
  * `gradle.properties` (`NativeOAuthConventionPlugin`). With `activitytracker.deviceHost` set (device mode), every client uses the public
  * hosts `scripts/dev.sh` tunnels to, so the Mac and a physical phone see the same PLC, PDS and AppView; without it, the local stack's
- * `localhost` ports. Point these at production services (e.g. `https://plc.directory`, a public handle resolver, the deployed AppView) for
- * real use.
+ * `localhost` ports. A build for athletes passes `-Pactivitytracker.productionHost=<host>`, and every client uses the deployed AppView,
+ * `https://plc.directory` and a public handle resolver (dev/web-hosting).
  */
 object NetworkConfigs {
     const val PLC_URL = GeneratedNetworkConfig.PLC_URL

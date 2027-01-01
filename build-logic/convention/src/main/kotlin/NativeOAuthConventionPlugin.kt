@@ -17,6 +17,7 @@ import org.gradle.api.tasks.TaskAction
  * tunnel in dev). Set `activitytracker.appviewPublicUrl` as a Gradle property or in the root `local.properties` (read so Xcode's build
  * phase sees it too). `activitytracker.deviceHost` (device mode, `scripts/dev.sh`) moves PLC, the handle resolver and the AppView to public
  * hosts for every client. Set it once in the Gradle user home's `gradle.properties` and it applies to every checkout and worktree.
+ * `activitytracker.productionHost` builds clients for a deployed AppView and the public network instead, whatever the other two say.
  */
 class NativeOAuthConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -32,11 +33,20 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
                 .orElse(localProperties.map { it.getProperty(name).orEmpty() })
                 .map { it.trim().trimEnd('/') }
                 .filter { it.isNotEmpty() }
+        // Asked for on the command line, never left behind in a checkout's local.properties.
+        val productionHost =
+            target.providers
+                .gradleProperty(PRODUCTION_HOST_PROPERTY)
+                .map { it.trim().removePrefix("https://").trimEnd('/') }
+                .filter { it.isNotEmpty() }
+        // local.properties holds the local Ozone's labeler (scripts/dev.sh), which a production build must never report to.
+        val productionLabeler = target.providers.gradleProperty(LABELER_PROPERTY).orElse("").map { it.trim() }
         target.extensions.create(
             "nativeOAuth",
             NativeOAuthExtension::class.java,
+            productionHost,
             property(PROPERTY),
-            property(LABELER_PROPERTY),
+            productionHost.flatMap { productionLabeler }.orElse(property(LABELER_PROPERTY)),
             property(DEVICE_HOST_PROPERTY),
             property(GROUP_HOST_PROPERTY),
             property(PERMISSION_SETS_PROPERTY).map { it.toBoolean() },
@@ -56,6 +66,12 @@ class NativeOAuthConventionPlugin : Plugin<Project> {
 
         /** The local PDS's public host in device mode, e.g. `dev.example.com`; unset means the localhost stack. */
         const val DEVICE_HOST_PROPERTY = "activitytracker.deviceHost"
+
+        /**
+         * The deployed AppView's public host, e.g. `appview.example.com`, for a build athletes will use: every client calls it, PLC is
+         * `plc.directory` and handles resolve through Bluesky's public API. A Gradle property only (`-P`); unset for development.
+         */
+        const val PRODUCTION_HOST_PROPERTY = "activitytracker.productionHost"
 
         /** The club group host clients create clubs on, such as a deployed one; unset means the local stack's (`docker/compose.yaml`). */
         const val GROUP_HOST_PROPERTY = "activitytracker.groupHostUrl"
@@ -88,6 +104,7 @@ internal fun isReleaseTask(taskName: String): Boolean {
 }
 
 open class NativeOAuthExtension(
+    productionHost: Provider<String>,
     /** The URL as configured; absent when unset. */
     val configuredAppviewPublicUrl: Provider<String>,
     configuredLabelerDid: Provider<String>,
@@ -114,7 +131,12 @@ open class NativeOAuthExtension(
     /** The labeler DID as configured; empty when unset, and then clients can't report. */
     val labelerDid: Provider<String> = configuredLabelerDid.orElse("")
 
-    private val deviceHost: Provider<String> = configuredDeviceHost.map { it.removePrefix("https://") }
+    /** The deployed AppView's URL; absent in a development build. */
+    private val productionAppviewUrl: Provider<String> = productionHost.map { "https://$it" }
+
+    /** Absent in a production build, so a developer's own device mode never reaches one. */
+    private val deviceHost: Provider<String> =
+        productionHost.map { "" }.orElse(configuredDeviceHost.map { it.removePrefix("https://") }).filter { it.isNotEmpty() }
 
     /** Whether device mode is on (an `activitytracker.deviceHost` is set). */
     val deviceMode: Provider<Boolean> = deviceHost.map { true }.orElse(false)
@@ -123,15 +145,15 @@ open class NativeOAuthExtension(
     private val deviceAppviewUrl: Provider<String> = deviceHost.map { "https://${sibling("appview", it)}" }
 
     /**
-     * The AppView's public URL, set or derived: the device host's AppView sibling in device mode (whatever `appviewPublicUrl` says, so a
-     * stale quick-tunnel URL can't win), else the configured URL; absent when neither is set.
+     * The AppView's public URL, set or derived: the production host's when set, else the device host's AppView sibling in device mode
+     * (whatever `appviewPublicUrl` says, so a stale quick-tunnel URL can't win), else the configured URL; absent when neither is set.
      */
-    val effectiveAppviewPublicUrl: Provider<String> = deviceAppviewUrl.orElse(configuredAppviewPublicUrl)
+    val effectiveAppviewPublicUrl: Provider<String> = productionAppviewUrl.orElse(deviceAppviewUrl).orElse(configuredAppviewPublicUrl)
 
     val appviewPublicUrl: Provider<String> = effectiveAppviewPublicUrl.orElse(LOCAL_APPVIEW_URL)
 
-    /** The AppView every client calls: the public one in device mode, else the local stack's. */
-    val appviewUrl: Provider<String> = deviceAppviewUrl.orElse(LOCAL_APPVIEW_URL)
+    /** The AppView every client calls: the deployed one in a production build, the public one in device mode, else the local stack's. */
+    val appviewUrl: Provider<String> = productionAppviewUrl.orElse(deviceAppviewUrl).orElse(LOCAL_APPVIEW_URL)
 
     /**
      * The web dev server's public origin in device mode (`dev.example.com` → `https://web-dev.example.com`, which `scripts/dev.sh` tunnels
@@ -139,11 +161,16 @@ open class NativeOAuthExtension(
      */
     val webOrigin: Provider<String> = deviceHost.map { "https://${sibling("web", it)}" }
 
-    /** The PDS, which also resolves handles: the device host itself, else the local stack's. */
-    val handleResolverUrl: Provider<String> = deviceHost.map { "https://$it" }.orElse("http://localhost:2583")
+    /** What resolves handles: Bluesky's public API in a production build; else the PDS, the device host itself or the local stack's. */
+    val handleResolverUrl: Provider<String> =
+        productionHost.map { PUBLIC_HANDLE_RESOLVER_URL }.orElse(deviceHost.map { "https://$it" }).orElse("http://localhost:2583")
 
-    /** PLC on the device host's sibling (`dev.example.com` → `plc-dev.example.com`, see `scripts/dev.sh`), else the local stack's. */
-    val plcUrl: Provider<String> = deviceHost.map { "https://${sibling("plc", it)}" }.orElse("http://localhost:2582")
+    /**
+     * PLC: the public directory in a production build; else the device host's sibling (`dev.example.com` → `plc-dev.example.com`, see
+     * `scripts/dev.sh`) or the local stack's.
+     */
+    val plcUrl: Provider<String> =
+        productionHost.map { PUBLIC_PLC_URL }.orElse(deviceHost.map { "https://${sibling("plc", it)}" }).orElse("http://localhost:2582")
 
     /** Reverse-domain of the URL's host, the redirect scheme ATProto OAuth requires (matches the AppView's `OAUTH_REDIRECT_SCHEME`). */
     val redirectScheme: Provider<String> = appviewPublicUrl.map { url ->
@@ -161,6 +188,8 @@ open class NativeOAuthExtension(
     private companion object {
         const val LOCAL_APPVIEW_URL = "http://localhost:8081"
         const val LOCAL_GROUP_HOST_URL = "http://localhost:2600"
+        const val PUBLIC_PLC_URL = "https://plc.directory"
+        const val PUBLIC_HANDLE_RESOLVER_URL = "https://public.api.bsky.app"
     }
 }
 
@@ -204,7 +233,7 @@ internal fun sibling(service: String, deviceHost: String): String = "$service-$d
 abstract class GenerateNetworkConfig : DefaultTask() {
     init {
         group = "build"
-        description = "Generates GeneratedNetworkConfig from activitytracker.deviceHost and activitytracker.appviewPublicUrl."
+        description = "Generates GeneratedNetworkConfig from activitytracker.productionHost, deviceHost and appviewPublicUrl."
     }
 
     @get:Input abstract val packageName: Property<String>

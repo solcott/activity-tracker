@@ -138,6 +138,29 @@ class NativeOAuthConventionPluginTest {
     }
 
     @Test
+    fun `a production host points every client at it and the public network, whatever this machine develops with`() {
+        projectDir
+            .resolve("local.properties")
+            .writeText(
+                "$DEVICE_HOST_PROPERTY=dev.example.com\n$PROPERTY=https://stale.example.com\nactivitytracker.labelerDid=did:plc:local\n",
+            )
+
+        generateWith("-Pactivitytracker.productionHost=appview.example.org")
+
+        assertContains(generated, """APPVIEW_URL = "https://appview.example.org"""")
+        assertContains(generated, """APPVIEW_PUBLIC_URL = "https://appview.example.org"""")
+        assertContains(generated, """REDIRECT_SCHEME = "org.example.appview"""")
+        assertContains(generated, """LINK_HOST = "appview.example.org"""")
+        assertContains(generated, """PLC_URL = "https://plc.directory"""")
+        assertContains(generated, """HANDLE_RESOLVER_URL = "https://public.api.bsky.app"""")
+        assertContains(generated, """LABELER_DID = """"", message = "the local Ozone's labeler stays out of a production build")
+
+        generateWith("-Pactivitytracker.productionHost=https://appview.example.org/", "-Pactivitytracker.labelerDid=did:plc:real")
+        assertContains(generated, """APPVIEW_URL = "https://appview.example.org"""")
+        assertContains(generated, """LABELER_DID = "did:plc:real"""")
+    }
+
+    @Test
     fun `device host wins over a stale configured AppView URL`() {
         projectDir
             .resolve("local.properties")
