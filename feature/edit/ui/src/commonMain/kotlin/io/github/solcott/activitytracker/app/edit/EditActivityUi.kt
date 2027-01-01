@@ -238,8 +238,8 @@ private fun SportStrips(state: EditActivityState, open: String?, enabled: Boolea
 }
 
 /**
- * Who sees it: the activity's audience, then a row per detail category with its audience mark, each opening to its choices; and, while
- * [waiting], that a change saved earlier hasn't uploaded yet.
+ * Who sees it: the activity, then a row per detail category, each with its audience mark and opening to its choices; and, while [waiting],
+ * that a change saved earlier hasn't uploaded yet.
  */
 @Composable
 private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolean, open: String?, toggle: (String) -> Unit) {
@@ -252,9 +252,10 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
     ) {
         AppSummaryStrip(
             EditActivityTexts.activityAudienceTitle.string(),
-            LabelText.visibility(fields.activity).string(),
+            null,
             isOpen = open == ACTIVITY_STRIP,
             onToggle = { toggle(ACTIVITY_STRIP) },
+            trailing = { AudienceMark(fields.activity) },
         ) {
             UnseenMentionsUnder(fields, gap = 12.dp) {
                 ChoiceOptions(
@@ -273,13 +274,7 @@ private fun Audience(fields: VisibilityFields, waiting: Boolean, enabled: Boolea
                 null,
                 isOpen = open == key,
                 onToggle = { toggle(key) },
-                trailing = {
-                    AudienceMark(
-                        VisibilityTexts.mark(category.visibility).string(),
-                        VisibilityTexts.markDescription(category.visibility).string(),
-                        VisibilityTexts.markIcon(category.visibility),
-                    )
-                },
+                trailing = { AudienceMark(category.visibility) },
             ) {
                 VisibilityTexts.categoryHelp(category.category)?.let {
                     Text(it.string(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

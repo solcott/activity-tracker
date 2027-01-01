@@ -121,15 +121,15 @@ internal fun SettingSwitch(
 }
 
 /**
- * A choice in a group's strip ([AppSummaryStrip]): [title] over the chosen option ([summary]), opening to [options] as a list, each with
- * its line, the current one [selected]. [about] says what the setting does over the choices, and [note] (saving, why it can't change) and
- * [explanation] go under them.
+ * A choice in a group's strip ([AppSummaryStrip]): [title] over the chosen option ([summary], or none where [trailing] marks it), opening
+ * to [options] as a list, each with its line, the current one [selected]. [about] says what the setting does over the choices, and [note]
+ * (saving, why it can't change) and [explanation] go under them.
  */
 @Composable
 @Suppress("LongParameterList") // A strip's text, its choices and their state, and whether it's open.
 internal fun ChoiceStrip(
     title: String,
-    summary: String,
+    summary: String?,
     options: ImmutableList<ChoiceOption>,
     selected: String,
     enabled: Boolean,
@@ -140,8 +140,9 @@ internal fun ChoiceStrip(
     note: AppText? = null,
     explanation: ExplanationText? = null,
     about: ExplanationText? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    AppSummaryStrip(title, summary, isOpen, onToggle, modifier) {
+    AppSummaryStrip(title, summary, isOpen, onToggle, modifier, trailing = trailing) {
         about?.let { Explanation(it) }
         ChoiceOptions(options, selected, onSelect, enabled = enabled)
         if (note != null || explanation != null) SettingNote(explanation, note, inCard = false)
