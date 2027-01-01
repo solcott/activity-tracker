@@ -4,6 +4,8 @@ package io.github.solcott.activitytracker.data.export
 
 import kotlin.wasm.ExperimentalWasmInterop
 import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.WebAssembly
+import kotlin.wasm.unsafe.wasmMemory
 import kotlin.wasm.unsafe.withScopedMemoryAllocator
 
 /**
@@ -14,7 +16,7 @@ internal fun toUint8ArrayBulk(bytes: ByteArray, offset: Int = 0, length: Int = b
     withScopedMemoryAllocator { allocator ->
         val pointer = allocator.allocate(length)
         for (i in 0 until length) (pointer + i).storeByte(bytes[offset + i])
-        sliceOfMemory(pointer.address.toInt(), length)
+        sliceOfMemory(wasmMemory, pointer.address.toInt(), length)
     }
 
 /** [array] (a JS `Uint8Array`) as a new ByteArray, copied through Wasm linear memory the same way. */
@@ -22,17 +24,18 @@ internal fun byteArrayOfBulk(array: JsAny): ByteArray {
     val length = uint8Length(array)
     return withScopedMemoryAllocator { allocator ->
         val pointer = allocator.allocate(length)
-        copyIntoMemory(array, pointer.address.toInt())
+        copyIntoMemory(array, wasmMemory, pointer.address.toInt())
         ByteArray(length) { (pointer + it).loadByte() }
     }
 }
 
 @Suppress("UnusedParameter") // Used by the JS body.
-private fun sliceOfMemory(address: Int, length: Int): JsAny = js("new Uint8Array(wasmExports.memory.buffer, address, length).slice()")
+private fun sliceOfMemory(memory: WebAssembly.Memory, address: Int, length: Int): JsAny =
+    js("new Uint8Array(memory.buffer, address, length).slice()")
 
 @Suppress("UnusedParameter") // Used by the JS body.
-private fun copyIntoMemory(array: JsAny, address: Int) {
-    js("new Uint8Array(wasmExports.memory.buffer, address, array.length).set(array)")
+private fun copyIntoMemory(array: JsAny, memory: WebAssembly.Memory, address: Int) {
+    js("new Uint8Array(memory.buffer, address, array.length).set(array)")
 }
 
 @Suppress("UnusedParameter") // Used by the JS body.
