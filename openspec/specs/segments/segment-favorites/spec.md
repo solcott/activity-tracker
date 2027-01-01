@@ -121,7 +121,7 @@ On iOS a star's button SHALL unstar it, and SHALL be unavailable while that unst
 - **THEN** the page says to sign in again and shows no empty message
 
 ### Requirement: Starred rows read as place rows
-Each star in the starred list SHALL be drawn as a row in one open list: a tile holding its segment's line, then its current name over a muted line of its sport groups, with its status after them only while it is proposed, a duplicate or archived, and its length with its unit under that; then the athlete's best time, and the star. A star whose segment is gone SHALL show no tile, length or time, and keep its wording.
+Each star in the starred list SHALL be drawn as a row in one open list: a tile holding its segment's line, then its current name over a muted line of its sport groups, with its status after them only while it is proposed, a duplicate or archived, and its length with its unit under that; then the athlete's best time, and the star. The time SHALL move under the length where beside it the name would take more than two lines. A star whose segment is gone SHALL show no tile, length or time, and keep its wording.
 
 #### Scenario: A ride segment
 - **WHEN** an athlete using kilometres has starred an active 2.10 km ride and run segment rated Intermediate, which they have ridden in 6:32
