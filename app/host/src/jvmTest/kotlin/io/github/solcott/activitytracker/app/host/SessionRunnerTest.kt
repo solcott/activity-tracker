@@ -217,6 +217,8 @@ private class FakeSteps : SessionSteps {
         }
     }
 
+    override suspend fun runCommentDeletes(foreground: Flow<Boolean>) = awaitCancellation()
+
     override suspend fun checkStillHere() {
         checksStarted++
         checkGate?.await()

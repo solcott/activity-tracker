@@ -439,6 +439,12 @@ interface KeyValueDao {
     @Upsert suspend fun put(entity: KeyValueEntity)
 
     @Query("DELETE FROM key_value WHERE `key` = :key") suspend fun delete(key: String)
+
+    /** The rows whose key starts with [prefix], in key order, for a domain that keeps one per thing. */
+    @Query("SELECT * FROM key_value WHERE substr(`key`, 1, length(:prefix)) = :prefix ORDER BY `key`")
+    fun observeAll(prefix: String): Flow<List<KeyValueEntity>>
+
+    @Query("DELETE FROM key_value WHERE substr(`key`, 1, length(:prefix)) = :prefix") suspend fun deleteAll(prefix: String)
 }
 
 @Entity(tableName = "pending_auth")

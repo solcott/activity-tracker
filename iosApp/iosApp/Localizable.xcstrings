@@ -10154,6 +10154,28 @@
         }
       }
     },
+    "comment_delete_undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "comment_deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment deleted"
+          }
+        }
+      }
+    },
     "comment_hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13373,17 +13395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It's removed for everyone who can see it. This can't be undone."
-          }
-        }
-      }
-    },
-    "delete_comment_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this comment?"
           }
         }
       }

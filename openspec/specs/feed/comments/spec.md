@@ -110,7 +110,7 @@ A comment SHALL be counted and listed for a viewer only while three things hold:
 - **THEN** the comment count in its view equals the number of comments listed for that viewer, across every page, that aren't marked as hidden
 
 ### Requirement: Delete your own comment
-Clients SHALL offer Delete on each listed comment the viewer wrote, and on no other comment, whatever the activity's visibility and whoever's activity it is. Deleting SHALL ask for confirmation first. Once confirmed, the comment SHALL leave the list and the comment count SHALL drop by one at once, without waiting for the AppView, and SHALL stay gone when the screen reloads before the AppView has caught up.
+Clients SHALL offer Delete on each listed comment the viewer wrote, and on no other comment, whatever the activity's visibility and whoever's activity it is. Deleting SHALL NOT ask first. The comment SHALL leave the list and the comment count SHALL drop by one at once, without waiting for the AppView, and SHALL stay gone when the screen reloads before the AppView has caught up. For 10 seconds the client SHALL say "Comment deleted" with Undo, and SHALL write nothing until they pass or the athlete leaves the app. A delete still held when the app is closed SHALL be written at the next start; signing out SHALL drop it.
 
 #### Scenario: Own comment
 - **WHEN** a follower opens a Followers activity they commented on
@@ -120,20 +120,24 @@ Clients SHALL offer Delete on each listed comment the viewer wrote, and on no ot
 - **WHEN** an athlete opens their own activity, which has their comment and a follower's
 - **THEN** only their own comment offers Delete
 
-#### Scenario: Confirmed delete
-- **WHEN** the viewer chooses Delete on their comment and confirms
+#### Scenario: Delete
+- **WHEN** the viewer chooses Delete on their comment
 - **THEN** the comment is no longer listed and the count is one lower, before the AppView has indexed the delete
 
-#### Scenario: Cancelled delete
-- **WHEN** the viewer chooses Delete on their comment and cancels
-- **THEN** nothing is written, and the comment is still listed and counted
+#### Scenario: Undone delete
+- **WHEN** the viewer chooses Delete on their comment and then Undo within 10 seconds
+- **THEN** nothing is written, and the comment is listed and counted again
+
+#### Scenario: Leaving the app
+- **WHEN** the viewer deletes their comment and leaves the app at once
+- **THEN** the delete is queued, and Undo is no longer offered when they come back
 
 #### Scenario: Reload before the AppView catches up
 - **WHEN** the viewer deletes their comment and the activity reloads while the AppView still lists it
 - **THEN** the comment is still not listed, and the count leaves it out
 
 #### Scenario: Double tap
-- **WHEN** the viewer confirms the delete of the same comment twice in quick succession
+- **WHEN** the viewer chooses Delete on the same comment twice in quick succession
 - **THEN** it is deleted once and the count drops by one
 
 ### Requirement: A deleted comment is removed wherever it's stored

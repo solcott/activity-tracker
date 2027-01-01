@@ -98,6 +98,8 @@ object CommentsSamples {
                 )
             val comments = base.comments
             return mapOf(
+                // Alice just deleted a comment of hers, which Undo brings back.
+                "justDeleted" to loaded(base.copy(comments = comments.copy(undoDelete = sent.uri))),
                 "empty" to
                     loaded(base.copy(comments = comments.copy(paging = comments.paging.copy(items = persistentListOf()), count = 0))),
                 "ownHidden" to

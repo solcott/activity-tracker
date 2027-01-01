@@ -10,7 +10,8 @@ import Testing
 struct CommentsSnapshotTests {
     nonisolated private static let screens = ["loading", "failed", "loaded", "refreshing", "refreshFailed"]
     nonisolated private static let variants = [
-        "empty", "ownHidden", "replying", "moreReplies", "commentsFailed", "sendFailed", "reportable", "mentionList", "mentionSearch",
+        "justDeleted", "empty", "ownHidden", "replying", "moreReplies", "commentsFailed", "sendFailed", "reportable", "mentionList",
+        "mentionSearch",
         "mentionRefused", "mentionUnseen", "mentionUnseenTwo", "mentioned", "landing", "notThere",
     ]
 

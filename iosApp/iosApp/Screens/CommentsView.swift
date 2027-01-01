@@ -48,7 +48,8 @@ extension View {
     }
 }
 
-/// The field to add a comment, at the Comments screen's foot over the bar material: which comment it answers with a way back to a
+/// The field to add a comment, at the Comments screen's foot over the bar material, under "Comment deleted" with Undo while the viewer's
+/// last delete can be taken back, and that alone where they may only read: which comment it answers with a way back to a
 /// top-level one, who mentioned won't see it, the field and Send, and why the last send, delete, hide or block failed (feed/comments). `hint` replaces the field's
 /// "Add a comment" (a club thread's "Reply to Carol's thread").
 struct CommentComposer: View {
@@ -65,6 +66,32 @@ struct CommentComposer: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let deleted = state.undoDelete {
+                HStack {
+                    Text(CommentsTexts.shared.deleted).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    AppTextButton(CommentsTexts.shared.undo) { send(CommentEvent.UndoDelete(uri: deleted)) }
+                }
+            }
+            if !state.readOnly {
+                field
+            }
+            if let error = state.error {
+                ErrorMessage(error, layout: .row)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        // Nothing takes the focus to the notice, so VoiceOver is told.
+        .onChange(of: state.undoDelete?.value, initial: true) { _, deleted in
+            if deleted != nil { AccessibilityNotification.Announcement(AppStrings.string(CommentsTexts.shared.deleted)).post() }
+        }
+    }
+
+    /// Which comment it answers, who mentioned won't see it, the field and Send.
+    private var field: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let replying = CommentsTexts.shared.replyingTo(state: state) {
                 HStack {
@@ -85,13 +112,7 @@ struct CommentComposer: View {
                 .focused(focused)
                 AppIconButton(.send, label: CommentsTexts.shared.send) { send(CommentEvent.Send.shared) }
             }
-            if let error = state.error {
-                ErrorMessage(error, layout: .row)
-            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
     }
 
     private func send(_ event: any CommentEvent) {

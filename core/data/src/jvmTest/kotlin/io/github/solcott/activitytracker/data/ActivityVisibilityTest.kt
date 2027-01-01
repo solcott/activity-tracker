@@ -753,7 +753,7 @@ class ActivityVisibilityTest {
         val mine = commentOn(did, "3kc1")
         val bobs = commentOn(bob, "3kc2")
         served = GetActivity.Output(activity.copy(commentCount = 2), comments = listOf(mine, bobs))
-        s.activities.deleteComment(activity, mine.uri)
+        s.deleteComment(activity, mine.uri)
 
         assertEquals(1, s.feed.activity(activity.uri).commentCount)
         assertEquals(listOf(bobs), s.listed(activity), "the AppView still lists it, but it's left out")
@@ -783,7 +783,7 @@ class ActivityVisibilityTest {
         writes.clear()
 
         // The activity was made public since: the comment is still in the space, and deleting finds it there.
-        s.activities.deleteComment(followers.copy(visibility = Visibility.PUBLIC), comment.uri)
+        s.deleteComment(followers.copy(visibility = Visibility.PUBLIC), comment.uri)
         val rkey = comment.uri.rkey
         assertEquals(
             listOf("delete repo ${Nsid.FEED_COMMENT}/$rkey", "delete ${AthleteSpace.INTERACTIONS} ${Nsid.FEED_COMMENT}/$rkey"),
@@ -800,7 +800,7 @@ class ActivityVisibilityTest {
         val public = s.bobs(Visibility.PUBLIC)
         s.activities.comment(public, "Nice")
         val comment = ownComment()
-        s.activities.deleteComment(public, comment.uri)
+        s.deleteComment(public, comment.uri)
         assertEquals(
             listOf("put repo ${Nsid.FEED_COMMENT}/${comment.uri.rkey}", "delete repo ${Nsid.FEED_COMMENT}/${comment.uri.rkey}"),
             writes,
@@ -815,7 +815,7 @@ class ActivityVisibilityTest {
         s.activities.comment(public, "Nice")
         val comment = ownComment()
         offline = true
-        s.activities.deleteComment(public, comment.uri)
+        s.deleteComment(public, comment.uri)
         assertEquals(2, s.db.outbox().pending(did.value).size, "both deletes kept")
         served = GetActivity.Output(public.copy(commentCount = 1), comments = listOf(comment))
         offline = false
@@ -831,7 +831,7 @@ class ActivityVisibilityTest {
         val followers = s.bobs(Visibility.FOLLOWERS)
         // Written by another, newer session of Alice's.
         val comment = commentOn(did, "3kc9")
-        s.activities.deleteComment(followers, comment.uri)
+        s.deleteComment(followers, comment.uri)
         assertEquals(listOf("delete repo ${Nsid.FEED_COMMENT}/3kc9"), writes)
         assertEquals(0, s.db.outbox().pending(did.value).size, "nothing left waiting on a space write the PDS would refuse")
     }
@@ -840,7 +840,7 @@ class ActivityVisibilityTest {
     fun someoneElsesCommentIsNotDeleted() = runTest {
         val s = session()
         val followers = s.bobs(Visibility.FOLLOWERS).copy(commentCount = 1)
-        s.activities.deleteComment(followers, commentOn(bob, "3kc2").uri)
+        s.deleteComment(followers, commentOn(bob, "3kc2").uri)
         assertEquals(emptyList(), writes)
         assertEquals(0, s.db.outbox().pending(did.value).size)
     }

@@ -69,7 +69,7 @@ class CommentsPresenterTest : CommentsTestBase() {
             .map { it.space?.substringAfterLast('/') to it.rkey }
 
     @Test
-    fun deletesOwnCommentAtOnceAndOnceForADoubleConfirm() = runTest {
+    fun deletesOwnCommentAtOnceAndOnceForADoubleTap() = runTest {
         visibility = "followers"
         commentsFromAppView = listOf(comment(staleAlice, alice.value, "3kc1"), comment(carol, "did:plc:carol", "3kc2"))
         val r = repos()
@@ -79,9 +79,12 @@ class CommentsPresenterTest : CommentsTestBase() {
             val mine = loaded.comments.roots.first().uri
             loaded.eventSink(CommentEvent.Delete(mine))
             loaded.eventSink(CommentEvent.Delete(mine))
-            val after = awaitUntil { it.page()?.comments?.roots?.size == 1 }.page()!!
+            val deleted = awaitUntil { it.page()?.comments?.roots?.size == 1 && it.undoDelete() != null }
+            val after = deleted.page()!!
             assertEquals(listOf("did:plc:carol"), after.comments.roots.map { it.author.did.value }, "gone at once, and the count with it")
-            r.db.outbox().count(alice.value).first { it >= 2 }
+            assertEquals(emptyList(), r.queuedCommentDeletes(), "nothing is written while it can be undone")
+            assertEquals(mine, deleted.undoDelete())
+            r.commentDeletes.queueHeld(all = true)
             assertEquals(listOf(null to "3kc1", AthleteSpace.INTERACTIONS to "3kc1"), r.queuedCommentDeletes(), "one pair of deletes")
 
             // A reload while the AppView still lists it keeps it hidden.
@@ -89,6 +92,24 @@ class CommentsPresenterTest : CommentsTestBase() {
             val reloaded = awaitUntil { it.page()?.comments?.roots?.size == 1 }.page()!!
             assertEquals(listOf("did:plc:carol"), reloaded.comments.roots.map { it.author.did.value })
             assertEquals(1, r.feed.activity(AtUri(activityUri)).commentCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun undoingADeletePutsTheCommentAndTheCountBackAndWritesNothing() = runTest {
+        commentsFromAppView = listOf(comment(carol, "did:plc:carol", "3kc0"), comment(staleAlice, alice.value, "3kc1"))
+        val r = repos()
+        commentsOf(r) {
+            val loaded = awaitUntil { it.page()?.comments?.roots?.size == 2 }.page()!!
+            loaded.eventSink(CommentEvent.Delete(loaded.comments.roots.last().uri))
+            val deleted = awaitUntil { it.page()?.comments?.roots?.size == 1 && it.undoDelete() != null }
+            deleted.page()!!.eventSink(CommentEvent.UndoDelete(deleted.undoDelete()!!))
+            val back = awaitUntil { it.page()?.let { l -> l.comments.roots.size == 2 && l.count == loaded.count } == true }
+            assertEquals(loaded.comments.roots, back.page()!!.comments.roots, "back where it was")
+            assertEquals(null, back.undoDelete())
+            r.commentDeletes.queueHeld(all = true)
+            assertEquals(emptyList(), r.queuedCommentDeletes())
             cancelAndIgnoreRemainingEvents()
         }
     }

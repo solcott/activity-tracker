@@ -113,7 +113,7 @@ private struct ClubThreadBody: View {
         } message: {
             Text(.clubThreadDeleteDetail)
         }
-        if page.comments.readOnly {
+        if page.comments.readOnly && page.comments.undoDelete == nil {
             list
         } else {
             list.commentComposer(page.comments, focused: $fieldFocused, hint: ClubPageTexts.shared.replyHint(thread: page.thread))

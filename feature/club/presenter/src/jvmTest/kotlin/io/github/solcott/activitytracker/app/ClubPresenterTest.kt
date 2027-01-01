@@ -116,6 +116,7 @@ import io.github.solcott.activitytracker.atproto.oauth.OAuthClient
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.activity.ActivityPlaces
 import io.github.solcott.activitytracker.data.activity.ActivityRepository
+import io.github.solcott.activitytracker.data.activity.CommentDeletes
 import io.github.solcott.activitytracker.data.activity.PhotoReminderSetting
 import io.github.solcott.activitytracker.data.activity.PrivacyZones
 import io.github.solcott.activitytracker.data.activity.testFormy
@@ -920,6 +921,7 @@ class ClubPresenterTest {
 
     /** The club feed's taps (likes, opening an activity); built with [clubs]. */
     private lateinit var activities: ActivityRepository
+    private lateinit var commentDeletes: CommentDeletes
 
     /** The viewer's club feed choices (clubs/club-feed); built with [clubs]. */
     private lateinit var prefs: ClubPrefsRepository
@@ -1162,6 +1164,7 @@ class ClubPresenterTest {
                 segments.sweeper,
                 testFormy(test.db, test.clients),
             )
+        commentDeletes = CommentDeletes(test.db, test.clients, zones.writer, zones.outbox, feed.state, Clock.System, Logger)
         prefs = ClubPrefsRepository(test.clients, Clock.System, zones.selfRecords)
         listingAsks = ClubListingAsks(test.db)
         stats = ClubStatsRepository(test.clients)
@@ -3991,6 +3994,7 @@ class ClubPresenterTest {
             discussions,
             feed,
             activities,
+            commentDeletes,
             profiles,
             blocks,
             reports,

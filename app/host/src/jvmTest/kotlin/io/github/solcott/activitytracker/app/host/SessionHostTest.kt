@@ -674,6 +674,8 @@ internal class OpenSteps : SessionSteps {
 
     override suspend fun runInbox(foreground: Flow<Boolean>) = Unit
 
+    override suspend fun runCommentDeletes(foreground: Flow<Boolean>) = Unit
+
     override suspend fun checkStillHere() = Unit
 
     override suspend fun runWork() {

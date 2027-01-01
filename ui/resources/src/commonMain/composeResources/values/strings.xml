@@ -2326,7 +2326,8 @@
     <string name="delete_activity_other_app">Another app keeps a copy of this activity in your account, and it will be deleted too.</string>
     <string name="delete_activity_other_app_named">The copy %1$s keeps in your account will be deleted too.</string>
     <string name="comment_more">More for this comment</string>
-    <string name="delete_comment_title">Delete this comment?</string>
+    <string name="comment_deleted">Comment deleted</string>
+    <string name="comment_delete_undo">Undo</string>
     <string name="delete_comment_message">It's removed for everyone who can see it. This can't be undone.</string>
     <string name="hide_comment">Hide</string>
     <string name="unhide_comment">Unhide</string>

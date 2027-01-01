@@ -76,6 +76,9 @@ class LoadedComments(private val state: CommentsScreenState, private val list: C
 }
 
 /** The loaded screen; null until the subject first loads. */
+/** The comment whose delete can be taken back. */
+internal fun CommentsScreenState.undoDelete() = page?.comments?.undoDelete
+
 internal fun CommentsScreenState.page(): LoadedComments? = page?.let { LoadedComments(this, it.comments) }
 
 /** The Comments screen's fakes, shared by its presenter tests: [ActivityTestBase]'s served activity, and the screen's presenter on it. */
@@ -121,7 +124,7 @@ open class CommentsTestBase : ActivityTestBase() {
         on: CommentsScreen = screen,
         navigator: FakeNavigator = FakeNavigator(on),
     ): @Composable () -> CommentsScreenState = {
-        CommentsPresenter(on, navigator, r.feed, r.activities, r.profiles, r.blocks, r.reports, r.units)
+        CommentsPresenter(on, navigator, r.feed, r.activities, r.commentDeletes, r.profiles, r.blocks, r.reports, r.units)
     }
 
     protected suspend fun ReceiveTurbine<CommentsScreenState>.awaitLoaded() = awaitUntil { it.page() != null }.page()!!
