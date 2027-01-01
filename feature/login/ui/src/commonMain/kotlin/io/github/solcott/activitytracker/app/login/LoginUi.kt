@@ -76,6 +76,7 @@ import io.github.solcott.activitytracker.app.ui.theme.UiPlatform
 import io.github.solcott.activitytracker.composeApp.resources.Res
 import io.github.solcott.activitytracker.composeApp.resources.action_cancel
 import io.github.solcott.activitytracker.composeApp.resources.app_name
+import io.github.solcott.activitytracker.composeApp.resources.login_handle_help
 import io.github.solcott.activitytracker.composeApp.resources.login_handle_label
 import io.github.solcott.activitytracker.composeApp.resources.login_sign_in
 import io.github.solcott.activitytracker.composeApp.resources.login_waiting_for_browser
@@ -340,6 +341,7 @@ private fun HandleField(state: LoginState, actions: LoginShellActions?) {
             AppTextField(
                 state = state.handle,
                 label = stringResource(Res.string.login_handle_label),
+                supportingText = stringResource(Res.string.login_handle_help),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 enabled = !state.busy,
                 keyboardOptions =

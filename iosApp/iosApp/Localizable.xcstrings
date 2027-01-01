@@ -18454,7 +18454,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fewer figures"
+            "value" : "Fewer details"
           }
         }
       }
@@ -18498,7 +18498,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More figures"
+            "value" : "More details"
           }
         }
       }
@@ -25131,7 +25131,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On it now"
+            "value" : "Parts fitted"
           }
         }
       }
@@ -34475,13 +34475,24 @@
         }
       }
     },
+    "login_handle_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Bluesky or other ATProto username, like you.bsky.social"
+          }
+        }
+      }
+    },
     "login_handle_label" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Handle (e.g. you.bsky.social)"
+            "value" : "Handle"
           }
         }
       }
@@ -34899,7 +34910,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it."
+            "value" : "Public, Followers, Mutuals or Only me, for each activity and its details."
           }
         }
       }
@@ -34910,7 +34921,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Servers without private data keep everything public. You'll see which kind yours is before you choose."
+            "value" : "Some account servers can only keep things Public. If yours is one, you'll see that before you choose."
           }
         }
       }

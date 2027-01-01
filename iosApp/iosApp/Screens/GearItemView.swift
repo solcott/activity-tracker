@@ -3,9 +3,9 @@ import SwiftUI
 
 /// A gear item's page (gear/gear-usage, gear/gear-components, gear/gear-sensors, gear-redesign), drawn from the states `GearPresenter`
 /// publishes: who it is, the ledger led by its main total (`GearLedger`: the hero over its note, three figures, the rest as rows), its
-/// years as bars (Swift Charts) whose selection names a year's share in the hero's note, its sports, On it now with the owner's menus,
+/// years as bars (Swift Charts) whose selection names a year's share in the hero's note, its sports, Parts fitted with the owner's menus,
 /// Mount a component and Previous, what it is mounted on, the owner's collections and links under Yours only, then the activities
-/// counted, newest first, page by page, as native cards. Once a side pane fits (`SidePane`) the identity, By sport, On it now and Yours
+/// counted, newest first, page by page, as native cards. Once a side pane fits (`SidePane`) the identity, By sport, Parts fitted and Yours
 /// only stand in a 400-point pane beside the ledger, the years and the activities, as the shared page lays it out. Edit is in the bar on
 /// the owner's page. Every line and condition is Kotlin's (`GearLedger`, `GearPageTexts`, `LinkedSensorTexts`, getters on `GearState`).
 /// The mount sheet and the unmount calendar present over it (`GearItemSheets.swift`).
@@ -112,7 +112,7 @@ struct GearItemView: View {
         }
     }
 
-    /// By sport, On it now (or Mounted on) and Yours only: the pane's sections in a wide window, under the years on a phone.
+    /// By sport, Parts fitted (or Mounted on) and Yours only: the pane's sections in a wide window, under the years on a phone.
     @ViewBuilder private func paneSections(_ page: GearPage, _ ledger: GearLedger) -> some View {
         if ledger.showsSports {
             sports(ledger)
@@ -232,7 +232,7 @@ struct GearItemView: View {
         }
     }
 
-    /// On it now: what is mounted on the item, a failed mount change, Mount a component, and Previous, opening to what was mounted
+    /// Parts fitted: what is mounted on the item, a failed mount change, Mount a component, and Previous, opening to what was mounted
     /// before.
     @ViewBuilder private func components(_ page: GearPage) -> some View {
         OpenGroup {

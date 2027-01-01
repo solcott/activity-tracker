@@ -4,7 +4,7 @@ import SwiftUI
 /// and Edit activity's When and Figures strips, also a recording's (feed/time-correction, feed/figure-corrections). The labels, limits,
 /// summaries and what is wrong are Kotlin's (`EntryTexts`, `StartMoveTexts`), shared with the Compose form; the date and start are the system's pickers, the duration its wheels, and each figure's value sits at the trailing edge.
 
-/// Add activity's figures card: the units, when, how long and how far, with the rest under More figures.
+/// Add activity's figures card: the units, when, how long and how far, with the rest under More details.
 struct EntryFormSection: View {
     let fields: EntryFields
     var enabled = true

@@ -142,6 +142,7 @@ struct LoginView: View {
                     keyboard: .URL, capitalization: .never, autocorrection: false, contentType: .username, submitLabel: .go,
                     onFocusChange: { state.suggestions.eventSink(HandleSuggestionsEvent.Focus(focused: $0)) }
                 ),
+                supportingText: String(localized: .loginHandleHelp),
                 onSubmit: submit
             )
             .disabled(state.busy)

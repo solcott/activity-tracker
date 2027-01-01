@@ -523,7 +523,9 @@
     <string name="share_link_copied">Link copied</string>
 
     <!-- Login -->
-    <string name="login_handle_label">Handle (e.g. you.bsky.social)</string>
+    <string name="login_handle_label">Handle</string>
+    <!-- Under the sign-in field until something is typed wrong. -->
+    <string name="login_handle_help">Your Bluesky or other ATProto username, like you.bsky.social</string>
     <string name="login_waiting_for_browser">Continue in your browser…</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_sign_in_again">Sign in again to give Activity Tracker the permissions it now needs.</string>
@@ -537,8 +539,8 @@
     <string name="login_promise_own_title">Your activities live in your account</string>
     <string name="login_promise_own">They're stored in an account you own, not kept by Activity Tracker.</string>
     <string name="login_promise_choose_title">You choose who sees each part</string>
-    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details, where your server supports it.</string>
-    <string name="login_promise_choose_more">Servers without private data keep everything public. You'll see which kind yours is before you choose.</string>
+    <string name="login_promise_choose">Public, Followers, Mutuals or Only me, for each activity and its details.</string>
+    <string name="login_promise_choose_more">Some account servers can only keep things Public. If yours is one, you'll see that before you choose.</string>
     <string name="login_promise_leave_title">Leave any time</string>
     <string name="login_promise_leave">Your account and its other apps stay as they are.</string>
     <string name="login_notice_expired_title">Your session expired</string>
@@ -3080,8 +3082,8 @@
     <string name="entry_spoken_avg_power">Average power in watts</string>
     <string name="entry_spoken_calories">Calories in kilocalories</string>
     <string name="entry_optional">Optional</string>
-    <string name="entry_more">More figures</string>
-    <string name="entry_less">Fewer figures</string>
+    <string name="entry_more">More details</string>
+    <string name="entry_less">Fewer details</string>
     <string name="entry_ends_now">Ends now</string>
     <string name="entry_ends">Ends %1$s</string>
     <string name="entry_unreadable">Couldn’t load this, so it can’t be edited now. Saving keeps it.</string>
@@ -5635,7 +5637,7 @@
     <string name="gear_ledger_earlier">Earlier</string>
     <string name="gear_ledger_year_description">%1$s, %2$s, %3$s</string>
     <string name="gear_ledger_by_sport">By sport</string>
-    <string name="gear_ledger_on_it">On it now</string>
+    <string name="gear_ledger_on_it">Parts fitted</string>
     <string name="gear_ledger_yours_only">Yours only</string>
     <string name="gear_ledger_yours_only_footer">Only you see these.</string>
     <plurals name="gear_previous_count">

@@ -116,7 +116,7 @@ class LoginUiTest {
             var top = 0f
             runComposeUiTest {
                 setContent { AppPreview { LoginUi(LoginSamples.all.getValue(sample)) } }
-                top = onNodeWithText("Handle (e.g. you.bsky.social)").getBoundsInRoot().top.value
+                top = onNodeWithText("Handle").getBoundsInRoot().top.value
             }
             return top
         }
@@ -235,9 +235,7 @@ class LoginUiTest {
             var tops = 0f to 0f
             runComposeUiTest {
                 setContent { AppPreview { LoginUi(LoginSamples.all.getValue(sample)) } }
-                tops =
-                    onNodeWithText("Handle (e.g. you.bsky.social)").getBoundsInRoot().top.value to
-                        onNodeWithText("Sign in").getBoundsInRoot().top.value
+                tops = onNodeWithText("Handle").getBoundsInRoot().top.value to onNodeWithText("Sign in").getBoundsInRoot().top.value
             }
             return tops
         }

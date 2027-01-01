@@ -36,7 +36,7 @@ struct GearItemSnapshotTests {
         assertAppSnapshot(of: page(state), size: Self.tall, named: sample)
     }
 
-    /// From a regular width of 840 points: identity, By sport, On it now and Yours only in the pane beside the ledger and activities.
+    /// From a regular width of 840 points: identity, By sport, Parts fitted and Yours only in the pane beside the ledger and activities.
     @Test(arguments: ["loaded", "components"])
     func gearOnIPad(sample: String) throws {
         let state = try #require(Samples.gear[sample] ?? Samples.gearVariants[sample])
