@@ -18,7 +18,7 @@ A CI workflow SHALL run on every push to any branch and on every pull request, a
 - **THEN** the workflow runs against its head and its result is shown on the pull request
 
 ### Requirement: What the workflow checks
-The workflow SHALL run, on a Linux runner: the JVM tests of every client module, the AppView and segment importer tests, the formatting, detekt and dependency-sort checks, Android lint, the public-safety check, the AppView's tests again on PostgreSQL, and every Android screenshot against its reference, keeping the images of each that fails. Wasm tests are not run in CI, and iOS tests only as the iOS build's requirement below says.
+The workflow SHALL run, on a Linux runner: the JVM tests of every client module, the AppView and segment importer tests, the formatting, detekt and dependency-sort checks, Android lint, the public-safety check, the AppView's tests again on PostgreSQL, and every Android screenshot against its reference, keeping the images of each that fails, and the web app's production build in a real browser (dev/web-hosting). Wasm unit tests are not run in CI, and iOS tests only as the iOS build's requirement below says.
 
 #### Scenario: Changed screen
 - **WHEN** a pushed commit changes how an Android screen looks without updating its references

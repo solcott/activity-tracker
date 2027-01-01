@@ -111,6 +111,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # The web app as athletes get it (dev/web-hosting): the optimized build, in the image that serves it, opened in the runner's Chrome. It
+  # is built for a host that doesn't exist, which the test answers for, so it needs no server and reaches none. `check` links only the
+  # development build and runs no wasm.
+  web:
+    needs: preflight
+    if: needs.preflight.outputs.code == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          kotlin-daemon-heap: 5g
+          extra-properties: kotlin.native.enableKlibsCrossCompilation=false
+
+      - name: Build the site
+        run: ./gradlew :webApp:wasmJsBrowserDistribution -Pactivitytracker.productionHost=appview.example.test
+
+      - name: Open it in a browser
+        run: scripts/web-browser-test.sh
+
   # The AppView's tests again, on the PostgreSQL production runs: `check` runs them on H2, which has none of its planner settings, locks or
   # vendor migrations. Beside `check`, and skipped with it. The image is docker/compose.yaml's; bump the two together.
   postgres:
