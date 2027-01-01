@@ -1595,6 +1595,7 @@
     <string name="map_browse_open_swim_spot">Open swim spot</string>
     <string name="map_browse_open_venue">Open venue</string>
     <string name="explore_search_label">Trails, sites and places</string>
+    <string name="explore_kind_menu">Kinds</string>
     <string name="explore_kind_all">All</string>
     <string name="explore_kind_trails">Trails &amp; roads</string>
     <string name="explore_kind_dive_sites">Dive sites</string>

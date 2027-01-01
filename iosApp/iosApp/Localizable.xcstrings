@@ -21682,6 +21682,17 @@
         }
       }
     },
+    "explore_kind_menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kinds"
+          }
+        }
+      }
+    },
     "explore_kind_summits" : {
       "extractionState" : "manual",
       "localizations" : {

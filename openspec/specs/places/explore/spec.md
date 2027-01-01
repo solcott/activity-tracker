@@ -13,6 +13,13 @@ The signed-in app SHALL have an Explore tab, second after Feed, with a compass i
 - **WHEN** an athlete with Crags chosen over Moab goes to Feed and back to Explore
 - **THEN** Crags is still chosen over Moab, with the same list
 
+### Requirement: Every kind is in reach
+Where the kinds lie in a row that scrolls sideways, as on a phone, the row SHALL start with a menu naming every kind, the chosen one marked.
+
+#### Scenario: A kind off the screen
+- **WHEN** alice opens the Kinds menu on her phone and chooses Venues
+- **THEN** Explore shows venues, as choosing its chip does
+
 ### Requirement: One list of every kind of place
 With no name searched, Explore SHALL list and draw what the visible area holds: paths and loose segment groups (`segments/segment-browse`) and sites of every known kind the AppView serves the athlete (`sites/site-kinds`), in one list, nearest the map's centre first. Each row SHALL lead with its place's mark and say what it is, with how far away it is trailing. A new area's list SHALL open at its nearest place, unless a place is chosen.
 

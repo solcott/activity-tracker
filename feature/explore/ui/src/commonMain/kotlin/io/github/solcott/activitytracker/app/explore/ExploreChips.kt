@@ -25,13 +25,17 @@ import io.github.solcott.activitytracker.app.ui.theme.LocalUiPlatform
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * The kinds of place, one chosen, led by where a name is searched while one is (places/explore). They scroll sideways under a finger; with
- * a pointer, which has no easy way to, they wrap instead. [floating] over the map they stand on its controls' surface.
+ * The kinds of place, one chosen, led by where a name is searched while one is (places/explore). They scroll sideways under a finger, after
+ * a menu of them all; with a pointer, which has no easy way to scroll, they wrap instead. [floating] over the map they stand on its
+ * controls' surface.
  */
 @Composable
 internal fun ExploreChips(state: ExploreState, floating: Boolean, sidePadding: Dp, modifier: Modifier = Modifier) {
+    val menu = LocalUiPlatform.current.isMobile
     val chips: @Composable () -> Unit = {
         if (state.browse.offersScope) ScopeChip(state, floating)
+        // Under a finger the later kinds start off the screen: the menu names every one.
+        if (menu) KindMenu(state, floating)
         state.kindChips.forEach { chip ->
             AppFilterChip(
                 selected = state.isChosen(chip),
@@ -41,7 +45,7 @@ internal fun ExploreChips(state: ExploreState, floating: Boolean, sidePadding: D
             )
         }
     }
-    if (LocalUiPlatform.current.isMobile) {
+    if (menu) {
         Row(
             modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = sidePadding),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -57,6 +61,21 @@ internal fun ExploreChips(state: ExploreState, floating: Boolean, sidePadding: D
             chips()
         }
     }
+}
+
+/** Every kind of place in one menu, the chosen one marked, at the start of the row that scrolls. */
+@Composable
+private fun KindMenu(state: ExploreState, floating: Boolean) {
+    AppMenuChip(
+        ExploreTexts.kindMenu.string(),
+        // The chosen kind's own chip is filled.
+        selected = false,
+        items =
+            state.kindChips
+                .map { chip -> AppMenuItem(chip.label.string(), checked = state.isChosen(chip)) { state.eventSink(chip.event) } }
+                .toImmutableList(),
+        floating = floating,
+    )
 }
 
 /** Where a name is searched, This area or Everywhere, as a chip that opens the two. */
