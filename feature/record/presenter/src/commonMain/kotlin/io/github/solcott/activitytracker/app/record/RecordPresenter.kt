@@ -432,7 +432,7 @@ fun RecordPresenter(
                         navigator.pop()
                         navigator.goTo(ActivityDetailScreen(saved.value, suggestOnOpen = true))
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveRecording, e) }
                 }
             }
 

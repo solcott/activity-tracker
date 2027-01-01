@@ -231,7 +231,7 @@ object RecordSamples {
                     state(RecordingState.Status.Idle, GpsSignal.Searching)
                         .copy(hasPermission = false, locationRefused = true, position = null),
                 "saving" to saveStep.copy(saving = true),
-                "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveActivity)),
+                "finishFailed" to saveStep.copy(error = UiError(UiError.Kind.SaveRecording)),
                 // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
                 "permissionsSignInAgain" to saveStep.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
                 "run" to recording.copy(type = ActivityTypeField(ActivityType(Sport.RUN), typeField.quickTypes)),
@@ -682,7 +682,7 @@ object ImportActivitySamples {
                 "addsRecording" to read.copy(addsRecording = true, addingTo = lunchLoop),
                 "tooFar" to read.copy(addsRecording = true, addingTo = lunchLoop, tooFarFromTarget = true),
                 "saving" to read.copy(saving = true),
-                "saveFailed" to read.copy(error = UiError(UiError.Kind.SaveActivity)),
+                "saveFailed" to read.copy(error = UiError(UiError.Kind.SaveNewActivity)),
                 // A save the PDS refused for a permission the session lacks: the notice with Sign in again.
                 "permissionsSignInAgain" to read.copy(error = UiError(UiError.Kind.PermissionsSignInAgain)),
                 "loadFailed" to state(false, null).copy(error = UiError(UiError.Kind.ReadActivityFile)),

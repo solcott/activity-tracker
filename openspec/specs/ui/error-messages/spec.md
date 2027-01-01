@@ -13,6 +13,10 @@ Every error the app shows SHALL name what failed in the athlete's language, such
 - **WHEN** saving privacy zones fails because the athlete's PDS refused the write
 - **THEN** the app says it couldn't save privacy zones
 
+#### Scenario: A recording that couldn't be saved
+- **WHEN** saving a finished recording fails
+- **THEN** the app says it couldn't be saved to the log and that the recording is safe on this device
+
 ### Requirement: Errors say why when the reason is known
 When a failure is known to be that the server couldn't be reached (no response arrived, because the device is offline or the server is down), a problem on the server, or a reply the app couldn't read, the error SHALL say so after what failed. An error SHALL NOT say the device is offline, because the app can't tell that from a server that is down. When the reason is anything else, the error SHALL say only what failed.
 

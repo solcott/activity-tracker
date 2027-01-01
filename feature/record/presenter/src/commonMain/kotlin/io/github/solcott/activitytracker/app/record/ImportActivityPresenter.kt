@@ -789,7 +789,7 @@ fun ImportActivityPresenter(
                         savingBatch = save.batchId
                         saves.launch(saveStore.account) { saveRunner.runAll() }
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveNewActivity, e) }
                 }
             }
 
@@ -840,7 +840,7 @@ fun ImportActivityPresenter(
                             afterImport = after
                         }
                     }
-                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveActivity, e) }
+                        .onFailure { e -> error = uiErrorOf(UiError.Kind.SaveNewActivity, e) }
                 }
             }
         }

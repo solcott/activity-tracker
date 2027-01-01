@@ -20802,6 +20802,17 @@
         }
       }
     },
+    "error_save_new_activity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the activity, but nothing you entered is lost"
+          }
+        }
+      }
+    },
     "error_save_new_gear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -20853,6 +20864,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save your choice"
+          }
+        }
+      }
+    },
+    "error_save_recording" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save to your log, but your recording is safe on this device"
           }
         }
       }
