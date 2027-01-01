@@ -67,7 +67,13 @@ struct SettingsPagesSnapshotTests {
         assertAppSnapshot(of: NavigationStack { OrganizationSettingsView(state: state) }, named: sample)
     }
 
+    @Test func help() throws {
+        let state = try #require(Samples.help["loaded"])
+        assertAppSnapshot(of: NavigationStack { HelpView(state: state) }, named: "loaded")
+    }
+
     @Test func everySampleHasASnapshot() {
+        #expect(Set(Samples.help.keys) == ["loaded"])
         #expect(
             Set(Samples.activityDefaults.keys) == [
                 "loaded", "loading", "locked", "saveFailed", "saving", "capped", "saveWaiting", "sharing", "sharingSignInAgain",

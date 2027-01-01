@@ -35,6 +35,7 @@ import io.github.solcott.activitytracker.app.club.ClubScreen
 import io.github.solcott.activitytracker.app.record.ImportActivityScreen
 import io.github.solcott.activitytracker.app.record.ManualActivityScreen
 import io.github.solcott.activitytracker.app.settings.AccountScreen
+import io.github.solcott.activitytracker.app.settings.HelpScreen
 import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.ui.adaptive.AppMenuItem
 import io.github.solcott.activitytracker.app.ui.adaptive.DesktopChrome
@@ -83,6 +84,11 @@ internal fun desktopCommands(
                     select(TopLevelDestination.You)
                     navigator.goTo(SettingsScreen)
                     navigator.goTo(AccountScreen)
+                }
+                DesktopCommand.Help -> {
+                    select(TopLevelDestination.You)
+                    navigator.goTo(SettingsScreen)
+                    navigator.goTo(HelpScreen)
                 }
                 // The page's own back, which may ask first; the stack's pop for a page with no bar.
                 DesktopCommand.Back -> chrome.page?.back?.invoke() ?: navigator.pop()

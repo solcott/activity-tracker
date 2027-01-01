@@ -70,6 +70,7 @@ import io.github.solcott.activitytracker.app.settings.AccountScreen
 import io.github.solcott.activitytracker.app.settings.ActivityDefaultsScreen
 import io.github.solcott.activitytracker.app.settings.AiUseScreen
 import io.github.solcott.activitytracker.app.settings.ClubsSettingsScreen
+import io.github.solcott.activitytracker.app.settings.HelpScreen
 import io.github.solcott.activitytracker.app.settings.OrganizationSettingsScreen
 import io.github.solcott.activitytracker.app.settings.PrivacyZonesScreen
 import io.github.solcott.activitytracker.app.settings.SegmentsAndGroupsScreen
@@ -218,6 +219,7 @@ val linkSamples: Map<String, LinkSample> =
             LinkSample(SegmentsAndGroupsScreen, "/settings/segments-and-groups"),
             LinkSample(ClubsSettingsScreen, "/settings/clubs"),
             LinkSample(AiUseScreen, "/settings/ai-use"),
+            LinkSample(HelpScreen, "/settings/help"),
             LinkSample(OrganizationSettingsScreen, "/settings/organization"),
             LinkSample(VerifiedOrganizationsScreen(), "/settings/organization/verified"),
             LinkSample(VerifiedOrganizationsScreen("did:plc:club"), "/club/did:plc:club/settings/verified"),

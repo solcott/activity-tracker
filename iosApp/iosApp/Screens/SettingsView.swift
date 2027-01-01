@@ -115,6 +115,9 @@ struct SettingsView: View {
         } header: {
             SectionHeader(Text(.settingsSectionSafety))
         }
+        Section {
+            row(HelpTexts.shared.title, opens: SettingsRows.help)
+        }
     }
 
     /// The account card: the avatar, the display name (or handle) over the handle, and that the sign-in needs renewing.
@@ -266,6 +269,7 @@ enum SettingsRows {
     static var sensors: any SettingsPage { SensorsScreen.shared }
     static var blocked: any SettingsPage { BlockListScreen(kind: .Blocked) }
     static var muted: any SettingsPage { BlockListScreen(kind: .Muted) }
+    static var help: any SettingsPage { SettingsPackage.HelpScreen.shared }
 }
 
 /// How Settings is laid out around its list: one page at a time, or the list beside a page, whose row it marks. Kotlin's `SettingsPane`

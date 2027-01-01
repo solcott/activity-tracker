@@ -826,6 +826,22 @@
     <string name="settings_section_training">Training</string>
     <string name="settings_section_safety">Safety</string>
     <string name="settings_section_account">Account</string>
+    <!-- Settings' Help page (ui/help): a question per row, opening to its answer. -->
+    <string name="settings_help">Help</string>
+    <string name="help_audience_question">Who can see my activities?</string>
+    <string name="help_audience_answer">You choose for each activity: Public, Followers, Mutuals or Only me. Mutuals are people you follow who follow you back. Set what new activities start with in Activity defaults.</string>
+    <string name="help_details_question">Can I share an activity but hide my heart rate?</string>
+    <string name="help_details_answer">Yes. Each detail, such as heart rate, power or the map, has its own audience, which can be narrower than the activity's. Change it when you edit the activity, or for new ones in Activity defaults.</string>
+    <string name="help_home_question">How do I hide where I live?</string>
+    <string name="help_home_answer">Add a privacy zone around your home. Other people don't see the part of a route inside it. You can also hide the start and end of every route.</string>
+    <string name="help_upload_question">Why isn't my activity showing for others yet?</string>
+    <string name="help_upload_answer">It's saved on this device first and uploads when you're online. While something is waiting, or needs you, the feed shows a row at the top that opens your uploads.</string>
+    <string name="help_add_question">How do I add activities from a watch or another app?</string>
+    <string name="help_add_answer">Import the files it saves, such as FIT, GPX or TCX, or a whole Strava or Garmin Connect export. You can record with the app on a phone; on a computer, import a file or enter the activity by hand.</string>
+    <string name="help_account_question">Where are my activities kept?</string>
+    <string name="help_account_answer">In an account you own, on the server that hosts it. Other apps can read what you make Public. You can export everything, or leave and delete what this app keeps there, from Account.</string>
+    <string name="help_training_question">What do FTP, IF and TSS mean?</string>
+    <string name="help_training_answer">FTP is the most power you can hold for about an hour. IF (intensity factor) is how hard an activity was against your FTP. TSS (training stress score) puts how hard and how long together: an hour at your FTP is 100.</string>
     <string name="settings_account_needs_sign_in">Sign in again to use everything</string>
     <string name="account_title">Account</string>
     <string name="account_section_identity">Signed in as</string>
@@ -993,6 +1009,7 @@
     <string name="settings_search_gear_keywords">bikes shoes equipment</string>
     <string name="settings_search_blocked_keywords">block</string>
     <string name="settings_search_muted_keywords">mute</string>
+    <string name="settings_search_help_keywords">questions how why support guide</string>
     <!-- Each audience's line in a list of choices (DESIGN.md "Choices in a strip"). -->
     <string name="visibility_public_line">Anyone, signed in or not</string>
     <string name="visibility_followers_line">People who follow you</string>
@@ -6103,6 +6120,7 @@
     <string name="desktop_actual_size">Actual Size</string>
     <string name="desktop_enter_full_screen">Enter full screen</string>
     <string name="desktop_exit_full_screen">Exit full screen</string>
+    <string name="desktop_help">Activity Tracker Help</string>
     <string name="desktop_about">About Activity Tracker</string>
     <!-- Outside verifications and reserved names (identity/outside-verifications, identity/reserved-names): VerificationTexts. -->
     <string name="verification_chip">Verified by %1$s</string>

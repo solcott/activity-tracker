@@ -365,5 +365,6 @@ internal fun pageOf(key: String): SettingsPage? =
         Keys.SENSORS -> SensorsScreen
         Keys.BLOCKED -> BlockListScreen(BlockListKind.Blocked)
         Keys.MUTED -> BlockListScreen(BlockListKind.Muted)
+        Keys.HELP -> HelpScreen
         else -> null
     }
