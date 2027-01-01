@@ -16,6 +16,8 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
@@ -137,7 +139,12 @@ class SummitsTest : SiteTestBase() {
 
     @Test
     fun aSummitCountsVisitsAndTellsTheViewerTheirOwn() = testApplication {
-        application { appView(config, db, verifier) }
+        // Later in the year of the visits below, whatever today is.
+        val october =
+            object : Clock {
+                override fun now() = Instant.parse("2026-10-15T12:00:00Z")
+            }
+        application { appView(config, db, verifier, clock = october) }
         summit("3ka")
         val up = listOf(listOf(0.0 to 0.0, 0.0 to 500.0))
         hike("3k1", up, startedAt = "2025-07-01T08:00:00Z")

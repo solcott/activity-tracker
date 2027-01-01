@@ -636,7 +636,7 @@ private fun Route.publicRoutes(
     amenityRoutes(AmenityStore(db, config.segmentImporter, amenityCache, clock), AmenityViews(db, amenityCache), verifier)
     val clubViews = ClubViews(db, avatars, ClubImageUrls(config.publicUrl), Did(config.serviceDid), stewards)
     siteAndMentionRoutes(
-        siteViewsOf(db, avatars, config, stewards),
+        siteViewsOf(db, avatars, config, stewards, clock),
         segmentViews,
         db,
         avatars,

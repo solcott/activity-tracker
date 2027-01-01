@@ -67,10 +67,11 @@ internal fun segmentViewsOf(db: Database, avatars: AvatarUrls, config: AppViewCo
     )
 
 /** The site routes' views, with crag report photos linked through the media redirect and crags' stewards (sites/crags). */
-internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfig, stewards: TrailStewardViews) =
+internal fun siteViewsOf(db: Database, avatars: AvatarUrls, config: AppViewConfig, stewards: TrailStewardViews, clock: Clock) =
     SiteViews(
         db,
         avatars,
+        clock = clock,
         segmentImporter = config.segmentImporter,
         names = config.segmentNames,
         media = MediaUrls(config.publicUrl),
