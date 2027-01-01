@@ -41,6 +41,7 @@ typealias HostPackage = ExportedKotlinPackages.io.github.solcott.activitytracker
 typealias AppHost = HostPackage.AppHost
 typealias SessionHost = HostPackage.SessionHost
 typealias TabStack = HostPackage.TabStack
+typealias ShellShortcut = HostPackage.ShellShortcut
 typealias HostRecord = HostPackage.HostRecord
 typealias SettingsSplit = HostPackage.SettingsSplit
 typealias RootState = HostPackage.RootState

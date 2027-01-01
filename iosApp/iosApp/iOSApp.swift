@@ -36,6 +36,7 @@ struct iOSApp: App {  // swiftlint:disable:this type_name
                     }
                 }
         }
+        .commands { ShellCommands() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 IosApp.shared.scheduleBackgroundTasks()

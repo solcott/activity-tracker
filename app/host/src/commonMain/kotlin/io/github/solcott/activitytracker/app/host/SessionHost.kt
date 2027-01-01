@@ -23,8 +23,11 @@ import io.github.solcott.activitytracker.app.nav.ShellAccessory
 import io.github.solcott.activitytracker.app.nav.TopLevelDestination
 import io.github.solcott.activitytracker.app.nav.screen
 import io.github.solcott.activitytracker.app.record.RecordScreen
+import io.github.solcott.activitytracker.app.search.AthleteSearchScreen
+import io.github.solcott.activitytracker.app.settings.HelpScreen
 import io.github.solcott.activitytracker.app.settings.LeaveScreen
 import io.github.solcott.activitytracker.app.settings.LeftElsewhereScreen
+import io.github.solcott.activitytracker.app.settings.SettingsScreen
 import io.github.solcott.activitytracker.app.shell.ShellAddKind
 import io.github.solcott.activitytracker.atproto.oauth.OAuthSession
 import io.github.solcott.activitytracker.data.di.SessionScope
@@ -150,6 +153,38 @@ internal constructor(
     /** Opens one of the shell's Add choices (ui/app-shell) on the chosen tab's stack: Add from Clubs opens over the club's page. */
     fun add(kind: ShellAddKind) {
         current().goTo(kind.screen())
+    }
+
+    /**
+     * Whether shortcuts do anything now ([run]): not over a full-screen flow (adding an activity, recording), whose own page has its way
+     * out and may ask first.
+     */
+    val takesShortcuts: Boolean
+        get() = current().records.value.last().showsTabs
+
+    /** Does what [shortcut] stands for, as desktop's menu bar does; nothing while [takesShortcuts] is false. */
+    fun run(shortcut: ShellShortcut) {
+        if (!takesShortcuts) return
+        when (shortcut) {
+            ShellShortcut.NewActivity -> add(ShellAddKind.Manual)
+            ShellShortcut.ImportFile -> add(ShellAddKind.Import)
+            ShellShortcut.FindAthletes -> if (current().peek() != AthleteSearchScreen) current().goTo(AthleteSearchScreen)
+            // Shows the tab where it was left; only a tap on its tab goes back to its first screen.
+            ShellShortcut.Feed -> selected.value = TopLevelDestination.Feed
+            ShellShortcut.Explore -> selected.value = TopLevelDestination.Explore
+            ShellShortcut.Clubs -> selected.value = TopLevelDestination.Clubs
+            ShellShortcut.You -> selected.value = TopLevelDestination.You
+            ShellShortcut.Settings -> openSettings()
+            ShellShortcut.Help -> openSettings(HelpScreen)
+        }
+    }
+
+    /** Shows You with Settings and [page] on it, over what it already holds: a page with unsaved changes stays under it. */
+    private fun openSettings(page: Screen? = null) {
+        val you = stack(TopLevelDestination.You)
+        if (you.records.value.none { it.screen == SettingsScreen }) you.goTo(SettingsScreen)
+        if (page != null && you.peek() != page) you.goTo(page)
+        selected.value = TopLevelDestination.You
     }
 
     /** Pauses the recording in progress, from the shell's recording pill. */
