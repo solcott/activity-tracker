@@ -37,7 +37,8 @@ import org.jetbrains.exposed.v1.jdbc.update
 
 // Club stats totals (clubs/club-stats): each athlete's counted activities summed per club sport and local day, and per month, kept true by
 // recomputing the days an activity change touched from `activities`, so a replayed or reordered op can't drift them. Membership, the stats
-// choices, account takedowns and record takedowns all apply when stats are read (`api/ClubStatsViews.kt`), so nothing here follows them.
+// choices, account takedowns, record takedowns and `!hide` labels all apply when stats are read (`api/ClubStatsViews.kt`), so nothing here
+// follows them.
 
 /** What a row read under [countsInStats] always has. */
 internal const val STAT_SPORT_REQUIRED = "countsInStats admits only rows with a stat sport"

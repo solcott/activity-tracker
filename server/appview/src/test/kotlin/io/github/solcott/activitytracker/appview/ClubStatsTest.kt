@@ -165,6 +165,32 @@ class ClubStatsTest : ClubFixture() {
     }
 
     @Test
+    fun aHiddenActivityCountsForItsAthleteAlone() = testApplication {
+        startStats()
+        listOf(alice, bob).forEach(::profile)
+        ridersClub()
+        run(alice, "3ka1", km = 10)
+        run(bob, "3kb1", km = 20)
+        run(bob, "3kb2", km = 4)
+        assertEquals(34_000, client.stats(alice).total.distance)
+
+        label("at://$bob/${Nsid.FEED_ACTIVITY}/3kb1", LabelValues.HIDE)
+
+        val stats = client.stats(alice)
+        assertEquals(14_000, stats.total.distance)
+        assertEquals(2, stats.total.count)
+        assertEquals(14_000, client.stats(alice, "&period=${ClubStatsPeriod.THIS_MONTH}").total.distance, "from the month totals too")
+        assertEquals(listOf(alice to 1, bob to 2), client.board(alice).ranked())
+        assertEquals(34_000, client.stats(bob).total.distance, "bob's own still counts for him")
+        assertEquals(listOf(bob to 1, alice to 2), client.board(bob).ranked())
+
+        // Labeled both ways, it's still taken out once.
+        label("at://$bob/${Nsid.FEED_ACTIVITY}/3kb1", LabelValues.TAKEDOWN)
+        assertEquals(14_000, client.stats(alice).total.distance)
+        assertEquals(14_000, client.stats(bob).total.distance)
+    }
+
+    @Test
     fun narrowingASportChangeAndADeleteMoveTheTotalsAndReplaysDoNot() = testApplication {
         startStats()
         listOf(alice, bob).forEach(::profile)

@@ -12,6 +12,7 @@ A club's stats SHALL count an activity only when all of the following hold:
 - its visibility is Public, Followers or Mutuals
 - it is not a second recording of another activity that is still indexed at the same visibility (as feeds show it)
 - neither it nor its account is taken down
+- neither it nor its account is hidden by label, except for its own athlete
 - its average speed is within its sport's cap, where the sport has one
 
 #### Scenario: Followers activity counts for everyone
@@ -21,6 +22,10 @@ A club's stats SHALL count an activity only when all of the following hold:
 #### Scenario: Implausible speed
 - **WHEN** a member's ride averages faster than the ride cap
 - **THEN** it counts in no total and on no board
+
+#### Scenario: Hidden activity
+- **WHEN** bob's ride carries `!hide`
+- **THEN** it counts in no total and on no board other members see, and still counts in those bob sees
 
 #### Scenario: Combined recordings count once
 - **WHEN** a member combines two devices' recordings of one ride

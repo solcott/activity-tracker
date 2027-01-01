@@ -48,7 +48,7 @@ A club goal's progress SHALL be the sum of the club's stats totals for its sport
 - no Only me activities;
 - implausible speeds left out;
 - combined recordings counted once;
-- takedowns applied.
+- takedowns and hides applied, a hidden activity still counting for its own athlete.
 
 Like the stats, it SHALL count only the members the club's leaderboard shows the viewer, and SHALL serve totals and counts only. Joining SHALL NOT change what counts.
 
