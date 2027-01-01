@@ -1,17 +1,13 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.Clubs
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.InboxItems
-import io.github.solcott.activitytracker.appview.db.InboxItemsBackfill
-import io.github.solcott.activitytracker.appview.db.RouteNameKeyRekey
 import io.github.solcott.activitytracker.appview.db.tx
 import io.github.solcott.activitytracker.lexicon.Nsid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.Rule
@@ -25,13 +21,7 @@ class ClubMentionsMigrationTest {
 
     @Test
     fun rowsFromBeforeLearnTheirClub() {
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill, RouteNameKeyRekey, InboxItemsBackfill)
-            .target("142")
-            .load()
-            .migrate()
+        DatabaseFactory.flyway(source).target("142").load().migrate()
         val thread = "at://did:plc:alice/${Nsid.CLUB_THREAD}/3t1"
         execute(
             "INSERT INTO clubs (did, handle, created_at, updated_at) VALUES ('did:plc:club', 'club.test', 7, 7)",

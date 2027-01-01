@@ -202,7 +202,7 @@ class ClubMentionsTest : ClubMentionFixture() {
                     }
                 }
         }
-        application { appView(config, Database.connect(db.url, databaseConfig = counting), verifier, clock = clock) }
+        application { appView(config, Database.connect(h2.dataSource, databaseConfig = counting), verifier, clock = clock) }
         clubmates()
         // The least of a few reads, so one that shared the time with anything else doesn't count.
         suspend fun statements(): Int = (1..4).minOf { asked.set(0).run { client.threads(bob) }.run { asked.get() } }

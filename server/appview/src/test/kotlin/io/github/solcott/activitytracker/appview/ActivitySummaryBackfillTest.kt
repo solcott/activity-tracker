@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -24,7 +23,7 @@ class ActivitySummaryBackfillTest {
 
     @Test
     fun rowsFromBeforeV36GetTheirSummaryAndStartingUsage() {
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").target("36").load().migrate()
+        DatabaseFactory.flyway(source).target("36").load().migrate()
         // 23:30 UTC on the 4th is the 5th at UTC+2.
         val ride =
             """{"sport":"ride","startedAt":"2026-10-04T23:30:00Z","utcOffset":120,"elapsedTime":3700,"movingTime":3600,""" +

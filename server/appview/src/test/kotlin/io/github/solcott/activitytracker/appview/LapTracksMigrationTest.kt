@@ -1,13 +1,11 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.SegmentBoardEfforts
 import io.github.solcott.activitytracker.appview.db.tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -22,13 +20,7 @@ class LapTracksMigrationTest {
 
     @Test
     fun aBoardKeepsItsOrder() {
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill)
-            .target("124")
-            .load()
-            .migrate()
+        DatabaseFactory.flyway(source).target("124").load().migrate()
         val rows =
             listOf("alice" to 312, "bob" to 298, "carol" to 305).joinToString(", ") { (who, elapsed) ->
                 "('e-$who', 'at://seg', 'did:plc:$who', 'at://did:plc:$who/a', 'run', $elapsed, '2026-10-05', 0, 0, NULL)"

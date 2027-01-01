@@ -1,14 +1,12 @@
 package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.Activities
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -21,14 +19,7 @@ class FeedPositionMigrationTest {
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 
-    private fun migrateTo45() =
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill)
-            .target("45")
-            .load()
-            .migrate()
+    private fun migrateTo45() = DatabaseFactory.flyway(source).target("45").load().migrate()
 
     @Test
     fun anEarlierImportSinksBelowARecentActivity() {

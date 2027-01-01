@@ -2,7 +2,6 @@ package io.github.solcott.activitytracker.appview
 
 import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityDetails
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.SpaceSync
 import io.github.solcott.activitytracker.appview.db.tx
@@ -12,7 +11,6 @@ import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.Rule
@@ -24,14 +22,7 @@ class SpaceUriMigrationTest {
 
     private fun execute(sql: String) = source.connection.use { it.createStatement().use { s -> s.execute(sql) } }
 
-    private fun migrateTo78() =
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill)
-            .target("78")
-            .load()
-            .migrate()
+    private fun migrateTo78() = DatabaseFactory.flyway(source).target("78").load().migrate()
 
     @Test
     fun oldFormSpaceUrisAreRewrittenAndOthersKept() {
@@ -86,11 +77,11 @@ class SpaceUriMigrationTest {
             source.connection.use { connection ->
                 connection
                     .prepareStatement(
-                        "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = ? AND is_nullable = 'NO' " +
-                            "AND column_default IS NULL AND column_name <> 'ORIGIN'",
+                        "SELECT column_name, data_type FROM information_schema.columns WHERE LOWER(table_name) = ? " +
+                            "AND is_nullable = 'NO' AND column_default IS NULL AND LOWER(column_name) <> 'origin'",
                     )
                     .use { statement ->
-                        statement.setString(1, table.uppercase())
+                        statement.setString(1, table)
                         statement.executeQuery().use { rows ->
                             buildList { while (rows.next()) add(rows.getString(1) to rows.getString(2)) }
                         }
@@ -102,7 +93,7 @@ class SpaceUriMigrationTest {
     }
 
     private fun placeholder(type: String): String =
-        when (type) {
+        when (type.uppercase()) {
             "BIGINT",
             "INTEGER",
             "SMALLINT",

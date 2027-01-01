@@ -1,6 +1,5 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.appview.db.Routes
 import io.github.solcott.activitytracker.appview.db.tx
@@ -8,7 +7,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
-import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.Rule
@@ -39,13 +37,7 @@ class RouteNameKeyRekeyTest {
 
     @Test
     fun accentedAndPlainNamesAtOneCragBecomeOneRouteAndItsDuplicates() {
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill)
-            .target("130")
-            .load()
-            .migrate()
+        DatabaseFactory.flyway(source).target("130").load().migrate()
         execute(
             "INSERT INTO routes (uri, cid, author_did, crag_uri, crag_cid, route_name, name_key, route_style, status, duplicate_of, " +
                 "record, first_indexed_at, indexed_at) VALUES " +

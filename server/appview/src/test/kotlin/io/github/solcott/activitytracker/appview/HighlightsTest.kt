@@ -8,6 +8,8 @@ import io.github.solcott.activitytracker.appview.db.Activities
 import io.github.solcott.activitytracker.appview.db.ActivityHighlights
 import io.github.solcott.activitytracker.appview.db.ActivityHighlightsBuilt
 import io.github.solcott.activitytracker.appview.db.tx
+import io.github.solcott.activitytracker.appview.identity.ReservedNames
+import io.github.solcott.activitytracker.appview.identity.VouchTrusts
 import io.github.solcott.activitytracker.appview.index.fillHighlights
 import io.github.solcott.activitytracker.appview.index.rederivingHighlights
 import io.github.solcott.activitytracker.appview.index.touchHighlightsOf
@@ -501,6 +503,9 @@ class HighlightsTest : RouteTestBase() {
             )
         }
         fun statements(): Int = runBlocking {
+            // Read again each time, rather than only when a page comes over 30 s after the last one that read them.
+            ReservedNames.invalidate(db)
+            VouchTrusts.invalidate(db)
             db.tx {
                 var count = 0
                 registerInterceptor(

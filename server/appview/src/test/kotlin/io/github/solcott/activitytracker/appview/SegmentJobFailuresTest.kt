@@ -123,8 +123,8 @@ class SegmentJobFailuresTest : SegmentTestBase() {
                 db,
                 indexer.segmentJobs,
                 SpaceBlobs { _, _, _ ->
-                    // The track is put again mid-fetch: a later enqueue of the same job.
-                    db.tx { indexer.segmentJobs.enqueueTrack(trackUri("3ka"), Clock.System.now().toEpochMilliseconds() + 1) }
+                    // The track is put again mid-fetch: a later enqueue of the same job, far enough ahead that this run never finds it due.
+                    db.tx { indexer.segmentJobs.enqueueTrack(trackUri("3ka"), Clock.System.now().toEpochMilliseconds() + 60_000) }
                     error("the PDS is down")
                 },
             )

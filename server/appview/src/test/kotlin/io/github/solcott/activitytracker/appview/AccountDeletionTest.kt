@@ -19,7 +19,7 @@ class AccountDeletionTest {
             h2.dataSource.connection.use { connection ->
                 connection
                     .prepareStatement(
-                        "SELECT DISTINCT LOWER(TABLE_NAME) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'PUBLIC' AND " +
+                        "SELECT DISTINCT LOWER(TABLE_NAME) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_SCHEMA) = 'public' AND " +
                             "LOWER(COLUMN_NAME) IN (${ACCOUNT_COLUMNS.joinToString { "'$it'" }})",
                     )
                     .executeQuery()

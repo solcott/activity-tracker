@@ -1,13 +1,11 @@
 package io.github.solcott.activitytracker.appview
 
-import io.github.solcott.activitytracker.appview.db.ActivitySummaryBackfill
 import io.github.solcott.activitytracker.appview.db.DatabaseFactory
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.atproto.SpaceUri
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.flywaydb.core.Flyway
 import org.junit.Rule
 
 /**
@@ -33,13 +31,7 @@ class RetireClubEventsSpaceMigrationTest {
 
     @Test
     fun oldEventsSpaceRowsAreDroppedAndOthersKept() {
-        Flyway.configure()
-            .dataSource(source)
-            .locations("classpath:db/migration")
-            .javaMigrations(ActivitySummaryBackfill)
-            .target("97")
-            .load()
-            .migrate()
+        DatabaseFactory.flyway(source).target("97").load().migrate()
         execute(
             "INSERT INTO club_events (club_did, rkey, uri, indexed_at) VALUES " +
                 "('${club.value}', '3kev', '$old/${club.value}/${Nsid.CALENDAR_EVENT}/3kev', 0)",

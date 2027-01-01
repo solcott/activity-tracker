@@ -180,7 +180,7 @@ class SegmentsTest : SegmentTestBase() {
     private fun rowCounts(): Map<String, Long> = runBlocking {
         db.tx {
             val tables = mutableListOf<String>()
-            exec("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'PUBLIC'") { rs ->
+            exec("SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_SCHEMA) = 'public'") { rs ->
                 while (rs.next()) tables += rs.getString(1)
             }
             tables.associateWith { table ->

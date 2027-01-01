@@ -226,8 +226,8 @@ class HealthPageTest : AdminTestBase() {
     }
 
     @Test
-    fun databaseSizesAreUnavailableOnH2AndDrawnLargestFirst() {
-        assertEquals(DatabaseSizes.Unavailable, DatabaseSizes.of(db))
+    fun databaseSizesAreDrawnLargestFirstAndSaidToBeUnavailable() {
+        sizes = DatabaseSizes.Unavailable
         healthTest { http -> assertTrue("aren't available" in http.page("/admin/health/database", http.signIn("bob.test")!!).bodyAsText()) }
         sizes = DatabaseSizes {
             DatabaseSizes.Sizes(
