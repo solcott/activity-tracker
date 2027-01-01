@@ -16,8 +16,9 @@
 
 		# Only this site's own scripts and WebAssembly run, so nothing injected into the page can act as the athlete. Requests and images may
 		# go to any https address, since an athlete's PDS, a handle's own domain and the photos they serve can be anywhere. Compose writes
-		# its styles into the page, hence 'unsafe-inline' for styles alone.
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		# its styles into the page, hence 'unsafe-inline' for styles alone. Coil decodes photos in a worker it makes from a
+		# blob, which only a script already running can do, and which gets this same policy.
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"
