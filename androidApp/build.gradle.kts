@@ -140,6 +140,10 @@ skipWhenUnchanged(
     isolated.rootProject.projectDirectory.file("gradle/libs.versions.toml"),
 )
 
+// CI compares on Linux, where a blended colour can round a level or two from the references, which come from a Mac
+// (-PscreenshotTest.colorTolerance=4). Without the property, so on a developer's machine, the comparison is exact.
+tolerateRendererRounding("testDebugScreenshotTestDefaultTestSuite", "screenshotTest.colorTolerance", maxDifferentPixels = 0.0001)
+
 // The ktfmt plugin formats AGP's classic source sets, not a test suite's.
 val screenshotTestSources = fileTree("src/screenshotTest/kotlin")
 val ktfmtCheckScreenshotTest = tasks.register<KtfmtCheckTask>("ktfmtCheckScreenshotTest") { source = screenshotTestSources }
