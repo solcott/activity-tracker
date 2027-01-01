@@ -40,6 +40,7 @@ import io.github.solcott.activitytracker.lexicon.app.ActivityStreamsRecord
 import io.github.solcott.activitytracker.lexicon.app.ActivityTrackRecord
 import io.github.solcott.activitytracker.lexicon.app.AthleteSpace
 import io.github.solcott.activitytracker.lexicon.app.Visibility
+import io.github.solcott.activitytracker.lexicon.atproto.DescribeRepo
 import io.github.solcott.activitytracker.lexicon.atproto.ListRecords
 import io.github.solcott.activitytracker.lexicon.atproto.Space
 import io.github.solcott.activitytracker.lexicon.atproto.SyncGetBlob
@@ -153,8 +154,7 @@ class DataExporter(
     /** Lists every place not yet listed; false when the export is gone. Throws [ListingFailedException] when a listing can't be read. */
     private suspend fun list(export: DataExportEntity): Boolean {
         val lists = dao.lists(export.id).associateBy { it.place to it.collection }
-        val walks =
-            AppCollections.records.map { REPO to it } + if (export.spacesIncluded) SPACES.map { it to ALL_COLLECTIONS } else emptyList()
+        val walks = repoCollections().map { REPO to it } + if (export.spacesIncluded) SPACES.map { it to ALL_COLLECTIONS } else emptyList()
         for ((place, collection) in walks) {
             var list = lists[place to collection] ?: DataExportListEntity(export.id, place, collection)
             while (!list.done) {
@@ -183,6 +183,20 @@ class DataExporter(
             }
         }
         return true
+    }
+
+    /**
+     * The app's collections the athlete's repo holds records of, as the PDS lists them: most athletes use a few of them, and each costs a
+     * request to find empty. All of them when it doesn't answer, so an export never leaves one out for that.
+     */
+    private suspend fun repoCollections(): List<String> {
+        val held = runSuspendCatching {
+            clients.pds.query(DescribeRepo.method, DescribeRepo.Params(clients.did.value)).collections
+        }
+            .onFailure { log.w(it) { "Couldn't read which collections the repo holds, so listing every one" } }
+            .getOrNull()
+            ?.toSet()
+        return AppCollections.records.filter { held == null || it in held }
     }
 
     private class Page(val records: List<Listed>, val cursor: String?)

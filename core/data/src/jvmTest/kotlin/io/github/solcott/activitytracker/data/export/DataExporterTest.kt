@@ -12,6 +12,7 @@ import io.github.solcott.activitytracker.data.activity.DraftSource
 import io.github.solcott.activitytracker.data.activity.VisibilityChoice
 import io.github.solcott.activitytracker.data.db.DataExportEntity
 import io.github.solcott.activitytracker.data.db.DataExportItemEntity
+import io.github.solcott.activitytracker.lexicon.AppCollections
 import io.github.solcott.activitytracker.lexicon.Nsid
 import io.github.solcott.activitytracker.lexicon.app.ActivityStreamData
 import io.github.solcott.activitytracker.lexicon.app.ActivityType
@@ -21,6 +22,7 @@ import io.github.solcott.activitytracker.lexicon.app.Sport
 import io.github.solcott.activitytracker.lexicon.app.Visibility
 import io.github.solcott.activitytracker.location.Gpx
 import io.github.solcott.activitytracker.location.LocationSample
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -205,6 +207,34 @@ class DataExporterTest {
         val problems = manifest(id)["problems"].toString()
         assertTrue("bafygone" in problems && DataExporter.REASON_NOT_FOUND in problems, problems)
         assertTrue("1 item(s) that couldn't be read" in files.text(id, DataExporter.README)!!)
+    }
+
+    private fun listed() =
+        pds.requests.filter { it.startsWith("/xrpc/com.atproto.repo.listRecords") }.map { it.substringAfter(' ').substringBefore('/') }
+
+    @Test
+    fun onlyTheCollectionsTheRepoHoldsAreListed() = runTest {
+        put(DataExporter.REPO, Nsid.GEAR_ITEM, "3ka", """{"${'$'}type":"${Nsid.GEAR_ITEM}"}""")
+        put(DataExporter.REPO, Nsid.ACTOR_PROFILE, "self", """{"${'$'}type":"${Nsid.ACTOR_PROFILE}"}""")
+        put(DataExporter.REPO, "app.bsky.feed.post", "3kpost", """{"text":"hi"}""")
+
+        val (id, export) = exportAll()
+
+        assertEquals(DataExportEntity.STATE_READY, export.state)
+        assertEquals(setOf(Nsid.GEAR_ITEM, Nsid.ACTOR_PROFILE), listed().toSet())
+        assertNotNull(staged(id, DataExporter.REPO, Nsid.GEAR_ITEM, "3ka"))
+    }
+
+    @Test
+    fun aRepoThatCannotSayWhatItHoldsIsListedWhole() = runTest {
+        put(DataExporter.REPO, Nsid.GEAR_ITEM, "3ka", """{"${'$'}type":"${Nsid.GEAR_ITEM}"}""")
+        pds.onRequest = { path -> if (path.endsWith("describeRepo")) throw IOException("no answer") }
+
+        val (id, export) = exportAll()
+
+        assertEquals(DataExportEntity.STATE_READY, export.state)
+        assertEquals(AppCollections.records.toSet(), listed().toSet())
+        assertNotNull(staged(id, DataExporter.REPO, Nsid.GEAR_ITEM, "3ka"))
     }
 
     @Test

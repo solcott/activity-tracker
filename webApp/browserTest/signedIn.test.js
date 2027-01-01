@@ -15,7 +15,7 @@ const BROWSER = process.env.BROWSER ?? 'chromium'
 const PASSWORD = process.env.TEST_PASSWORD
 const HANDLE = `${BROWSER}-${Date.now().toString(36)}.test`
 const READY = { timeout: 60_000 }
-// An export lists some 60 kinds of record one after another, over half a second each on GitHub's runners, which draw without a GPU.
+// An export makes many requests one after another, over half a second each on GitHub's runners, which draw without a GPU.
 const EXPORTED = { timeout: 150_000 }
 
 let proxy, profile, context, page
