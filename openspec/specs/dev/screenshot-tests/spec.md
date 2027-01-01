@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Catches visual regressions in the app's screens and shared components by comparing their rendering against reviewed reference screenshots on every check, rendered offline on the developer's machine.
+Catches visual regressions in the app's screens and shared components by comparing their rendering against reviewed reference screenshots on every check, rendered offline on the developer's machine and again in CI.
 
 ## Requirements
 
@@ -56,6 +56,17 @@ Screenshot tests SHALL render on the developer's machine without a device, emula
 #### Scenario: New screen without a reference
 - **WHEN** a screenshot test is added without recording its reference
 - **THEN** `./gradlew check` fails, naming that screenshot
+
+### Requirement: CI compares with the same references
+CI SHALL compare every screenshot on a Linux runner with the references in the repository. It SHALL let through only what another processor's rounding explains, colours at most 4 of a channel's 255 levels off, and SHALL fail on any other difference, a missing reference or a preview that doesn't render.
+
+#### Scenario: Rounded colours
+- **WHEN** a screenshot's blended colours are 2 levels off its reference on the runner
+- **THEN** the comparison passes there, while a local run stays exact
+
+#### Scenario: Visible change
+- **WHEN** a button's colour changes by more than 4 levels without its reference
+- **THEN** the comparison fails in CI
 
 ### Requirement: References change only on request
 References SHALL be written only by a documented update command, never by `./gradlew check` or a test run. They SHALL be kept in the repository, so changes to them show up in review.

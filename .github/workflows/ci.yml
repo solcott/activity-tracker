@@ -71,10 +71,45 @@ jobs:
           extra-properties: kotlin.native.enableKlibsCrossCompilation=false
 
       # On Linux, Kotlin/Native skips the Apple targets, so this runs the JVM, Android and server tests and every static
-      # check. The screenshot suite is left out: its references are layoutlib renders from macOS, and Linux rasterises
-      # fonts differently.
+      # check. The screenshot suite has a job of its own, `screenshots`.
       - name: Check
         run: ./gradlew check -x :androidApp:testDebugScreenshotTestDefaultTestSuite --continue
+
+  # Every Android screenshot against its reference (dev/screenshot-tests), beside `check` and skipped with it. The references
+  # come from a Mac. Layoutlib draws the same on Linux but for rounding: about one image in eight has blended colours a level or two of 255
+  # off, which screenshotTest.colorTolerance lets through (ScreenshotTolerance.kt).
+  screenshots:
+    needs: preflight
+    if: needs.preflight.outputs.code == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          kotlin-daemon-heap: 4g
+          extra-properties: kotlin.native.enableKlibsCrossCompilation=false
+
+      # Two forks, since Gradle runs no more than its two workers' worth here.
+      - name: Compare the Android screenshots
+        run: ./gradlew :androidApp:testDebugScreenshotTestDefaultTestSuite -PscreenshotTest.forks=2 -PscreenshotTest.colorTolerance=4
+
+      # Each failed screenshot's reference, new image and difference.
+      - name: Keep the images of a failed comparison
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-screenshot-failures
+          path: androidApp/build/reports/screenshot-failures/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The AppView's tests again, on the PostgreSQL production runs: `check` runs them on H2, which has none of its planner settings, locks or
   # vendor migrations. Beside `check`, and skipped with it. The image is docker/compose.yaml's; bump the two together.
