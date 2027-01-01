@@ -26,6 +26,10 @@ import java.security.MessageDigest
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -44,6 +48,9 @@ import kotlinx.serialization.json.put
  */
 /** [clock] dates the credentials it issues, so pass the same clock to the [SpaceCredentials] reading them. */
 class FakeSpacesPds(private val clock: Clock = Clock.System) {
+    /** How long each answer takes, for measuring syncs at once; the answers themselves are made one at a time. */
+    @Volatile var latency: Duration = Duration.ZERO
+
     private class Op(
         val rev: String,
         val collection: String,
@@ -87,6 +94,11 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
      */
     val duringNextListing = ConcurrentHashMap<SpaceUri, () -> Unit>()
 
+    /**
+     * Spaces whose `authorizeSpaceSync` answers this `spaceRev` in place of the head: a host that stopped between a commit and its notice.
+     */
+    val staleSpaceRev = mutableMapOf<SpaceUri, String>()
+
     /** Authorities whose PDS can't be reached. */
     val unreachable = mutableSetOf<Did>()
 
@@ -126,7 +138,17 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
     val registrations = mutableListOf<JsonObject>()
     val requests = mutableListOf<HttpRequestData>()
 
-    val client = HttpClient(MockEngine { request -> handle(request) }) { expectSuccess = false }
+    private val answering = Mutex()
+
+    val client =
+        HttpClient(
+            MockEngine { request ->
+                delay(latency)
+                answering.withLock { handle(request) }
+            },
+        ) {
+            expectSuccess = false
+        }
 
     /** Each space's writer-set changes in order (`listWriters`): (repo, its revision or null once removed, the change's space revision). */
     private val writerLog = mutableMapOf<SpaceUri, MutableList<Triple<Did, String?, String>>>()
@@ -224,7 +246,7 @@ class FakeSpacesPds(private val clock: Clock = Clock.System) {
                     space in credentialErrors -> error(credentialErrors.getValue(space))
                     else -> {
                         if (input["notify"] != null) registrations += input
-                        val spaceRev = repo(space).head?.let { ""","spaceRev":"$it"""" }.orEmpty()
+                        val spaceRev = (staleSpaceRev[space] ?: repo(space).head)?.let { ""","spaceRev":"$it"""" }.orEmpty()
                         json("""{"credential":"${credential()}"$spaceRev}""")
                     }
                 }

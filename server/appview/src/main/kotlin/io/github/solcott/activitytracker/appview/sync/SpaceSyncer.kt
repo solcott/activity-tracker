@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -57,8 +58,12 @@ import org.slf4j.LoggerFactory
  * - each notification ([notified]) pulls the space's ops since the last indexed revision, and applies them only once the commit ending the
  *   pull has a verified MAC ([SpaceMember.listRepoOps]) and its `data` matches the stored set hash ([LtHash]) with the ops folded in; a
  *   mismatch, which is how a `clearRecords` shows, backfills the space instead;
- * - every space is also pulled every [reconcileInterval], since update notices are best effort. A registration lives only as long as its
- *   latest credential (10 minutes), so a sync within [renewalMargin] of its expiry reauthorizes first, which renews it;
+ * - every space is also polled, since update notices are best effort: every [reconcileInterval] while it changes, easing to [quietInterval]
+ *   as an athlete's space stays quiet ([pollInterval]). A registration lives only as long as its latest credential (10 minutes), so a sync
+ *   within [renewalMargin] of its expiry reauthorizes first, which renews it. A quiet space's lapses between polls; its host then sends
+ *   `registrationExpired` in place of the next update, which makes it due like any notice;
+ * - a poll whose authorization answers the revision the last one did pulls nothing ([unchanged]), at most [pullAtLeast] long;
+ * - spaces a notice made due go before those only due a poll, which keep a share of the syncs ([launchDue]);
  * - a space is dropped only when a sync's authorization is answered `SpaceDeleted`: a `spaceDeleted` notice only makes it due. A sync
  *   answered `SpaceNotFound`, which is also how the authority refuses an account, keeps the space and backs off, and drops it only once
  *   every sync for [notFoundGrace] has been answered so. For an athlete's space, `RepoTakendown` and `RepoDeactivated` (a suspended
@@ -79,10 +84,12 @@ class SpaceSyncer(
     private val member: SpaceMember,
     private val clock: Clock = Clock.System,
     private val reconcileInterval: Duration = 5.minutes,
+    private val quietInterval: Duration = 30.minutes,
+    private val pullAtLeast: Duration = 1.hours,
     private val renewalMargin: Duration = 6.minutes,
     private val resyncAfter: Duration = 1.hours,
     private val notFoundGrace: Duration = 24.hours,
-    parallelism: Int = 4,
+    parallelism: Int = DEFAULT_PARALLELISM,
     /** Told how each sync ends, for the metrics (dev/worker-telemetry). */
     private val outcomes: SyncOutcomes = SyncOutcomes.None,
     /** Clubs' spaces (clubs/club-records), or null when this AppView syncs none. */
@@ -100,14 +107,20 @@ class SpaceSyncer(
 
     /** How many due spaces one round reads: a few per permit, so a backlog never loads every due row or launches a sync for each. */
     private val batch = parallelism * BATCH_PER_PERMIT
+
+    /** The most of a [batch] that notices take while polls wait too, so one host's stream of notices never stops the polls. */
+    private val urgentShare = batch - parallelism
+
     /**
      * One lock per space, so syncs and drops of a space never overlap. Never removed: a waiter could still hold an old one when a new one
      * is made, and two syncs of the same space would run at once. A Mutex per space ever synced is small.
      */
     private val locks = ConcurrentHashMap<String, Mutex>()
 
-    /** Spaces with a sync launched by [launchDue] and not yet finished, so a slow one is never launched twice. */
-    private val running = ConcurrentHashMap.newKeySet<String>()
+    /**
+     * Spaces with a sync launched by [launchDue] and not yet finished, so a slow one is never launched twice, and whether it was urgent.
+     */
+    private val running = ConcurrentHashMap<String, Boolean>()
 
     /**
      * Spaces an operator forced a resync of ([resyncAccount]): their next sync backfills whatever its stored state, even if a sync running
@@ -156,6 +169,7 @@ class SpaceSyncer(
         val known = db.tx {
             SpaceSync.update({ SpaceSync.authorityDid eq authority.value }) {
                 it[setHash] = null
+                it[urgent] = true
                 it[nextAttemptAt] = clock.now().toEpochMilliseconds()
             }
             SpaceSync.select(SpaceSync.space).where { SpaceSync.authorityDid eq authority.value }.map { it[SpaceSync.space] }.toSet()
@@ -194,21 +208,26 @@ class SpaceSyncer(
     }
 
     /**
-     * Starts a sync of each of the [batch] longest-due spaces that isn't syncing already (and isn't in [skip]), a few at a time; each wakes
-     * the loop when it ends, so a backlog drains a batch at a time without waiting for [POLL_INTERVAL]. Spaces still syncing stay due, and
-     * count toward the batch, so no more than [batch] syncs are ever launched and unfinished. Internal for tests, which drive one round.
+     * Starts syncs of due spaces that aren't syncing already (and aren't in [skip]), a few at a time, up to [batch] launched and unfinished
+     * in all: those a notice made due first, then those due a poll, each longest due first. Notices take at most [urgentShare] while polls
+     * wait, and either takes what the other leaves. Each sync wakes the loop when it ends, so a backlog drains without waiting for
+     * [POLL_INTERVAL]. Internal for tests, which drive one round.
      */
     internal suspend fun launchDue(scope: CoroutineScope, skip: Set<String> = emptySet()): Map<String, Job> {
         val now = clock.now().toEpochMilliseconds()
-        val due = db.tx {
-            SpaceSync.select(SpaceSync.space)
-                .where { (SpaceSync.nextAttemptAt lessEq now).let { if (skip.isEmpty()) it else it and (SpaceSync.space notInList skip) } }
-                .orderBy(SpaceSync.nextAttemptAt to SortOrder.ASC, SpaceSync.space to SortOrder.ASC)
-                .limit(batch)
-                .map { SpaceUri(it[SpaceSync.space]) }
-        }
-        return due.filter { running.add(it.value) }
-            .associate { space ->
+        val busy = running.toMap()
+        val free = batch - busy.size
+        if (free <= 0) return emptyMap()
+        val leaveOut = skip + busy.keys
+        val (noticed, polls) = db.tx { dueSpaces(urgent = true, now, free, leaveOut) to dueSpaces(urgent = false, now, free, leaveOut) }
+        val forNotices = if (polls.isEmpty()) free else (urgentShare - busy.count { it.value }).coerceIn(0, free)
+        val first = noticed.take(forNotices)
+        // Polls too few to fill what they were left give it back to the notices.
+        val second = polls.take(free - first.size)
+        val rest = noticed.drop(first.size).take(free - first.size - second.size)
+        return ((first + rest).map { it to true } + second.map { it to false })
+            .filter { (space, urgent) -> running.putIfAbsent(space.value, urgent) == null }
+            .associate { (space, _) ->
                 space.value to
                     scope.launch {
                         try {
@@ -221,6 +240,17 @@ class SpaceSyncer(
             }
     }
 
+    /** At most [limit] due spaces not in [leaveOut], longest due first: those a notice made due, or those due a poll or a retry. */
+    private fun dueSpaces(urgent: Boolean, now: Long, limit: Int, leaveOut: Set<String>): List<SpaceUri> =
+        SpaceSync.select(SpaceSync.space)
+            .where {
+                val due = (SpaceSync.urgent eq urgent) and (SpaceSync.nextAttemptAt lessEq now)
+                if (leaveOut.isEmpty()) due else due and (SpaceSync.space notInList leaveOut)
+            }
+            .orderBy(SpaceSync.nextAttemptAt to SortOrder.ASC, SpaceSync.space to SortOrder.ASC)
+            .limit(limit)
+            .map { SpaceUri(it[SpaceSync.space]) }
+
     /** One sync of [space], isolated: a failure is logged and backed off, never thrown. */
     suspend fun sync(space: SpaceUri) {
         runSuspendCatching {
@@ -230,11 +260,8 @@ class SpaceSyncer(
                     val state = db.tx { SpaceSync.selectAll().where { SpaceSync.space eq space.value }.singleOrNull() } ?: return
                     runSuspendCatching {
                         val now = clock.now()
-                        val registeredUntil = state[SpaceSync.registeredUntil]
-                        val renew =
-                            registeredUntil == null || registeredUntil - renewalMargin.inWholeMilliseconds <= now.toEpochMilliseconds()
-                        val renewed = member.authorize(space, renew).expiresAt.toEpochMilliseconds()
-                        val synced = pullOrBackfill(space, state, now)
+                        val read = read(space, state, now)
+                        val synced = read.synced
                         indexOf(space).synced(space)
                         db.tx {
                             // Read under the row's lock, so no notice commits between it and the update.
@@ -243,13 +270,18 @@ class SpaceSyncer(
                                 it[repoRev] = synced.rev
                                 it[setHash] = synced.state
                                 it[notFoundSince] = null
-                                it[SpaceSync.registeredUntil] = renewed
+                                it[SpaceSync.registeredUntil] = read.registeredUntil.toEpochMilliseconds()
+                                // As of the authorization, before the pull: a write since then reads as a change at the next poll.
+                                it[SpaceSync.spaceRev] = read.spaceRev
+                                if (read.pulled) it[pulledAt] = now.toEpochMilliseconds()
+                                it[SpaceSync.changedAt] = read.changedAt ?: now.toEpochMilliseconds()
                                 it[failures] = 0
                                 it[SpaceSync.lastError] = null
                                 it[SpaceSync.lastErrorAt] = null
                                 it[SpaceSync.syncedAt] = clock.now().toEpochMilliseconds()
                                 // A notice while this ran may have come after the log was read: pull again at once.
-                                val next = if (noticed) clock.now() else clock.now() + reconcileInterval
+                                it[urgent] = noticed
+                                val next = if (noticed) clock.now() else clock.now() + pollInterval(space, read.changedAt, now)
                                 it[nextAttemptAt] = next.toEpochMilliseconds()
                             }
                         }
@@ -272,16 +304,52 @@ class SpaceSyncer(
             }
     }
 
+    /** Authorizes [space], again when its registration is near its end, and pulls or backfills it unless that shows nothing changed. */
+    private suspend fun read(space: SpaceUri, state: ResultRow, now: Instant): Read {
+        val renewFrom = state[SpaceSync.registeredUntil]?.minus(renewalMargin.inWholeMilliseconds)
+        val renew = renewFrom == null || renewFrom <= now.toEpochMilliseconds()
+        val credential = member.authorize(space, renew)
+        // Only an authorization made by this sync says where the space is now; a cached one's revision is as old as it is.
+        val spaceRev = if (renew) credential.spaceRev else state[SpaceSync.spaceRev]
+        val same = renew && unchanged(space, state, spaceRev)
+        val skipped = if (same && state.within(SpaceSync.pulledAt, pullAtLeast, now)) state.synced() else null
+        val synced = skipped ?: pullOrBackfill(space, state, now, same)
+        val changedAt = if (synced.rev == state[SpaceSync.repoRev]) state[SpaceSync.changedAt] else null
+        return Read(synced, credential.expiresAt, spaceRev, pulled = skipped == null, changedAt)
+    }
+
+    /**
+     * Whether [space], just authorized at [spaceRev], is where its last sync left it, so there is nothing to pull. Never for one a notice
+     * made due or an operator forced, one without a set hash, or a club's, whose other writers [SpaceIndex.synced] reads. A host names no
+     * revision before the space's first update, which counts only while nothing was ever read from it.
+     */
+    private fun unchanged(space: SpaceUri, state: ResultRow, spaceRev: String?): Boolean {
+        val mustPull = state[SpaceSync.urgent] || space.value in forced || state[SpaceSync.setHash] == null
+        val sameRev = spaceRev == state[SpaceSync.spaceRev] && (spaceRev != null || state[SpaceSync.repoRev] == null)
+        return sameRev && !mustPull && !ClubSpaceTypes.isClubSpace(space)
+    }
+
+    /**
+     * How long until [space] is polled again: a twelfth of how long it has been quiet ([changedAt], null for a change just read), within
+     * [reconcileInterval] and [quietInterval]. Always [reconcileInterval] for a club's, whose registration must not lapse: several people
+     * write there.
+     */
+    private fun pollInterval(space: SpaceUri, changedAt: Long?, now: Instant): Duration =
+        if (changedAt == null || ClubSpaceTypes.isClubSpace(space)) reconcileInterval
+        else ((now - Instant.fromEpochMilliseconds(changedAt)) / QUIET_SHARE).coerceIn(reconcileInterval, quietInterval)
+
     /**
      * A pull after the last indexed revision, or a backfill: ops after it may have been compacted away if the space hasn't synced for a
-     * while, a row with no set hash was synced before they were kept, and a pull that doesn't match its commit falls back to one.
+     * while (unless it is the [same] as then), a row with no set hash was synced before they were kept, and a pull that doesn't match its
+     * commit falls back to one.
      */
-    private suspend fun pullOrBackfill(space: SpaceUri, state: ResultRow, now: Instant): Synced {
+    private suspend fun pullOrBackfill(space: SpaceUri, state: ResultRow, now: Instant, same: Boolean): Synced {
         val rev = state[SpaceSync.repoRev]
         // A forced space stays forced until a backfill of it succeeds, so a failed one is backfilled again rather than pulled.
         val force = space.value in forced
         val stored = state[SpaceSync.setHash].takeUnless { force }
-        val pulled = if (rev != null && stored != null && state.syncedWithin(resyncAfter, now)) pull(space, rev, stored) else null
+        val logged = same || state.within(SpaceSync.syncedAt, resyncAfter, now)
+        val pulled = if (rev != null && stored != null && logged) pull(space, rev, stored) else null
         return pulled ?: backfill(space).also { if (force) forced.remove(space.value) }
     }
 
@@ -391,6 +459,10 @@ class SpaceSyncer(
         db.tx {
             SpaceSync.update({ SpaceSync.space eq space.value }) {
                 it[SpaceSync.failures] = failures
+                // Its retries wait with the polls, so a host that's down doesn't hold up others' notices, but the next one that works
+                // pulls.
+                it[urgent] = false
+                it[pulledAt] = null
                 it[SpaceSync.lastError] = ErrorSummary.of(e)
                 it[SpaceSync.lastErrorAt] = now.toEpochMilliseconds()
                 it[SpaceSync.notFoundSince] = notFoundSince
@@ -411,6 +483,7 @@ class SpaceSyncer(
         db.tx {
             SpaceSync.update({ SpaceSync.space eq space.value }) {
                 it[nextAttemptAt] = now
+                it[urgent] = true
                 it[notices] = notices + 1
             }
         }
@@ -429,6 +502,9 @@ class SpaceSyncer(
         fun isSyncable(space: SpaceUri): Boolean =
             space.type == Nsid.SPACE_ATHLETE && (space.skey in TIERS || space.skey == AthleteSpace.INTERACTIONS)
 
+        /** Syncs at once: nearly all of one is waiting for the athlete's PDS. */
+        const val DEFAULT_PARALLELISM = 16
+
         private const val PAGE = 100
         internal const val REPO_NOT_FOUND = "RepoNotFound"
         private val POLL_INTERVAL = 30.seconds
@@ -437,11 +513,18 @@ class SpaceSyncer(
         private const val BACKOFF_DOUBLINGS = 6
         private const val BACKFILL_ATTEMPTS = 3
         private const val BATCH_PER_PERMIT = 4
+        private const val QUIET_SHARE = 12
     }
 }
 
 /** What a sync recorded: the authority repo's revision (null before its first write) and its LtHash state there. */
 private class Synced(val rev: String?, val state: ByteArray)
+
+/**
+ * One read of a space: what it [synced], until when its registration lasts, the space's revision as of its latest authorization, whether
+ * its ops were [pulled] rather than skipped, and when it last changed (null for now).
+ */
+private class Read(val synced: Synced, val registeredUntil: Instant, val spaceRev: String?, val pulled: Boolean, val changedAt: Long?)
 
 /** A backfill's records never folded to its head commit's `data`. */
 class SetHashMismatchException(message: String) : Exception(message)
@@ -451,9 +534,12 @@ private suspend fun isSynced(db: Database, space: SpaceUri): Boolean = db.tx {
     SpaceSync.select(SpaceSync.space).where { SpaceSync.space eq space.value }.any()
 }
 
-/** Whether this `space_sync` row last synced within [window] of [now]. */
-private fun ResultRow.syncedWithin(window: Duration, now: Instant): Boolean =
-    this[SpaceSync.syncedAt]?.let { now.toEpochMilliseconds() - it <= window.inWholeMilliseconds } ?: false
+/** Whether this `space_sync` row's time [at] is within [window] of [now]. */
+private fun ResultRow.within(at: Column<Long?>, window: Duration, now: Instant): Boolean =
+    this[at]?.let { now.toEpochMilliseconds() - it <= window.inWholeMilliseconds } ?: false
+
+/** What this `space_sync` row's last sync recorded; null without a set hash. */
+private fun ResultRow.synced(): Synced? = this[SpaceSync.setHash]?.let { Synced(this[SpaceSync.repoRev], it) }
 
 /** How a space sync ended: synced, failed and backing off, or the space dropped. */
 enum class SyncOutcome(val tag: String) {

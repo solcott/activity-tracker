@@ -1611,6 +1611,14 @@ object SpaceSync : Table("space_sync") {
      * the write. Kept here, not in memory, so a notice an API process answered reaches the worker's sync (dev/appview-roles).
      */
     val notices = integer("notices").default(0)
+    /** Whether a notice, an announcement or an operator made it due, so it goes before polls and is always pulled; false once tried. */
+    val urgent = bool("urgent").default(false)
+    /** The space's revision its latest authorization answered (`spaceRev`); null before the space's first update. */
+    val spaceRev = varchar("space_rev", 64).nullable()
+    /** When its ops were last read, epoch millis, rather than skipped because [spaceRev] hadn't moved; null after a failure. */
+    val pulledAt = long("pulled_at").nullable()
+    /** When a sync last found a new [repoRev], epoch millis: how long it has been quiet decides how often it's polled. */
+    val changedAt = long("changed_at").nullable()
     val nextAttemptAt = long("next_attempt_at")
     val createdAt = long("created_at")
     override val primaryKey = PrimaryKey(space)

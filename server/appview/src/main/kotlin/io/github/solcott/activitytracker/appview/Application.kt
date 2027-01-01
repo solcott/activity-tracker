@@ -186,6 +186,7 @@ fun main() {
             indexer,
             it,
             notFoundGrace = config.spaceNotFoundGrace,
+            parallelism = config.spaceSyncParallelism,
             outcomes = metrics?.syncOutcomes ?: SyncOutcomes.None,
             clubs = ClubSpaces(db, it, indexer),
         )

@@ -44,7 +44,7 @@ To read a tier space, the AppView SHALL obtain a space credential from the space
 - **THEN** the token's `aud` is alice's DID followed by `#atproto_pds`, and its header `kid` is `#atproto`
 
 ### Requirement: Registered for update notifications
-The AppView SHALL register for `com.atproto.space.notifySpaceUpdate` for every space it syncs by passing `notify` (its public base URL and a token it issued for that space) in each `authorizeSpaceSync` for it. A registration lasts only as long as the credential of its latest authorization, so the AppView SHALL reauthorize each space before that credential expires. It SHALL answer `com.atproto.space.confirmRegistration` by echoing its challenge, only for the token it issued for that space.
+The AppView SHALL register for `com.atproto.space.notifySpaceUpdate` for every space it syncs by passing `notify` (its public base URL and a token it issued for that space) in each `authorizeSpaceSync` for it. A registration lasts only as long as the credential of its latest authorization, so the AppView SHALL reauthorize each space that is polled more often than that before the credential expires. A quiet athlete's space MAY lapse between polls: its host then sends `#registrationExpired` in place of the next update. It SHALL answer `com.atproto.space.confirmRegistration` by echoing its challenge, only for the token it issued for that space.
 
 #### Scenario: Registration renewed
 - **WHEN** a space's registration lapses within the renewal margin
@@ -98,11 +98,34 @@ The AppView SHALL accept `com.atproto.space.notifySpaceUpdate` callouts, which c
 - **THEN** the index is the same as after one delivery
 
 ### Requirement: Periodic reconcile
-The AppView SHALL fetch every synced space's ops since the last indexed revision at least every 5 minutes, so that writes whose notices were lost (the host sends write notices best effort) are indexed without a new write.
+The AppView SHALL poll every synced space, so that writes whose notices were lost (the host sends write notices best effort) are indexed without a new write. It SHALL poll a club's space, and an athlete's space that changed in the last hour, every 5 minutes, and an athlete's space that has been quiet for longer after a twelfth of that time, at most 30 minutes. A poll SHALL fetch the space's ops since the last indexed revision, unless it reauthorized an athlete's space and was answered the `spaceRev` the previous authorization was, when it MAY fetch nothing. Every space SHALL be fetched at the first poll an hour or more after its last fetch even so, and always after a notice, an operator's resync or a failed sync.
 
 #### Scenario: Notification lost
 - **WHEN** the AppView was down when alice wrote to a space, so the write's notice never reached it
-- **THEN** the next reconcile indexes alice's write
+- **THEN** the next poll, at most 30 minutes after the last, indexes alice's write
+
+#### Scenario: Nothing changed
+- **WHEN** a poll of alice's `followers` space is answered the same `spaceRev` as the last one
+- **THEN** the AppView makes no other request for that space and counts it as synced
+
+#### Scenario: Write to a quiet space
+- **WHEN** alice writes to a space that has been quiet for a day, whose registration lapsed since its last poll
+- **THEN** her PDS's `#registrationExpired` notice makes the AppView reauthorize the space and index the write at once
+
+#### Scenario: Space revision left behind
+- **WHEN** alice's PDS committed a write but stopped before moving the space's revision on or sending a notice
+- **THEN** the AppView indexes the write at the first poll an hour or more after it last fetched the space
+
+### Requirement: Notices go before polls
+When more spaces are due than the AppView syncs at once, it SHALL sync those a notice, an announcement or an operator made due before those due a poll or a retry, while keeping a share of its syncs for the latter. How many it syncs at once SHALL be configurable (`SPACE_SYNC_PARALLELISM`).
+
+#### Scenario: Deletion during a backlog
+- **WHEN** thousands of polls are overdue and alice deletes an activity from her `mutuals` space
+- **THEN** the AppView syncs that space ahead of the overdue polls
+
+#### Scenario: One host sends notices without end
+- **WHEN** a host keeps sending notices for its spaces faster than the AppView syncs them
+- **THEN** other spaces' polls still run
 
 ### Requirement: Space sync failures are contained
 A failure to sync one space, such as a refused credential or a deleted space, SHALL NOT stop the AppView from syncing other spaces or from indexing Jetstream. Only a space whose authorization answers `SpaceDeleted` SHALL stop being synced at once, its records removed. A space answered `SpaceNotFound`, which is also a refusal, SHALL keep its records and back off, and be dropped only after 24 hours of `SpaceNotFound` answers. Any other failure SHALL keep the space's records and back off.

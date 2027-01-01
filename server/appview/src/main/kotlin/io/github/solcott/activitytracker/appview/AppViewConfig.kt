@@ -7,6 +7,7 @@ import io.github.solcott.activitytracker.appview.ops.RateLimits
 import io.github.solcott.activitytracker.appview.segments.SegmentMatcher
 import io.github.solcott.activitytracker.appview.segments.SegmentNameRules
 import io.github.solcott.activitytracker.appview.segments.TrailDetailRules
+import io.github.solcott.activitytracker.appview.sync.SpaceSyncer
 import io.github.solcott.activitytracker.atproto.OAuthClientConfig
 import io.github.solcott.activitytracker.lexicon.Did
 import io.github.solcott.activitytracker.lexicon.app.SegmentTracks
@@ -105,6 +106,8 @@ data class AppViewConfig(
      * every kind, and the rest for the kinds declared independent (`SegmentLane.of`). 1 runs one job at a time.
      */
     val segmentJobParallelism: Int = 1,
+    /** How many spaces the syncer syncs at once (`SPACE_SYNC_PARALLELISM`, 1 to 64; spaces/appview-syncer). */
+    val spaceSyncParallelism: Int = SpaceSyncer.DEFAULT_PARALLELISM,
     /** Who may propose segment names and when a proposal is adopted (`SEGMENT_NAME_*`; segments/segment-names). */
     val segmentNames: SegmentNameRules = SegmentNameRules(),
     /** Trail detail suggestion thresholds (`TRAIL_DETAIL_*`, segments/trail-detail-suggestions). */
@@ -399,6 +402,7 @@ data class AppViewConfig(
                 segmentCandidateRiders = athletes(env, "SEGMENT_CANDIDATE_RIDERS"),
                 lapTrackRankedMeters = lapTrackRankedMeters(env),
                 segmentJobParallelism = segmentJobParallelism(env),
+                spaceSyncParallelism = spaceSyncParallelism(env),
                 segmentNames = SegmentNameRules.fromEnv(env),
                 trailDetails = TrailDetailRules.fromEnv(env),
                 terrainTiles = terrainTiles(env),
@@ -468,6 +472,13 @@ data class AppViewConfig(
 
         /** `SEGMENT_JOB_PARALLELISM`, at least 1; 1 when unset or not a number. */
         private fun segmentJobParallelism(env: Map<String, String>): Int = positiveInt(env, "SEGMENT_JOB_PARALLELISM") ?: 1
+
+        /** `SPACE_SYNC_PARALLELISM`, 1 to [MAX_SPACE_SYNCS]; the syncer's default when unset or not a number. */
+        private fun spaceSyncParallelism(env: Map<String, String>): Int =
+            positiveInt(env, "SPACE_SYNC_PARALLELISM")?.coerceAtMost(MAX_SPACE_SYNCS) ?: SpaceSyncer.DEFAULT_PARALLELISM
+
+        /** More at once would crowd the API out of the database's connections. */
+        private const val MAX_SPACE_SYNCS = 64
 
         /** A count of athletes at [key], at least 1; [SegmentMatcher.DEFAULT_ACTIVE_ATHLETES] when unset or not a number. */
         private fun athletes(env: Map<String, String>, key: String): Int = positiveInt(env, key) ?: SegmentMatcher.DEFAULT_ACTIVE_ATHLETES

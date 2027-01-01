@@ -148,6 +148,13 @@ class AppViewConfigTest {
     }
 
     @Test
+    fun spaceSyncParallelismIsBounded() {
+        fun parallelism(value: String) = AppViewConfig.fromEnv(mapOf("SPACE_SYNC_PARALLELISM" to value)).spaceSyncParallelism
+        assertEquals(16, AppViewConfig.fromEnv(emptyMap()).spaceSyncParallelism)
+        assertEquals(listOf(8, 1, 64, 16), listOf(" 8 ", "0", "500", "many").map(::parallelism))
+    }
+
+    @Test
     fun segmentCandidateRidersDefaultsToThreeAndIsAtLeastOne() {
         assertEquals(3, AppViewConfig.fromEnv(emptyMap()).segmentCandidateRiders)
         assertEquals(5, AppViewConfig.fromEnv(mapOf("SEGMENT_CANDIDATE_RIDERS" to " 5 ")).segmentCandidateRiders)
