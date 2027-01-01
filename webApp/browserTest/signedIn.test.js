@@ -14,7 +14,9 @@ const PDS_PAGE = 'https://pds.example.test'
 const BROWSER = process.env.BROWSER ?? 'chromium'
 const PASSWORD = process.env.TEST_PASSWORD
 const HANDLE = `${BROWSER}-${Date.now().toString(36)}.test`
-const READY = { timeout: 30_000 }
+const READY = { timeout: 60_000 }
+// An export lists some 60 kinds of record one after another, over half a second each on GitHub's runners, which draw without a GPU.
+const EXPORTED = { timeout: 150_000 }
 
 let proxy, profile, context, page
 const problems = []
@@ -80,7 +82,7 @@ const shown = (text) => {
   const tree = page.locator('#cmp_a11y_root')
   return tree.getByText(text, { exact: true }).or(tree.getByLabel(text, { exact: true }))
 }
-const sees = (text) => shown(text).first().waitFor({ state: 'attached', ...READY })
+const sees = (text, within = READY) => shown(text).first().waitFor({ state: 'attached', ...within })
 
 /** Clicks what [text] names, the last of them unless [nth] says which, once it has stopped moving. The canvas takes the click, so by its place. */
 async function tap(text, nth = -1) {
@@ -199,7 +201,7 @@ test('an athlete signs in, imports an activity with a photo, edits and exports i
     await sees('Sign out and forget this account')
     // The page's button; the footer has a link of the same name.
     await tap('Export your data', 0)
-    await sees('Your export is ready.')
+    await sees('Your export is ready.', EXPORTED)
     const zip = await download(() => tap('Save'))
     assert.match(zip.name, /\.zip$/)
     // A zip holds its files' names as they are.
