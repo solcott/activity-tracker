@@ -3452,6 +3452,15 @@
     <string name="gear_default_for">Use by default for</string>
     <string name="gear_default_for_none">No activity types</string>
     <string name="gear_default_for_hint">New activities of these types start with this item. A sub-sport's default replaces its sport's for the same kind of gear.</string>
+    <!-- What each training load figure means, in one line under it. -->
+    <string name="page_ftp_meaning">The most power you can hold for about an hour</string>
+    <string name="page_intensity_factor_meaning">How hard this was for you. 1.00 is an hour at your limit.</string>
+    <string name="page_tss_meaning">How hard and how long together. An hour at your limit is 100.</string>
+    <string name="page_aerobic_effect_meaning">How much this builds endurance, from 0 to 5</string>
+    <string name="page_anaerobic_effect_meaning">How much this builds speed and power, from 0 to 5</string>
+    <string name="page_exercise_load_meaning">How much strain this put on your body, as your device counts it</string>
+    <string name="page_stamina_meaning">How much you had left to give, as your device estimates it</string>
+    <string name="page_hrv_meaning">How much the time between heartbeats varies</string>
     <string name="page_training_load">Training load</string>
     <string name="page_all_stats">All stats</string>
     <string name="data_title">All data</string>

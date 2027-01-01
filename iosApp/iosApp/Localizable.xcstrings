@@ -38710,6 +38710,17 @@
         }
       }
     },
+    "page_aerobic_effect_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much this builds endurance, from 0 to 5"
+          }
+        }
+      }
+    },
     "page_air_temperature" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38739,6 +38750,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anaerobic training effect"
+          }
+        }
+      }
+    },
+    "page_anaerobic_effect_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much this builds speed and power, from 0 to 5"
           }
         }
       }
@@ -38897,6 +38919,17 @@
         }
       }
     },
+    "page_exercise_load_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much strain this put on your body, as your device counts it"
+          }
+        }
+      }
+    },
     "page_front_shifts" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -38915,6 +38948,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Functional threshold power"
+          }
+        }
+      }
+    },
+    "page_ftp_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The most power you can hold for about an hour"
           }
         }
       }
@@ -39084,6 +39128,17 @@
         }
       }
     },
+    "page_hrv_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much the time between heartbeats varies"
+          }
+        }
+      }
+    },
     "page_intensity_factor" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39091,6 +39146,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intensity factor"
+          }
+        }
+      }
+    },
+    "page_intensity_factor_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How hard this was for you. 1.00 is an hour at your limit."
           }
         }
       }
@@ -39293,6 +39359,17 @@
         }
       }
     },
+    "page_stamina_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much you had left to give, as your device estimates it"
+          }
+        }
+      }
+    },
     "page_stamina_min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -39388,6 +39465,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Training stress score"
+          }
+        }
+      }
+    },
+    "page_tss_meaning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How hard and how long together. An hour at your limit is 100."
           }
         }
       }

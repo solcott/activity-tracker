@@ -450,6 +450,7 @@ class SharedTextNamesTest {
                 FigureKey.entries
                     .filterNot { it in setOf(FigureKey.StreamAverage, FigureKey.LeftRight) }
                     .map { FigureTexts.label(Figure(it, FigureValue.Missing)) } +
+                FigureKey.entries.mapNotNull { FigureTexts.meaning(Figure(it, FigureValue.Missing)) } +
                 StreamKind.entries.map(StreamUnits::title) +
                 StatsGroupKind.entries.map(FigureTexts::group) +
                 AvgMaxMetric.entries.map(FigureTexts::avgMax) +
