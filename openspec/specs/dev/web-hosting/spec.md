@@ -38,6 +38,13 @@ The site SHALL be served with a content security policy under which only scripts
 - **WHEN** someone opens an activity with a photo
 - **THEN** the photo is drawn
 
+### Requirement: A browser that can't run the app is told why
+The page SHALL start the app only once the browser lets it keep files for the site. When the browser refuses, as Safari and Firefox do in private windows, the page SHALL say that the app can't keep its data there and to open it in a regular window. When the app fails before it draws, the page SHALL say which browsers it needs. Neither SHALL leave the loading spinner up.
+
+#### Scenario: A private window
+- **WHEN** someone opens a link to the app in a private Safari window
+- **THEN** the page says to open it in a regular window, and the app doesn't start
+
 ### Requirement: A page's path opens the app and a missing file is missing
 A path that names no file SHALL answer with the app's page, so a link's own path opens in the app. A missing script, WebAssembly file or app resource SHALL answer 404.
 

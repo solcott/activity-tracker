@@ -75,6 +75,18 @@ test('the database is kept across a reload', async () => {
   assert.deepEqual(problems, [])
 })
 
+// What Safari and Firefox do in a private window; Chrome gives one the files, so it is made to refuse them.
+test('a browser that keeps no data for the app is told so, and the app does not start', async () => {
+  await page.addInitScript(() => {
+    StorageManager.prototype.getDirectory = () => Promise.reject(new DOMException('Security error', 'SecurityError'))
+  })
+  await page.goto(SITE)
+  await page.getByRole('alert').getByText('Open this page in a regular window').waitFor({ state: 'visible', ...DRAWN })
+  await page.waitForTimeout(2_000)
+  assert.equal(await page.locator('compose-component, #loading').count(), 0)
+  assert.deepEqual(problems, [])
+})
+
 test("a link's own path opens the app, which asks the AppView it was built for", async () => {
   const asked = page.waitForRequest((r) => r.url().includes('/xrpc/app.activitytracker.feed.getActivity?'), DRAWN)
   const response = await open(`/profile/${DID}/activity/3kaaaaaaaaaaa`)

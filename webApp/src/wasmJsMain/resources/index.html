@@ -21,6 +21,7 @@
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Activity Tracker">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" href="/webApp.js" as="script">
     <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#141316" media="(prefers-color-scheme: dark)">
     <style>
@@ -42,7 +43,7 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { #loading::after { animation-duration: 3s; } }
-        /* Said in place of the spinner when the app can't start: scripts off, or a browser without WebAssembly GC. */
+        /* Said in place of the spinner when the app can't start: scripts off, a browser without WebAssembly GC, or no storage. */
         .failed {
             position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
             font: 16px/1.5 system-ui, sans-serif; text-align: center; color: CanvasText;
@@ -53,9 +54,8 @@
 <body>
 <div id="loading" role="progressbar" aria-label="Loading"></div>
 <noscript><div class="failed"><p>Activity Tracker needs JavaScript. Turn it on for this site, then reload the page.</p></div></noscript>
-<!-- A file, not a script written here: the production policy runs only the site's own files (deploy/web/Caddyfile). -->
+<!-- A file, not a script written here: the production policy runs only the site's own files (deploy/web/Caddyfile). It starts
+     /webApp.js, which the page fetches meanwhile. -->
 <script src="/startup.js"></script>
-<!-- Absolute, so a link's nested path (/profile/…/activity/…) loads the same script (ui/web-history). -->
-<script type="application/javascript" src="/webApp.js"></script>
 </body>
 </html>
