@@ -10,8 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Flyway reads db/migration and db/vendor/<database> as one sequence. Tests only run H2, so they never load the PostgreSQL folder; this
- * catches a version used in both before PostgreSQL refuses to start.
+ * Flyway reads db/migration and db/vendor/<database> as one sequence. On H2 the tests never load the PostgreSQL folder; this catches a
+ * version used in both without needing a PostgreSQL server.
  */
 class MigrationVersionsTest {
     @Test

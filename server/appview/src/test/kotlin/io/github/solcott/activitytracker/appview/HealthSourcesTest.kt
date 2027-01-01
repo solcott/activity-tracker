@@ -9,6 +9,8 @@ import io.github.solcott.activitytracker.appview.ops.WorkerRegistry
 import io.github.solcott.activitytracker.appview.ops.WorkerSupervisor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
@@ -97,7 +99,14 @@ class HealthSourcesTest {
     }
 
     @Test
-    fun h2InPostgresModeHasNoSizes() {
-        assertEquals(DatabaseSizes.Unavailable, DatabaseSizes.of(db))
+    fun onlyPostgresHasSizes() = runBlocking {
+        val sizes = DatabaseSizes.of(db)
+        if (TestH2.isPostgres) {
+            val read = assertNotNull(sizes.read())
+            assertTrue(read.databaseBytes > 0)
+            assertTrue(read.tables.any { it.name == "activities" })
+        } else {
+            assertEquals(DatabaseSizes.Unavailable, sizes)
+        }
     }
 }

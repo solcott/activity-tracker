@@ -30,7 +30,31 @@ sourceSets.main { resources.srcDir(previewResources) }
 
 // Every test starts its own H2 database and Flyway run, which the TestH2 rule drops afterwards, so the whole suite ends holding some
 // 200 MB. If it outgrows this, look for what the tests keep before raising it.
-tasks.test { maxHeapSize = "1g" }
+tasks.test {
+    maxHeapSize = "1g"
+    // Always H2, also in a shell that has it set for postgresTest.
+    environment("TEST_POSTGRES_URL", "")
+}
+
+// The same tests on a real PostgreSQL (TestH2), which H2 only imitates: its planner settings, locks, driver types and vendor migrations.
+// Needs a server, so `check` doesn't run it; CI's `postgres` job does.
+tasks.register<Test>("postgresTest") {
+    group = "verification"
+    description =
+        "Runs the AppView's tests on the PostgreSQL at TEST_POSTGRES_URL, each in a database of its own that it drops (never run by check)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    maxHeapSize = "1g"
+    // Every test has its own database, so they can run side by side; Gradle caps this at its own worker count (2 in CI).
+    maxParallelForks = 4
+    val url = providers.environmentVariable("TEST_POSTGRES_URL")
+    inputs.property("url", url).optional(true)
+    doFirst {
+        require(url.orNull.orEmpty().startsWith("jdbc:postgresql:")) {
+            "Set TEST_POSTGRES_URL to a throwaway PostgreSQL (jdbc:postgresql://localhost:5441/postgres?user=…&password=…)."
+        }
+    }
+}
 
 // The read-path load harness (docs/perf/appview-read-path.md): seeds a throwaway PostgreSQL at scale and times the real routes against it.
 // Its own source set and task, so neither `test` nor `check` runs it. It reuses the test helpers (TestAccountKey) and sees main's

@@ -76,6 +76,41 @@ jobs:
       - name: Check
         run: ./gradlew check -x :androidApp:testDebugScreenshotTestDefaultTestSuite --continue
 
+  # The AppView's tests again, on the PostgreSQL production runs: `check` runs them on H2, which has none of its planner settings, locks or
+  # vendor migrations. Beside `check`, and skipped with it. The image is docker/compose.yaml's; bump the two together.
+  postgres:
+    needs: preflight
+    if: needs.preflight.outputs.code == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+        env:
+          # Only reachable from this job's runner, and gone with it.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        # In memory: every test makes and drops a database.
+        options: >-
+          --tmpfs /var/lib/postgresql/data
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/gradle-setup
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          kotlin-daemon-heap: 2g
+          extra-properties: kotlin.native.enableKlibsCrossCompilation=false
+
+      - name: Test the AppView on PostgreSQL
+        env:
+          TEST_POSTGRES_URL: jdbc:postgresql://localhost:5432/postgres?user=postgres
+        run: ./gradlew :server-appview:postgresTest --continue
+
   # The iOS app, built for the simulator as a developer builds it (dev/ios-swift-interop). Nothing in `check` compiles iOS code, so this
   # is the only place a contract that no longer exports to Swift, a stub the stub check rejects or a broken Swift file fails. Beside
   # `check`, not after it, and skipped with it. It then runs the app's Swift unit tests on a simulator (ui/ios-native-shell).

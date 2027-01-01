@@ -22,6 +22,7 @@ A Kotlin Multiplatform activity tracker for athletes, backed by ATProtocol. Clie
 ./gradlew generateLexiconModels                  # write each lexicon module's generated namespaces (its overrides' `generated`) into its build/generated/lexicon; compiles run it
 ./gradlew lintLexicons                            # goat lex lint over lexicons/ (in lintNonKotlin and check); LexiconMirrorTest in :core-lexicon:jvmTest checks the Kotlin mirror against them
 ./gradlew :server-appview:test                    # AppView tests (H2 in PostgreSQL mode, no Docker needed)
+./gradlew :server-appview:postgresTest            # the same tests on a real PostgreSQL, a throwaway server at TEST_POSTGRES_URL (jdbc:postgresql://…); CI's `postgres` job, not in check
 ./gradlew -p build-logic :convention:test         # convention plugin TestKit tests
 ./gradlew generateIosResources                    # rewrite the iOS String Catalog, AppIcon.swift and sport images from strings.xml, AppIcon.kt and the drawables (check fails when they differ)
 ./gradlew :detekt-rules:test                      # the repo's own detekt rules (UseTextFieldState, UseAppTextFieldState, UseSingleFlight, UseRunSuspendCatching, NoSystemClockInUi, NoPairInApi, NoDirectPdsWrites, NameGeneratedLexiconArguments, NoListRemoveFirstLast, NoSaveInTopBar, ShowHandlesNotDids, UseTestH2)
