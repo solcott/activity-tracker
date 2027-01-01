@@ -30,6 +30,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 
@@ -80,22 +81,23 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
 
     /**
      * The followers [viewer] added to their own activity, oldest first: each Joined once their copy is paired, else Pending while their
-     * invite counts. Empty for anyone else's activity. A block either way hides a Joined invitee as `activityView.group` hides the pair,
-     * and ends a Pending invite ([inviteLive]).
+     * invite counts. Empty for anyone else's activity. Only invitees [viewer] may be shown ([accountShownTo]: no block either way, and no
+     * `!hide` on their account), and a Joined one only while their copy may be too ([recordShownTo]), as `activityView.group` shows the
+     * pair.
      */
     suspend fun invitees(viewer: Did, params: GetActivityInvitees.Params): GetActivityInvitees.Output = db.tx {
         if (params.activity.authority != viewer.value) return@tx GetActivityInvitees.Output(emptyList())
         val invites =
             ActivityInvites.selectAll()
                 .where { (ActivityInvites.inviterDid eq viewer.value) and (ActivityInvites.activityUri eq params.activity.value) }
+                .andWhere { accountShownTo(viewer, ActivityInvites.inviteeDid) }
                 .sortedWith(compareBy<ResultRow> { it[ActivityInvites.createdAt] }.thenBy { it[ActivityInvites.rkey] })
-        val blocked = blockedAmong(viewer.value, invites.map { it[ActivityInvites.inviteeDid] })
         val rows =
             invites
                 .mapNotNull { row ->
                     val copy = copyOf(row)
                     when {
-                        copy != null -> (row to copy).takeUnless { row[ActivityInvites.inviteeDid] in blocked }
+                        copy != null -> (row to copy).takeIf { copyShown(copy, viewer) }
                         inviteLive(row) -> row to null
                         else -> null
                     }
@@ -169,6 +171,12 @@ class InviteViews(private val db: Database, private val avatars: AvatarUrls, pri
         val GRANTED = setOf(DetailCategory.START_TIME, DetailCategory.MAP, DetailCategory.SPEED)
     }
 }
+
+/** Whether [viewer], its inviter, may be shown [copy]: whatever its tier, since they gave it, but not past a block or a label. */
+private fun JdbcTransaction.copyShown(copy: String, viewer: Did): Boolean =
+    !Activities.select(Activities.uri)
+        .where { (Activities.uri eq copy) and recordShownTo(viewer, Activities.authorDid, Activities.uri, Activities.cid) }
+        .empty()
 
 /**
  * Of [full], an activity's record with every tier's details laid over it, only what an invite grants: its core figures and its Start time,

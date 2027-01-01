@@ -55,7 +55,7 @@ Adding and cancelling invitees SHALL write to the PDS at once and report a failu
 - **THEN** the activity page doesn't offer Add people and says to sign in again
 
 ### Requirement: The owner manages invitees
-On their own activity's page, the athlete SHALL see an Add people action that lists their effective followers they may add, and SHALL see each invitee as Pending or Joined. They SHALL be able to cancel a pending invite, which deletes it. The page SHALL say that people added can see the activity's start time, route and speed.
+On their own activity's page, the athlete SHALL see an Add people action that lists their effective followers they may add, and SHALL see each invitee as Pending or Joined, less those blocked either way, and those whose account or copy is taken down or hidden by label. They SHALL be able to cancel a pending invite, which deletes it. The page SHALL say that people added can see the activity's start time, route and speed.
 
 #### Scenario: Cancel
 - **WHEN** Alice cancels her pending invite to Bob

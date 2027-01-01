@@ -442,6 +442,27 @@ class ActivityInvitesTest : SegmentTestBase() {
     }
 
     @Test
+    fun inviteesLeaveOutAHiddenCopyOrAccount() = testApplication {
+        application { appView(config, db, verifier) }
+        listOf(bob, carol).forEach { follow(it, alice) }
+        activity("3ka", sport = "ride")
+        invite("3ka", bob)
+        invite("3ka", carol)
+        copy("3kb", bob, activityUri("3ka"))
+        assertEquals(
+            setOf(bob to InviteStatus.JOINED, carol to InviteStatus.PENDING),
+            client.invitees("3ka", alice).toSet(),
+        )
+
+        applyTestLabel(db, labeler, activityUri("3kb", bob), "!hide")
+        assertEquals(listOf(carol to InviteStatus.PENDING), client.invitees("3ka", alice), "nor listed as Pending again")
+
+        applyTestLabel(db, labeler, carol, "!hide", seq = 2)
+        assertEquals(emptyList(), client.invitees("3ka", alice))
+        assertEquals(1, client.inbox(carol).size, "carol can still accept")
+    }
+
+    @Test
     fun anOnlyMeCopyIsHiddenFromOthersButNotTheInviter() = testApplication {
         application { appView(config, db, verifier) }
         follow(bob, alice)
