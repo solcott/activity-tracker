@@ -1,5 +1,6 @@
 package io.github.solcott.activitytracker.app.ui.chart
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +32,7 @@ import com.patrykandpatrick.vico.multiplatform.common.DashedShape
 import com.patrykandpatrick.vico.multiplatform.common.Fill
 import com.patrykandpatrick.vico.multiplatform.common.Insets
 import com.patrykandpatrick.vico.multiplatform.common.component.rememberLineComponent
+import com.patrykandpatrick.vico.multiplatform.common.component.rememberShapeComponent
 import com.patrykandpatrick.vico.multiplatform.common.component.rememberTextComponent
 import io.github.solcott.activitytracker.data.chart.ChartAxis
 import kotlin.math.ceil
@@ -171,16 +173,23 @@ fun TimeSeriesChart(
     val xStep = xRange.endInclusive - xRange.start
     val labelsAbove = rememberDotLabels(dots)
     val eventLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.tertiary), thickness = 1.dp)
-    val eventMarks = remember(events, label, eventLine) { EventMarks(events.map { EventMark(it.x, it.text) }, eventLine, label) }
+    // On the page's ground, so the chart's own line doesn't run through a label.
+    val backing = rememberShapeComponent(Fill(MaterialTheme.colorScheme.surface.copy(alpha = MARK_BACKING_ALPHA)), MARK_BACKING)
+    val markLabel = rememberTextComponent(labelStyle, padding = MARK_PADDING, background = backing)
     val ruleLine = rememberLineComponent(Fill(MaterialTheme.colorScheme.onSurfaceVariant), thickness = 1.dp)
-    val ruleMarks =
-        remember(rules, label, ruleLine) { EventMarks(rules.map { EventMark(it.x, it.text) }, ruleLine, label, textEnd = RULE_TEXT_END) }
     val warningColor = MaterialTheme.colorScheme.error
     val warningLine = rememberLineComponent(Fill(warningColor), thickness = 1.dp)
-    val warningLabel = rememberTextComponent(labelStyle.copy(color = warningColor))
-    val warningMarks =
-        remember(warnings, warningLabel, warningLine) {
-            EventMarks(warnings.map { EventMark(it.x, it.text) }, warningLine, warningLabel, atBottom = true)
+    val warningLabel = rememberTextComponent(labelStyle.copy(color = warningColor), padding = MARK_PADDING, background = backing)
+    val eventMarks =
+        remember(events, rules, warnings, markLabel, warningLabel, eventLine, ruleLine, warningLine) {
+            fun marks(of: List<SeriesLabel>) = of.map { EventMark(it.x, it.text) }
+            EventMarks(
+                listOf(
+                    EventMarkGroup(marks(events), eventLine, markLabel),
+                    EventMarkGroup(marks(rules), ruleLine, markLabel, early = true),
+                    EventMarkGroup(marks(warnings), warningLine, warningLabel, atBottom = true),
+                ),
+            )
         }
     val sideRoom = if (dots.isEmpty()) 0.dp else DOT_ROOM
     val chart =
@@ -219,8 +228,6 @@ fun TimeSeriesChart(
                     averageLine,
                     labelsAbove,
                     eventMarks,
-                    ruleMarks,
-                    warningMarks,
                     frame,
                 ) {
                     listOfNotNull(
@@ -233,9 +240,7 @@ fun TimeSeriesChart(
                             HorizontalLine(y = { avg }, line = averageLine, verticalAxisPosition = Axis.Position.Vertical.Start)
                         },
                         labelsAbove.takeIf { dots.any { dot -> dot.label != null } },
-                        eventMarks.takeIf { events.isNotEmpty() },
-                        ruleMarks.takeIf { rules.isNotEmpty() },
-                        warningMarks.takeIf { warnings.isNotEmpty() },
+                        eventMarks.takeIf { events.isNotEmpty() || rules.isNotEmpty() || warnings.isNotEmpty() },
                         frame,
                     )
                 },
@@ -422,4 +427,6 @@ private class TickYLabels(private val values: List<Double>, step: Double) :
 }
 
 /** A rule's text (a goal's Today) keeps out of the chart's last stretch, where a goal's even pace climbs to its top. */
-private const val RULE_TEXT_END = 0.8f
+private const val MARK_BACKING_ALPHA = 0.85f
+private val MARK_BACKING = RoundedCornerShape(4.dp)
+private val MARK_PADDING = Insets(horizontal = 3.dp)

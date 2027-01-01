@@ -7,6 +7,9 @@ import io.github.solcott.activitytracker.data.chart.BandStop
 import io.github.solcott.activitytracker.data.chart.ChartAxis
 import io.github.solcott.activitytracker.data.chart.ChartBreakLabel
 import io.github.solcott.activitytracker.data.chart.ChartBreakLabels
+import io.github.solcott.activitytracker.data.chart.ChartMarkLabels
+import io.github.solcott.activitytracker.data.chart.MarkLabel
+import io.github.solcott.activitytracker.data.chart.MarkLabelPlace
 import io.github.solcott.activitytracker.data.chart.PixelSpan
 import io.github.solcott.activitytracker.data.chart.nearestIndexBy
 import kotlin.math.abs
@@ -173,6 +176,18 @@ class LineChart(
         gapPx: Float,
         clusterWidth: (first: Int, last: Int) -> Float,
     ): List<ChartBreakLabel> = ChartBreakLabels.place(labelWidths, bandsPx, gapPx, clusterWidth)
+
+    /**
+     * Where the marks' labels go between [from] and [to], their lines drawn at [linesPx] and their labels [labelWidths] wide, [gapPx] apart
+     * ([ChartMarkLabels.place]), for the native chart, which measures the text it draws.
+     */
+    fun markLabels(linesPx: List<Float>, labelWidths: List<Float>, from: Float, to: Float, gapPx: Float): List<MarkLabelPlace> =
+        ChartMarkLabels.place(
+            marks.mapIndexed { i, mark -> MarkLabel(linesPx[i], labelWidths[i], bottom = mark.warning, early = mark.rule) },
+            from,
+            to,
+            gapPx,
+        )
 
     /** The selected stretch, if one is. */
     val selectedSpan: ChartSpan?
